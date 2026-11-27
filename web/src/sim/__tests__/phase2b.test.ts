@@ -1,0 +1,287 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  SCALE_ZONE,
+  SORTING_BINS,
+  calculateScaleSummary,
+  doesItemMatchBin,
+  useGameStore,
+} from '../store';
+import { computeEffectiveItemResaleValue } from '../materials';
+import {
+  WIRE_STRIPPER_POS,
+  calculateStrippingOutcome,
+  isValidWireInput,
+} from '../wireStripper';
+import {
+  SAVE_SCHEMA_VERSION,
+  computeSaveChecksum,
+  validateSavePayload,
+  type SaveDataV2,
+} from '../saveSystem';
+
+describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
+  beforeEach(async () => {
+    await useGameStore.getState().resetNewGame();
+  });
+
+  it('rejects non-wire scrap and steel-core contaminated wire from stripper chute', () => {
+    expect(isValidWireInput('copper_pipe', 'none').valid).toBe(false);
+    expect(isValidWireInput('bare_bright_copper', 'none').valid).toBe(false);
+    expect(isValidWireInput('insulated_copper_wire', 'iron_core').valid).toBe(false);
+    expect(isValidWireInput('insulated_copper_wire', 'none').valid).toBe(true);
+
+    // Store rejects feeding non-wire item into stripper
+    const alCan = useGameStore
+      .getState()
+      .items.find((i) => i.grade === 'aluminum_can')!;
+    useGameStore.getState().pickupScrap(alCan.id);
+    expect(useGameStore.getState().loadWireIntoStripper()).toBe(false);
+    expect(useGameStore.getState().wireStripper.loadedWire).toBeNull();
+  });
+
+  it('blocks processing unpurchased customer wire deliveries until bought', () => {
+    useGameStore.getState().spawnGateDropoff('regular');
+    const customer = useGameStore.getState().activeCustomer!;
+    const unboughtItem = useGameStore
+      .getState()
+      .items.find((i) => i.deliveryLotId === customer.id)!;
+
+    // Even if item were insulated wire, unbought owner check must reject
+    useGameStore.setState((s) => ({
+      items: s.items.map((entry) =>
+        entry.id === unboughtItem.id
+          ? { ...entry, grade: 'insulated_copper_wire', wireCondition: 'clean_wire' }
+          : entry
+      ),
+    }));
+
+    expect(useGameStore.getState().loadWireIntoStripper(unboughtItem.id)).toBe(false);
+    expect(useGameStore.getState().wireStripper.loadedWire).toBeNull();
+
+    // After purchasing delivery, loading succeeds
+    useGameStore.getState().acceptCustomerAsking();
+    expect(useGameStore.getState().loadWireIntoStripper(unboughtItem.id)).toBe(true);
+    expect(useGameStore.getState().wireStripper.loadedWire?.itemId).toBe(
+      unboughtItem.id
+    );
+  });
+
+  it('calculates realistic yields, blade penalties, and deterministic jams across wire conditions', () => {
+    const cleanOutcome = calculateStrippingOutcome(
+      {
+        itemId: 'w1',
+        wireCondition: 'clean_wire',
+        weightKg: 4.0,
+        contaminationRate: 0,
+        contaminationType: 'none',
+      },
+      2, // ideal for clean_wire
+      2,
+      100
+    );
+    const badBladeOutcome = calculateStrippingOutcome(
+      {
+        itemId: 'w1',
+        wireCondition: 'clean_wire',
+        weightKg: 4.0,
+        contaminationRate: 0,
+        contaminationType: 'none',
+      },
+      5, // way too wide -> jam + lower yield
+      2,
+      100
+    );
+
+    expect(cleanOutcome.copperKg).toBeGreaterThan(badBladeOutcome.copperKg);
+    expect(cleanOutcome.willJamAtProgress).toBeNull();
+    expect(badBladeOutcome.willJamAtProgress).not.toBeNull();
+    expect(cleanOutcome.copperKg + cleanOutcome.insulationKg).toBeLessThanOrEqual(4.0);
+
+    // Damaged wire at high speed jams deterministically
+    const damagedFast = calculateStrippingOutcome(
+      {
+        itemId: 'w2',
+        wireCondition: 'damaged_contaminated',
+        weightKg: 4.0,
+        contaminationRate: 0.1,
+        contaminationType: 'oil_grease',
+      },
+      3,
+      3,
+      100
+    );
+    expect(damagedFast.willJamAtProgress).not.toBeNull();
+  });
+
+  it('runs complete physical workflow: load -> strip -> jam/E-stop -> collect copper & waste -> sort/sell', () => {
+    const starterWire = useGameStore
+      .getState()
+      .items.find((i) => i.grade === 'insulated_copper_wire')!;
+    expect(starterWire).toBeDefined();
+
+    // Load wire into workstation
+    useGameStore.getState().pickupScrap(starterWire.id);
+    expect(useGameStore.getState().loadWireIntoStripper()).toBe(true);
+    expect(useGameStore.getState().heldItemId).toBeNull();
+
+    // Force a mismatch to verify jam + E-Stop + recovery
+    useGameStore.getState().setStripperBlade(5); // mismatched for clean_wire (ideal 2)
+    expect(useGameStore.getState().startWireStripper()).toBe(true);
+
+    // Advance until jam triggers
+    for (let i = 0; i < 12; i += 1) {
+      useGameStore.getState().tickWireStripper(0.45);
+      if (useGameStore.getState().wireStripper.status === 'jammed') break;
+    }
+    expect(useGameStore.getState().wireStripper.status).toBe('jammed');
+
+    // Engage E-Stop while jammed, then reset & clear jam
+    useGameStore.getState().triggerWireStripperEStop();
+    expect(useGameStore.getState().wireStripper.status).toBe('estop');
+    useGameStore.getState().resetWireStripperEStop();
+    expect(useGameStore.getState().wireStripper.status).toBe('jammed');
+    useGameStore.getState().clearWireStripperJam();
+    expect(useGameStore.getState().wireStripper.status).toBe('idle');
+
+    // Correct blade setting to 2 & complete run
+    useGameStore.getState().setStripperBlade(2);
+    const cashBeforeRun = useGameStore.getState().cash;
+    expect(useGameStore.getState().startWireStripper()).toBe(true);
+    for (let i = 0; i < 30; i += 1) {
+      useGameStore.getState().tickWireStripper(0.5);
+      if (useGameStore.getState().wireStripper.status === 'idle') break;
+    }
+
+    const afterRun = useGameStore.getState();
+    expect(afterRun.wireStripper.loadedWire).toBeNull();
+    expect(afterRun.wireStripper.uncollectedCopperKg).toBeGreaterThan(0);
+    expect(afterRun.wireStripper.uncollectedInsulationKg).toBeGreaterThan(0);
+    expect(afterRun.cash).toBeLessThan(cashBeforeRun); // electricity deducted
+    expect(afterRun.wireStripper.totalPowerCostPaid).toBeGreaterThan(0);
+
+    // Collect Bare Copper & place in Copper Bin -> Scale -> Sell
+    expect(useGameStore.getState().collectStrippedCopper()).toBe(true);
+    const heldCopperId = useGameStore.getState().heldItemId!;
+    const copperBin = SORTING_BINS.find((b) => b.grade === 'copper_pipe')!;
+    useGameStore
+      .getState()
+      .placeHeldScrap([copperBin.center[0], 0.2, copperBin.center[2]]);
+
+    const sortedBareCu = useGameStore
+      .getState()
+      .items.find((i) => i.id === heldCopperId)!;
+    expect(sortedBareCu.grade).toBe('bare_bright_copper');
+    expect(sortedBareCu.sortedBonus).toBe(true);
+
+    useGameStore.getState().pickupScrap(heldCopperId);
+    useGameStore
+      .getState()
+      .placeHeldScrap([SCALE_ZONE.center[0], 0.24, SCALE_ZONE.center[2]]);
+
+    // Also collect insulation waste & verify Copper Bin does NOT give sort bonus to insulation_waste
+    expect(useGameStore.getState().collectStrippedInsulation()).toBe(true);
+    const wasteId = useGameStore.getState().heldItemId!;
+    useGameStore
+      .getState()
+      .placeHeldScrap([copperBin.center[0], 0.2, copperBin.center[2]]);
+    const wasteItem = useGameStore.getState().items.find((i) => i.id === wasteId)!;
+    expect(wasteItem.grade).toBe('insulation_waste');
+    expect(wasteItem.sortedBonus).toBe(false);
+
+    const summary = calculateScaleSummary(
+      useGameStore.getState().items,
+      useGameStore.getState().marketMultipliers
+    );
+    expect(summary.playerCount).toBe(1);
+    expect(summary.estimatedValue).toBeGreaterThan(10);
+
+    const cashBeforeSell = useGameStore.getState().cash;
+    useGameStore.getState().sellScaleLoad();
+    expect(useGameStore.getState().cash).toBeGreaterThan(cashBeforeSell);
+  });
+
+  it('enforces clean-metal sort bonus eligibility strictly on materials', () => {
+    expect(doesItemMatchBin('bare_bright_copper', 'copper_pipe')).toBe(true);
+    expect(doesItemMatchBin('insulation_waste', 'copper_pipe')).toBe(false);
+    expect(doesItemMatchBin('insulated_copper_wire', 'copper_pipe')).toBe(false);
+
+    const mults = useGameStore.getState().marketMultipliers;
+    const bareNoBonus = computeEffectiveItemResaleValue('bare_bright_copper', 2, mults, {
+      sortedBonus: false,
+    });
+    const bareWithBonus = computeEffectiveItemResaleValue('bare_bright_copper', 2, mults, {
+      sortedBonus: true,
+    });
+    expect(bareWithBonus).toBeGreaterThan(bareNoBonus);
+
+    // Even if sortedBonus flag were somehow true, waste & unstripped wire cannot receive 15% bonus
+    const insNoBonus = computeEffectiveItemResaleValue('insulation_waste', 2, mults, {
+      sortedBonus: false,
+    });
+    const insFlagged = computeEffectiveItemResaleValue('insulation_waste', 2, mults, {
+      sortedBonus: true,
+    });
+    expect(insFlagged).toBe(insNoBonus);
+  });
+
+  it('migrates Phase 2A (schemaVersion 2) saves losslessly to schemaVersion 3 with persistent workstation position', () => {
+    const v2Data: SaveDataV2 = {
+      cash: 1840.25,
+      reputation: 18,
+      xp: 95,
+      dayNumber: 3,
+      totalKgSold: 42.5,
+      totalSalesCount: 5,
+      playerPosition: [-2, 0, 3],
+      playerYaw: 1.1,
+      playerPitch: -0.05,
+      cameraMode: 'fps',
+      equippedTool: 'magnet',
+      heldItemId: null,
+      marketMultipliers: {
+        aluminum_can: 1.08,
+        copper_pipe: 1.14,
+        ferrous_steel: 0.96,
+        brass_valve: 1.02,
+      },
+      items: [
+        {
+          id: 'v2_pipe_1',
+          grade: 'copper_pipe',
+          weightKg: 3.1,
+          position: [1, 0.16, 1],
+          rotationY: 0,
+          zone: 'yard',
+          sortedBonus: false,
+          owner: 'player',
+          contaminationRate: 0,
+          contaminationType: 'none',
+        },
+      ],
+      activeCustomer: null,
+      purchaseHistory: [],
+      settings: {
+        fpsCap: 60,
+        soundEnabled: true,
+        hapticsEnabled: true,
+        lookSensitivity: 1.0,
+      },
+    };
+
+    const v2Payload = {
+      schemaVersion: 2,
+      savedAtIso: '2026-11-22T12:30:00.000Z',
+      checksum: computeSaveChecksum(v2Data),
+      data: v2Data,
+    };
+
+    const migrated = validateSavePayload(v2Payload);
+    expect(migrated).not.toBeNull();
+    expect(migrated?.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
+    expect(migrated?.data.cash).toBe(1840.25);
+    expect(migrated?.data.equippedTool).toBe('magnet');
+    expect(migrated?.data.marketMultipliers.bare_bright_copper).toBe(1.0);
+    expect(migrated?.data.wireStripper.position).toEqual(WIRE_STRIPPER_POS);
+    expect(migrated?.data.wireStripper.conditionPct).toBe(100);
+  });
+});

@@ -1,0 +1,571 @@
+import { BALE_STORAGE_POS } from './hydraulicBaler';
+import { FOUNDRY_CHARGE_PAD_POS, FOUNDRY_COOLING_RACK_POS } from './foundry';
+import type { ScrapItemState } from './saveSystem';
+
+export type ForkliftCameraView = 'fps' | 'tps' | 'forks' | 'overview';
+
+export type CarriedLoadType =
+  | 'pallet_bales'
+  | 'crushed_cube'
+  | 'scrap_container'
+  | 'ingot_pallet';
+
+export interface ForkliftCarriedLoad {
+  loadType: CarriedLoadType;
+  itemIds: string[];
+  label: string;
+  totalWeightKg: number;
+  dimensionsCm: [number, number, number];
+  baleCount?: number;
+  ingotStream?: 'copper' | 'aluminum';
+  ingotCount?: number;
+}
+
+export interface ForkliftState {
+  isMounted: boolean;
+  position: [number, number, number];
+  rotationY: number;
+  speed: number; // m/s (forward > 0, reverse < 0)
+  steerAngle: number; // radians (-0.65 to +0.65)
+  engineRunning: boolean;
+  parkingBrake: boolean;
+  fuelLiters: number; // max 45.0 L
+  forkHeight: number; // meters: 0.04 to 2.45
+  mastTilt: number; // radians: -0.12 (forward) to +0.18 (backward)
+  conditionPct: number; // 0 to 100%
+  operatingHours: number;
+  ratedCapacityKg: number; // 1,600 kg
+  carriedLoad: ForkliftCarriedLoad | null;
+  stabilityScorePct: number; // 0 to 100%
+  isTippedWarning: boolean;
+  headlightsOn: boolean;
+  strobeOn: boolean;
+  reverseBeepActive: boolean;
+}
+
+export const FORKLIFT_CONFIG = {
+  ratedCapacityKg: 1600,
+  maxOverloadSafeKg: 1850,
+  maxForwardSpeed: 4.8, // m/s (~17.2 km/h)
+  maxReverseSpeed: 3.2, // m/s (~11.5 km/h)
+  accelerationRate: 3.5, // m/s^2
+  decelerationRate: 4.2, // m/s^2 natural coast
+  brakingDeceleration: 9.5, // m/s^2
+  maxSteerAngle: 0.65, // ~37 degrees
+  steerSpeed: 3.2, // rad/s
+  wheelbase: 1.55, // meters between front drive axle and rear steering axle
+  trackWidth: 1.05, // meters
+  forkMinHeight: 0.04,
+  forkMaxHeight: 2.45,
+  forkLiftSpeed: 0.42, // m/s
+  forkLowerSpeed: 0.48, // m/s
+  mastMinTilt: -0.12, // forward dump
+  mastMaxTilt: 0.18, // backward cradle
+  mastTiltSpeed: 0.16, // rad/s
+  fuelCapacityLiters: 45.0,
+  fuelBurnPerSecondIdle: 0.002,
+  fuelBurnPerSecondDriving: 0.012,
+  fuelBurnPerSecondLifting: 0.016,
+  refuelCostPerLiter: 1.85,
+  serviceCostBase: 65.0,
+  forkLengthM: 1.15,
+};
+
+export const FORKLIFT_PARK_POS: [number, number, number] = [-1.8, 0, 1.2];
+
+export function createInitialForkliftState(): ForkliftState {
+  return {
+    isMounted: false,
+    position: [...FORKLIFT_PARK_POS],
+    rotationY: 0,
+    speed: 0,
+    steerAngle: 0,
+    engineRunning: false,
+    parkingBrake: true,
+    fuelLiters: 38.5,
+    forkHeight: 0.08,
+    mastTilt: 0.04,
+    conditionPct: 100,
+    operatingHours: 0,
+    ratedCapacityKg: FORKLIFT_CONFIG.ratedCapacityKg,
+    carriedLoad: null,
+    stabilityScorePct: 100,
+    isTippedWarning: false,
+    headlightsOn: true,
+    strobeOn: true,
+    reverseBeepActive: false,
+  };
+}
+
+export function computeForkTipsPosition(
+  forkliftPos: [number, number, number],
+  forkliftYaw: number,
+  forkHeight: number,
+  mastTilt: number
+): [number, number, number] {
+  // Mast is positioned at front of chassis (+1.25m along vehicle heading)
+  // Forks extend forward an additional 1.15m
+  const fwdDist = 1.25 + FORKLIFT_CONFIG.forkLengthM * Math.cos(mastTilt);
+  const sinY = Math.sin(forkliftYaw);
+  const cosY = Math.cos(forkliftYaw);
+
+  const fx = forkliftPos[0] - sinY * fwdDist;
+  const fz = forkliftPos[2] - cosY * fwdDist;
+  const fy = forkliftPos[1] + forkHeight;
+
+  return [Math.round(fx * 100) / 100, Math.round(fy * 100) / 100, Math.round(fz * 100) / 100];
+}
+
+export function computeForkliftStability(
+  state: ForkliftState
+): { stabilityScorePct: number; isTippedWarning: boolean } {
+  let score = 100;
+  const loadKg = state.carriedLoad?.totalWeightKg ?? 0;
+  const loadRatio = loadKg / FORKLIFT_CONFIG.ratedCapacityKg;
+
+  // Mast height penalty: raising mast elevates center of gravity
+  const heightRatio = Math.max(0, (state.forkHeight - 0.3) / 2.15);
+  score -= heightRatio * 28 * (1 + loadRatio * 1.5);
+
+  // Speed and turning penalty
+  const speedRatio = Math.abs(state.speed) / FORKLIFT_CONFIG.maxForwardSpeed;
+  const steerRatio = Math.abs(state.steerAngle) / FORKLIFT_CONFIG.maxSteerAngle;
+  const dynamicTurnStrain = speedRatio * steerRatio;
+  score -= dynamicTurnStrain * 38 * (1 + heightRatio * 2.0);
+
+  // Forward mast tilt with heavy load reduces longitudinal stability
+  if (state.mastTilt < 0 && loadKg > 300) {
+    score -= Math.abs(state.mastTilt / 0.12) * 22 * loadRatio;
+  }
+
+  // Overweight penalty
+  if (loadKg > FORKLIFT_CONFIG.ratedCapacityKg) {
+    const overKg = loadKg - FORKLIFT_CONFIG.ratedCapacityKg;
+    score -= (overKg / 200) * 35;
+  }
+
+  score = Math.max(10, Math.min(100, Math.round(score)));
+  const isTippedWarning = score < 40;
+
+  return { stabilityScorePct: score, isTippedWarning };
+}
+
+export interface ForkliftPickupCandidate {
+  loadType: CarriedLoadType;
+  items: ScrapItemState[];
+  label: string;
+  totalWeightKg: number;
+  dimensionsCm: [number, number, number];
+  position: [number, number, number];
+  distanceToForks: number;
+  angleToForks: number;
+  heightDelta: number;
+  canPickUp: boolean;
+  rejectionReason?: string;
+}
+
+export function scanForkliftPickupCandidates(
+  forkliftState: ForkliftState,
+  allItems: ScrapItemState[]
+): ForkliftPickupCandidate[] {
+  const candidates: ForkliftPickupCandidate[] = [];
+  const [fx, fy, fz] = computeForkTipsPosition(
+    forkliftState.position,
+    forkliftState.rotationY,
+    forkliftState.forkHeight,
+    forkliftState.mastTilt
+  );
+
+  // 1. Check for Aluminum Bale Pallets at Bale Storage or grouped on yard
+  const balesAtStorage = allItems.filter(
+    (i) => i.grade === 'aluminum_bale' && i.zone === 'bale_storage' && i.owner !== 'customer_offer'
+  );
+
+  if (balesAtStorage.length > 0) {
+    const totalWeightKg = Math.round(
+      balesAtStorage.reduce((acc, b) => acc + b.weightKg, 0) * 10
+    ) / 10;
+    const dx = BALE_STORAGE_POS[0] - fx;
+    const dz = BALE_STORAGE_POS[2] - fz;
+    const dist = Math.hypot(dx, dz);
+    const heightDelta = Math.abs(fy - 0.12);
+
+    let canPickUp = true;
+    let rejectionReason: string | undefined;
+
+    if (dist > 1.85) {
+      canPickUp = false;
+      rejectionReason = `Forks out of range (${dist.toFixed(1)}m > 1.8m) — pull closer to pallet`;
+    } else if (heightDelta > 0.28) {
+      canPickUp = false;
+      rejectionReason = `Fork height misaligned (${fy.toFixed(2)}m) — lower forks to pallet slots (~0.12m)`;
+    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+      canPickUp = false;
+      rejectionReason = `Pallet load (${totalWeightKg.toFixed(0)} kg) exceeds forklift rated capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
+    }
+
+    candidates.push({
+      loadType: 'pallet_bales',
+      items: balesAtStorage,
+      label: `Storage Pallet (${balesAtStorage.length} Aluminum Bales)`,
+      totalWeightKg,
+      dimensionsCm: [180, 75, 150],
+      position: [...BALE_STORAGE_POS],
+      distanceToForks: Math.round(dist * 100) / 100,
+      angleToForks: 0,
+      heightDelta: Math.round(heightDelta * 100) / 100,
+      canPickUp,
+      rejectionReason,
+    });
+  }
+
+  // 2. Check for Crushed Vehicle Cubes on ground or output pad
+  const crushedCubes = allItems.filter(
+    (i) =>
+      i.grade === 'crushed_vehicle_shell' &&
+      i.zone !== 'forklift_forks' &&
+      i.owner !== 'customer_offer'
+  );
+
+  for (const cube of crushedCubes) {
+    const dx = cube.position[0] - fx;
+    const dz = cube.position[2] - fz;
+    const dist = Math.hypot(dx, dz);
+    const heightDelta = Math.abs(fy - 0.12);
+
+    let canPickUp = true;
+    let rejectionReason: string | undefined;
+
+    if (dist > 1.75) {
+      canPickUp = false;
+      rejectionReason = `Forks out of range (${dist.toFixed(1)}m) — align directly in front of cube`;
+    } else if (heightDelta > 0.25) {
+      canPickUp = false;
+      rejectionReason = `Fork height too high (${fy.toFixed(2)}m) — lower forks to ground level`;
+    } else if (cube.weightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+      canPickUp = false;
+      rejectionReason = `Cube weight (${cube.weightKg.toFixed(0)} kg) exceeds capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
+    }
+
+    const dims = cube.crushedShellMeta?.dimensionsCm ?? [210, 50, 140];
+    candidates.push({
+      loadType: 'crushed_cube',
+      items: [cube],
+      label: cube.crushedShellMeta?.compressionLabel ?? `Crushed Vehicle Cube (${cube.weightKg.toFixed(0)} kg)`,
+      totalWeightKg: cube.weightKg,
+      dimensionsCm: dims,
+      position: [...cube.position],
+      distanceToForks: Math.round(dist * 100) / 100,
+      angleToForks: 0,
+      heightDelta: Math.round(heightDelta * 100) / 100,
+      canPickUp,
+      rejectionReason,
+    });
+  }
+
+  // 3. Check for loose pallets or individual heavy bales lying on yard ground
+  const looseBales = allItems.filter(
+    (i) =>
+      i.grade === 'aluminum_bale' &&
+      i.zone === 'yard' &&
+      i.owner !== 'customer_offer'
+  );
+
+  for (const bale of looseBales) {
+    const dx = bale.position[0] - fx;
+    const dz = bale.position[2] - fz;
+    const dist = Math.hypot(dx, dz);
+    const heightDelta = Math.abs(fy - 0.12);
+
+    let canPickUp = true;
+    let rejectionReason: string | undefined;
+
+    if (dist > 1.6) {
+      canPickUp = false;
+      rejectionReason = `Forks out of range (${dist.toFixed(1)}m)`;
+    } else if (heightDelta > 0.22) {
+      canPickUp = false;
+      rejectionReason = 'Lower forks to ground level';
+    }
+
+    candidates.push({
+      loadType: 'pallet_bales',
+      items: [bale],
+      label: `Aluminum Bale (${bale.weightKg.toFixed(0)} kg)`,
+      totalWeightKg: bale.weightKg,
+      dimensionsCm: [90, 45, 65],
+      position: [...bale.position],
+      distanceToForks: Math.round(dist * 100) / 100,
+      angleToForks: 0,
+      heightDelta: Math.round(heightDelta * 100) / 100,
+      canPickUp,
+      rejectionReason,
+    });
+  }
+
+  // 4. Check for Cast Ingot Pallets on Foundry Cooling Rack (copper_ingot or aluminum_ingot)
+  const palletIngots = allItems.filter(
+    (i) =>
+      (i.grade === 'copper_ingot' || i.grade === 'aluminum_ingot') &&
+      i.zone === 'foundry_ingot_pallet' &&
+      i.owner !== 'customer_offer'
+  );
+  if (palletIngots.length > 0) {
+    const totalWeightKg =
+      Math.round(palletIngots.reduce((acc, item) => acc + item.weightKg, 0) * 10) / 10;
+    const dx = FOUNDRY_COOLING_RACK_POS[0] - fx;
+    const dz = FOUNDRY_COOLING_RACK_POS[2] - fz;
+    const dist = Math.hypot(dx, dz);
+    const heightDelta = Math.abs(fy - 0.14);
+
+    let canPickUp = true;
+    let rejectionReason: string | undefined;
+    if (dist > 1.85) {
+      canPickUp = false;
+      rejectionReason = `Forks out of range (${dist.toFixed(1)}m > 1.8m) — align with Foundry Cooling Pallet`;
+    } else if (heightDelta > 0.28) {
+      canPickUp = false;
+      rejectionReason = `Fork height misaligned (${fy.toFixed(2)}m) — lower forks to pallet (~0.14m)`;
+    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+      canPickUp = false;
+      rejectionReason = `Ingot pallet (${totalWeightKg.toFixed(0)} kg) exceeds forklift capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
+    }
+
+    const cuCount = palletIngots.filter((i) => i.grade === 'copper_ingot').length;
+    const alCount = palletIngots.filter((i) => i.grade === 'aluminum_ingot').length;
+    const streamLabel =
+      cuCount > 0 && alCount === 0
+        ? 'Copper'
+        : alCount > 0 && cuCount === 0
+          ? 'Aluminum'
+          : 'Mixed Metal';
+
+    candidates.push({
+      loadType: 'ingot_pallet',
+      items: palletIngots,
+      label: `Foundry ${streamLabel} Ingot Pallet (${palletIngots.length} ingots)`,
+      totalWeightKg,
+      dimensionsCm: [120, 48, 100],
+      position: [...FOUNDRY_COOLING_RACK_POS],
+      distanceToForks: Math.round(dist * 100) / 100,
+      angleToForks: 0,
+      heightDelta: Math.round(heightDelta * 100) / 100,
+      canPickUp,
+      rejectionReason,
+    });
+  }
+
+  // 5. Check for Foundry Charging Container / Staged Feedstock on Foundry Charge Pad
+  const chargePadItems = allItems.filter(
+    (i) => i.zone === 'foundry_charge' && i.owner !== 'customer_offer'
+  );
+  if (chargePadItems.length > 0) {
+    const totalWeightKg =
+      Math.round(chargePadItems.reduce((acc, item) => acc + item.weightKg, 0) * 10) / 10;
+    const dx = FOUNDRY_CHARGE_PAD_POS[0] - fx;
+    const dz = FOUNDRY_CHARGE_PAD_POS[2] - fz;
+    const dist = Math.hypot(dx, dz);
+    const heightDelta = Math.abs(fy - 0.14);
+
+    let canPickUp = true;
+    let rejectionReason: string | undefined;
+    if (dist > 1.85) {
+      canPickUp = false;
+      rejectionReason = `Forks out of range (${dist.toFixed(1)}m) — pull up to Foundry Charge Pad`;
+    } else if (heightDelta > 0.28) {
+      canPickUp = false;
+      rejectionReason = `Lower forks to Charge Container slots (~0.14m)`;
+    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+      canPickUp = false;
+      rejectionReason = `Container weight (${totalWeightKg.toFixed(0)} kg) exceeds capacity`;
+    }
+
+    candidates.push({
+      loadType: 'scrap_container',
+      items: chargePadItems,
+      label: `Foundry Feed Container (${chargePadItems.length} pcs · ${totalWeightKg.toFixed(0)} kg)`,
+      totalWeightKg,
+      dimensionsCm: [115, 65, 92],
+      position: [...FOUNDRY_CHARGE_PAD_POS],
+      distanceToForks: Math.round(dist * 100) / 100,
+      angleToForks: 0,
+      heightDelta: Math.round(heightDelta * 100) / 100,
+      canPickUp,
+      rejectionReason,
+    });
+  }
+
+  return candidates.sort((a, b) => a.distanceToForks - b.distanceToForks);
+}
+
+export function updateForkliftKinematics(
+  state: ForkliftState,
+  inputs: {
+    throttle: number; // -1 (reverse) .. +1 (forward)
+    steer: number; // -1 (left) .. +1 (right)
+    brake: boolean;
+    forkRaise: boolean;
+    forkLower: boolean;
+    tiltFwd: boolean;
+    tiltBack: boolean;
+  },
+  dt: number,
+  yardBounds: { minX: number; maxX: number; minZ: number; maxZ: number }
+): ForkliftState {
+  if (!state.isMounted) {
+    return state;
+  }
+
+  let fuelLiters = state.fuelLiters;
+  let operatingHours = state.operatingHours;
+  let conditionPct = state.conditionPct;
+
+  // Engine & Fuel burn
+  if (state.engineRunning) {
+    const baseBurn = FORKLIFT_CONFIG.fuelBurnPerSecondIdle;
+    const driveBurn = Math.abs(state.speed) > 0.1 ? FORKLIFT_CONFIG.fuelBurnPerSecondDriving : 0;
+    const hydrBurn = inputs.forkRaise || inputs.forkLower || inputs.tiltFwd || inputs.tiltBack
+      ? FORKLIFT_CONFIG.fuelBurnPerSecondLifting
+      : 0;
+
+    const burn = (baseBurn + driveBurn + hydrBurn) * dt;
+    fuelLiters = Math.max(0, fuelLiters - burn);
+    operatingHours += dt / 3600;
+    conditionPct = Math.max(10, conditionPct - (dt / 3600) * 0.45);
+
+    if (fuelLiters <= 0) {
+      return {
+        ...state,
+        engineRunning: false,
+        speed: 0,
+        fuelLiters: 0,
+        operatingHours,
+        conditionPct,
+      };
+    }
+  }
+
+  // Fork & Mast hydraulics
+  let forkHeight = state.forkHeight;
+  let mastTilt = state.mastTilt;
+
+  if (state.engineRunning) {
+    if (inputs.forkRaise) {
+      forkHeight = Math.min(
+        FORKLIFT_CONFIG.forkMaxHeight,
+        forkHeight + FORKLIFT_CONFIG.forkLiftSpeed * dt
+      );
+    } else if (inputs.forkLower) {
+      forkHeight = Math.max(
+        FORKLIFT_CONFIG.forkMinHeight,
+        forkHeight - FORKLIFT_CONFIG.forkLowerSpeed * dt
+      );
+    }
+
+    if (inputs.tiltFwd) {
+      mastTilt = Math.max(
+        FORKLIFT_CONFIG.mastMinTilt,
+        mastTilt - FORKLIFT_CONFIG.mastTiltSpeed * dt
+      );
+    } else if (inputs.tiltBack) {
+      mastTilt = Math.min(
+        FORKLIFT_CONFIG.mastMaxTilt,
+        mastTilt + FORKLIFT_CONFIG.mastTiltSpeed * dt
+      );
+    }
+  }
+
+  // Steering kinematics (rear steering axle)
+  const targetSteer = inputs.steer * FORKLIFT_CONFIG.maxSteerAngle;
+  let steerAngle = state.steerAngle;
+  const steerDelta = targetSteer - steerAngle;
+  const steerStep = FORKLIFT_CONFIG.steerSpeed * dt;
+  if (Math.abs(steerDelta) <= steerStep) {
+    steerAngle = targetSteer;
+  } else {
+    steerAngle += Math.sign(steerDelta) * steerStep;
+  }
+
+  // Speed & acceleration
+  let speed = state.speed;
+  const loadKg = state.carriedLoad?.totalWeightKg ?? 0;
+  const loadPenaltyFactor = Math.max(0.5, 1 - (loadKg / FORKLIFT_CONFIG.ratedCapacityKg) * 0.35);
+  const maxFwd = FORKLIFT_CONFIG.maxForwardSpeed * loadPenaltyFactor;
+  const maxRev = -FORKLIFT_CONFIG.maxReverseSpeed * loadPenaltyFactor;
+
+  if (state.engineRunning && !state.parkingBrake) {
+    if (inputs.brake) {
+      // Physical service brake
+      if (speed > 0) {
+        speed = Math.max(0, speed - FORKLIFT_CONFIG.brakingDeceleration * dt);
+      } else if (speed < 0) {
+        speed = Math.min(0, speed + FORKLIFT_CONFIG.brakingDeceleration * dt);
+      }
+    } else if (inputs.throttle > 0.05) {
+      // Forward throttle
+      const accel = FORKLIFT_CONFIG.accelerationRate * inputs.throttle * loadPenaltyFactor;
+      speed = Math.min(maxFwd, speed + accel * dt);
+    } else if (inputs.throttle < -0.05) {
+      // Reverse throttle
+      const accel = FORKLIFT_CONFIG.accelerationRate * Math.abs(inputs.throttle) * loadPenaltyFactor;
+      speed = Math.max(maxRev, speed - accel * dt);
+    } else {
+      // Natural rolling friction coast
+      if (speed > 0) {
+        speed = Math.max(0, speed - FORKLIFT_CONFIG.decelerationRate * dt);
+      } else if (speed < 0) {
+        speed = Math.min(0, speed + FORKLIFT_CONFIG.decelerationRate * dt);
+      }
+    }
+  } else {
+    // Engine off or parking brake engaged -> stop immediately
+    speed = 0;
+  }
+
+  // Bicycle vehicle model with rear-wheel steering:
+  // Forward heading vector = (-sin(yaw), -cos(yaw))
+  let rotationY = state.rotationY;
+
+  if (Math.abs(speed) > 0.01) {
+    // Angular velocity omega = (speed / wheelbase) * tan(steerAngle)
+    // Note: for rear steering, turning steer right causes vehicle to turn right
+    const omega = (speed / FORKLIFT_CONFIG.wheelbase) * Math.tan(-steerAngle);
+    rotationY += omega * dt;
+  }
+
+  const sinY = Math.sin(rotationY);
+  const cosY = Math.cos(rotationY);
+  const moveDist = speed * dt;
+
+  let nextX = state.position[0] - sinY * moveDist;
+  let nextZ = state.position[2] - cosY * moveDist;
+
+  // Collision clamp within yard boundaries (with 1.1m safety margin for forklift chassis size)
+  const margin = 1.1;
+  nextX = Math.max(yardBounds.minX + margin, Math.min(yardBounds.maxX - margin, nextX));
+  nextZ = Math.max(yardBounds.minZ + margin, Math.min(yardBounds.maxZ - margin, nextZ));
+
+  const reverseBeepActive = state.engineRunning && speed < -0.15;
+
+  const intermediateState: ForkliftState = {
+    ...state,
+    position: [Math.round(nextX * 1000) / 1000, 0, Math.round(nextZ * 1000) / 1000],
+    rotationY: Math.round(rotationY * 1000) / 1000,
+    speed: Math.round(speed * 1000) / 1000,
+    steerAngle: Math.round(steerAngle * 1000) / 1000,
+    forkHeight: Math.round(forkHeight * 1000) / 1000,
+    mastTilt: Math.round(mastTilt * 1000) / 1000,
+    fuelLiters,
+    operatingHours,
+    conditionPct,
+    reverseBeepActive,
+  };
+
+  const { stabilityScorePct, isTippedWarning } = computeForkliftStability(intermediateState);
+
+  return {
+    ...intermediateState,
+    stabilityScorePct,
+    isTippedWarning,
+  };
+}

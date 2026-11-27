@@ -1,0 +1,459 @@
+import { useMemo } from 'react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Camera,
+  Disc,
+  Fuel,
+  Gauge,
+  LogOut,
+  Package,
+  Power,
+  Volume2,
+  Wrench,
+} from 'lucide-react';
+import { inputState } from '../input/inputState';
+import {
+  FORKLIFT_CONFIG,
+  computeForkTipsPosition,
+  scanForkliftPickupCandidates,
+} from '../sim/forklift';
+import {
+  isPointInsideFoundryChargePad,
+  isPointInsideFoundryCoolingRack,
+} from '../sim/foundry';
+import { isPointInsideScale, useGameStore } from '../sim/store';
+
+export function ForkliftHud() {
+  const forklift = useGameStore((s) => s.forklift);
+  const items = useGameStore((s) => s.items);
+  const cameraMode = useGameStore((s) => s.cameraMode);
+
+  const toggleForkliftEngine = useGameStore((s) => s.toggleForkliftEngine);
+  const toggleForkliftParkingBrake = useGameStore((s) => s.toggleForkliftParkingBrake);
+  const honkForkliftHorn = useGameStore((s) => s.honkForkliftHorn);
+  const pickUpNearbyLoadWithForklift = useGameStore((s) => s.pickUpNearbyLoadWithForklift);
+  const depositCarriedLoadFromForklift = useGameStore((s) => s.depositCarriedLoadFromForklift);
+  const refuelForklift = useGameStore((s) => s.refuelForklift);
+  const serviceForklift = useGameStore((s) => s.serviceForklift);
+  const cycleForkliftCamera = useGameStore((s) => s.cycleForkliftCamera);
+  const dismountForklift = useGameStore((s) => s.dismountForklift);
+
+  if (!forklift.isMounted) return null;
+
+  // Scan for pickup candidates when forks are empty
+  const candidates = useMemo(() => {
+    if (forklift.carriedLoad) return [];
+    return scanForkliftPickupCandidates(forklift, items);
+  }, [forklift, items]);
+
+  const bestCandidate = candidates.length > 0 ? candidates[0] : null;
+
+  // Check where fork tips are positioned for precise drop feedback
+  const [forkTipsX, , forkTipsZ] = computeForkTipsPosition(
+    forklift.position,
+    forklift.rotationY,
+    forklift.forkHeight,
+    forklift.mastTilt
+  );
+  const isOverScale = isPointInsideScale(forkTipsX, forkTipsZ);
+  const isOverFoundryCharge = isPointInsideFoundryChargePad(forkTipsX, forkTipsZ);
+  const isOverFoundryCooling =
+    isPointInsideFoundryCoolingRack(forkTipsX, forkTipsZ) &&
+    forklift.carriedLoad?.loadType === 'ingot_pallet';
+
+  // Speed in km/h
+  const speedKmh = Math.abs(forklift.speed * 3.6);
+  const gearLabel =
+    forklift.speed > 0.1 ? 'FWD' : forklift.speed < -0.1 ? 'REV' : 'NEU';
+
+  const loadKg = forklift.carriedLoad?.totalWeightKg ?? 0;
+  const loadPct = Math.min(100, Math.round((loadKg / FORKLIFT_CONFIG.ratedCapacityKg) * 100));
+
+  // Pointer event helpers for mobile buttons
+  const bindInput = (key: keyof typeof inputState, value: boolean) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      (inputState[key] as boolean) = value;
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      e.stopPropagation();
+      (inputState[key] as boolean) = false;
+    },
+    onPointerCancel: (e: React.PointerEvent) => {
+      e.stopPropagation();
+      (inputState[key] as boolean) = false;
+    },
+  });
+
+  const bindAxis = (axis: 'moveX' | 'moveY', value: number) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      inputState[axis] = value;
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      e.stopPropagation();
+      inputState[axis] = 0;
+    },
+    onPointerCancel: (e: React.PointerEvent) => {
+      e.stopPropagation();
+      inputState[axis] = 0;
+    },
+  });
+
+  return (
+    <div className="forklift-hud-overlay" data-testid="forklift-hud">
+      {/* ============================================================ */}
+      {/* 1. TOP TELEMETRY STRIP                                       */}
+      {/* ============================================================ */}
+      <div className="forklift-top-strip">
+        <div className="forklift-badge">
+          <span className="forklift-badge-title">CAT-16 DIESEL FORKLIFT</span>
+          <span className={`forklift-badge-tag ${forklift.engineRunning ? 'engine-on' : 'engine-off'}`}>
+            {forklift.engineRunning ? 'ENGINE RUNNING' : 'ENGINE OFF'}
+          </span>
+          {forklift.parkingBrake && (
+            <span className="forklift-badge-tag brake-on">PARK BRAKE SET</span>
+          )}
+        </div>
+
+        <div className="forklift-telemetry-row">
+          {/* Speedometer */}
+          <div className="forklift-gauge-card">
+            <Gauge size={16} className="forklift-gauge-icon" />
+            <div className="forklift-gauge-body">
+              <div className="forklift-gauge-val">
+                {speedKmh.toFixed(1)} <span className="forklift-gauge-unit">km/h</span>
+              </div>
+              <div className="forklift-gauge-sub">{gearLabel} ({forklift.speed.toFixed(1)} m/s)</div>
+            </div>
+          </div>
+
+          {/* Load Weight Gauge */}
+          <div className="forklift-gauge-card">
+            <Package size={16} className="forklift-gauge-icon" />
+            <div className="forklift-gauge-body">
+              <div className="forklift-gauge-val">
+                {loadKg > 0 ? `${loadKg.toFixed(0)} kg` : 'EMPTY'}
+              </div>
+              <div className="forklift-gauge-sub">
+                {loadPct}% of 1,600 kg rated
+              </div>
+            </div>
+          </div>
+
+          {/* Stability Score Meter */}
+          <div
+            className={`forklift-gauge-card ${
+              forklift.isTippedWarning ? 'stability-danger' : ''
+            }`}
+          >
+            <AlertTriangle
+              size={16}
+              className={`forklift-gauge-icon ${
+                forklift.isTippedWarning ? 'icon-danger' : ''
+              }`}
+            />
+            <div className="forklift-gauge-body">
+              <div className="forklift-gauge-val">
+                {forklift.stabilityScorePct}% STABLE
+              </div>
+              <div className="forklift-gauge-sub">
+                {forklift.isTippedWarning ? 'TIPPING WARNING!' : 'CG within safety zone'}
+              </div>
+            </div>
+          </div>
+
+          {/* Diesel Fuel Meter */}
+          <div className="forklift-gauge-card">
+            <Fuel size={16} className="forklift-gauge-icon" />
+            <div className="forklift-gauge-body">
+              <div className="forklift-gauge-val">
+                {forklift.fuelLiters.toFixed(1)} L
+              </div>
+              <div className="forklift-gauge-sub">
+                {Math.round((forklift.fuelLiters / FORKLIFT_CONFIG.fuelCapacityLiters) * 100)}% Diesel
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Top Right Actions: Camera View & Dismount */}
+        <div className="forklift-top-actions">
+          <button
+            type="button"
+            className="forklift-btn-pill"
+            onClick={cycleForkliftCamera}
+            title="Cycle Camera View"
+          >
+            <Camera size={15} />
+            <span>CAM: {cameraMode.toUpperCase()}</span>
+          </button>
+          <button
+            type="button"
+            className="forklift-btn-pill btn-dismount"
+            onClick={dismountForklift}
+            title="Dismount Forklift"
+          >
+            <LogOut size={15} />
+            <span>EXIT CAB [Q]</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* 2. CENTER LOAD STATUS & PROMPT CARD                          */}
+      {/* ============================================================ */}
+      <div className="forklift-center-card">
+        {forklift.carriedLoad ? (
+          <div className="forklift-load-status active-load">
+            <div className="forklift-load-header">
+              <Package size={18} className="load-icon" />
+              <div className="load-title-box">
+                <span className="load-title">{forklift.carriedLoad.label}</span>
+                <span className="load-details">
+                  Total Weight: {forklift.carriedLoad.totalWeightKg.toFixed(0)} kg
+                  {isOverScale
+                    ? ' · ON PLATFORM SCALE DECK!'
+                    : isOverFoundryCharge
+                      ? ' · OVER FOUNDRY CHARGING PAD!'
+                      : isOverFoundryCooling
+                        ? ' · OVER FOUNDRY COOLING PALLET!'
+                        : ''}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`forklift-primary-action-btn ${
+                isOverScale || isOverFoundryCharge || isOverFoundryCooling
+                  ? 'btn-deposit-scale'
+                  : 'btn-deposit-ground'
+              }`}
+              onClick={depositCarriedLoadFromForklift}
+            >
+              <ArrowDown size={18} />
+              <span>
+                {isOverScale
+                  ? 'DEPOSIT ONTO SCALE DECK (WEIGH & SELL) [E]'
+                  : isOverFoundryCharge
+                    ? 'STAGE ONTO FOUNDRY CHARGE PAD [E]'
+                    : isOverFoundryCooling
+                      ? 'RETURN TO FOUNDRY COOLING PALLET [E]'
+                      : 'DEPOSIT LOAD ONTO GROUND [E]'}
+              </span>
+            </button>
+          </div>
+        ) : bestCandidate ? (
+          <div className="forklift-load-status candidate-load">
+            <div className="forklift-load-header">
+              <Package size={18} className="load-icon" />
+              <div className="load-title-box">
+                <span className="load-title">Target: {bestCandidate.label}</span>
+                <span className="load-details">
+                  Dist: {bestCandidate.distanceToForks.toFixed(2)}m · Height: {bestCandidate.heightDelta.toFixed(2)}m
+                  {bestCandidate.rejectionReason && ` (${bestCandidate.rejectionReason})`}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`forklift-primary-action-btn ${bestCandidate.canPickUp ? 'btn-pickup-ready' : 'btn-pickup-disabled'}`}
+              disabled={!bestCandidate.canPickUp}
+              onClick={pickUpNearbyLoadWithForklift}
+            >
+              <ArrowUp size={18} />
+              <span>
+                {bestCandidate.canPickUp
+                  ? `PICK UP ${bestCandidate.label.toUpperCase()} [E]`
+                  : (bestCandidate.rejectionReason ?? 'ALIGN FORKS TO PICK UP')}
+              </span>
+            </button>
+          </div>
+        ) : (
+          <div className="forklift-load-status idle-load">
+            <span className="idle-hint">
+              Forks Empty — Pull up in front of an Aluminum Bale Pallet, Crushed Vehicle Cube, Foundry Ingot Pallet, or Charge Container to load.
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* ============================================================ */}
+      {/* 3. BOTTOM CONTROLS CLUSTER                                   */}
+      {/* ============================================================ */}
+      <div className="forklift-bottom-controls">
+        {/* --- LEFT: DRIVE & STEER CONTROLS --- */}
+        <div className="forklift-control-group drive-cluster">
+          <div className="cluster-header">DRIVE & STEERING</div>
+          <div className="drive-pad-grid">
+            <div className="grid-cell" />
+            <button
+              type="button"
+              className="forklift-touch-btn btn-forward"
+              {...bindAxis('moveY', 1)}
+            >
+              <span>FWD</span>
+              <span className="key-hint">[W]</span>
+            </button>
+            <div className="grid-cell" />
+
+            <button
+              type="button"
+              className="forklift-touch-btn btn-steer"
+              {...bindAxis('moveX', -1)}
+            >
+              <span>LEFT</span>
+              <span className="key-hint">[A]</span>
+            </button>
+            <button
+              type="button"
+              className="forklift-touch-btn btn-brake"
+              {...bindInput('brake', true)}
+            >
+              <span>BRAKE</span>
+              <span className="key-hint">[SPACE]</span>
+            </button>
+            <button
+              type="button"
+              className="forklift-touch-btn btn-steer"
+              {...bindAxis('moveX', 1)}
+            >
+              <span>RIGHT</span>
+              <span className="key-hint">[D]</span>
+            </button>
+
+            <div className="grid-cell" />
+            <button
+              type="button"
+              className="forklift-touch-btn btn-reverse"
+              {...bindAxis('moveY', -1)}
+            >
+              <span>REV</span>
+              <span className="key-hint">[S]</span>
+            </button>
+            <div className="grid-cell" />
+          </div>
+        </div>
+
+        {/* --- CENTER: VEHICLE TOGGLES & GAUGES --- */}
+        <div className="forklift-control-group center-cluster">
+          <div className="center-readouts">
+            <div className="readout-item">
+              <span className="readout-label">FORK HEIGHT</span>
+              <span className="readout-val">{forklift.forkHeight.toFixed(2)} m</span>
+            </div>
+            <div className="readout-item">
+              <span className="readout-label">MAST TILT</span>
+              <span className="readout-val">
+                {((forklift.mastTilt * 180) / Math.PI).toFixed(1)}°
+              </span>
+            </div>
+            <div className="readout-item">
+              <span className="readout-label">HOURS</span>
+              <span className="readout-val">{forklift.operatingHours.toFixed(1)} h</span>
+            </div>
+          </div>
+
+          <div className="center-buttons-row">
+            <button
+              type="button"
+              className={`forklift-sys-btn ${forklift.engineRunning ? 'engine-active' : ''}`}
+              onClick={toggleForkliftEngine}
+            >
+              <Power size={18} />
+              <span>{forklift.engineRunning ? 'STOP ENGINE' : 'START ENGINE'}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`forklift-sys-btn ${forklift.parkingBrake ? 'brake-engaged' : ''}`}
+              onClick={toggleForkliftParkingBrake}
+            >
+              <Disc size={18} />
+              <span>{forklift.parkingBrake ? 'RELEASE BRAKE' : 'SET BRAKE [P]'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="forklift-sys-btn btn-horn"
+              onClick={honkForkliftHorn}
+            >
+              <Volume2 size={18} />
+              <span>HORN [H]</span>
+            </button>
+
+            {forklift.fuelLiters < 40 && (
+              <button
+                type="button"
+                className="forklift-sys-btn btn-refuel"
+                onClick={refuelForklift}
+              >
+                <Fuel size={18} />
+                <span>REFUEL</span>
+              </button>
+            )}
+
+            {forklift.conditionPct < 85 && (
+              <button
+                type="button"
+                className="forklift-sys-btn btn-service"
+                onClick={serviceForklift}
+              >
+                <Wrench size={18} />
+                <span>SERVICE ($65)</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* --- RIGHT: HYDRAULIC MAST CONTROLS --- */}
+        <div className="forklift-control-group hydraulic-cluster">
+          <div className="cluster-header">MAST HYDRAULICS</div>
+          <div className="hydraulic-levers-grid">
+            <div className="lever-col">
+              <span className="lever-title">LIFT</span>
+              <button
+                type="button"
+                className="forklift-touch-btn btn-hydro"
+                {...bindInput('forkRaise', true)}
+              >
+                <ArrowUp size={20} />
+                <span>RAISE [R]</span>
+              </button>
+              <button
+                type="button"
+                className="forklift-touch-btn btn-hydro"
+                {...bindInput('forkLower', true)}
+              >
+                <ArrowDown size={20} />
+                <span>LOWER [F]</span>
+              </button>
+            </div>
+
+            <div className="lever-col">
+              <span className="lever-title">TILT</span>
+              <button
+                type="button"
+                className="forklift-touch-btn btn-hydro"
+                {...bindInput('mastTiltBack', true)}
+              >
+                <span>BACK [T]</span>
+              </button>
+              <button
+                type="button"
+                className="forklift-touch-btn btn-hydro"
+                {...bindInput('mastTiltFwd', true)}
+              >
+                <span>FWD [G]</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

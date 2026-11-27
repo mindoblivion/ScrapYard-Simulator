@@ -1,0 +1,288 @@
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { inputState } from '../input/inputState';
+import { MATERIAL_REGISTRY } from '../sim/materials';
+import { YARD_BOUNDS, useGameStore, type InteractTarget } from '../sim/store';
+import { computeForkTipsPosition } from '../sim/forklift';
+
+function clampYardPosition(x: number, z: number): [number, number] {
+  const cx = Math.max(YARD_BOUNDS.minX + 0.45, Math.min(YARD_BOUNDS.maxX - 0.45, x));
+  const cz = Math.max(YARD_BOUNDS.minZ + 0.45, Math.min(YARD_BOUNDS.maxZ - 0.45, z));
+  return [cx, cz];
+}
+
+export function PlayerRig({
+  dropPointRef,
+}: {
+  dropPointRef: React.MutableRefObject<[number, number, number] | null>;
+}) {
+  const { camera, scene } = useThree();
+  const cameraMode = useGameStore((s) => s.cameraMode);
+  const workerRef = useRef<THREE.Group>(null);
+  const raycaster = useRef(new THREE.Raycaster());
+  const screenCenter = useRef(new THREE.Vector2(0, 0));
+  const euler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
+
+  const posRef = useRef<[number, number, number]>(
+    useGameStore.getState().playerPosition
+  );
+  const yawRef = useRef<number>(useGameStore.getState().playerYaw);
+  const pitchRef = useRef<number>(useGameStore.getState().playerPitch);
+  const syncTimerRef = useRef(0);
+
+  // Sync local refs when store resets or loads a save
+  useEffect(() => {
+    return useGameStore.subscribe((state, prev) => {
+      if (
+        state.initialized !== prev.initialized ||
+        (state.totalSalesCount === 0 && prev.totalSalesCount > 0)
+      ) {
+        posRef.current = [...state.playerPosition];
+        yawRef.current = state.playerYaw;
+        pitchRef.current = state.playerPitch;
+      }
+    });
+  }, []);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const state = useGameStore.getState();
+
+    // Pause movement while modal is open
+    if (
+      state.pauseMenuOpen ||
+      state.ledgerModalOpen ||
+      state.negotiationModalOpen ||
+      state.stripperModalOpen ||
+      state.balerModalOpen ||
+      state.vehicleModalOpen ||
+      state.vehicleCrusherModalOpen ||
+      state.foundryModalOpen
+    ) {
+      return;
+    }
+
+    // 1. Apply look deltas
+    const sens = 0.0042 * state.settings.lookSensitivity;
+    yawRef.current -= inputState.lookDeltaX * sens;
+    pitchRef.current = Math.max(
+      -1.2,
+      Math.min(1.1, pitchRef.current - inputState.lookDeltaY * sens)
+    );
+    inputState.lookDeltaX = 0;
+    inputState.lookDeltaY = 0;
+
+    if (state.forklift.isMounted) {
+      // 2. Forklift driving controls
+      let throttle = inputState.moveY;
+      if (inputState.keyForward) throttle += 1;
+      if (inputState.keyBackward) throttle -= 1;
+      throttle = Math.max(-1, Math.min(1, throttle));
+
+      let steer = inputState.moveX;
+      if (inputState.keyRight) steer += 1;
+      if (inputState.keyLeft) steer -= 1;
+      steer = Math.max(-1, Math.min(1, steer));
+
+      const brake = inputState.brake || inputState.sprint;
+
+      state.tickForkliftDrive(dt, {
+        throttle,
+        steer,
+        brake,
+        forkRaise: inputState.forkRaise,
+        forkLower: inputState.forkLower,
+        tiltFwd: inputState.mastTiltFwd,
+        tiltBack: inputState.mastTiltBack,
+      });
+
+      const fl = useGameStore.getState().forklift;
+      posRef.current = [fl.position[0], 0, fl.position[2]];
+
+      // 3. Camera modes when driving forklift
+      if (cameraMode === 'fps') {
+        const eyeY = fl.position[1] + 1.55;
+        camera.position.set(fl.position[0], eyeY, fl.position[2]);
+        euler.current.set(pitchRef.current, fl.rotationY + yawRef.current, 0, 'YXZ');
+        camera.quaternion.setFromEuler(euler.current);
+      } else if (cameraMode === 'tps') {
+        const dist = 4.8;
+        const sinY = Math.sin(fl.rotationY);
+        const cosY = Math.cos(fl.rotationY);
+        const camX = fl.position[0] + sinY * dist;
+        const camZ = fl.position[2] + cosY * dist;
+        const camY = fl.position[1] + 2.5 - pitchRef.current * 1.2;
+        camera.position.set(camX, Math.max(1.1, camY), camZ);
+        camera.lookAt(fl.position[0] - sinY * 0.8, fl.position[1] + 1.1, fl.position[2] - cosY * 0.8);
+      } else if (cameraMode === 'forks') {
+        const [fx, fy, fz] = computeForkTipsPosition(fl.position, fl.rotationY, fl.forkHeight, fl.mastTilt);
+        const sinY = Math.sin(fl.rotationY);
+        const cosY = Math.cos(fl.rotationY);
+        camera.position.set(fx + sinY * 0.9, fy + 1.15, fz + cosY * 0.9);
+        camera.lookAt(fx, fy + 0.1, fz);
+      } else {
+        camera.position.set(fl.position[0] + 5.5, 13.5, fl.position[2] + 8.5);
+        camera.lookAt(fl.position[0], 0.8, fl.position[2]);
+      }
+
+      if (workerRef.current) {
+        workerRef.current.position.set(fl.position[0], fl.position[1] + 0.35, fl.position[2]);
+        workerRef.current.rotation.y = fl.rotationY;
+      }
+    } else {
+      // 2. On-foot movement: combine stick + keyboard movement
+      let mx = inputState.moveX;
+      let my = inputState.moveY;
+      if (inputState.keyLeft) mx -= 1;
+      if (inputState.keyRight) mx += 1;
+      if (inputState.keyForward) my += 1;
+      if (inputState.keyBackward) my -= 1;
+
+      const mag = Math.hypot(mx, my);
+      if (mag > 1) {
+        mx /= mag;
+        my /= mag;
+      }
+
+      if (mag > 0.05) {
+        const held = state.heldItemId
+          ? state.items.find((i) => i.id === state.heldItemId)
+          : null;
+        const weightPenalty = held
+          ? MATERIAL_REGISTRY[held.grade].carrySlowdown
+          : 0;
+        const baseSpeed = inputState.sprint ? 5.8 : 4.1;
+        const speed = baseSpeed * (1 - weightPenalty);
+
+        const sinY = Math.sin(yawRef.current);
+        const cosY = Math.cos(yawRef.current);
+        const worldMoveX = (-sinY * my + cosY * mx) * speed * dt;
+        const worldMoveZ = (-cosY * my - sinY * mx) * speed * dt;
+
+        const [nx, nz] = clampYardPosition(
+          posRef.current[0] + worldMoveX,
+          posRef.current[2] + worldMoveZ
+        );
+        posRef.current = [nx, 0, nz];
+      }
+
+      // 3. Position camera according to active mode
+      const [px, py, pz] = posRef.current;
+
+      if (cameraMode === 'fps') {
+        camera.position.set(px, py + 1.65, pz);
+        euler.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
+        camera.quaternion.setFromEuler(euler.current);
+      } else if (cameraMode === 'tps') {
+        const dist = 3.8;
+        const camX = px + Math.sin(yawRef.current) * dist;
+        const camZ = pz + Math.cos(yawRef.current) * dist;
+        const camY = py + 2.35 - pitchRef.current * 1.4;
+        camera.position.set(camX, Math.max(1.1, camY), camZ);
+        camera.lookAt(px, py + 1.35, pz);
+      } else {
+        // Management overview camera orbiting gently around yard center
+        const orbitDist = 14.5;
+        const camX = px * 0.45 + Math.sin(yawRef.current) * orbitDist;
+        const camZ = pz * 0.45 + Math.cos(yawRef.current) * orbitDist;
+        camera.position.set(camX, 12.5, camZ);
+        camera.lookAt(px * 0.45, 0.5, pz * 0.45);
+      }
+
+      if (workerRef.current) {
+        workerRef.current.position.set(px, py, pz);
+        workerRef.current.rotation.y = yawRef.current;
+      }
+    }
+
+    // 4. Center-screen raycast for interaction & placement
+    raycaster.current.setFromCamera(screenCenter.current, camera);
+    raycaster.current.far = cameraMode === 'overview' ? 28 : 4.2;
+
+    const hits = raycaster.current.intersectObjects(scene.children, true);
+    let foundInteract: InteractTarget | null = null;
+    let foundDrop: [number, number, number] | null = null;
+
+    for (const hit of hits) {
+      const ud = hit.object.userData;
+      if (!foundInteract && ud?.interact) {
+        foundInteract = ud.interact as InteractTarget;
+      }
+      if (!foundDrop && ud?.dropSurface) {
+        foundDrop = [hit.point.x, hit.point.y, hit.point.z];
+      }
+      if (foundInteract && foundDrop) break;
+    }
+
+    dropPointRef.current = foundDrop;
+
+    const prevHover = state.hoveredTarget;
+    const hoverChanged =
+      JSON.stringify(prevHover) !== JSON.stringify(foundInteract);
+    if (hoverChanged) {
+      state.setHoveredTarget(foundInteract);
+    }
+
+    // Throttled transform sync back to store for autosave
+    syncTimerRef.current += dt;
+    if (syncTimerRef.current >= 0.4) {
+      syncTimerRef.current = 0;
+      state.setPlayerTransform(
+        [
+          Math.round(posRef.current[0] * 100) / 100,
+          0,
+          Math.round(posRef.current[2] * 100) / 100,
+        ],
+        Math.round(yawRef.current * 1000) / 1000,
+        Math.round(pitchRef.current * 1000) / 1000
+      );
+    }
+  });
+
+  return (
+    <group
+      ref={workerRef}
+      visible={cameraMode !== 'fps'}
+      name="player_worker_avatar"
+    >
+      {/* Boots */}
+      <mesh position={[-0.14, 0.1, 0]} castShadow>
+        <boxGeometry args={[0.16, 0.2, 0.24]} />
+        <meshStandardMaterial color="#27221E" roughness={0.9} />
+      </mesh>
+      <mesh position={[0.14, 0.1, 0]} castShadow>
+        <boxGeometry args={[0.16, 0.2, 0.24]} />
+        <meshStandardMaterial color="#27221E" roughness={0.9} />
+      </mesh>
+      {/* Work Jeans */}
+      <mesh position={[-0.14, 0.5, 0]} castShadow>
+        <boxGeometry args={[0.18, 0.65, 0.2]} />
+        <meshStandardMaterial color="#2E4761" roughness={0.85} />
+      </mesh>
+      <mesh position={[0.14, 0.5, 0]} castShadow>
+        <boxGeometry args={[0.18, 0.65, 0.2]} />
+        <meshStandardMaterial color="#2E4761" roughness={0.85} />
+      </mesh>
+      {/* Hi-Vis Safety Vest Torso */}
+      <mesh position={[0, 1.12, 0]} castShadow>
+        <boxGeometry args={[0.5, 0.62, 0.28]} />
+        <meshStandardMaterial color="#E5A91A" roughness={0.6} />
+      </mesh>
+      {/* Reflective Stripe */}
+      <mesh position={[0, 1.12, 0]}>
+        <boxGeometry args={[0.52, 0.1, 0.3]} />
+        <meshStandardMaterial color="#E2E8F0" metalness={0.3} roughness={0.3} />
+      </mesh>
+      {/* Head + Hard Hat */}
+      <mesh position={[0, 1.58, 0]} castShadow>
+        <sphereGeometry args={[0.16, 12, 12]} />
+        <meshStandardMaterial color="#D4A373" roughness={0.75} />
+      </mesh>
+      <mesh position={[0, 1.72, 0]} castShadow>
+        <sphereGeometry args={[0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color="#FACC15" roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}

@@ -1,0 +1,496 @@
+export type MetalGradeId =
+  | 'aluminum_can'
+  | 'aluminum_sheet'
+  | 'aluminum_bale'
+  | 'copper_pipe'
+  | 'ferrous_steel'
+  | 'brass_valve'
+  | 'insulated_copper_wire'
+  | 'bare_bright_copper'
+  | 'insulation_waste'
+  | 'auto_battery'
+  | 'catalytic_converter'
+  | 'engine_block'
+  | 'transmission_unit'
+  | 'alternator_starter'
+  | 'wheel_tire'
+  | 'crushed_vehicle_shell'
+  | 'shred_residue'
+  | 'copper_ingot'
+  | 'aluminum_ingot'
+  | 'foundry_slag';
+
+export type ScrapShape =
+  | 'can'
+  | 'sheet'
+  | 'bale'
+  | 'pipe'
+  | 'beam'
+  | 'valve'
+  | 'wire_coil'
+  | 'bare_copper'
+  | 'insulation_bag'
+  | 'battery'
+  | 'cat_converter'
+  | 'engine'
+  | 'transmission'
+  | 'alternator'
+  | 'wheel'
+  | 'crushed_shell'
+  | 'residue_bag'
+  | 'ingot_copper'
+  | 'ingot_aluminum'
+  | 'slag_drum';
+
+export type ContaminationType =
+  | 'none'
+  | 'oil_grease'
+  | 'insulation_coat'
+  | 'iron_core';
+
+export type WireCondition =
+  | 'clean_wire'
+  | 'mixed_wire'
+  | 'heavy_insulated'
+  | 'damaged_contaminated';
+
+export interface MaterialDef {
+  id: MetalGradeId;
+  name: string;
+  shortLabel: string;
+  category: 'non_ferrous' | 'ferrous' | 'waste';
+  isFerrous: boolean;
+  isWireInput: boolean;
+  isBaleInput?: boolean;
+  canEarnSortBonus: boolean;
+  basePricePerKg: number;
+  minWeightKg: number;
+  maxWeightKg: number;
+  colorHex: string;
+  metalness: number;
+  roughness: number;
+  shape: ScrapShape;
+  carrySlowdown: number;
+}
+
+export const MATERIAL_REGISTRY: Record<MetalGradeId, MaterialDef> = {
+  aluminum_can: {
+    id: 'aluminum_can',
+    name: 'Crushed Aluminum Cans',
+    shortLabel: 'ALUMINUM',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    isBaleInput: true,
+    canEarnSortBonus: true,
+    basePricePerKg: 1.45,
+    minWeightKg: 0.6,
+    maxWeightKg: 1.6,
+    colorHex: '#C9D3DC',
+    metalness: 0.85,
+    roughness: 0.28,
+    shape: 'can',
+    carrySlowdown: 0.02,
+  },
+  aluminum_sheet: {
+    id: 'aluminum_sheet',
+    name: 'Aluminum Sheet & Trim',
+    shortLabel: 'AL. SHEET',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    isBaleInput: true,
+    canEarnSortBonus: true,
+    basePricePerKg: 1.85,
+    minWeightKg: 1.1,
+    maxWeightKg: 3.2,
+    colorHex: '#DCE4EC',
+    metalness: 0.88,
+    roughness: 0.24,
+    shape: 'sheet',
+    carrySlowdown: 0.06,
+  },
+  aluminum_bale: {
+    id: 'aluminum_bale',
+    name: 'Compressed Aluminum Bale',
+    shortLabel: 'AL. BALE',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    isBaleInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 2.15,
+    minWeightKg: 2.0,
+    maxWeightKg: 18.0,
+    colorHex: '#AEB9C4',
+    metalness: 0.86,
+    roughness: 0.34,
+    shape: 'bale',
+    carrySlowdown: 0.2,
+  },
+  copper_pipe: {
+    id: 'copper_pipe',
+    name: '#1 Copper Tubing',
+    shortLabel: 'COPPER',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: true,
+    basePricePerKg: 7.4,
+    minWeightKg: 1.8,
+    maxWeightKg: 4.5,
+    colorHex: '#C96A3B',
+    metalness: 0.88,
+    roughness: 0.3,
+    shape: 'pipe',
+    carrySlowdown: 0.08,
+  },
+  ferrous_steel: {
+    id: 'ferrous_steel',
+    name: 'Heavy Melt Steel',
+    shortLabel: 'STEEL',
+    category: 'ferrous',
+    isFerrous: true,
+    isWireInput: false,
+    canEarnSortBonus: true,
+    basePricePerKg: 0.34,
+    minWeightKg: 5.5,
+    maxWeightKg: 12.5,
+    colorHex: '#6E4736',
+    metalness: 0.55,
+    roughness: 0.78,
+    shape: 'beam',
+    carrySlowdown: 0.22,
+  },
+  brass_valve: {
+    id: 'brass_valve',
+    name: 'Yellow Brass Fitting',
+    shortLabel: 'BRASS',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: true,
+    basePricePerKg: 4.9,
+    minWeightKg: 1.4,
+    maxWeightKg: 3.6,
+    colorHex: '#C8A348',
+    metalness: 0.84,
+    roughness: 0.34,
+    shape: 'valve',
+    carrySlowdown: 0.07,
+  },
+  insulated_copper_wire: {
+    id: 'insulated_copper_wire',
+    name: 'Insulated Copper Wire',
+    shortLabel: 'INS. WIRE',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: true,
+    canEarnSortBonus: false,
+    basePricePerKg: 2.85,
+    minWeightKg: 2.5,
+    maxWeightKg: 6.5,
+    colorHex: '#2563EB',
+    metalness: 0.25,
+    roughness: 0.68,
+    shape: 'wire_coil',
+    carrySlowdown: 0.1,
+  },
+  bare_bright_copper: {
+    id: 'bare_bright_copper',
+    name: 'Bare Bright Copper (#1)',
+    shortLabel: 'BARE COPPER',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: true,
+    basePricePerKg: 8.4,
+    minWeightKg: 1.2,
+    maxWeightKg: 5.0,
+    colorHex: '#E06D3B',
+    metalness: 0.94,
+    roughness: 0.2,
+    shape: 'bare_copper',
+    carrySlowdown: 0.08,
+  },
+  insulation_waste: {
+    id: 'insulation_waste',
+    name: 'Stripped PVC Insulation',
+    shortLabel: 'INSULATION',
+    category: 'waste',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 0.12,
+    minWeightKg: 0.5,
+    maxWeightKg: 3.0,
+    colorHex: '#334155',
+    metalness: 0.05,
+    roughness: 0.92,
+    shape: 'insulation_bag',
+    carrySlowdown: 0.04,
+  },
+  auto_battery: {
+    id: 'auto_battery',
+    name: 'Lead-Acid Auto Battery',
+    shortLabel: 'BATTERY',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 1.75,
+    minWeightKg: 14.0,
+    maxWeightKg: 18.0,
+    colorHex: '#1E293B',
+    metalness: 0.25,
+    roughness: 0.65,
+    shape: 'battery',
+    carrySlowdown: 0.16,
+  },
+  catalytic_converter: {
+    id: 'catalytic_converter',
+    name: 'Catalytic Converter (PGM)',
+    shortLabel: 'CAT CONV',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 36.0,
+    minWeightKg: 3.0,
+    maxWeightKg: 4.5,
+    colorHex: '#94A3B8',
+    metalness: 0.78,
+    roughness: 0.42,
+    shape: 'cat_converter',
+    carrySlowdown: 0.05,
+  },
+  engine_block: {
+    id: 'engine_block',
+    name: 'Complete 4-Cyl Engine',
+    shortLabel: 'ENGINE',
+    category: 'ferrous',
+    isFerrous: true,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 2.1,
+    minWeightKg: 22.0,
+    maxWeightKg: 28.0,
+    colorHex: '#64748B',
+    metalness: 0.75,
+    roughness: 0.5,
+    shape: 'engine',
+    carrySlowdown: 0.26,
+  },
+  transmission_unit: {
+    id: 'transmission_unit',
+    name: 'Auto Transmission Core',
+    shortLabel: 'TRANSMISSION',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 2.35,
+    minWeightKg: 16.0,
+    maxWeightKg: 21.0,
+    colorHex: '#A8B3C0',
+    metalness: 0.8,
+    roughness: 0.4,
+    shape: 'transmission',
+    carrySlowdown: 0.22,
+  },
+  alternator_starter: {
+    id: 'alternator_starter',
+    name: 'Alternator / Starter Core',
+    shortLabel: 'ALT/STARTER',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 3.9,
+    minWeightKg: 4.5,
+    maxWeightKg: 6.5,
+    colorHex: '#9A8C7A',
+    metalness: 0.72,
+    roughness: 0.45,
+    shape: 'alternator',
+    carrySlowdown: 0.06,
+  },
+  wheel_tire: {
+    id: 'wheel_tire',
+    name: 'Alloy Wheel & Tire',
+    shortLabel: 'WHEEL/TIRE',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 1.85,
+    minWeightKg: 9.0,
+    maxWeightKg: 12.5,
+    colorHex: '#27272A',
+    metalness: 0.35,
+    roughness: 0.78,
+    shape: 'wheel',
+    carrySlowdown: 0.12,
+  },
+  crushed_vehicle_shell: {
+    id: 'crushed_vehicle_shell',
+    name: 'Crushed Vehicle Shell Cube',
+    shortLabel: 'CRUSHED SHELL',
+    category: 'ferrous',
+    isFerrous: true,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 0.36,
+    minWeightKg: 450,
+    maxWeightKg: 1100,
+    colorHex: '#5A6470',
+    metalness: 0.68,
+    roughness: 0.56,
+    shape: 'crushed_shell',
+    carrySlowdown: 0.28,
+  },
+  shred_residue: {
+    id: 'shred_residue',
+    name: 'Automotive Shred Residue',
+    shortLabel: 'ASR RESIDUE',
+    category: 'waste',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 0.06,
+    minWeightKg: 40,
+    maxWeightKg: 160,
+    colorHex: '#3B3734',
+    metalness: 0.08,
+    roughness: 0.94,
+    shape: 'residue_bag',
+    carrySlowdown: 0.1,
+  },
+  copper_ingot: {
+    id: 'copper_ingot',
+    name: 'Cast Copper Ingot (Cu)',
+    shortLabel: 'CU INGOT',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 11.4,
+    minWeightKg: 2.0,
+    maxWeightKg: 45.0,
+    colorHex: '#D97236',
+    metalness: 0.96,
+    roughness: 0.18,
+    shape: 'ingot_copper',
+    carrySlowdown: 0.14,
+  },
+  aluminum_ingot: {
+    id: 'aluminum_ingot',
+    name: 'Cast Aluminum Ingot (Al)',
+    shortLabel: 'AL INGOT',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 3.45,
+    minWeightKg: 2.0,
+    maxWeightKg: 45.0,
+    colorHex: '#D8E2EC',
+    metalness: 0.92,
+    roughness: 0.2,
+    shape: 'ingot_aluminum',
+    carrySlowdown: 0.11,
+  },
+  foundry_slag: {
+    id: 'foundry_slag',
+    name: 'Foundry Dross & Slag',
+    shortLabel: 'SLAG/DROSS',
+    category: 'waste',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 0.08,
+    minWeightKg: 0.2,
+    maxWeightKg: 50.0,
+    colorHex: '#47433F',
+    metalness: 0.18,
+    roughness: 0.92,
+    shape: 'slag_drum',
+    carrySlowdown: 0.08,
+  },
+};
+
+export const MATERIAL_LIST: MaterialDef[] = Object.values(MATERIAL_REGISTRY);
+
+export const CORE_YARD_BIN_GRADES: MetalGradeId[] = [
+  'aluminum_can',
+  'copper_pipe',
+  'brass_valve',
+  'ferrous_steel',
+];
+
+export function computeMaterialSpotPrice(
+  grade: MetalGradeId,
+  marketMultipliers: Record<MetalGradeId, number>
+): number {
+  const def = MATERIAL_REGISTRY[grade];
+  const mult = marketMultipliers[grade] ?? 1;
+  return Math.round(def.basePricePerKg * mult * 100) / 100;
+}
+
+export function isItemMagnetic(
+  grade: MetalGradeId,
+  contaminationType: ContaminationType = 'none'
+): boolean {
+  return MATERIAL_REGISTRY[grade].isFerrous || contaminationType === 'iron_core';
+}
+
+export function computeEffectiveItemResaleValue(
+  grade: MetalGradeId,
+  weightKg: number,
+  marketMultipliers: Record<MetalGradeId, number>,
+  options?: {
+    sortedBonus?: boolean;
+    contaminationRate?: number;
+    contaminationType?: ContaminationType;
+    compressionQualityPct?: number;
+    partConditionPct?: number;
+    ingotPurityPct?: number;
+  }
+): number {
+  const def = MATERIAL_REGISTRY[grade];
+  const contaminationRate = Math.max(0, Math.min(0.75, options?.contaminationRate ?? 0));
+  const effectiveGrade: MetalGradeId =
+    options?.contaminationType === 'iron_core' ? 'ferrous_steel' : grade;
+  const spot = computeMaterialSpotPrice(effectiveGrade, marketMultipliers);
+  const cleanRatio = 1 - contaminationRate;
+
+  let qualityMult = 1.0;
+  if (
+    (grade === 'copper_ingot' || grade === 'aluminum_ingot') &&
+    options?.ingotPurityPct !== undefined
+  ) {
+    const p = options.ingotPurityPct;
+    qualityMult = p >= 98.0 ? 1.08 : p >= 94.0 ? 1.0 : p >= 86.0 ? 0.86 : 0.68;
+  } else if (
+    (grade === 'aluminum_bale' || grade === 'crushed_vehicle_shell') &&
+    options?.compressionQualityPct !== undefined
+  ) {
+    qualityMult =
+      options.compressionQualityPct >= 88
+        ? 1.04
+        : options.compressionQualityPct >= 70
+          ? 0.96
+          : 0.8;
+  } else if (options?.partConditionPct !== undefined) {
+    const clampedCond = Math.max(10, Math.min(100, options.partConditionPct));
+    qualityMult = 0.55 + (clampedCond / 100) * 0.6;
+  }
+
+  const sortMult =
+    def.canEarnSortBonus && options?.sortedBonus && contaminationRate < 0.05
+      ? 1.15
+      : 1.0;
+  return (
+    Math.round(weightKg * spot * cleanRatio * qualityMult * sortMult * 100) / 100
+  );
+}

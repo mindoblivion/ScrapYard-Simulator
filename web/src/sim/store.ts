@@ -1,0 +1,5199 @@
+import { create } from 'zustand';
+import {
+  MATERIAL_LIST,
+  MATERIAL_REGISTRY,
+  computeEffectiveItemResaleValue,
+  isItemMagnetic,
+  type MetalGradeId,
+  type WireCondition,
+} from './materials';
+import {
+  CUSTOMER_SPAWN_POS,
+  CUSTOMER_WAIT_POS,
+  buildVisualFinding,
+  evaluateCustomerOffer,
+  generateCustomerDelivery,
+  getMagnetInspectionFeedback,
+  type CustomerDeliveryState,
+  type CustomerPersonality,
+  type PurchaseRecord,
+} from './customers';
+import {
+  WIRE_CONDITION_SPECS,
+  calculateStrippingOutcome,
+  createInitialWireStripperState,
+  isValidWireInput,
+  type WireStripperState,
+} from './wireStripper';
+import {
+  BALER_CONFIG,
+  calculateBalerCompressionOutcome,
+  createInitialHydraulicBalerState,
+  getBalerLoadSummary,
+  isPointInsideBaleStorage,
+  isValidBalerInput,
+  type BalerLoadedItem,
+  type FinishedBaleMeta,
+  type HydraulicBalerState,
+  BALE_STORAGE_POS,
+} from './hydraulicBaler';
+import {
+  createSavePayload,
+  loadLatestSave,
+  saveToStorage,
+  validateSavePayload,
+  type CameraMode,
+  type EquippedTool,
+  type GameSettings,
+  type SavePayload,
+  type ScrapItemState,
+} from './saveSystem';
+import { audioEngine } from './audio';
+import { getPlatformBridge } from './platformBridge';
+import {
+  DISMANTLING_BAY_POS,
+  PARTS_RACK_POS,
+  SHELL_STAGING_POS,
+  VEHICLE_ECONOMY,
+  computeRemainingShellState,
+  computeVehicleValuationSummary,
+  evaluateVehicleOffer,
+  generateIncomingVehicle,
+  getContaminationRateForFluidState,
+  isPointInsidePartsRack,
+  type ActiveDismantleJob,
+  type VehicleComponentId,
+  type VehicleInspectionRecord,
+  type VehicleInspectionZoneId,
+  type VehicleState,
+  type VehicleTransactionRecord,
+} from './vehicles';
+import {
+  CRUSHER_CONFIG,
+  CRUSHER_OUTPUT_POS,
+  CRUSHER_POS,
+  calculateCrusherOutcome,
+  createInitialVehicleCrusherState,
+  estimateCrushedShellValues,
+  validateShellForCrusher,
+  type CrushedVehicleShellMeta,
+  type CrusherProgram,
+  type VehicleCrusherState,
+} from './vehicleCrusher';
+import {
+  FORKLIFT_CONFIG,
+  computeForkTipsPosition,
+  createInitialForkliftState,
+  scanForkliftPickupCandidates,
+  updateForkliftKinematics,
+  type ForkliftCarriedLoad,
+  type ForkliftState,
+} from './forklift';
+import {
+  FOUNDRY_CHARGE_PAD_POS,
+  FOUNDRY_CONFIG,
+  FOUNDRY_COOLING_RACK_POS,
+  FOUNDRY_RESIDUE_POS,
+  calculateSmeltPreview,
+  createInitialFoundryState,
+  getStreamForGrade,
+  isPointInsideFoundryChargePad,
+  isPointInsideFoundryCoolingRack,
+  splitIngotMasses,
+  validateFoundryFeedstock,
+  type FoundryBatchOutput,
+  type FoundryLoadedItem,
+  type FoundryState,
+} from './foundry';
+
+
+export type InteractTarget =
+  | { kind: 'scrap'; itemId: string }
+  | { kind: 'scale_sell' }
+  | { kind: 'scale_clear' }
+  | { kind: 'gate_bell' }
+  | { kind: 'customer'; customerId: string }
+  | { kind: 'stripper_feed' }
+  | { kind: 'stripper_blade' }
+  | { kind: 'stripper_panel' }
+  | { kind: 'stripper_estop' }
+  | { kind: 'stripper_collect_copper' }
+  | { kind: 'stripper_collect_insulation' }
+  | { kind: 'baler_door' }
+  | { kind: 'baler_lock' }
+  | { kind: 'baler_chamber' }
+  | { kind: 'baler_panel' }
+  | { kind: 'baler_estop' }
+  | { kind: 'baler_discharge' }
+  | { kind: 'baler_collect_bale' }
+  | { kind: 'vehicle_intake_call' }
+  | { kind: 'vehicle_seller'; vehicleId: string }
+  | { kind: 'vehicle_inspect'; vehicleId: string; zone: VehicleInspectionZoneId }
+  | { kind: 'vehicle_part'; vehicleId: string; componentId: VehicleComponentId }
+  | { kind: 'vehicle_body'; vehicleId: string }
+  | { kind: 'fluid_station' }
+  | { kind: 'crusher_platform' }
+  | { kind: 'crusher_guards' }
+  | { kind: 'crusher_panel' }
+  | { kind: 'crusher_estop' }
+  | { kind: 'crusher_discharge' }
+  | { kind: 'crusher_collect_output' }
+  | { kind: 'crusher_separator_bench' }
+  | { kind: 'forklift_seat' }
+  | { kind: 'forklift_fuel' }
+  | { kind: 'foundry_hatch' }
+  | { kind: 'foundry_lock' }
+  | { kind: 'foundry_charge' }
+  | { kind: 'foundry_panel' }
+  | { kind: 'foundry_estop' }
+  | { kind: 'foundry_pour' }
+  | { kind: 'foundry_moulds' }
+  | { kind: 'foundry_collect_ingots' }
+  | { kind: 'foundry_collect_residue' }
+  | { kind: 'bin'; binGrade: MetalGradeId };
+
+export interface SaleReceipt {
+  id: number;
+  count: number;
+  weightKg: number;
+  payout: number;
+  sortedBonusApplied: boolean;
+}
+
+export interface InspectionFeedbackToast {
+  itemId: string;
+  kind: 'magnet' | 'visual';
+  magnetic?: boolean;
+  message: string;
+}
+
+export const YARD_BOUNDS = {
+  minX: -9.8,
+  maxX: 14.8,
+  minZ: -9.8,
+  maxZ: 9.8,
+};
+
+export const SCALE_ZONE = {
+  center: [0, 0.24, -2.5] as [number, number, number],
+  halfW: 1.15,
+  halfD: 0.95,
+};
+
+export const SORTING_BINS: Array<{
+  grade: MetalGradeId;
+  center: [number, number, number];
+  label: string;
+}> = [
+  { grade: 'aluminum_can', center: [6.2, 0.16, -4.5], label: 'ALUMINUM BIN' },
+  { grade: 'copper_pipe', center: [6.2, 0.16, -1.5], label: 'COPPER BIN' },
+  { grade: 'brass_valve', center: [6.2, 0.16, 1.5], label: 'BRASS BIN' },
+  { grade: 'ferrous_steel', center: [6.2, 0.16, 4.5], label: 'STEEL BIN' },
+];
+
+function randomWeight(grade: MetalGradeId): number {
+  const def = MATERIAL_REGISTRY[grade];
+  const raw = def.minWeightKg + Math.random() * (def.maxWeightKg - def.minWeightKg);
+  return Math.round(raw * 10) / 10;
+}
+
+let idSeq = 1;
+function nextItemId(prefix = 'scrap'): string {
+  idSeq += 1;
+  return `${prefix}_${Date.now().toString(36)}_${idSeq}`;
+}
+
+function createStarterItems(): ScrapItemState[] {
+  const starterSpecs: Array<{
+    grade: MetalGradeId;
+    pos: [number, number, number];
+    wireCondition?: WireCondition;
+  }> = [
+    { grade: 'aluminum_can', pos: [-2.6, 0.15, 2.2] },
+    { grade: 'aluminum_can', pos: [-2.1, 0.15, 2.8] },
+    { grade: 'aluminum_can', pos: [-3.2, 0.15, 1.7] },
+    { grade: 'copper_pipe', pos: [2.8, 0.15, 2.4] },
+    { grade: 'copper_pipe', pos: [3.4, 0.15, 3.1] },
+    { grade: 'brass_valve', pos: [-1.4, 0.15, 5.2] },
+    { grade: 'brass_valve', pos: [1.8, 0.15, 5.6] },
+    { grade: 'ferrous_steel', pos: [-4.8, 0.18, 4.2] },
+    { grade: 'ferrous_steel', pos: [4.2, 0.18, 6.2] },
+    { grade: 'copper_pipe', pos: [-5.4, 0.15, -1.2] },
+    { grade: 'aluminum_can', pos: [2.5, 0.15, -5.2] },
+    { grade: 'ferrous_steel', pos: [-3.2, 0.18, -3.2] },
+    { grade: 'aluminum_sheet', pos: [-2.8, 0.16, 4.1] },
+    { grade: 'aluminum_sheet', pos: [-3.5, 0.16, 4.8] },
+    { grade: 'aluminum_sheet', pos: [2.1, 0.16, 4.2] },
+    {
+      grade: 'insulated_copper_wire',
+      pos: [-4.2, 0.16, 1.4],
+      wireCondition: 'clean_wire',
+    },
+    {
+      grade: 'insulated_copper_wire',
+      pos: [-4.6, 0.16, 2.5],
+      wireCondition: 'heavy_insulated',
+    },
+  ];
+
+  return starterSpecs.map((spec, idx) => ({
+    id: `starter_${idx + 1}`,
+    grade: spec.grade,
+    weightKg: randomWeight(spec.grade),
+    position: spec.pos,
+    rotationY: (idx * 1.17) % (Math.PI * 2),
+    zone: 'yard',
+    sortedBonus: false,
+    owner: 'player',
+    contaminationRate: 0,
+    contaminationType: 'none',
+    wireCondition: spec.wireCondition,
+  }));
+}
+
+const DEFAULT_MULTIPLIERS: Record<MetalGradeId, number> = {
+  aluminum_can: 1.0,
+  aluminum_sheet: 1.0,
+  aluminum_bale: 1.0,
+  copper_pipe: 1.0,
+  ferrous_steel: 1.0,
+  brass_valve: 1.0,
+  insulated_copper_wire: 1.0,
+  bare_bright_copper: 1.0,
+  insulation_waste: 1.0,
+  auto_battery: 1.0,
+  catalytic_converter: 1.0,
+  engine_block: 1.0,
+  transmission_unit: 1.0,
+  alternator_starter: 1.0,
+  wheel_tire: 1.0,
+  crushed_vehicle_shell: 1.0,
+  shred_residue: 1.0,
+  copper_ingot: 1.0,
+  aluminum_ingot: 1.0,
+  foundry_slag: 1.0,
+};
+
+const DEFAULT_SETTINGS: GameSettings = {
+  fpsCap: 60,
+  soundEnabled: true,
+  hapticsEnabled: true,
+  lookSensitivity: 1.0,
+};
+
+export interface GameState {
+  initialized: boolean;
+  cash: number;
+  reputation: number;
+  xp: number;
+  dayNumber: number;
+  totalKgSold: number;
+  totalSalesCount: number;
+  playerPosition: [number, number, number];
+  playerYaw: number;
+  playerPitch: number;
+  cameraMode: CameraMode;
+  equippedTool: EquippedTool;
+  heldItemId: string | null;
+  hoveredTarget: InteractTarget | null;
+  marketMultipliers: Record<MetalGradeId, number>;
+  items: ScrapItemState[];
+  activeCustomer: CustomerDeliveryState | null;
+  purchaseHistory: PurchaseRecord[];
+  wireStripper: WireStripperState;
+  hydraulicBaler: HydraulicBalerState;
+  activeVehicle: VehicleState | null;
+  dismantlingJob: ActiveDismantleJob | null;
+  stagedShells: VehicleState[];
+  vehicleHistory: VehicleTransactionRecord[];
+  settings: GameSettings;
+  lastSaleReceipt: SaleReceipt | null;
+  lastInspection: InspectionFeedbackToast | null;
+  magnetPulseAt: number;
+  toastMessage: string | null;
+  pauseMenuOpen: boolean;
+  ledgerModalOpen: boolean;
+  negotiationModalOpen: boolean;
+  stripperModalOpen: boolean;
+  balerModalOpen: boolean;
+  vehicleModalOpen: boolean;
+
+  hydrateFromSave: () => Promise<void>;
+  persistNow: () => Promise<void>;
+  exportSave: () => Promise<boolean>;
+  importSave: () => Promise<boolean>;
+  resetNewGame: () => Promise<void>;
+
+  setPlayerTransform: (pos: [number, number, number], yaw: number, pitch: number) => void;
+  setCameraMode: (mode: CameraMode) => void;
+  cycleCameraMode: () => void;
+  setEquippedTool: (tool: EquippedTool) => void;
+  setHoveredTarget: (target: InteractTarget | null) => void;
+  setPauseMenuOpen: (open: boolean) => void;
+  setLedgerModalOpen: (open: boolean) => void;
+  setNegotiationModalOpen: (open: boolean) => void;
+  setStripperModalOpen: (open: boolean) => void;
+  setBalerModalOpen: (open: boolean) => void;
+  setVehicleModalOpen: (open: boolean) => void;
+  updateSettings: (partial: Partial<GameSettings>) => void;
+  showToast: (msg: string) => void;
+
+  pickupScrap: (itemId: string) => void;
+  placeHeldScrap: (worldDropPoint?: [number, number, number]) => void;
+  sellScaleLoad: () => void;
+  clearScaleToYard: () => void;
+  spawnGateDropoff: (forcedPersonality?: CustomerPersonality) => void;
+  tickCustomerWalk: (dt: number) => void;
+  inspectWithMagnet: (itemId: string) => { magnetic: boolean; message: string } | null;
+  inspectVisual: (itemId: string) => string | null;
+  submitCustomerOffer: (offer: number) => void;
+  acceptCustomerAsking: () => void;
+  declineCustomer: () => void;
+  tickMarketPrices: () => void;
+
+  // Phase 2B: Wire-Stripping Workstation Actions
+  loadWireIntoStripper: (itemId?: string) => boolean;
+  unloadWireFromStripper: () => void;
+  setStripperBlade: (setting: 1 | 2 | 3 | 4 | 5) => void;
+  cycleStripperBlade: () => void;
+  setStripperSpeed: (speed: 1 | 2 | 3) => void;
+  startWireStripper: () => boolean;
+  stopWireStripper: () => void;
+  triggerWireStripperEStop: () => void;
+  resetWireStripperEStop: () => void;
+  clearWireStripperJam: () => void;
+  tickWireStripper: (dt: number) => void;
+  collectStrippedCopper: () => boolean;
+  collectStrippedInsulation: () => boolean;
+  serviceWireStripper: () => boolean;
+
+  // Phase 2C: Hydraulic Scrap Baler Actions
+  toggleBalerDoor: () => boolean;
+  toggleBalerDoorLock: () => boolean;
+  loadScrapIntoBaler: (itemId?: string) => boolean;
+  unloadLastBalerItem: () => void;
+  toggleBalerPower: () => boolean;
+  setBalerTargetPressure: (psi: 1800 | 2400 | 3000) => void;
+  startBalerCompression: () => boolean;
+  retractBalerRam: () => boolean;
+  toggleBalerDischarge: () => boolean;
+  collectBalerBale: () => boolean;
+  triggerBalerEStop: () => void;
+  resetBalerEStop: () => void;
+  clearBalerInterlock: () => void;
+  bleedBalerPressure: () => void;
+  clearBalerJam: () => void;
+  serviceHydraulicBaler: () => boolean;
+  tickHydraulicBaler: (dt: number) => void;
+
+  // Phase 3A: Vehicle Intake, Inspection & Dismantling Actions
+  callVehicleSeller: (options?: Parameters<typeof generateIncomingVehicle>[3]) => boolean;
+  inspectVehicleZone: (zone: VehicleInspectionZoneId) => VehicleInspectionRecord | null;
+  toggleVehicleHood: () => void;
+  submitVehicleOffer: (offer: number) => void;
+  acceptVehicleAsking: () => void;
+  declineVehicleSeller: () => void;
+  moveVehicleToDismantlingBay: () => boolean;
+  drainVehicleFluid: (fluid: 'oil' | 'coolant') => boolean;
+  startDismantleComponent: (
+    componentId: VehicleComponentId,
+    forceWithFluidSpill?: boolean
+  ) => boolean;
+  tickDismantlingJob: (dt: number) => void;
+  completeVehicleShell: (forceWithFluidSpill?: boolean) => boolean;
+  moveShellToStaging: () => boolean;
+
+  // Phase 3B: Vehicle Shell Crusher & Metal Recovery Actions
+  vehicleCrusher: VehicleCrusherState;
+  vehicleCrusherModalOpen: boolean;
+  setVehicleCrusherModalOpen: (open: boolean) => void;
+  startShellTransportToCrusher: (vehicleId: string) => boolean;
+  toggleCrusherPlatformLock: () => boolean;
+  toggleCrusherGuards: () => boolean;
+  toggleCrusherDischarge: () => boolean;
+  toggleCrusherPower: () => boolean;
+  setCrusherProgram: (program: CrusherProgram) => void;
+  startCrusherCycle: () => boolean;
+  retractCrusherPlaten: () => boolean;
+  collectCrushedShellOutput: () => boolean;
+  separateCrushedShellOutput: () => boolean;
+  triggerCrusherEStop: () => void;
+  resetCrusherEStop: () => void;
+  clearCrusherFault: () => void;
+  serviceVehicleCrusher: () => boolean;
+  tickVehicleCrusher: (dt: number) => void;
+
+  // Phase 4A: Drivable Industrial Forklift Actions
+  forklift: ForkliftState;
+  mountForklift: () => boolean;
+  dismountForklift: () => boolean;
+  toggleForkliftEngine: () => boolean;
+  toggleForkliftParkingBrake: () => boolean;
+  honkForkliftHorn: () => void;
+  pickUpNearbyLoadWithForklift: () => boolean;
+  depositCarriedLoadFromForklift: () => boolean;
+  refuelForklift: () => boolean;
+  serviceForklift: () => boolean;
+  cycleForkliftCamera: () => void;
+  tickForkliftDrive: (
+    dt: number,
+    inputs: {
+      throttle: number;
+      steer: number;
+      brake: boolean;
+      forkRaise: boolean;
+      forkLower: boolean;
+      tiltFwd: boolean;
+      tiltBack: boolean;
+    }
+  ) => void;
+
+  // Phase 4B: Copper & Aluminum Foundry Actions
+  foundry: FoundryState;
+  foundryModalOpen: boolean;
+  setFoundryModalOpen: (open: boolean) => void;
+  toggleFoundryHatch: () => boolean;
+  toggleFoundryLock: () => boolean;
+  loadFeedstockIntoFoundry: (itemId?: string) => boolean;
+  loadChargePadContainerIntoFoundry: () => boolean;
+  unloadLastFoundryItem: () => void;
+  toggleFoundryPower: () => boolean;
+  setFoundryTargetTemp: (tempC: number) => void;
+  startFoundryHeating: () => boolean;
+  interruptFoundryHeating: () => boolean;
+  startMoltenPour: () => boolean;
+  collectFoundryIngots: () => boolean;
+  collectFoundryResidue: () => boolean;
+  triggerFoundryEStop: () => void;
+  resetFoundryEStop: () => void;
+  clearFoundryFault: () => void;
+  serviceFoundry: () => boolean;
+  tickFoundry: (dt: number) => void;
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleAutosave(getState: () => GameState) {
+  if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+  saveDebounceTimer = setTimeout(() => {
+    void getState().persistNow();
+  }, 450);
+}
+
+export function isPointInsideScale(x: number, z: number): boolean {
+  return (
+    Math.abs(x - SCALE_ZONE.center[0]) <= SCALE_ZONE.halfW &&
+    Math.abs(z - SCALE_ZONE.center[2]) <= SCALE_ZONE.halfD
+  );
+}
+
+export function findMatchingBin(x: number, z: number): MetalGradeId | null {
+  for (const bin of SORTING_BINS) {
+    if (
+      Math.abs(x - bin.center[0]) <= 1.05 &&
+      Math.abs(z - bin.center[2]) <= 1.05
+    ) {
+      return bin.grade;
+    }
+  }
+  return null;
+}
+
+export function doesItemMatchBin(itemGrade: MetalGradeId, binGrade: MetalGradeId): boolean {
+  if (itemGrade === binGrade) return true;
+  if (binGrade === 'copper_pipe' && itemGrade === 'bare_bright_copper') return true;
+  if (binGrade === 'aluminum_can' && itemGrade === 'aluminum_sheet') return true;
+  return false;
+}
+
+export function calculateScaleSummary(
+  items: ScrapItemState[],
+  marketMultipliers: Record<MetalGradeId, number>
+): {
+  count: number;
+  playerCount: number;
+  customerCheckCount: number;
+  totalWeightKg: number;
+  estimatedValue: number;
+} {
+  let count = 0;
+  let playerCount = 0;
+  let customerCheckCount = 0;
+  let totalWeightKg = 0;
+  let estimatedValue = 0;
+
+  for (const item of items) {
+    if (item.zone === 'scale') {
+      count += 1;
+      totalWeightKg += item.weightKg;
+      if (item.owner === 'customer_offer') {
+        customerCheckCount += 1;
+      } else {
+        playerCount += 1;
+        estimatedValue += computeEffectiveItemResaleValue(
+          item.grade,
+          item.weightKg,
+          marketMultipliers,
+          {
+            sortedBonus: item.sortedBonus,
+            contaminationRate: item.contaminationRate ?? 0,
+            contaminationType: item.contaminationType ?? 'none',
+            compressionQualityPct: item.baleMeta?.compressionQualityPct,
+            partConditionPct: item.partMeta?.conditionPct,
+            ingotPurityPct: item.ingotMeta?.purityPct,
+          }
+        );
+      }
+    }
+  }
+
+  return {
+    count,
+    playerCount,
+    customerCheckCount,
+    totalWeightKg: Math.round(totalWeightKg * 10) / 10,
+    estimatedValue: Math.round(estimatedValue * 100) / 100,
+  };
+}
+
+function buildPurchaseRecord(
+  dayNumber: number,
+  customer: CustomerDeliveryState,
+  finalPrice: number,
+  outcome: 'purchased' | 'rejected'
+): PurchaseRecord {
+  const totalWeightKg =
+    Math.round(customer.items.reduce((acc, i) => acc + i.weightKg, 0) * 10) / 10;
+  const avgContam =
+    customer.items.length > 0
+      ? Math.round(
+          (customer.items.reduce((acc, i) => acc + i.contaminationRate, 0) /
+            customer.items.length) *
+            100
+        )
+      : 0;
+  const primaryGrade = customer.items[0]?.trueGrade ?? 'copper_pipe';
+  const projectedProfit =
+    outcome === 'purchased'
+      ? Math.round((customer.estimatedTrueResale - finalPrice) * 100) / 100
+      : 0;
+
+  return {
+    id: `pur_${customer.id}`,
+    dayNumber,
+    customerName: customer.name,
+    personality: customer.personality,
+    deliveryLabel: customer.deliveryLabel,
+    totalWeightKg,
+    primaryGrade,
+    avgContaminationPct: avgContam,
+    askingPrice: customer.askingPrice,
+    finalPrice: outcome === 'purchased' ? finalPrice : 0,
+    estimatedResaleValue: customer.estimatedTrueResale,
+    projectedProfit,
+    outcome,
+  };
+}
+
+export const useGameStore = create<GameState>((set, get) => ({
+  initialized: false,
+  cash: 1200,
+  reputation: 10,
+  xp: 0,
+  dayNumber: 1,
+  totalKgSold: 0,
+  totalSalesCount: 0,
+  playerPosition: [0, 0, 5.5],
+  playerYaw: 0,
+  playerPitch: -0.08,
+  cameraMode: 'fps',
+  equippedTool: 'hands',
+  heldItemId: null,
+  hoveredTarget: null,
+  marketMultipliers: { ...DEFAULT_MULTIPLIERS },
+  items: createStarterItems(),
+  activeCustomer: null,
+  purchaseHistory: [],
+  wireStripper: createInitialWireStripperState(),
+  hydraulicBaler: createInitialHydraulicBalerState(),
+  activeVehicle: null,
+  dismantlingJob: null,
+  stagedShells: [],
+  vehicleHistory: [],
+  settings: { ...DEFAULT_SETTINGS },
+  lastSaleReceipt: null,
+  lastInspection: null,
+  magnetPulseAt: 0,
+  toastMessage: null,
+  pauseMenuOpen: false,
+  ledgerModalOpen: false,
+  negotiationModalOpen: false,
+  stripperModalOpen: false,
+  balerModalOpen: false,
+  vehicleModalOpen: false,
+  vehicleCrusher: createInitialVehicleCrusherState(),
+  vehicleCrusherModalOpen: false,
+  forklift: createInitialForkliftState(),
+  foundry: createInitialFoundryState(),
+  foundryModalOpen: false,
+
+  hydrateFromSave: async () => {
+    const saved = await loadLatestSave();
+    if (saved) {
+      const d = saved.data;
+      audioEngine.setEnabled(d.settings.soundEnabled);
+      set({
+        initialized: true,
+        cash: d.cash,
+        reputation: d.reputation,
+        xp: d.xp,
+        dayNumber: d.dayNumber,
+        totalKgSold: d.totalKgSold,
+        totalSalesCount: d.totalSalesCount,
+        playerPosition: d.playerPosition,
+        playerYaw: d.playerYaw,
+        playerPitch: d.playerPitch,
+        cameraMode: d.cameraMode,
+        equippedTool: d.equippedTool ?? 'hands',
+        heldItemId: d.heldItemId,
+        marketMultipliers: d.marketMultipliers,
+        items: d.items,
+        activeCustomer: d.activeCustomer ?? null,
+        purchaseHistory: d.purchaseHistory ?? [],
+        wireStripper: d.wireStripper ?? createInitialWireStripperState(),
+        hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
+        activeVehicle: d.activeVehicle ?? null,
+        dismantlingJob: d.dismantlingJob ?? null,
+        stagedShells: d.stagedShells ?? [],
+        vehicleHistory: d.vehicleHistory ?? [],
+        vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
+        forklift: d.forklift ?? createInitialForkliftState(),
+        foundry: d.foundry ?? createInitialFoundryState(),
+        settings: d.settings,
+      });
+      get().showToast('Yard progress restored');
+    } else {
+      set({ initialized: true });
+      await get().persistNow();
+    }
+  },
+
+  persistNow: async () => {
+    const s = get();
+    const payload = createSavePayload({
+      cash: s.cash,
+      reputation: s.reputation,
+      xp: s.xp,
+      dayNumber: s.dayNumber,
+      totalKgSold: s.totalKgSold,
+      totalSalesCount: s.totalSalesCount,
+      playerPosition: s.playerPosition,
+      playerYaw: s.playerYaw,
+      playerPitch: s.playerPitch,
+      cameraMode: s.cameraMode,
+      equippedTool: s.equippedTool,
+      heldItemId: s.heldItemId,
+      marketMultipliers: s.marketMultipliers,
+      items: s.items,
+      activeCustomer: s.activeCustomer,
+      purchaseHistory: s.purchaseHistory,
+      wireStripper: s.wireStripper,
+      hydraulicBaler: s.hydraulicBaler,
+      activeVehicle: s.activeVehicle,
+      dismantlingJob: s.dismantlingJob,
+      stagedShells: s.stagedShells,
+      vehicleHistory: s.vehicleHistory,
+      vehicleCrusher: s.vehicleCrusher,
+      forklift: s.forklift,
+      foundry: s.foundry,
+      settings: s.settings,
+    });
+    await saveToStorage(payload);
+  },
+
+  exportSave: async () => {
+    const s = get();
+    const payload: SavePayload = createSavePayload({
+      cash: s.cash,
+      reputation: s.reputation,
+      xp: s.xp,
+      dayNumber: s.dayNumber,
+      totalKgSold: s.totalKgSold,
+      totalSalesCount: s.totalSalesCount,
+      playerPosition: s.playerPosition,
+      playerYaw: s.playerYaw,
+      playerPitch: s.playerPitch,
+      cameraMode: s.cameraMode,
+      equippedTool: s.equippedTool,
+      heldItemId: s.heldItemId,
+      marketMultipliers: s.marketMultipliers,
+      items: s.items,
+      activeCustomer: s.activeCustomer,
+      purchaseHistory: s.purchaseHistory,
+      wireStripper: s.wireStripper,
+      hydraulicBaler: s.hydraulicBaler,
+      activeVehicle: s.activeVehicle,
+      dismantlingJob: s.dismantlingJob,
+      stagedShells: s.stagedShells,
+      vehicleHistory: s.vehicleHistory,
+      vehicleCrusher: s.vehicleCrusher,
+      forklift: s.forklift,
+      foundry: s.foundry,
+      settings: s.settings,
+    });
+    const ok = await getPlatformBridge().exportSaveJson(
+      `scrapyard_day${s.dayNumber}.json`,
+      JSON.stringify(payload, null, 2)
+    );
+    get().showToast(ok ? 'Save exported to JSON' : 'Save export cancelled');
+    return ok;
+  },
+
+  importSave: async () => {
+    const raw = await getPlatformBridge().requestImportSaveJson();
+    if (!raw) {
+      get().showToast('Import cancelled');
+      return false;
+    }
+    try {
+      const parsed = validateSavePayload(JSON.parse(raw));
+      if (!parsed) {
+        get().showToast('Invalid or corrupted save file');
+        return false;
+      }
+      const d = parsed.data;
+      audioEngine.setEnabled(d.settings.soundEnabled);
+      set({
+        cash: d.cash,
+        reputation: d.reputation,
+        xp: d.xp,
+        dayNumber: d.dayNumber,
+        totalKgSold: d.totalKgSold,
+        totalSalesCount: d.totalSalesCount,
+        playerPosition: d.playerPosition,
+        playerYaw: d.playerYaw,
+        playerPitch: d.playerPitch,
+        cameraMode: d.cameraMode,
+        equippedTool: d.equippedTool,
+        heldItemId: d.heldItemId,
+        marketMultipliers: d.marketMultipliers,
+        items: d.items,
+        activeCustomer: d.activeCustomer,
+        purchaseHistory: d.purchaseHistory,
+        wireStripper: d.wireStripper,
+        hydraulicBaler: d.hydraulicBaler,
+        activeVehicle: d.activeVehicle,
+        dismantlingJob: d.dismantlingJob,
+        stagedShells: d.stagedShells,
+        vehicleHistory: d.vehicleHistory,
+        vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
+        forklift: d.forklift ?? createInitialForkliftState(),
+        foundry: d.foundry ?? createInitialFoundryState(),
+        settings: d.settings,
+        pauseMenuOpen: false,
+      });
+      await get().persistNow();
+      get().showToast('Save imported successfully');
+      return true;
+    } catch {
+      get().showToast('Could not parse save JSON');
+      return false;
+    }
+  },
+
+  resetNewGame: async () => {
+    set({
+      cash: 1200,
+      reputation: 10,
+      xp: 0,
+      dayNumber: 1,
+      totalKgSold: 0,
+      totalSalesCount: 0,
+      playerPosition: [0, 0, 5.5],
+      playerYaw: 0,
+      playerPitch: -0.08,
+      cameraMode: 'fps',
+      equippedTool: 'hands',
+      heldItemId: null,
+      hoveredTarget: null,
+      marketMultipliers: { ...DEFAULT_MULTIPLIERS },
+      items: createStarterItems(),
+      activeCustomer: null,
+      purchaseHistory: [],
+      wireStripper: createInitialWireStripperState(),
+      hydraulicBaler: createInitialHydraulicBalerState(),
+      activeVehicle: null,
+      dismantlingJob: null,
+      stagedShells: [],
+      vehicleHistory: [],
+      vehicleCrusher: createInitialVehicleCrusherState(),
+      forklift: createInitialForkliftState(),
+      foundry: createInitialFoundryState(),
+      lastSaleReceipt: null,
+      lastInspection: null,
+      pauseMenuOpen: false,
+      ledgerModalOpen: false,
+      negotiationModalOpen: false,
+      stripperModalOpen: false,
+      balerModalOpen: false,
+      vehicleModalOpen: false,
+      vehicleCrusherModalOpen: false,
+      foundryModalOpen: false,
+    });
+    await get().persistNow();
+    get().showToast('Started fresh Stage 1 yard');
+  },
+
+  setPlayerTransform: (pos, yaw, pitch) => {
+    set({ playerPosition: pos, playerYaw: yaw, playerPitch: pitch });
+  },
+
+  setCameraMode: (mode) => {
+    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(10);
+    set({ cameraMode: mode });
+    scheduleAutosave(get);
+  },
+
+  cycleCameraMode: () => {
+    const order: CameraMode[] = ['fps', 'tps', 'overview'];
+    const current = get().cameraMode;
+    const next = order[(order.indexOf(current) + 1) % order.length];
+    get().setCameraMode(next);
+  },
+
+  setEquippedTool: (tool) => {
+    if (tool === 'magnet' && get().heldItemId) {
+      get().showToast('Drop held scrap before equipping magnet');
+      return;
+    }
+    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(10);
+    set({ equippedTool: tool });
+  },
+
+  setHoveredTarget: (target) => set({ hoveredTarget: target }),
+  setPauseMenuOpen: (open) => set({ pauseMenuOpen: open }),
+  setLedgerModalOpen: (open) => set({ ledgerModalOpen: open }),
+  setNegotiationModalOpen: (open) => set({ negotiationModalOpen: open }),
+  setStripperModalOpen: (open) => set({ stripperModalOpen: open }),
+  setBalerModalOpen: (open) => set({ balerModalOpen: open }),
+  setVehicleModalOpen: (open) => set({ vehicleModalOpen: open }),
+  setFoundryModalOpen: (open) => set({ foundryModalOpen: open }),
+
+  updateSettings: (partial) => {
+    const next = { ...get().settings, ...partial };
+    audioEngine.setEnabled(next.soundEnabled);
+    set({ settings: next });
+    scheduleAutosave(get);
+  },
+
+  showToast: (msg) => {
+    if (toastTimer) clearTimeout(toastTimer);
+    set({ toastMessage: msg });
+    toastTimer = setTimeout(() => {
+      set({ toastMessage: null });
+    }, 2900);
+  },
+
+  pickupScrap: (itemId) => {
+    const state = get();
+    if (state.equippedTool === 'magnet') {
+      state.showToast('Switch to Hands to pick up scrap');
+      return;
+    }
+    if (state.heldItemId) {
+      state.showToast('Hands full — drop current item first');
+      return;
+    }
+    const target = state.items.find((i) => i.id === itemId);
+    if (!target) return;
+
+    audioEngine.playPickup();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+
+    set({ heldItemId: itemId });
+    scheduleAutosave(get);
+  },
+
+  placeHeldScrap: (worldDropPoint) => {
+    const state = get();
+    if (!state.heldItemId) return;
+
+    const item = state.items.find((i) => i.id === state.heldItemId);
+    if (!item) {
+      set({ heldItemId: null });
+      return;
+    }
+
+    const forwardX = -Math.sin(state.playerYaw);
+    const forwardZ = -Math.cos(state.playerYaw);
+    const rawX = worldDropPoint
+      ? worldDropPoint[0]
+      : state.playerPosition[0] + forwardX * 1.55;
+    const rawZ = worldDropPoint
+      ? worldDropPoint[2]
+      : state.playerPosition[2] + forwardZ * 1.55;
+
+    const x = Math.max(YARD_BOUNDS.minX + 0.5, Math.min(YARD_BOUNDS.maxX - 0.5, rawX));
+    const z = Math.max(YARD_BOUNDS.minZ + 0.5, Math.min(YARD_BOUNDS.maxZ - 0.5, rawZ));
+
+    const onScale = isPointInsideScale(x, z);
+    const matchedBin = findMatchingBin(x, z);
+    const onBaleStorage = isPointInsideBaleStorage(x, z);
+    const onPartsRack = isPointInsidePartsRack(x, z);
+    const onFoundryCharge = isPointInsideFoundryChargePad(x, z);
+    const onFoundryCooling = isPointInsideFoundryCoolingRack(x, z);
+
+    let finalX = x;
+    let finalZ = z;
+    let y = 0.16;
+    let zone: ScrapItemState['zone'] = 'yard';
+    let sortedBonus = item.sortedBonus;
+
+    if (onScale) {
+      const countOnScale = state.items.filter(
+        (i) => i.zone === 'scale' && i.id !== item.id
+      ).length;
+      y = 0.36 + (countOnScale % 4) * 0.12;
+      zone = 'scale';
+      audioEngine.playScaleBeep();
+    } else if (onFoundryCharge) {
+      if (item.owner === 'customer_offer') {
+        state.showToast('Purchase scrap before staging on Foundry Charging Pad');
+        zone = 'yard';
+        y = 0.16;
+        audioEngine.playMetalClank();
+      } else {
+        const countOnCharge = state.items.filter(
+          (i) => i.zone === 'foundry_charge' && i.id !== item.id
+        ).length;
+        finalX = FOUNDRY_CHARGE_PAD_POS[0] + ((countOnCharge % 3) - 1) * 0.42;
+        finalZ = FOUNDRY_CHARGE_PAD_POS[2] + (Math.floor(countOnCharge / 3) - 0.5) * 0.45;
+        y = 0.2;
+        zone = 'foundry_charge';
+        audioEngine.playMetalClank();
+        state.showToast(`Staged ${MATERIAL_REGISTRY[item.grade].shortLabel} on Foundry Charge Pad`);
+      }
+    } else if (
+      onFoundryCooling &&
+      (item.grade === 'copper_ingot' || item.grade === 'aluminum_ingot')
+    ) {
+      const countOnPallet = state.items.filter(
+        (i) => i.zone === 'foundry_ingot_pallet' && i.id !== item.id
+      ).length;
+      const col = countOnPallet % 3;
+      const row = Math.floor(countOnPallet / 3) % 2;
+      finalX = FOUNDRY_COOLING_RACK_POS[0] - 0.35 + col * 0.35;
+      finalZ = FOUNDRY_COOLING_RACK_POS[2] - 0.25 + row * 0.5;
+      y = 0.24;
+      zone = 'foundry_ingot_pallet';
+      audioEngine.playMetalClank();
+      state.showToast(`Stacked ${MATERIAL_REGISTRY[item.grade].shortLabel} on Ingot Pallet`);
+    } else if (onBaleStorage && item.grade === 'aluminum_bale') {
+      const storedBales = state.items.filter(
+        (i) => i.zone === 'bale_storage' && i.id !== item.id
+      ).length;
+      const col = storedBales % 2;
+      const row = Math.floor(storedBales / 2) % 2;
+      const layer = Math.floor(storedBales / 4);
+      finalX = BALE_STORAGE_POS[0] - 0.36 + col * 0.72;
+      finalZ = BALE_STORAGE_POS[2] - 0.32 + row * 0.64;
+      y = 0.24 + layer * 0.36;
+      zone = 'bale_storage';
+      audioEngine.playMetalClank();
+      state.showToast(`Stacked Aluminum Bale on Storage Pallet (#${storedBales + 1})`);
+    } else if (onPartsRack) {
+      if (item.owner === 'customer_offer') {
+        state.showToast('Purchase scrap before storing on Parts Rack');
+        zone = 'yard';
+        y = 0.16;
+        audioEngine.playMetalClank();
+      } else {
+        const storedParts = state.items.filter(
+          (i) => i.zone === 'parts_rack' && i.id !== item.id
+        ).length;
+        const slotZ = (storedParts % 4) - 1.5;
+        const shelf = Math.floor(storedParts / 4) % 2;
+        finalX = PARTS_RACK_POS[0] + (shelf === 0 ? -0.14 : 0.14);
+        finalZ = PARTS_RACK_POS[2] + slotZ * 0.52;
+        y = shelf === 0 ? 0.42 : 1.05;
+        zone = 'parts_rack';
+        audioEngine.playMetalClank();
+        state.showToast(`Organized ${MATERIAL_REGISTRY[item.grade].shortLabel} on Parts Rack`);
+      }
+    } else if (matchedBin) {
+      if (item.owner === 'customer_offer') {
+        state.showToast('Buy this delivery from customer before putting in sorting bins!');
+        zone = 'yard';
+        y = 0.16;
+        audioEngine.playMetalClank();
+      } else {
+        zone = 'bin';
+        y = 0.32;
+        const def = MATERIAL_REGISTRY[item.grade];
+        if (!def.canEarnSortBonus) {
+          sortedBonus = false;
+          state.showToast(`${def.shortLabel} cannot qualify for clean-metal sorting bonus`);
+        } else if (doesItemMatchBin(item.grade, matchedBin) && (item.contaminationRate ?? 0) < 0.05) {
+          sortedBonus = true;
+          state.showToast(
+            `Sorted ${def.shortLabel} (+15% purity bonus!)`
+          );
+        } else if (doesItemMatchBin(item.grade, matchedBin)) {
+          sortedBonus = false;
+          state.showToast('Contaminated scrap cannot earn clean sorting bonus');
+        } else {
+          sortedBonus = false;
+          state.showToast('Wrong bin! Contamination removes sorting bonus');
+        }
+        audioEngine.playMetalClank();
+      }
+    } else {
+      audioEngine.playMetalClank();
+    }
+
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+
+    set({
+      heldItemId: null,
+      items: state.items.map((entry) =>
+        entry.id === item.id
+          ? {
+              ...entry,
+              position: [
+                Math.round(finalX * 100) / 100,
+                Math.round(y * 100) / 100,
+                Math.round(finalZ * 100) / 100,
+              ],
+              zone,
+              sortedBonus,
+            }
+          : entry
+      ),
+    });
+    scheduleAutosave(get);
+  },
+
+  sellScaleLoad: () => {
+    const state = get();
+    const onScale = state.items.filter((i) => i.zone === 'scale');
+    if (onScale.length === 0) {
+      state.showToast('Place scrap onto the platform scale first');
+      return;
+    }
+
+    const playerItemsOnScale = onScale.filter((i) => i.owner !== 'customer_offer');
+    const unboughtItemsOnScale = onScale.filter((i) => i.owner === 'customer_offer');
+
+    if (playerItemsOnScale.length === 0 && unboughtItemsOnScale.length > 0) {
+      state.showToast('Purchase delivery from customer before selling their scrap!');
+      return;
+    }
+
+    const summary = calculateScaleSummary(state.items, state.marketMultipliers);
+    const sortedBonusApplied = playerItemsOnScale.some((i) => i.sortedBonus);
+    const xpEarned = Math.max(5, Math.round(summary.totalWeightKg * 2));
+    const repGain = Math.max(1, Math.round(playerItemsOnScale.length * 0.8));
+
+    audioEngine.playCashRegister();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(32);
+
+    const remaining = state.items.filter(
+      (i) => !(i.zone === 'scale' && i.owner !== 'customer_offer')
+    );
+    const nextSalesCount = state.totalSalesCount + 1;
+
+    // Attribute revenue from any vehicle-salvaged parts back to vehicle ledger & activeVehicle
+    const partRevenueByVehicle: Record<string, number> = {};
+    for (const soldItem of playerItemsOnScale) {
+      if (soldItem.partMeta?.vehicleId) {
+        const val = computeEffectiveItemResaleValue(
+          soldItem.grade,
+          soldItem.weightKg,
+          state.marketMultipliers,
+          {
+            sortedBonus: soldItem.sortedBonus,
+            contaminationRate: soldItem.contaminationRate ?? 0,
+            contaminationType: soldItem.contaminationType ?? 'none',
+            partConditionPct: soldItem.partMeta.conditionPct,
+          }
+        );
+        partRevenueByVehicle[soldItem.partMeta.vehicleId] =
+          (partRevenueByVehicle[soldItem.partMeta.vehicleId] ?? 0) + val;
+      }
+    }
+
+    const updatedActiveVehicle =
+      state.activeVehicle && partRevenueByVehicle[state.activeVehicle.id]
+        ? {
+            ...state.activeVehicle,
+            revenueEarnedFromParts:
+              Math.round(
+                (state.activeVehicle.revenueEarnedFromParts +
+                  partRevenueByVehicle[state.activeVehicle.id]) *
+                  100
+              ) / 100,
+          }
+        : state.activeVehicle;
+
+    const updatedVehicleHistory = state.vehicleHistory.map((rec) => {
+      const addRev = partRevenueByVehicle[rec.vehicleId];
+      if (!addRev) return rec;
+      const nextRev = Math.round((rec.revenueFromSoldParts + addRev) * 100) / 100;
+      return {
+        ...rec,
+        revenueFromSoldParts: nextRev,
+        realizedProfit:
+          Math.round(
+            (nextRev - rec.purchasePrice - rec.dismantlingExpenses - rec.disposalExpenses) *
+              100
+          ) / 100,
+      };
+    });
+
+    set({
+      cash: Math.round((state.cash + summary.estimatedValue) * 100) / 100,
+      xp: state.xp + xpEarned,
+      reputation: state.reputation + repGain,
+      totalKgSold: Math.round((state.totalKgSold + summary.totalWeightKg) * 10) / 10,
+      totalSalesCount: nextSalesCount,
+      items: remaining,
+      activeVehicle: updatedActiveVehicle,
+      vehicleHistory: updatedVehicleHistory,
+      lastSaleReceipt: {
+        id: nextSalesCount,
+        count: summary.playerCount,
+        weightKg: summary.totalWeightKg,
+        payout: summary.estimatedValue,
+        sortedBonusApplied,
+      },
+    });
+
+    get().tickMarketPrices();
+    get().showToast(
+      `Sold ${summary.playerCount} item(s) for +$${summary.estimatedValue.toFixed(2)}`
+    );
+    scheduleAutosave(get);
+  },
+
+  clearScaleToYard: () => {
+    const state = get();
+    const onScale = state.items.filter((i) => i.zone === 'scale');
+    if (onScale.length === 0) {
+      state.showToast('Scale deck is already clear');
+      return;
+    }
+    audioEngine.playMetalClank();
+    let offset = 0;
+    set({
+      items: state.items.map((item) => {
+        if (item.zone !== 'scale') return item;
+        offset += 1;
+        const angle = offset * 0.9;
+        return {
+          ...item,
+          zone: item.owner === 'customer_offer' ? 'receiving' : 'yard',
+          position: [
+            Math.round((-2.4 + Math.cos(angle) * 0.9) * 100) / 100,
+            0.16,
+            Math.round((-1.5 + Math.sin(angle) * 0.9) * 100) / 100,
+          ],
+        };
+      }),
+    });
+    state.showToast('Moved scale load back to yard apron');
+    scheduleAutosave(get);
+  },
+
+  spawnGateDropoff: (forcedPersonality) => {
+    const state = get();
+    if (state.activeCustomer) {
+      state.showToast(`${state.activeCustomer.name} is already at the receiving pad!`);
+      return;
+    }
+    if (state.items.length >= 34) {
+      state.showToast('Yard apron is full — weigh & sell existing scrap first!');
+      return;
+    }
+
+    const { customer, worldItems } = generateCustomerDelivery(
+      state.dayNumber + 1,
+      state.reputation,
+      state.marketMultipliers,
+      forcedPersonality
+    );
+
+    audioEngine.playGateBell();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+
+    set({
+      dayNumber: state.dayNumber + 1,
+      activeCustomer: customer,
+      items: [...state.items, ...worldItems],
+    });
+
+    get().tickMarketPrices();
+    state.showToast(`${customer.name} (${customer.personalityLabel}) arriving at Gate!`);
+    scheduleAutosave(get);
+  },
+
+  tickCustomerWalk: (dt) => {
+    const c = get().activeCustomer;
+    if (!c) return;
+
+    if (c.status === 'arriving') {
+      const dx = CUSTOMER_WAIT_POS[0] - c.position[0];
+      const dz = CUSTOMER_WAIT_POS[2] - c.position[2];
+      const dist = Math.hypot(dx, dz);
+      if (dist <= 0.12) {
+        set({
+          activeCustomer: {
+            ...c,
+            status: 'waiting',
+            position: [...CUSTOMER_WAIT_POS],
+            rotationY: Math.atan2(dx, dz),
+          },
+        });
+        return;
+      }
+      const step = Math.min(dist, 2.3 * dt);
+      const nx = c.position[0] + (dx / dist) * step;
+      const nz = c.position[2] + (dz / dist) * step;
+      set({
+        activeCustomer: {
+          ...c,
+          position: [nx, 0, nz],
+          rotationY: Math.atan2(dx, dz),
+        },
+      });
+    } else if (c.status === 'leaving_sold' || c.status === 'leaving_rejected') {
+      const dx = CUSTOMER_SPAWN_POS[0] - c.position[0];
+      const dz = CUSTOMER_SPAWN_POS[2] - c.position[2];
+      const dist = Math.hypot(dx, dz);
+      if (dist <= 0.2) {
+        set({ activeCustomer: null });
+        scheduleAutosave(get);
+        return;
+      }
+      const step = Math.min(dist, 2.5 * dt);
+      const nx = c.position[0] + (dx / dist) * step;
+      const nz = c.position[2] + (dz / dist) * step;
+      set({
+        activeCustomer: {
+          ...c,
+          position: [nx, 0, nz],
+          rotationY: Math.atan2(dx, dz),
+        },
+      });
+    }
+  },
+
+  inspectWithMagnet: (itemId) => {
+    const state = get();
+    const worldItem = state.items.find((i) => i.id === itemId);
+    if (!worldItem) return null;
+
+    const customer = state.activeCustomer;
+    const customerSpec = customer?.items.find((s) => s.itemId === itemId);
+
+    let magnetic = false;
+    let message = '';
+
+    if (customerSpec) {
+      const fb = getMagnetInspectionFeedback(customerSpec);
+      magnetic = fb.magnetic;
+      message = fb.label;
+
+      set({
+        activeCustomer: customer
+          ? {
+              ...customer,
+              items: customer.items.map((spec) =>
+                spec.itemId === itemId
+                  ? {
+                      ...spec,
+                      magnetChecked: true,
+                      magnetResult: magnetic ? 'magnetic' : 'non_magnetic',
+                    }
+                  : spec
+              ),
+            }
+          : null,
+        magnetPulseAt: Date.now(),
+        lastInspection: {
+          itemId,
+          kind: 'magnet',
+          magnetic,
+          message,
+        },
+      });
+    } else {
+      magnetic = isItemMagnetic(
+        worldItem.grade,
+        worldItem.contaminationType ?? 'none'
+      );
+      message = magnetic
+        ? `MAGNET SNAP — Ferrous (${MATERIAL_REGISTRY[worldItem.grade].shortLabel})`
+        : `NO MAGNETIC PULL — Non-Ferrous (${MATERIAL_REGISTRY[worldItem.grade].shortLabel})`;
+      set({
+        magnetPulseAt: Date.now(),
+        lastInspection: {
+          itemId,
+          kind: 'magnet',
+          magnetic,
+          message,
+        },
+      });
+    }
+
+    if (magnetic) {
+      audioEngine.playMagnetSnap();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+    } else {
+      audioEngine.playMagnetClear();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(10);
+    }
+
+    state.showToast(message);
+    return { magnetic, message };
+  },
+
+  inspectVisual: (itemId) => {
+    const state = get();
+    const worldItem = state.items.find((i) => i.id === itemId);
+    if (!worldItem) return null;
+
+    audioEngine.playInspectTick();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+
+    const customer = state.activeCustomer;
+    const spec = customer?.items.find((s) => s.itemId === itemId);
+    let finding = '';
+
+    if (spec && customer) {
+      finding = buildVisualFinding(spec);
+      set({
+        activeCustomer: {
+          ...customer,
+          items: customer.items.map((entry) =>
+            entry.itemId === itemId
+              ? {
+                  ...entry,
+                  visualChecked: true,
+                  visualFinding: finding,
+                }
+              : entry
+          ),
+        },
+        lastInspection: {
+          itemId,
+          kind: 'visual',
+          message: finding,
+        },
+      });
+    } else if (worldItem.grade === 'insulated_copper_wire') {
+      const cond = worldItem.wireCondition ?? 'mixed_wire';
+      const wSpec = WIRE_CONDITION_SPECS[cond];
+      finding = `${wSpec.label} (${worldItem.weightKg.toFixed(1)} kg) — ${wSpec.shortHint}`;
+      set({
+        lastInspection: {
+          itemId,
+          kind: 'visual',
+          message: finding,
+        },
+      });
+    } else if (worldItem.ingotMeta) {
+      const im = worldItem.ingotMeta;
+      finding = `${im.qualityGrade} (${im.purityPct.toFixed(1)}% purity) · ${im.ingotWeightKg.toFixed(2)} kg from ${im.sourceMaterialLabel} [Batch ${im.batchId}]`;
+      set({
+        lastInspection: {
+          itemId,
+          kind: 'visual',
+          message: finding,
+        },
+      });
+    } else {
+      const def = MATERIAL_REGISTRY[worldItem.grade];
+      const contam = Math.round((worldItem.contaminationRate ?? 0) * 100);
+      finding =
+        contam > 0
+          ? `${def.name} (${worldItem.weightKg.toFixed(1)} kg) — ~${contam}% residue/coating`
+          : `Clean ${def.name} (${worldItem.weightKg.toFixed(1)} kg)`;
+      set({
+        lastInspection: {
+          itemId,
+          kind: 'visual',
+          message: finding,
+        },
+      });
+    }
+
+    state.showToast(finding);
+    return finding;
+  },
+
+  submitCustomerOffer: (offer) => {
+    const state = get();
+    const customer = state.activeCustomer;
+    if (!customer || (customer.status !== 'waiting' && customer.status !== 'arriving')) {
+      return;
+    }
+
+    if (offer > state.cash) {
+      state.showToast(`Not enough cash! You have $${state.cash.toFixed(2)}`);
+      return;
+    }
+
+    const evalResult = evaluateCustomerOffer(customer, offer);
+
+    if (evalResult.outcome === 'accepted' && evalResult.finalPrice !== undefined) {
+      const finalPrice = evalResult.finalPrice;
+      audioEngine.playCashRegister();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(30);
+
+      const record = buildPurchaseRecord(
+        state.dayNumber,
+        customer,
+        finalPrice,
+        'purchased'
+      );
+
+      set({
+        cash: Math.round((state.cash - finalPrice) * 100) / 100,
+        xp: state.xp + 12,
+        reputation: state.reputation + 2,
+        negotiationModalOpen: false,
+        items: state.items.map((item) =>
+          item.deliveryLotId === customer.id
+            ? {
+                ...item,
+                owner: 'player',
+                zone: item.zone === 'scale' ? 'scale' : 'yard',
+              }
+            : item
+        ),
+        activeCustomer: {
+          ...customer,
+          status: 'leaving_sold',
+          dialogue: evalResult.dialogue,
+        },
+        purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+      });
+
+      state.showToast(`Purchased ${customer.deliveryLabel} for -$${finalPrice.toFixed(2)}`);
+      scheduleAutosave(get);
+      return;
+    }
+
+    if (evalResult.outcome === 'counter' && evalResult.counterPrice !== undefined) {
+      audioEngine.playInspectTick();
+      set({
+        activeCustomer: {
+          ...customer,
+          round: evalResult.nextRound,
+          patience: evalResult.nextPatience,
+          lastPlayerOffer: offer,
+          currentCounterPrice: evalResult.counterPrice,
+          dialogue: evalResult.dialogue,
+        },
+      });
+      scheduleAutosave(get);
+      return;
+    }
+
+    audioEngine.playDealRejected();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    const heldBelongsToLot = state.items.some(
+      (i) => i.id === state.heldItemId && i.deliveryLotId === customer.id
+    );
+    const record = buildPurchaseRecord(state.dayNumber, customer, 0, 'rejected');
+
+    set({
+      heldItemId: heldBelongsToLot ? null : state.heldItemId,
+      negotiationModalOpen: false,
+      items: state.items.filter((i) => i.deliveryLotId !== customer.id),
+      activeCustomer: {
+        ...customer,
+        status: 'leaving_rejected',
+        dialogue: evalResult.dialogue,
+      },
+      purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+    });
+
+    state.showToast(`${customer.name} packed up and left.`);
+    scheduleAutosave(get);
+  },
+
+  acceptCustomerAsking: () => {
+    const customer = get().activeCustomer;
+    if (!customer) return;
+    const price = customer.currentCounterPrice ?? customer.askingPrice;
+    get().submitCustomerOffer(price);
+  },
+
+  declineCustomer: () => {
+    const state = get();
+    const customer = state.activeCustomer;
+    if (!customer) return;
+
+    audioEngine.playDealRejected();
+    const heldBelongsToLot = state.items.some(
+      (i) => i.id === state.heldItemId && i.deliveryLotId === customer.id
+    );
+    const record = buildPurchaseRecord(state.dayNumber, customer, 0, 'rejected');
+
+    set({
+      heldItemId: heldBelongsToLot ? null : state.heldItemId,
+      negotiationModalOpen: false,
+      items: state.items.filter((i) => i.deliveryLotId !== customer.id),
+      activeCustomer: {
+        ...customer,
+        status: 'leaving_rejected',
+        dialogue: `"Fair enough. Maybe next time."`,
+      },
+      purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+    });
+
+    state.showToast(`Declined ${customer.name}'s delivery`);
+    scheduleAutosave(get);
+  },
+
+  tickMarketPrices: () => {
+    const current = get().marketMultipliers;
+    const next: Record<MetalGradeId, number> = { ...current };
+    for (const def of MATERIAL_LIST) {
+      const delta = (Math.random() - 0.48) * 0.14;
+      const clamped = Math.max(0.75, Math.min(1.4, current[def.id] + delta));
+      next[def.id] = Math.round(clamped * 100) / 100;
+    }
+    set({ marketMultipliers: next });
+  },
+
+  // --- Phase 2B: Wire-Stripping Workstation ---
+
+  loadWireIntoStripper: (explicitItemId) => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (ws.loadedWire) {
+      state.showToast('Feed chute already holds wire — run or unload it first');
+      return false;
+    }
+    if (ws.status === 'estop') {
+      state.showToast('Reset E-STOP before loading wire');
+      return false;
+    }
+
+    const targetId = explicitItemId ?? state.heldItemId;
+    if (!targetId) {
+      state.showToast('Carry insulated copper wire to the feed chute first');
+      return false;
+    }
+
+    const item = state.items.find((i) => i.id === targetId);
+    if (!item) return false;
+
+    if (item.owner === 'customer_offer') {
+      state.showToast('Purchase this wire from the customer before processing it!');
+      return false;
+    }
+
+    const validation = isValidWireInput(item.grade, item.contaminationType);
+    if (!validation.valid) {
+      audioEngine.playDealRejected();
+      state.showToast(validation.reason ?? 'Invalid material for wire stripper');
+      return false;
+    }
+
+    const wireCondition: WireCondition = item.wireCondition ?? 'mixed_wire';
+    audioEngine.playMetalClank();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+
+    set({
+      heldItemId: state.heldItemId === item.id ? null : state.heldItemId,
+      items: state.items.filter((i) => i.id !== item.id),
+      wireStripper: {
+        ...ws,
+        loadedWire: {
+          itemId: item.id,
+          wireCondition,
+          weightKg: item.weightKg,
+          contaminationRate: item.contaminationRate ?? 0,
+          contaminationType: item.contaminationType ?? 'none',
+        },
+        progress: 0,
+        jamClearedCount: 0,
+        jamReason: null,
+      },
+    });
+
+    const wSpec = WIRE_CONDITION_SPECS[wireCondition];
+    state.showToast(`Loaded ${wSpec.label} (${item.weightKg.toFixed(1)} kg) into chute`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  unloadWireFromStripper: () => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (!ws.loadedWire) return;
+    if (ws.status === 'running') {
+      state.showToast('Stop the machine before unloading wire');
+      return;
+    }
+    if (ws.progress > 0.05) {
+      state.showToast('Wire is already partially stripped — finish feeding or clear jam');
+      return;
+    }
+
+    const returnedItem: ScrapItemState = {
+      id: ws.loadedWire.itemId,
+      grade: 'insulated_copper_wire',
+      weightKg: ws.loadedWire.weightKg,
+      position: [-5.1, 0.16, 0.4],
+      rotationY: 0,
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: ws.loadedWire.contaminationRate,
+      contaminationType: ws.loadedWire.contaminationType,
+      wireCondition: ws.loadedWire.wireCondition,
+    };
+
+    audioEngine.playPickup();
+    set({
+      items: [...state.items, returnedItem],
+      wireStripper: {
+        ...ws,
+        loadedWire: null,
+        progress: 0,
+        jamClearedCount: 0,
+        jamReason: null,
+      },
+    });
+    state.showToast('Removed wire spool back onto work apron');
+    scheduleAutosave(get);
+  },
+
+  setStripperBlade: (setting) => {
+    const state = get();
+    if (state.wireStripper.status === 'running') {
+      state.showToast('Stop machine before adjusting blade gap');
+      return;
+    }
+    audioEngine.playWheelClick();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(8);
+    set({
+      wireStripper: {
+        ...state.wireStripper,
+        bladeSetting: setting,
+      },
+    });
+    scheduleAutosave(get);
+  },
+
+  cycleStripperBlade: () => {
+    const cur = get().wireStripper.bladeSetting;
+    const next = (cur >= 5 ? 1 : cur + 1) as 1 | 2 | 3 | 4 | 5;
+    get().setStripperBlade(next);
+    get().showToast(`Stripper Blade Gap set to ${next}/5`);
+  },
+
+  setStripperSpeed: (speed) => {
+    const state = get();
+    audioEngine.playWheelClick();
+    set({
+      wireStripper: {
+        ...state.wireStripper,
+        feedSpeed: speed,
+      },
+    });
+    scheduleAutosave(get);
+  },
+
+  startWireStripper: () => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (ws.status === 'estop') {
+      state.showToast('E-STOP engaged — release E-STOP first');
+      return false;
+    }
+    if (ws.status === 'jammed') {
+      state.showToast('Roller jammed — clear jam before restarting');
+      return false;
+    }
+    if (!ws.loadedWire) {
+      state.showToast('Load insulated copper wire into the intake chute first');
+      return false;
+    }
+
+    const preview = calculateStrippingOutcome(
+      ws.loadedWire,
+      ws.bladeSetting,
+      ws.feedSpeed,
+      ws.conditionPct
+    );
+    if (state.cash < preview.powerCost && ws.progress === 0) {
+      state.showToast(`Need $${preview.powerCost.toFixed(2)} for electricity`);
+      return false;
+    }
+
+    audioEngine.playStripperStart();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+
+    set({
+      wireStripper: {
+        ...ws,
+        status: 'running',
+        jamReason: null,
+      },
+    });
+    return true;
+  },
+
+  stopWireStripper: () => {
+    const state = get();
+    if (state.wireStripper.status !== 'running') return;
+    audioEngine.playStripperStop();
+    set({
+      wireStripper: {
+        ...state.wireStripper,
+        status: 'idle',
+      },
+    });
+    scheduleAutosave(get);
+  },
+
+  triggerWireStripperEStop: () => {
+    const state = get();
+    audioEngine.playEStop();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(40);
+    set({
+      wireStripper: {
+        ...state.wireStripper,
+        status: 'estop',
+      },
+    });
+    state.showToast('EMERGENCY STOP ENGAGED');
+    scheduleAutosave(get);
+  },
+
+  resetWireStripperEStop: () => {
+    const state = get();
+    if (state.wireStripper.status !== 'estop') return;
+    audioEngine.playWheelClick();
+    set({
+      wireStripper: {
+        ...state.wireStripper,
+        status: state.wireStripper.jamReason ? 'jammed' : 'idle',
+      },
+    });
+    state.showToast('E-STOP reset — machine safe');
+    scheduleAutosave(get);
+  },
+
+  clearWireStripperJam: () => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (ws.status !== 'jammed') return;
+    audioEngine.playMetalClank();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    set({
+      wireStripper: {
+        ...ws,
+        status: 'idle',
+        jamClearedCount: ws.jamClearedCount + 1,
+        jamReason: null,
+      },
+    });
+    state.showToast('Feed jam cleared — adjust blade/speed if needed & Start');
+    scheduleAutosave(get);
+  },
+
+  tickWireStripper: (dt) => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (ws.status !== 'running' || !ws.loadedWire) return;
+
+    const outcome = calculateStrippingOutcome(
+      ws.loadedWire,
+      ws.bladeSetting,
+      ws.feedSpeed,
+      ws.conditionPct
+    );
+
+    const deltaProgress = dt / Math.max(1.5, outcome.durationSec);
+    const nextProgress = Math.min(1, ws.progress + deltaProgress);
+
+    // Trigger deterministic jam once if settings mismatch or reckless speed
+    if (
+      ws.jamClearedCount === 0 &&
+      outcome.willJamAtProgress !== null &&
+      nextProgress >= outcome.willJamAtProgress
+    ) {
+      audioEngine.playJamAlarm();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(38);
+      set({
+        wireStripper: {
+          ...ws,
+          status: 'jammed',
+          progress: outcome.willJamAtProgress,
+          jamReason: outcome.jamReason ?? 'Roller feed jam — clear chute!',
+          conditionPct: Math.max(15, Math.round((ws.conditionPct - 2) * 10) / 10),
+        },
+      });
+      state.showToast('MACHINE JAM! Clear rollers & check blade gap');
+      scheduleAutosave(get);
+      return;
+    }
+
+    if (nextProgress >= 1) {
+      audioEngine.playStripperComplete();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+
+      const newCopper =
+        Math.round((ws.uncollectedCopperKg + outcome.copperKg) * 100) / 100;
+      const newIns =
+        Math.round((ws.uncollectedInsulationKg + outcome.insulationKg) * 100) / 100;
+      const wearLoss = Math.max(0.4, ws.loadedWire.weightKg * 0.25);
+
+      set({
+        cash: Math.max(0, Math.round((state.cash - outcome.powerCost) * 100) / 100),
+        xp: state.xp + Math.max(6, Math.round(outcome.copperKg * 4)),
+        wireStripper: {
+          ...ws,
+          status: 'idle',
+          loadedWire: null,
+          progress: 0,
+          jamClearedCount: 0,
+          jamReason: null,
+          conditionPct: Math.max(15, Math.round((ws.conditionPct - wearLoss) * 10) / 10),
+          uncollectedCopperKg: newCopper,
+          uncollectedInsulationKg: newIns,
+          totalProcessedKg:
+            Math.round((ws.totalProcessedKg + ws.loadedWire.weightKg) * 10) / 10,
+          totalPowerCostPaid:
+            Math.round((ws.totalPowerCostPaid + outcome.powerCost) * 100) / 100,
+        },
+      });
+
+      state.showToast(
+        `Stripped +${outcome.copperKg.toFixed(1)} kg Bare Copper (-$${outcome.powerCost.toFixed(2)} power)`
+      );
+      scheduleAutosave(get);
+      return;
+    }
+
+    set({
+      wireStripper: {
+        ...ws,
+        progress: nextProgress,
+      },
+    });
+  },
+
+  collectStrippedCopper: () => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (ws.uncollectedCopperKg <= 0.05) {
+      state.showToast('Copper catch tray is empty');
+      return false;
+    }
+    if (state.heldItemId) {
+      state.showToast('Hands full — drop current item first');
+      return false;
+    }
+
+    const weightKg = Math.round(ws.uncollectedCopperKg * 10) / 10;
+    const newItem: ScrapItemState = {
+      id: nextItemId('bare_cu'),
+      grade: 'bare_bright_copper',
+      weightKg,
+      position: [-5.1, 0.25, 0.1],
+      rotationY: 0,
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: 0,
+      contaminationType: 'none',
+    };
+
+    audioEngine.playPickup();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+
+    set({
+      equippedTool: 'hands',
+      heldItemId: newItem.id,
+      items: [...state.items, newItem],
+      wireStripper: {
+        ...ws,
+        uncollectedCopperKg: 0,
+      },
+    });
+    state.showToast(`Collected ${weightKg.toFixed(1)} kg Bare Bright Copper!`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  collectStrippedInsulation: () => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (ws.uncollectedInsulationKg <= 0.05) {
+      state.showToast('Insulation waste bin is empty');
+      return false;
+    }
+    if (state.heldItemId) {
+      state.showToast('Hands full — drop current item first');
+      return false;
+    }
+
+    const weightKg = Math.round(ws.uncollectedInsulationKg * 10) / 10;
+    const newItem: ScrapItemState = {
+      id: nextItemId('pvc_waste'),
+      grade: 'insulation_waste',
+      weightKg,
+      position: [-5.1, 0.2, 0.7],
+      rotationY: 0,
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: 0,
+      contaminationType: 'none',
+    };
+
+    audioEngine.playPickup();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+
+    set({
+      equippedTool: 'hands',
+      heldItemId: newItem.id,
+      items: [...state.items, newItem],
+      wireStripper: {
+        ...ws,
+        uncollectedInsulationKg: 0,
+      },
+    });
+    state.showToast(`Collected ${weightKg.toFixed(1)} kg Stripped PVC Insulation`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  serviceWireStripper: () => {
+    const state = get();
+    const ws = state.wireStripper;
+    if (ws.conditionPct >= 95) {
+      state.showToast('Blades & rollers are already sharp');
+      return false;
+    }
+    const cost = 20;
+    if (state.cash < cost) {
+      state.showToast('Need $20.00 to replace worn stripper blades');
+      return false;
+    }
+    audioEngine.playWheelClick();
+    set({
+      cash: Math.round((state.cash - cost) * 100) / 100,
+      wireStripper: {
+        ...ws,
+        conditionPct: 100,
+      },
+    });
+    state.showToast('Serviced stripper blades & oiled rollers (-$20.00)');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  // --- Phase 2C: Hydraulic Scrap Baler ---
+
+  toggleBalerDoor: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState === 'estop') {
+      state.showToast('Reset Baler E-STOP before operating chamber door');
+      return false;
+    }
+    if (hb.doorLocked) {
+      state.showToast('Unlock mechanical door latch before opening chamber door');
+      return false;
+    }
+    if (hb.ramPhase !== 'retracted' && hb.ramPhase !== 'compressed') {
+      state.showToast('Wait until hydraulic ram finishes moving');
+      return false;
+    }
+    if (hb.ramPosition > 0.05) {
+      state.showToast('Retract hydraulic ram before opening loading door');
+      return false;
+    }
+
+    const nextDoor = hb.doorState === 'open' ? 'closed' : 'open';
+    audioEngine.playDoorLatch(nextDoor === 'closed');
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+
+    set({
+      hydraulicBaler: {
+        ...hb,
+        doorState: nextDoor,
+        faultState:
+          hb.faultState === 'door_interlock' && nextDoor === 'closed'
+            ? 'none'
+            : hb.faultState,
+        faultReason:
+          hb.faultState === 'door_interlock' && nextDoor === 'closed'
+            ? null
+            : hb.faultReason,
+      },
+    });
+    state.showToast(
+      nextDoor === 'open' ? 'Baler loading door OPEN' : 'Baler loading door CLOSED — engage lock'
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleBalerDoorLock: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState === 'estop') {
+      state.showToast('Reset E-STOP before toggling door lock');
+      return false;
+    }
+    if (!hb.doorLocked && hb.doorState !== 'closed') {
+      state.showToast('Close loading door completely before engaging latch lock!');
+      return false;
+    }
+    if (hb.doorLocked && (hb.ramPhase === 'extending' || hb.ramPhase === 'retracting')) {
+      state.showToast('Safety interlock: cannot unlock door while ram is cycling!');
+      return false;
+    }
+    if (hb.doorLocked && hb.ramPosition > 0.05) {
+      state.showToast('Retract ram fully before unlocking chamber door');
+      return false;
+    }
+
+    const nextLocked = !hb.doorLocked;
+    audioEngine.playDoorLatch(nextLocked);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+
+    set({
+      hydraulicBaler: {
+        ...hb,
+        doorLocked: nextLocked,
+        faultState:
+          nextLocked && hb.faultState === 'door_interlock' ? 'none' : hb.faultState,
+        faultReason:
+          nextLocked && hb.faultState === 'door_interlock' ? null : hb.faultReason,
+      },
+    });
+    state.showToast(
+      nextLocked ? 'Chamber door LOCKED — safety interlock armed' : 'Chamber door UNLOCKED'
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  loadScrapIntoBaler: (explicitItemId) => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState === 'estop') {
+      state.showToast('Reset Baler E-STOP before loading');
+      return false;
+    }
+    if (hb.uncollectedBale) {
+      state.showToast('Discharge & collect finished bale before loading new scrap');
+      return false;
+    }
+    if (hb.doorState !== 'open' || hb.doorLocked) {
+      state.showToast('Unlock and OPEN the loading door first');
+      return false;
+    }
+    if (hb.ramPhase !== 'retracted' || hb.ramPosition > 0.05) {
+      state.showToast('Retract hydraulic ram before loading');
+      return false;
+    }
+
+    const targetId = explicitItemId ?? state.heldItemId;
+    if (!targetId) {
+      state.showToast('Carry Aluminum Cans or Aluminum Sheet to the baler chamber');
+      return false;
+    }
+
+    const item = state.items.find((i) => i.id === targetId);
+    if (!item) return false;
+
+    if (item.owner === 'customer_offer') {
+      state.showToast('Purchase this scrap from the customer before baling it!');
+      return false;
+    }
+
+    const check = isValidBalerInput(item.grade, item.contaminationType);
+    if (!check.valid) {
+      audioEngine.playDealRejected();
+      state.showToast(check.reason ?? 'Incompatible material for Hydraulic Baler');
+      return false;
+    }
+
+    const curSummary = getBalerLoadSummary(hb.loadedItems);
+    if (curSummary.itemCount >= BALER_CONFIG.maxItemCount) {
+      audioEngine.playDealRejected();
+      state.showToast(
+        `Chamber full (${BALER_CONFIG.maxItemCount} pieces max) — close door & compress!`
+      );
+      return false;
+    }
+    if (curSummary.totalWeightKg + item.weightKg > BALER_CONFIG.maxCapacityKg) {
+      audioEngine.playDealRejected();
+      state.showToast(
+        `Chamber overload blocked! (${(curSummary.totalWeightKg + item.weightKg).toFixed(1)} / ${BALER_CONFIG.maxCapacityKg} kg max)`
+      );
+      return false;
+    }
+
+    const inputValueAtLoad = computeEffectiveItemResaleValue(
+      item.grade,
+      item.weightKg,
+      state.marketMultipliers,
+      {
+        sortedBonus: item.sortedBonus,
+        contaminationRate: item.contaminationRate ?? 0,
+        contaminationType: item.contaminationType ?? 'none',
+      }
+    );
+
+    const loadedEntry: BalerLoadedItem = {
+      itemId: item.id,
+      grade: item.grade,
+      weightKg: item.weightKg,
+      contaminationRate: item.contaminationRate ?? 0,
+      contaminationType: item.contaminationType ?? 'none',
+      inputValueAtLoad,
+    };
+
+    audioEngine.playMetalClank();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+
+    const nextLoaded = [...hb.loadedItems, loadedEntry];
+    const nextTotal = getBalerLoadSummary(nextLoaded).totalWeightKg;
+
+    set({
+      heldItemId: state.heldItemId === item.id ? null : state.heldItemId,
+      items: state.items.filter((i) => i.id !== item.id),
+      hydraulicBaler: {
+        ...hb,
+        loadedItems: nextLoaded,
+      },
+    });
+    state.showToast(
+      `Loaded ${MATERIAL_REGISTRY[item.grade].shortLabel} (${nextTotal.toFixed(1)}/${BALER_CONFIG.maxCapacityKg} kg)`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  unloadLastBalerItem: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.loadedItems.length === 0) return;
+    if (hb.doorState !== 'open' || hb.doorLocked || hb.ramPosition > 0.05) {
+      state.showToast('Open loading door with ram retracted to unload scrap');
+      return;
+    }
+
+    const popped = hb.loadedItems[hb.loadedItems.length - 1];
+    const returned: ScrapItemState = {
+      id: popped.itemId,
+      grade: popped.grade,
+      weightKg: popped.weightKg,
+      position: [-5.0, 0.16, 4.9],
+      rotationY: 0,
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: popped.contaminationRate,
+      contaminationType: popped.contaminationType,
+    };
+
+    audioEngine.playPickup();
+    set({
+      items: [...state.items, returned],
+      hydraulicBaler: {
+        ...hb,
+        loadedItems: hb.loadedItems.slice(0, -1),
+      },
+    });
+    state.showToast(`Removed ${MATERIAL_REGISTRY[popped.grade].shortLabel} from chamber`);
+    scheduleAutosave(get);
+  },
+
+  toggleBalerPower: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState === 'estop') {
+      state.showToast('Reset E-STOP before powering hydraulic unit');
+      return false;
+    }
+    if (hb.ramPhase === 'extending' || hb.ramPhase === 'retracting') {
+      state.showToast('Wait for ram cycle or use E-STOP to halt');
+      return false;
+    }
+    const nextPower = !hb.hydraulicPowerOn;
+    if (nextPower) {
+      audioEngine.playHydraulicPowerOn();
+    } else {
+      audioEngine.playStripperStop();
+    }
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    set({
+      hydraulicBaler: {
+        ...hb,
+        hydraulicPowerOn: nextPower,
+        currentPressurePsi: nextPower ? 120 : 0,
+      },
+    });
+    state.showToast(
+      nextPower ? 'Hydraulic Power Unit ONLINE (120 PSI standby)' : 'Hydraulic Power Unit OFF'
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  setBalerTargetPressure: (psi) => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.ramPhase === 'extending' || hb.ramPhase === 'retracting') {
+      state.showToast('Cannot change relief pressure mid-stroke');
+      return;
+    }
+    audioEngine.playWheelClick();
+    set({
+      hydraulicBaler: {
+        ...hb,
+        targetPressurePsi: psi,
+      },
+    });
+    scheduleAutosave(get);
+  },
+
+  startBalerCompression: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+
+    if (hb.faultState === 'estop') {
+      state.showToast('E-STOP engaged — reset E-STOP first');
+      return false;
+    }
+    if (hb.faultState !== 'none') {
+      state.showToast(`Clear active fault (${hb.faultState}) before starting compression`);
+      return false;
+    }
+    if (hb.doorState !== 'closed' || !hb.doorLocked) {
+      audioEngine.playJamAlarm();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(32);
+      set({
+        hydraulicBaler: {
+          ...hb,
+          faultState: 'door_interlock',
+          faultReason:
+            'Door Safety Interlock tripped! Close & lock chamber door before compressing.',
+        },
+      });
+      state.showToast('DOOR INTERLOCK FAULT: Close and lock door first!');
+      return false;
+    }
+    if (!hb.hydraulicPowerOn) {
+      state.showToast('Turn ON Hydraulic Power Unit before compressing');
+      return false;
+    }
+    if (hb.uncollectedBale) {
+      state.showToast('Retract, unlock & collect finished bale first');
+      return false;
+    }
+
+    const loadSummary = getBalerLoadSummary(hb.loadedItems);
+    if (hb.loadedItems.length === 0 || loadSummary.totalWeightKg < BALER_CONFIG.minBaleWeightKg) {
+      state.showToast(
+        `Load at least ${BALER_CONFIG.minBaleWeightKg.toFixed(1)} kg of aluminum scrap first`
+      );
+      return false;
+    }
+    if (hb.ramPhase !== 'retracted') {
+      state.showToast('Retract ram completely before starting a new compression stroke');
+      return false;
+    }
+
+    const outcome = calculateBalerCompressionOutcome(
+      hb.loadedItems,
+      hb.targetPressurePsi,
+      hb.conditionPct,
+      hb.jamClearedCount
+    );
+    if (state.cash < outcome.powerCost) {
+      state.showToast(`Need $${outcome.powerCost.toFixed(2)} for hydraulic power`);
+      return false;
+    }
+
+    audioEngine.playCompressionCreak();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+
+    set({
+      hydraulicBaler: {
+        ...hb,
+        ramPhase: 'extending',
+        dischargeOpen: false,
+      },
+    });
+    state.showToast('Hydraulic ram extending — compressing aluminum load...');
+    return true;
+  },
+
+  retractBalerRam: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState === 'estop') {
+      state.showToast('Reset E-STOP before retracting ram');
+      return false;
+    }
+    if (hb.faultState !== 'none') {
+      state.showToast('Resolve active fault before retracting ram');
+      return false;
+    }
+    if (!hb.hydraulicPowerOn) {
+      state.showToast('Turn ON Hydraulic Power Unit to retract ram');
+      return false;
+    }
+    if (hb.ramPosition <= 0.01) {
+      state.showToast('Hydraulic ram is already fully retracted');
+      return false;
+    }
+    audioEngine.playHydraulicPumpPulse(800);
+    set({
+      hydraulicBaler: {
+        ...hb,
+        ramPhase: 'retracting',
+      },
+    });
+    return true;
+  },
+
+  toggleBalerDischarge: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState === 'estop') {
+      state.showToast('Reset E-STOP first');
+      return false;
+    }
+    if (hb.doorLocked) {
+      state.showToast('Unlock mechanical chamber latch before opening bale discharge');
+      return false;
+    }
+    if (hb.ramPhase !== 'retracted' || hb.ramPosition > 0.05) {
+      state.showToast('Retract hydraulic ram completely before opening bale discharge');
+      return false;
+    }
+    if (!hb.uncollectedBale && !hb.dischargeOpen) {
+      state.showToast('No finished bale in discharge chute yet');
+      return false;
+    }
+
+    const nextOpen = !hb.dischargeOpen;
+    audioEngine.playBaleDischarge();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    set({
+      hydraulicBaler: {
+        ...hb,
+        dischargeOpen: nextOpen,
+      },
+    });
+    state.showToast(
+      nextOpen ? 'Discharge gate OPEN — collect finished bale!' : 'Discharge gate closed'
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  collectBalerBale: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (!hb.uncollectedBale) {
+      state.showToast('No finished bale ready in discharge chute');
+      return false;
+    }
+    if (!hb.dischargeOpen) {
+      state.showToast('Unlock chamber & open bale discharge gate first');
+      return false;
+    }
+    if (state.heldItemId) {
+      state.showToast('Hands full — drop current item first');
+      return false;
+    }
+
+    const baleMeta = hb.uncollectedBale;
+    const avgContam =
+      baleMeta.compressionQuality === 'Contaminated / Loose' ? 0.12 : 0;
+
+    const baleItem: ScrapItemState = {
+      id: baleMeta.baleId,
+      grade: 'aluminum_bale',
+      weightKg: baleMeta.totalWeightKg,
+      position: [-4.9, 0.24, 5.2],
+      rotationY: 0,
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: avgContam,
+      contaminationType: avgContam > 0 ? 'oil_grease' : 'none',
+      baleMeta,
+    };
+
+    audioEngine.playPickup();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+
+    set({
+      equippedTool: 'hands',
+      heldItemId: baleItem.id,
+      items: [...state.items, baleItem],
+      hydraulicBaler: {
+        ...hb,
+        uncollectedBale: null,
+        dischargeOpen: false,
+        doorState: 'open',
+      },
+    });
+    state.showToast(
+      `Collected ${baleMeta.totalWeightKg.toFixed(1)} kg ${baleMeta.compressionQuality} Aluminum Bale!`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  triggerBalerEStop: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    audioEngine.playEStop();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(42);
+    set({
+      hydraulicBaler: {
+        ...hb,
+        hydraulicPowerOn: false,
+        currentPressurePsi: 0,
+        ramPhase: hb.ramPosition >= 0.99 ? 'compressed' : 'retracted',
+        faultState: 'estop',
+        faultReason: 'Emergency Stop button depressed — hydraulic pump locked out.',
+      },
+    });
+    state.showToast('BALER EMERGENCY STOP ENGAGED');
+    scheduleAutosave(get);
+  },
+
+  resetBalerEStop: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState !== 'estop') return;
+    audioEngine.playWheelClick();
+    set({
+      hydraulicBaler: {
+        ...hb,
+        faultState: 'none',
+        faultReason: null,
+        ramPhase: hb.ramPosition > 0.05 ? 'compressed' : 'retracted',
+      },
+    });
+    state.showToast('Baler E-STOP reset — turn Hydraulic Power ON to resume');
+    scheduleAutosave(get);
+  },
+
+  clearBalerInterlock: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState !== 'door_interlock') return;
+    audioEngine.playWheelClick();
+    set({
+      hydraulicBaler: {
+        ...hb,
+        faultState: 'none',
+        faultReason: null,
+      },
+    });
+    state.showToast('Interlock cleared — close and lock chamber door');
+  },
+
+  bleedBalerPressure: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState !== 'overpressure') return;
+    audioEngine.playDoorLatch(false);
+    set({
+      hydraulicBaler: {
+        ...hb,
+        faultState: 'none',
+        faultReason: null,
+        currentPressurePsi: 120,
+        targetPressurePsi: 2400,
+        ramPhase: hb.ramPosition > 0.05 ? 'compressed' : 'retracted',
+      },
+    });
+    state.showToast('Relief valve bled — target pressure dropped to 2400 PSI. Retract ram.');
+    scheduleAutosave(get);
+  },
+
+  clearBalerJam: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState !== 'jam') return;
+    audioEngine.playMetalClank();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+    set({
+      hydraulicBaler: {
+        ...hb,
+        faultState: 'none',
+        faultReason: null,
+        jamClearedCount: hb.jamClearedCount + 1,
+        ramPhase: 'retracted',
+        ramPosition: 0,
+        currentPressurePsi: hb.hydraulicPowerOn ? 120 : 0,
+      },
+    });
+    state.showToast('Cleared chamber jam & jogged ram back to top');
+    scheduleAutosave(get);
+  },
+
+  serviceHydraulicBaler: () => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.conditionPct >= 95 && hb.faultState !== 'hydraulic_low') {
+      state.showToast('Hydraulic seals & fluid are already in top shape');
+      return false;
+    }
+    const cost = BALER_CONFIG.serviceCost;
+    if (state.cash < cost) {
+      state.showToast(`Need $${cost.toFixed(2)} to service hydraulic seals & pump`);
+      return false;
+    }
+    audioEngine.playWheelClick();
+    set({
+      cash: Math.round((state.cash - cost) * 100) / 100,
+      hydraulicBaler: {
+        ...hb,
+        conditionPct: 100,
+        faultState: hb.faultState === 'hydraulic_low' ? 'none' : hb.faultState,
+        faultReason: hb.faultState === 'hydraulic_low' ? null : hb.faultReason,
+      },
+    });
+    state.showToast(`Serviced hydraulic baler seals & fluid (-$${cost.toFixed(2)})`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  tickHydraulicBaler: (dt) => {
+    const state = get();
+    const hb = state.hydraulicBaler;
+    if (hb.faultState !== 'none') return;
+
+    if (hb.ramPhase === 'extending') {
+      const outcome = calculateBalerCompressionOutcome(
+        hb.loadedItems,
+        hb.targetPressurePsi,
+        hb.conditionPct,
+        hb.jamClearedCount
+      );
+      const step = dt / Math.max(2.0, outcome.strokeDurationSec);
+      const nextPos = Math.min(1, hb.ramPosition + step);
+      const nextPsi = Math.round(
+        180 + (outcome.peakExpectedPsi - 180) * Math.pow(nextPos, 1.35)
+      );
+
+      if (
+        outcome.deterministicFault &&
+        nextPos >= outcome.deterministicFault.atRamPos
+      ) {
+        audioEngine.playJamAlarm();
+        if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(38);
+        set({
+          hydraulicBaler: {
+            ...hb,
+            ramPhase: 'compressed',
+            ramPosition: outcome.deterministicFault.atRamPos,
+            currentPressurePsi:
+              outcome.deterministicFault.faultState === 'hydraulic_low'
+                ? 420
+                : outcome.peakExpectedPsi,
+            faultState: outcome.deterministicFault.faultState,
+            faultReason: outcome.deterministicFault.reason,
+            conditionPct: Math.max(
+              15,
+              Math.round((hb.conditionPct - 2.2) * 10) / 10
+            ),
+          },
+        });
+        state.showToast(`BALER FAULT: ${outcome.deterministicFault.faultState.toUpperCase()}`);
+        scheduleAutosave(get);
+        return;
+      }
+
+      if (nextPos >= 1) {
+        const loadSummary = getBalerLoadSummary(hb.loadedItems);
+        const composition: FinishedBaleMeta['composition'] = [];
+        if (loadSummary.canKg > 0) {
+          composition.push({
+            grade: 'aluminum_can',
+            weightKg: loadSummary.canKg,
+            ratio: Math.round((loadSummary.canKg / loadSummary.totalWeightKg) * 100) / 100,
+          });
+        }
+        if (loadSummary.sheetKg > 0) {
+          composition.push({
+            grade: 'aluminum_sheet',
+            weightKg: loadSummary.sheetKg,
+            ratio: Math.round((loadSummary.sheetKg / loadSummary.totalWeightKg) * 100) / 100,
+          });
+        }
+
+        const estValue = computeEffectiveItemResaleValue(
+          'aluminum_bale',
+          outcome.finishedWeightKg,
+          state.marketMultipliers,
+          {
+            contaminationRate:
+              outcome.compressionQuality === 'Contaminated / Loose' ? 0.12 : 0,
+            compressionQualityPct: outcome.compressionQualityPct,
+          }
+        );
+
+        const baleMeta: FinishedBaleMeta = {
+          baleId: nextItemId('al_bale'),
+          materialType: 'aluminum',
+          composition,
+          totalWeightKg: outcome.finishedWeightKg,
+          dimensionsCm: outcome.dimensionsCm,
+          compressionQuality: outcome.compressionQuality,
+          compressionQualityPct: outcome.compressionQualityPct,
+          producedDay: state.dayNumber,
+          estimatedResaleValue: estValue,
+          powerCostPaid: outcome.powerCost,
+        };
+
+        audioEngine.playStripperComplete();
+        if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(26);
+
+        set({
+          cash: Math.max(0, Math.round((state.cash - outcome.powerCost) * 100) / 100),
+          xp: state.xp + Math.max(8, Math.round(outcome.finishedWeightKg * 2.5)),
+          hydraulicBaler: {
+            ...hb,
+            ramPhase: 'compressed',
+            ramPosition: 1,
+            currentPressurePsi: outcome.peakExpectedPsi,
+            loadedItems: [],
+            jamClearedCount: 0,
+            uncollectedBale: baleMeta,
+            conditionPct: Math.max(
+              15,
+              Math.round((hb.conditionPct - BALER_CONFIG.wearPerCycleBase) * 10) / 10
+            ),
+            totalBalesProduced: hb.totalBalesProduced + 1,
+            totalBaledKg:
+              Math.round((hb.totalBaledKg + outcome.finishedWeightKg) * 10) / 10,
+            totalPowerCostPaid:
+              Math.round((hb.totalPowerCostPaid + outcome.powerCost) * 100) / 100,
+          },
+        });
+        state.showToast(
+          `Compressed ${outcome.finishedWeightKg.toFixed(1)} kg ${outcome.compressionQuality} Bale! Retract ram & unlock to discharge.`
+        );
+        scheduleAutosave(get);
+        return;
+      }
+
+      set({
+        hydraulicBaler: {
+          ...hb,
+          ramPosition: nextPos,
+          currentPressurePsi: nextPsi,
+        },
+      });
+      return;
+    }
+
+    if (hb.ramPhase === 'retracting') {
+      const nextPos = Math.max(0, hb.ramPosition - dt / 2.2);
+      const nextPsi = hb.hydraulicPowerOn ? Math.round(120 + nextPos * 600) : 0;
+      if (nextPos <= 0) {
+        audioEngine.playWheelClick();
+        set({
+          hydraulicBaler: {
+            ...hb,
+            ramPhase: 'retracted',
+            ramPosition: 0,
+            currentPressurePsi: hb.hydraulicPowerOn ? 120 : 0,
+          },
+        });
+        state.showToast(
+          hb.uncollectedBale
+            ? 'Ram retracted — unlock door & open discharge to collect bale!'
+            : 'Hydraulic ram retracted'
+        );
+        scheduleAutosave(get);
+        return;
+      }
+      set({
+        hydraulicBaler: {
+          ...hb,
+          ramPosition: nextPos,
+          currentPressurePsi: nextPsi,
+        },
+      });
+    }
+  },
+
+  // --- Phase 3A: Vehicle Intake, Inspection & Physical Dismantling ---
+
+  callVehicleSeller: (options) => {
+    const state = get();
+    if (state.activeVehicle) {
+      state.showToast(
+        `${state.activeVehicle.modelName} is already active (${state.activeVehicle.owner === 'seller_offer' ? 'on Intake Pad' : 'in Dismantling Bay'})`
+      );
+      return false;
+    }
+
+    const vehicle = generateIncomingVehicle(
+      state.dayNumber,
+      state.reputation,
+      state.marketMultipliers,
+      options
+    );
+
+    audioEngine.playVehicleArrive();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+
+    set({ activeVehicle: vehicle });
+    state.showToast(
+      `${vehicle.seller.name} (${vehicle.seller.personalityLabel}) arrived with ${vehicle.modelName}!`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  inspectVehicleZone: (zone) => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v) return null;
+
+    const record = v.inspection[zone];
+    if (!record) return null;
+
+    audioEngine.playInspectTick();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+
+    const updatedRecord: VehicleInspectionRecord = {
+      ...record,
+      inspected: true,
+    };
+
+    const nextVehicle: VehicleState = {
+      ...v,
+      hoodOpen: zone === 'engine' ? true : v.hoodOpen,
+      inspection: {
+        ...v.inspection,
+        [zone]: updatedRecord,
+      },
+    };
+
+    set({ activeVehicle: nextVehicle });
+    const defectNote = updatedRecord.hiddenDefectFound
+      ? ` DEFECT: ${updatedRecord.hiddenDefectFound}`
+      : '';
+    state.showToast(
+      `Inspected ${updatedRecord.label} (${updatedRecord.conditionPct}%): ${updatedRecord.summary}${defectNote}`
+    );
+    scheduleAutosave(get);
+    return updatedRecord;
+  },
+
+  toggleVehicleHood: () => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v) return;
+    audioEngine.playDoorLatch(!v.hoodOpen);
+    set({
+      activeVehicle: {
+        ...v,
+        hoodOpen: !v.hoodOpen,
+      },
+    });
+  },
+
+  submitVehicleOffer: (offer) => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v || v.owner !== 'seller_offer') return;
+
+    if (offer > state.cash) {
+      state.showToast(`Not enough cash! Balance is $${state.cash.toFixed(2)}`);
+      return;
+    }
+
+    const evalRes = evaluateVehicleOffer(v.seller, offer);
+    if (evalRes.outcome === 'accepted' && evalRes.finalPrice !== undefined) {
+      const price = evalRes.finalPrice;
+      const val = computeVehicleValuationSummary(v, state.marketMultipliers, false);
+      const tx: VehicleTransactionRecord = {
+        id: `vtx_${v.id}`,
+        vehicleId: v.id,
+        dayNumber: state.dayNumber,
+        modelName: v.modelName,
+        sellerName: v.seller.name,
+        personality: v.seller.personality,
+        overallConditionPct: v.overallConditionPct,
+        purchasePrice: price,
+        estimatedRecoveryValue: val.netEstimatedValue,
+        dismantlingExpenses: 0,
+        disposalExpenses: 0,
+        recoveredPartsCount: 0,
+        revenueFromSoldParts: 0,
+        projectedProfit: Math.round((val.netEstimatedValue - price) * 100) / 100,
+        realizedProfit: -price,
+        outcome: 'purchased',
+        shellCompleted: false,
+      };
+
+      audioEngine.playCashRegister();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(32);
+
+      set({
+        cash: Math.round((state.cash - price) * 100) / 100,
+        xp: state.xp + 18,
+        reputation: state.reputation + 2,
+        vehicleModalOpen: false,
+        activeVehicle: {
+          ...v,
+          owner: 'player',
+          purchasePrice: price,
+          seller: {
+            ...v.seller,
+            dialogue: evalRes.dialogue,
+          },
+        },
+        vehicleHistory: [tx, ...state.vehicleHistory].slice(0, 30),
+      });
+      state.showToast(
+        `Purchased ${v.modelName} for -$${price.toFixed(2)} — move it to Dismantling Bay!`
+      );
+      scheduleAutosave(get);
+      return;
+    }
+
+    if (evalRes.outcome === 'counter' && evalRes.counterPrice !== undefined) {
+      audioEngine.playInspectTick();
+      set({
+        activeVehicle: {
+          ...v,
+          seller: {
+            ...v.seller,
+            round: evalRes.nextRound,
+            patience: evalRes.nextPatience,
+            lastPlayerOffer: offer,
+            currentCounterPrice: evalRes.counterPrice,
+            dialogue: evalRes.dialogue,
+          },
+        },
+      });
+      scheduleAutosave(get);
+      return;
+    }
+
+    audioEngine.playDealRejected();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    const val = computeVehicleValuationSummary(v, state.marketMultipliers, false);
+    const declinedTx: VehicleTransactionRecord = {
+      id: `vtx_${v.id}`,
+      vehicleId: v.id,
+      dayNumber: state.dayNumber,
+      modelName: v.modelName,
+      sellerName: v.seller.name,
+      personality: v.seller.personality,
+      overallConditionPct: v.overallConditionPct,
+      purchasePrice: 0,
+      estimatedRecoveryValue: val.netEstimatedValue,
+      dismantlingExpenses: 0,
+      disposalExpenses: 0,
+      recoveredPartsCount: 0,
+      revenueFromSoldParts: 0,
+      projectedProfit: 0,
+      realizedProfit: 0,
+      outcome: 'rejected',
+      shellCompleted: false,
+    };
+
+    set({
+      vehicleModalOpen: false,
+      activeVehicle: null,
+      dismantlingJob: null,
+      vehicleHistory: [declinedTx, ...state.vehicleHistory].slice(0, 30),
+    });
+    state.showToast(`${v.seller.name} drove the ${v.modelName} off the lot.`);
+    scheduleAutosave(get);
+  },
+
+  acceptVehicleAsking: () => {
+    const v = get().activeVehicle;
+    if (!v || v.owner !== 'seller_offer') return;
+    const price = v.seller.currentCounterPrice ?? v.seller.askingPrice;
+    get().submitVehicleOffer(price);
+  },
+
+  declineVehicleSeller: () => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v || v.owner !== 'seller_offer') return;
+    audioEngine.playDealRejected();
+    const val = computeVehicleValuationSummary(v, state.marketMultipliers, false);
+    const declinedTx: VehicleTransactionRecord = {
+      id: `vtx_${v.id}`,
+      vehicleId: v.id,
+      dayNumber: state.dayNumber,
+      modelName: v.modelName,
+      sellerName: v.seller.name,
+      personality: v.seller.personality,
+      overallConditionPct: v.overallConditionPct,
+      purchasePrice: 0,
+      estimatedRecoveryValue: val.netEstimatedValue,
+      dismantlingExpenses: 0,
+      disposalExpenses: 0,
+      recoveredPartsCount: 0,
+      revenueFromSoldParts: 0,
+      projectedProfit: 0,
+      realizedProfit: 0,
+      outcome: 'rejected',
+      shellCompleted: false,
+    };
+    set({
+      vehicleModalOpen: false,
+      activeVehicle: null,
+      dismantlingJob: null,
+      vehicleHistory: [declinedTx, ...state.vehicleHistory].slice(0, 30),
+    });
+    state.showToast(`Declined ${v.seller.name}'s ${v.modelName}`);
+    scheduleAutosave(get);
+  },
+
+  moveVehicleToDismantlingBay: () => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v) return false;
+    if (v.owner !== 'player') {
+      state.showToast('Purchase this vehicle from the seller before moving it!');
+      return false;
+    }
+    if (v.location === 'dismantling_bay') {
+      state.showToast('Vehicle is already inside the Dismantling Bay');
+      return true;
+    }
+    if (v.shellCompleted) {
+      state.showToast('Shell dismantling is already completed');
+      return false;
+    }
+
+    audioEngine.playVehicleTow();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+
+    set({
+      activeVehicle: {
+        ...v,
+        location: 'dismantling_bay',
+        position: [...DISMANTLING_BAY_POS],
+        rotationY: Math.PI,
+        hoodOpen: true,
+      },
+    });
+    state.showToast(`${v.modelName} positioned in Dismantling Bay`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  drainVehicleFluid: (fluid) => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v) return false;
+    if (v.owner !== 'player') {
+      state.showToast('Purchase vehicle before servicing fluids!');
+      return false;
+    }
+    if (v.location !== 'dismantling_bay') {
+      state.showToast('Move vehicle into the Dismantling Bay to drain fluids');
+      return false;
+    }
+
+    if (fluid === 'oil') {
+      if (v.fluids.oilDrained) {
+        state.showToast('Engine oil already drained into recovery tank');
+        return false;
+      }
+      const fee = VEHICLE_ECONOMY.oilDrainDisposalFee;
+      const credit = VEHICLE_ECONOMY.oilRecycleCredit;
+      if (state.cash < fee) {
+        state.showToast(`Need $${fee.toFixed(2)} for oil filter & drain service`);
+        return false;
+      }
+      audioEngine.playFluidDrain();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+      const nextFluids = {
+        ...v.fluids,
+        oilDrained: true,
+        disposalCostPaid: v.fluids.disposalCostPaid + fee,
+        recycledFluidCredit: v.fluids.recycledFluidCredit + credit,
+      };
+      set({
+        cash: Math.round((state.cash - fee + credit) * 100) / 100,
+        xp: state.xp + 6,
+        activeVehicle: { ...v, fluids: nextFluids },
+        vehicleHistory: state.vehicleHistory.map((rec) =>
+          rec.vehicleId === v.id
+            ? {
+                ...rec,
+                disposalExpenses: rec.disposalExpenses + fee,
+                revenueFromSoldParts: Math.round((rec.revenueFromSoldParts + credit) * 100) / 100,
+                realizedProfit:
+                  Math.round(
+                    (rec.revenueFromSoldParts +
+                      credit -
+                      rec.purchasePrice -
+                      rec.dismantlingExpenses -
+                      (rec.disposalExpenses + fee)) *
+                      100
+                  ) / 100,
+              }
+            : rec
+        ),
+      });
+      state.showToast(
+        `Drained ${v.fluids.engineOilLiters}L used motor oil (-$${fee} service, +$${credit} oil recycle)`
+      );
+      scheduleAutosave(get);
+      return true;
+    }
+
+    if (v.fluids.coolantDrained) {
+      state.showToast('Radiator coolant already recovered');
+      return false;
+    }
+    const fee = VEHICLE_ECONOMY.coolantDrainDisposalFee;
+    if (state.cash < fee) {
+      state.showToast(`Need $${fee.toFixed(2)} for hazardous coolant disposal`);
+      return false;
+    }
+    audioEngine.playFluidDrain();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    const nextFluids = {
+      ...v.fluids,
+      coolantDrained: true,
+      disposalCostPaid: v.fluids.disposalCostPaid + fee,
+    };
+    set({
+      cash: Math.round((state.cash - fee) * 100) / 100,
+      xp: state.xp + 6,
+      activeVehicle: { ...v, fluids: nextFluids },
+      vehicleHistory: state.vehicleHistory.map((rec) =>
+        rec.vehicleId === v.id
+          ? {
+              ...rec,
+              disposalExpenses: rec.disposalExpenses + fee,
+              realizedProfit:
+                Math.round(
+                  (rec.revenueFromSoldParts -
+                    rec.purchasePrice -
+                    rec.dismantlingExpenses -
+                    (rec.disposalExpenses + fee)) *
+                    100
+                ) / 100,
+            }
+          : rec
+      ),
+    });
+    state.showToast(
+      `Recovered ${v.fluids.coolantLiters}L antifreeze coolant (-$${fee} hazmat disposal)`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  startDismantleComponent: (componentId, forceWithFluidSpill = false) => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v) return false;
+    if (v.owner !== 'player') {
+      state.showToast('Purchase this vehicle before dismantling components!');
+      return false;
+    }
+    if (v.location !== 'dismantling_bay') {
+      state.showToast('Move the vehicle into the Dismantling Bay first');
+      return false;
+    }
+    if (state.dismantlingJob) {
+      state.showToast(`Already removing ${state.dismantlingJob.label}...`);
+      return false;
+    }
+
+    const comp = v.components.find((c) => c.id === componentId);
+    if (!comp) return false;
+    if (!comp.present) {
+      state.showToast(`${comp.label} is already missing from this car!`);
+      return false;
+    }
+    if (comp.removed) {
+      state.showToast(`${comp.label} was already removed`);
+      return false;
+    }
+
+    // Check fluid safety before Stage C structural/wiring stripping
+    let updatedVehicle = v;
+    let updatedCash = state.cash;
+    let updatedRep = state.reputation;
+    let updatedHistory = state.vehicleHistory;
+
+    if (comp.stage === 'C' && (!v.fluids.oilDrained || !v.fluids.coolantDrained)) {
+      if (!forceWithFluidSpill) {
+        state.showToast(
+          'SAFETY: Drain Engine Oil & Coolant at the Fluid Station before Stage C stripping!'
+        );
+        return false;
+      }
+      if (!v.fluids.spilledPenaltyApplied) {
+        const fine = VEHICLE_ECONOMY.spillCleanupFine;
+        audioEngine.playJamAlarm();
+        updatedCash = Math.max(0, Math.round((updatedCash - fine) * 100) / 100);
+        updatedRep = Math.max(0, updatedRep - VEHICLE_ECONOMY.spillRepPenalty);
+        updatedVehicle = {
+          ...v,
+          fluids: {
+            ...v.fluids,
+            spilledPenaltyApplied: true,
+            spillCleanupFine: fine,
+            disposalCostPaid: v.fluids.disposalCostPaid + fine,
+          },
+        };
+        updatedHistory = updatedHistory.map((rec) =>
+          rec.vehicleId === v.id
+            ? {
+                ...rec,
+                disposalExpenses: rec.disposalExpenses + fine,
+                realizedProfit:
+                  Math.round(
+                    (rec.revenueFromSoldParts -
+                      rec.purchasePrice -
+                      rec.dismantlingExpenses -
+                      (rec.disposalExpenses + fine)) *
+                      100
+                  ) / 100,
+              }
+            : rec
+        );
+        state.showToast(
+          `FLUID SPILL PENALTY! -$${fine} cleanup fine & -${VEHICLE_ECONOMY.spillRepPenalty} REP — recovered Stage C metals contaminated!`
+        );
+      }
+    }
+
+    if (comp.dismantleExpense > 0 && updatedCash < comp.dismantleExpense) {
+      state.showToast(
+        `Need $${comp.dismantleExpense.toFixed(2)} for cutting consumables/lift time`
+      );
+      return false;
+    }
+
+    audioEngine.playWrenchRatchet();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+
+    set({
+      cash: updatedCash,
+      reputation: updatedRep,
+      activeVehicle: updatedVehicle,
+      vehicleHistory: updatedHistory,
+      dismantlingJob: {
+        vehicleId: v.id,
+        componentId: comp.id,
+        label: comp.label,
+        progress: 0,
+        durationSec: comp.dismantleDurationSec,
+      },
+    });
+    return true;
+  },
+
+  tickDismantlingJob: (dt) => {
+    const state = get();
+    const job = state.dismantlingJob;
+    const v = state.activeVehicle;
+    if (!job || !v || job.vehicleId !== v.id) return;
+
+    const nextProgress = Math.min(1, job.progress + dt / Math.max(0.5, job.durationSec));
+    if (nextProgress < 1) {
+      set({
+        dismantlingJob: {
+          ...job,
+          progress: nextProgress,
+        },
+      });
+      return;
+    }
+
+    const comp = v.components.find((c) => c.id === job.componentId);
+    if (!comp || comp.removed || !comp.present) {
+      set({ dismantlingJob: null });
+      return;
+    }
+
+    const { contaminationRate, contaminationType } =
+      comp.stage === 'C'
+        ? getContaminationRateForFluidState(v.fluids)
+        : { contaminationRate: 0, contaminationType: 'none' as const };
+
+    const recoveredCount = v.recoveredItemIds.length;
+    const dropOffset = recoveredCount % 4;
+    const dropPos: [number, number, number] = [
+      Math.round((PARTS_RACK_POS[0] - 0.15 + (recoveredCount >= 4 ? 0.25 : 0)) * 100) / 100,
+      recoveredCount >= 4 ? 1.05 : 0.42,
+      Math.round((PARTS_RACK_POS[2] - 0.8 + dropOffset * 0.52) * 100) / 100,
+    ];
+
+    const newItemId = nextItemId(`part_${comp.id}`);
+    const newItem: ScrapItemState = {
+      id: newItemId,
+      grade: comp.outputGrade,
+      weightKg: comp.weightKg,
+      position: dropPos,
+      rotationY: 0,
+      zone: 'parts_rack',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate,
+      contaminationType,
+      wireCondition: comp.wireCondition,
+      partMeta: {
+        vehicleId: v.id,
+        componentId: comp.id,
+        conditionPct: comp.conditionPct,
+        label: comp.label,
+      },
+    };
+
+    const nextComponents = v.components.map((c) =>
+      c.id === comp.id ? { ...c, removed: true } : c
+    );
+    const updatedForShell = { ...v, components: nextComponents };
+    const shellStats = computeRemainingShellState(updatedForShell);
+
+    const nextExpenses =
+      Math.round((v.dismantlingExpensesPaid + comp.dismantleExpense) * 100) / 100;
+    const nextVehicle: VehicleState = {
+      ...v,
+      hoodOpen:
+        comp.inspectZone === 'engine' || comp.stage === 'B' ? true : v.hoodOpen,
+      dismantlingExpensesPaid: nextExpenses,
+      components: nextComponents,
+      shellRemainingWeightKg: shellStats.shellRemainingWeightKg,
+      shellComposition: shellStats.shellComposition,
+      recoveredItemIds: [...v.recoveredItemIds, newItemId],
+    };
+
+    const autoHold = !state.heldItemId;
+
+    audioEngine.playPartRemoved();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+
+    set({
+      cash: Math.max(0, Math.round((state.cash - comp.dismantleExpense) * 100) / 100),
+      xp: state.xp + 10,
+      heldItemId: autoHold ? newItemId : state.heldItemId,
+      equippedTool: autoHold ? 'hands' : state.equippedTool,
+      items: [...state.items, newItem],
+      activeVehicle: nextVehicle,
+      dismantlingJob: null,
+      vehicleHistory: state.vehicleHistory.map((rec) =>
+        rec.vehicleId === v.id
+          ? {
+              ...rec,
+              dismantlingExpenses: nextExpenses,
+              recoveredPartsCount: nextVehicle.recoveredItemIds.length,
+              realizedProfit:
+                Math.round(
+                  (rec.revenueFromSoldParts -
+                    rec.purchasePrice -
+                    nextExpenses -
+                    rec.disposalExpenses) *
+                    100
+                ) / 100,
+            }
+          : rec
+      ),
+    });
+
+    state.showToast(
+      `Recovered ${comp.label} (${comp.weightKg.toFixed(1)} kg)${autoHold ? ' — carrying in hands' : ' — placed on Parts Rack'}`
+    );
+    scheduleAutosave(get);
+  },
+
+  completeVehicleShell: (forceWithFluidSpill = false) => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v) return false;
+    if (v.owner !== 'player') {
+      state.showToast('Purchase vehicle before finalizing shell');
+      return false;
+    }
+
+    const remainingImportant = v.components.filter(
+      (c) => c.present && !c.removed && (c.stage === 'A' || c.stage === 'B')
+    );
+    if (remainingImportant.length > 0) {
+      state.showToast(
+        `Recover remaining Stage A/B parts first (${remainingImportant.length} left)`
+      );
+      return false;
+    }
+
+    let updatedCash = state.cash;
+    let updatedRep = state.reputation;
+    let nextFluids = v.fluids;
+    let updatedHistory = state.vehicleHistory;
+
+    if (!v.fluids.oilDrained || !v.fluids.coolantDrained) {
+      if (!forceWithFluidSpill) {
+        state.showToast('Drain oil & coolant before certifying shell for crusher staging!');
+        return false;
+      }
+      if (!v.fluids.spilledPenaltyApplied) {
+        const fine = VEHICLE_ECONOMY.spillCleanupFine;
+        audioEngine.playJamAlarm();
+        updatedCash = Math.max(0, Math.round((updatedCash - fine) * 100) / 100);
+        updatedRep = Math.max(0, updatedRep - VEHICLE_ECONOMY.spillRepPenalty);
+        nextFluids = {
+          ...v.fluids,
+          spilledPenaltyApplied: true,
+          spillCleanupFine: fine,
+          disposalCostPaid: v.fluids.disposalCostPaid + fine,
+        };
+        updatedHistory = updatedHistory.map((rec) =>
+          rec.vehicleId === v.id
+            ? {
+                ...rec,
+                disposalExpenses: rec.disposalExpenses + fine,
+                realizedProfit:
+                  Math.round(
+                    (rec.revenueFromSoldParts -
+                      rec.purchasePrice -
+                      rec.dismantlingExpenses -
+                      (rec.disposalExpenses + fine)) *
+                      100
+                  ) / 100,
+              }
+            : rec
+        );
+      }
+    }
+
+    const shellStats = computeRemainingShellState({ ...v, fluids: nextFluids });
+    audioEngine.playStripperComplete();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+
+    set({
+      cash: updatedCash,
+      reputation: updatedRep,
+      xp: state.xp + 25,
+      activeVehicle: {
+        ...v,
+        fluids: nextFluids,
+        shellCompleted: true,
+        shellRemainingWeightKg: shellStats.shellRemainingWeightKg,
+        shellComposition: shellStats.shellComposition,
+      },
+      vehicleHistory: updatedHistory.map((rec) =>
+        rec.vehicleId === v.id ? { ...rec, shellCompleted: true } : rec
+      ),
+    });
+    state.showToast(
+      `Vehicle shell stripped (${shellStats.shellRemainingWeightKg} kg remaining) — move to Shell Staging!`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  moveShellToStaging: () => {
+    const state = get();
+    const v = state.activeVehicle;
+    if (!v) return false;
+    if (!v.shellCompleted) {
+      state.showToast('Complete dismantling & fluid handling before staging shell');
+      return false;
+    }
+
+    const slotOffset = (state.stagedShells.length % 2) * 0.6;
+    const stagedShell: VehicleState = {
+      ...v,
+      location: 'shell_staging',
+      position: [
+        SHELL_STAGING_POS[0],
+        0,
+        SHELL_STAGING_POS[2] + slotOffset,
+      ],
+      rotationY: Math.PI / 2,
+    };
+
+    audioEngine.playVehicleTow();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+
+    set({
+      activeVehicle: null,
+      dismantlingJob: null,
+      vehicleModalOpen: false,
+      stagedShells: [stagedShell, ...state.stagedShells].slice(0, 6),
+    });
+    state.showToast('Stripped shell moved to Crusher Staging Pad — Dismantling Bay clear!');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  setVehicleCrusherModalOpen: (open) => set({ vehicleCrusherModalOpen: open }),
+
+  startShellTransportToCrusher: (vehicleId) => {
+    const state = get();
+    if (
+      state.vehicleCrusher.cyclePhase !== 'idle' ||
+      state.vehicleCrusher.loadedShell ||
+      state.vehicleCrusher.transportingShell
+    ) {
+      state.showToast('Crusher is currently busy or loaded.');
+      return false;
+    }
+
+    const shell = state.stagedShells.find((s) => s.id === vehicleId);
+    const valid = validateShellForCrusher(shell);
+    if (!valid.eligible || !shell) {
+      state.showToast(valid.reason ?? 'Shell not eligible for crusher.');
+      return false;
+    }
+
+    audioEngine.playVehicleTow();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+
+    set({
+      vehicleCrusher: {
+        ...state.vehicleCrusher,
+        cyclePhase: 'loading',
+        transportProgress: 0,
+        transportingShell: shell,
+      },
+      stagedShells: state.stagedShells.filter((s) => s.id !== vehicleId),
+    });
+    state.showToast(`Towing ${shell.modelName} into crusher loading sled...`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleCrusherPlatformLock: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    if (cur.cyclePhase !== 'idle') {
+      state.showToast('Cannot change platform lock while machine is cycling.');
+      return false;
+    }
+    const next = !cur.platformLocked;
+    audioEngine.playDoorLatch(next);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    set({
+      vehicleCrusher: {
+        ...cur,
+        platformLocked: next,
+        faultState:
+          cur.faultState === 'platform_interlock' && next ? 'none' : cur.faultState,
+      },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleCrusherGuards: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    if (cur.cyclePhase !== 'idle') {
+      state.showToast('Cannot open safety guards while machine is cycling.');
+      return false;
+    }
+    const next = !cur.guardsClosed;
+    audioEngine.playCrusherGuardLock(next);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    set({
+      vehicleCrusher: {
+        ...cur,
+        guardsClosed: next,
+        faultState:
+          cur.faultState === 'guard_interlock' && next ? 'none' : cur.faultState,
+      },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleCrusherDischarge: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    if (cur.cyclePhase !== 'idle' && cur.crushProgress > 0.05) {
+      state.showToast('Cannot open discharge gate while ram is extended.');
+      return false;
+    }
+    const next = !cur.dischargeOpen;
+    audioEngine.playDoorLatch(next);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    set({
+      vehicleCrusher: {
+        ...cur,
+        dischargeOpen: next,
+        faultState:
+          cur.faultState === 'discharge_interlock' && !next ? 'none' : cur.faultState,
+      },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleCrusherPower: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    if (cur.faultState === 'estop') {
+      state.showToast('E-Stop active! Reset E-Stop before turning HPU on.');
+      return false;
+    }
+    const next = !cur.hydraulicPowerOn;
+    if (next) {
+      audioEngine.playHydraulicPowerOn();
+    } else {
+      audioEngine.playStripperStop();
+    }
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    set({
+      vehicleCrusher: {
+        ...cur,
+        hydraulicPowerOn: next,
+        currentPressurePsi: next ? 280 : 0,
+      },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  setCrusherProgram: (program) => {
+    const state = get();
+    if (state.vehicleCrusher.cyclePhase !== 'idle') {
+      state.showToast('Cannot change program during active compression cycle.');
+      return;
+    }
+    audioEngine.playWheelClick();
+    set({
+      vehicleCrusher: {
+        ...state.vehicleCrusher,
+        program,
+        faultState: state.vehicleCrusher.faultState === 'overpressure' ? 'none' : state.vehicleCrusher.faultState,
+      },
+    });
+    scheduleAutosave(get);
+  },
+
+  startCrusherCycle: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    if (!cur.hydraulicPowerOn) {
+      state.showToast('Turn HPU hydraulic power ONLINE first.');
+      return false;
+    }
+    if (cur.faultState !== 'none') {
+      state.showToast(`Cannot start: active fault (${cur.faultState}).`);
+      return false;
+    }
+    if (!cur.loadedShell) {
+      state.showToast('No vehicle shell loaded into crusher sled.');
+      return false;
+    }
+    if (!cur.platformLocked) {
+      state.showToast('SAFETY: Lock platform sled before crushing.');
+      set({
+        vehicleCrusher: { ...cur, faultState: 'platform_interlock', faultReason: 'Platform sled not locked.' },
+      });
+      return false;
+    }
+    if (!cur.guardsClosed) {
+      state.showToast('SAFETY: Close safety side guards before crushing.');
+      set({
+        vehicleCrusher: { ...cur, faultState: 'guard_interlock', faultReason: 'Safety side guards open.' },
+      });
+      return false;
+    }
+    if (cur.uncollectedOutput) {
+      state.showToast('Remove previous crushed cube from sled before starting new cycle.');
+      return false;
+    }
+
+    audioEngine.playCrusherStartup();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+
+    set({
+      vehicleCrusher: {
+        ...cur,
+        cyclePhase: 'compressing',
+        crushProgress: 0,
+        dischargeOpen: false,
+      },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  retractCrusherPlaten: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    if (cur.cyclePhase === 'compressing') {
+      state.showToast('Pause or wait for compression cycle to finish before retracting.');
+      return false;
+    }
+    audioEngine.playHydraulicPowerOn();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    set({
+      vehicleCrusher: {
+        ...cur,
+        cyclePhase: 'retracting',
+      },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  collectCrushedShellOutput: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    const output = cur.uncollectedOutput;
+    if (!output) {
+      state.showToast('No crushed shell output ready to collect.');
+      return false;
+    }
+    if (!cur.dischargeOpen) {
+      state.showToast('Open front discharge gate to retrieve crushed shell cube.');
+      return false;
+    }
+    if (state.heldItemId) {
+      state.showToast('Hands full — drop held item first.');
+      return false;
+    }
+
+    const newItemId = nextItemId('crushed_shell');
+    const newItem: ScrapItemState = {
+      id: newItemId,
+      grade: 'crushed_vehicle_shell',
+      weightKg: output.crushedWeightKg,
+      position: [...CRUSHER_POS],
+      rotationY: 0,
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: output.contaminationRate,
+      contaminationType: output.contaminationType,
+      crushedShellMeta: output,
+    };
+
+    audioEngine.playCashRegister();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+
+    set({
+      heldItemId: newItemId,
+      equippedTool: 'hands',
+      items: [...state.items, newItem],
+      vehicleCrusher: {
+        ...cur,
+        uncollectedOutput: null,
+        loadedShell: null,
+      },
+    });
+    state.showToast(`Collected ${output.compressionLabel} (${output.crushedWeightKg} kg) in hands!`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  separateCrushedShellOutput: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    const output = cur.uncollectedOutput;
+    if (!output) {
+      state.showToast('No crushed shell output available for separation.');
+      return false;
+    }
+    if (!cur.dischargeOpen) {
+      state.showToast('Open discharge gate to access output separation bench.');
+      return false;
+    }
+
+    const newItems: ScrapItemState[] = [];
+    output.outputItems.forEach((spec, idx) => {
+      const angle = idx * (Math.PI / 2);
+      newItems.push({
+        id: nextItemId(`sep_${spec.grade}`),
+        grade: spec.grade,
+        weightKg: spec.weightKg,
+        position: [
+          Math.round((CRUSHER_OUTPUT_POS[0] + Math.cos(angle) * 0.4) * 100) / 100,
+          0.16,
+          Math.round((CRUSHER_OUTPUT_POS[2] + Math.sin(angle) * 0.4) * 100) / 100,
+        ],
+        rotationY: angle,
+        zone: 'yard',
+        sortedBonus: false,
+        owner: 'player',
+        contaminationRate: spec.contaminationRate,
+        contaminationType: spec.contaminationType,
+      });
+    });
+
+    audioEngine.playShellSeparate();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(30);
+
+    set({
+      items: [...state.items, ...newItems],
+      vehicleCrusher: {
+        ...cur,
+        uncollectedOutput: null,
+        loadedShell: null,
+      },
+    });
+    state.showToast(`Separated crushed shell into ${output.outputItems.length} sorted metal/ASR lots!`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  triggerCrusherEStop: () => {
+    audioEngine.playEStop();
+    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(35);
+    set({
+      vehicleCrusher: {
+        ...get().vehicleCrusher,
+        faultState: 'estop',
+        faultReason: 'Emergency stop activated by operator.',
+        cyclePhase: 'idle',
+        hydraulicPowerOn: false,
+        currentPressurePsi: 0,
+      },
+    });
+    get().showToast('EMERGENCY STOP ACTIVATED — Crusher halted.');
+    scheduleAutosave(get);
+  },
+
+  resetCrusherEStop: () => {
+    const cur = get().vehicleCrusher;
+    if (cur.faultState !== 'estop') return;
+    audioEngine.playHydraulicPowerOn();
+    set({
+      vehicleCrusher: {
+        ...cur,
+        faultState: 'none',
+        faultReason: null,
+      },
+    });
+    get().showToast('E-Stop reset — ready for hydraulic power.');
+    scheduleAutosave(get);
+  },
+
+  clearCrusherFault: () => {
+    audioEngine.playInspectTick();
+    set({
+      vehicleCrusher: {
+        ...get().vehicleCrusher,
+        faultState: 'none',
+        faultReason: null,
+      },
+    });
+    get().showToast('Crusher safety interlock cleared.');
+    scheduleAutosave(get);
+  },
+
+  serviceVehicleCrusher: () => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+    const cost = CRUSHER_CONFIG.serviceCost;
+    if (state.cash < cost) {
+      state.showToast(`Need $${cost} for hydraulic service seals & fluid flush.`);
+      return false;
+    }
+    audioEngine.playCashRegister();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+
+    set({
+      cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      vehicleCrusher: {
+        ...cur,
+        conditionPct: 100,
+        faultState: cur.faultState === 'hydraulic_low' ? 'none' : cur.faultState,
+        faultReason: cur.faultState === 'hydraulic_low' ? null : cur.faultReason,
+      },
+    });
+    state.showToast(`Serviced crusher HPU & seals for -$${cost} (100% restored)`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  tickVehicleCrusher: (dt) => {
+    const state = get();
+    const cur = state.vehicleCrusher;
+
+    if (cur.cyclePhase === 'loading' && cur.transportingShell) {
+      const nextProg = Math.min(1, cur.transportProgress + dt / CRUSHER_CONFIG.transportDurationSec);
+      if (nextProg < 1) {
+        set({
+          vehicleCrusher: { ...cur, transportProgress: nextProg },
+        });
+        return;
+      }
+      const shell = cur.transportingShell;
+      set({
+        vehicleCrusher: {
+          ...cur,
+          cyclePhase: 'idle',
+          transportProgress: 1,
+          transportingShell: null,
+          loadedShell: shell,
+        },
+      });
+      state.showToast(`${shell.modelName} loaded into crusher sled. Ready for compression.`);
+      return;
+    }
+
+    if (cur.cyclePhase === 'compressing' && cur.loadedShell) {
+      const outcome = calculateCrusherOutcome(cur.loadedShell, cur.program, cur.conditionPct);
+      const nextCrush = Math.min(1, cur.crushProgress + dt / Math.max(1.0, outcome.strokeDurationSec));
+      const targetPsi = outcome.peakExpectedPsi;
+      const curPsi = Math.round(targetPsi * Math.sin(nextCrush * (Math.PI / 2)));
+
+      if (outcome.deterministicFault && nextCrush >= outcome.deterministicFault.atProgress) {
+        audioEngine.playCrusherOverload();
+        set({
+          vehicleCrusher: {
+            ...cur,
+            cyclePhase: 'idle',
+            crushProgress: outcome.deterministicFault.atProgress,
+            currentPressurePsi: curPsi,
+            faultState: outcome.deterministicFault.faultState,
+            faultReason: outcome.deterministicFault.reason,
+          },
+        });
+        state.showToast(`CRUSHER FAULT: ${outcome.deterministicFault.reason}`);
+        return;
+      }
+
+      if (nextCrush < 1) {
+        set({
+          vehicleCrusher: {
+            ...cur,
+            crushProgress: nextCrush,
+            currentPressurePsi: curPsi,
+          },
+        });
+        return;
+      }
+
+      const valuations = estimateCrushedShellValues(outcome, state.marketMultipliers);
+      const crushedMeta: CrushedVehicleShellMeta = {
+        crushedId: nextItemId('crushed_meta'),
+        vehicleId: cur.loadedShell.id,
+        modelName: cur.loadedShell.modelName,
+        vinShort: cur.loadedShell.vinShort,
+        paintColor: cur.loadedShell.paintColor,
+        program: cur.program,
+        originalShellWeightKg: outcome.originalWeightKg,
+        crushedWeightKg: outcome.crushedWeightKg,
+        dimensionsCm: outcome.dimensionsCm,
+        compressionQualityPct: outcome.compressionQualityPct,
+        compressionLabel: outcome.compressionLabel,
+        energyCostPaid: outcome.energyCost,
+        residueDisposalFeePaid: outcome.residueDisposalFee,
+        contaminationRate: outcome.contaminationRate,
+        contaminationType: outcome.contaminationType,
+        recoveredBreakdown: outcome.recoveredBreakdown,
+        outputItems: outcome.outputItems,
+        producedDay: state.dayNumber,
+        estimatedCubeValue: valuations.estimatedCubeValue,
+        estimatedSeparatedValue: valuations.estimatedSeparatedValue,
+      };
+
+      const nextCondition = Math.max(10, cur.conditionPct - outcome.wearLoss);
+      const nextTotalKg = state.vehicleCrusher.totalCrushedKg + outcome.crushedWeightKg;
+      const nextTotalShells = state.vehicleCrusher.totalShellsCrushed + 1;
+      const nextEnergyCost = state.vehicleCrusher.totalEnergyCostPaid + outcome.energyCost;
+      const nextDisposalCost = state.vehicleCrusher.totalDisposalCostPaid + outcome.residueDisposalFee;
+
+      const spentTotal = outcome.energyCost + outcome.residueDisposalFee;
+      const updatedCash = Math.max(0, Math.round((state.cash - spentTotal) * 100) / 100);
+
+      audioEngine.playCashRegister();
+      set({
+        cash: updatedCash,
+        vehicleCrusher: {
+          ...cur,
+          cyclePhase: 'idle',
+          crushProgress: 1,
+          currentPressurePsi: 0,
+          conditionPct: nextCondition,
+          uncollectedOutput: crushedMeta,
+          totalShellsCrushed: nextTotalShells,
+          totalCrushedKg: nextTotalKg,
+          totalEnergyCostPaid: nextEnergyCost,
+          totalDisposalCostPaid: nextDisposalCost,
+        },
+        vehicleHistory: state.vehicleHistory.map((rec) =>
+          rec.vehicleId === cur.loadedShell?.id
+            ? {
+                ...rec,
+                crushingExpenses: Math.round(((rec.crushingExpenses ?? 0) + spentTotal) * 100) / 100,
+                crushedCompleted: true,
+                shellRecoveredKg: outcome.crushedWeightKg,
+                realizedProfit: Math.round(
+                  (rec.revenueFromSoldParts -
+                    rec.purchasePrice -
+                    rec.dismantlingExpenses -
+                    rec.disposalExpenses -
+                    ((rec.crushingExpenses ?? 0) + spentTotal)) *
+                    100
+                ) / 100,
+              }
+            : rec
+        ),
+      });
+      state.showToast(`Successfully crushed ${cur.loadedShell.modelName} into ${outcome.compressionLabel} (-$${spentTotal.toFixed(2)} energy/disposal)`);
+      return;
+    }
+
+    if (cur.cyclePhase === 'retracting') {
+      const nextProg = Math.max(0, cur.crushProgress - dt / 3.2);
+      if (nextProg > 0) {
+        set({
+          vehicleCrusher: { ...cur, crushProgress: nextProg, currentPressurePsi: Math.round(cur.currentPressurePsi * 0.9) },
+        });
+        return;
+      }
+      set({
+        vehicleCrusher: { ...cur, cyclePhase: 'idle', crushProgress: 0, currentPressurePsi: 0 },
+      });
+      return;
+    }
+  },
+
+  mountForklift: () => {
+    const state = get();
+    const cur = state.forklift;
+    if (cur.isMounted) return false;
+    const dx = cur.position[0] - state.playerPosition[0];
+    const dz = cur.position[2] - state.playerPosition[2];
+    const dist = Math.hypot(dx, dz);
+    if (dist > 3.6) {
+      state.showToast('Too far from forklift cabin — walk closer to operator seat.');
+      return false;
+    }
+    audioEngine.playDoorLatch(false);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    set({
+      forklift: {
+        ...cur,
+        isMounted: true,
+      },
+    });
+    state.showToast('Mounted Forklift — Start engine to drive!');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  dismountForklift: () => {
+    const state = get();
+    const cur = state.forklift;
+    if (!cur.isMounted) return false;
+    if (Math.abs(cur.speed) > 0.25) {
+      state.showToast('Come to a complete stop before dismounting!');
+      return false;
+    }
+    audioEngine.playDoorLatch(true);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+
+    const sinY = Math.sin(cur.rotationY);
+    const cosY = Math.cos(cur.rotationY);
+    const exitX = cur.position[0] - cosY * 1.35;
+    const exitZ = cur.position[2] + sinY * 1.35;
+
+    set({
+      playerPosition: [
+        Math.max(YARD_BOUNDS.minX + 0.5, Math.min(YARD_BOUNDS.maxX - 0.5, exitX)),
+        0,
+        Math.max(YARD_BOUNDS.minZ + 0.5, Math.min(YARD_BOUNDS.maxZ - 0.5, exitZ)),
+      ],
+      playerYaw: cur.rotationY,
+      cameraMode: 'fps',
+      forklift: {
+        ...cur,
+        isMounted: false,
+        speed: 0,
+        parkingBrake: true,
+      },
+    });
+    state.showToast('Exited forklift cabin.');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleForkliftEngine: () => {
+    const state = get();
+    const cur = state.forklift;
+    if (!cur.engineRunning) {
+      if (cur.fuelLiters <= 0.1) {
+        state.showToast('Diesel fuel tank empty! Refuel forklift first.');
+        return false;
+      }
+      audioEngine.playForkliftEngineStart();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+      set({
+        forklift: {
+          ...cur,
+          engineRunning: true,
+          parkingBrake: false,
+        },
+      });
+      state.showToast('Diesel Engine Started — Hydraulic Mast Online.');
+    } else {
+      audioEngine.playForkliftEngineStop();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+      set({
+        forklift: {
+          ...cur,
+          engineRunning: false,
+          speed: 0,
+          parkingBrake: true,
+        },
+      });
+      state.showToast('Engine Shutdown — Parking Brake Set.');
+    }
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleForkliftParkingBrake: () => {
+    const state = get();
+    const cur = state.forklift;
+    const next = !cur.parkingBrake;
+    audioEngine.playDoorLatch(next);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    set({
+      forklift: {
+        ...cur,
+        parkingBrake: next,
+        speed: next ? 0 : cur.speed,
+      },
+    });
+    state.showToast(next ? 'Parking Brake ENGAGED' : 'Parking Brake RELEASED');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  honkForkliftHorn: () => {
+    audioEngine.playForkliftHorn();
+    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+  },
+
+  pickUpNearbyLoadWithForklift: () => {
+    const state = get();
+    const cur = state.forklift;
+    if (cur.carriedLoad) {
+      state.showToast('Forks already carrying a load — deposit it first!');
+      return false;
+    }
+    const candidates = scanForkliftPickupCandidates(cur, state.items);
+    if (candidates.length === 0) {
+      state.showToast('No compatible pallets or crushed cubes in front of forks.');
+      return false;
+    }
+    const best = candidates[0];
+    if (!best.canPickUp) {
+      state.showToast(best.rejectionReason ?? 'Cannot pick up load — check alignment and height.');
+      return false;
+    }
+
+    const unpurchased = best.items.some((i) => i.owner === 'customer_offer');
+    if (unpurchased) {
+      state.showToast('Cannot lift customer scrap before purchasing delivery!');
+      return false;
+    }
+
+    audioEngine.playForkliftClunk();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+
+    const [fx, fy, fz] = computeForkTipsPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
+
+    const updatedItems = state.items.map((i) => {
+      if (best.items.some((b) => b.id === i.id)) {
+        return {
+          ...i,
+          zone: 'forklift_forks' as const,
+          position: [fx, fy, fz] as [number, number, number],
+        };
+      }
+      return i;
+    });
+
+    const carriedLoad: ForkliftCarriedLoad = {
+      loadType: best.loadType,
+      itemIds: best.items.map((i) => i.id),
+      label: best.label,
+      totalWeightKg: best.totalWeightKg,
+      dimensionsCm: best.dimensionsCm,
+      baleCount: best.loadType === 'pallet_bales' ? best.items.length : undefined,
+      ingotStream:
+        best.loadType === 'ingot_pallet'
+          ? best.items[0]?.grade === 'copper_ingot'
+            ? 'copper'
+            : 'aluminum'
+          : undefined,
+      ingotCount: best.loadType === 'ingot_pallet' ? best.items.length : undefined,
+    };
+
+    set({
+      items: updatedItems,
+      forklift: {
+        ...cur,
+        carriedLoad,
+      },
+    });
+    state.showToast(`Loaded ${best.label} (${best.totalWeightKg.toFixed(0)} kg) on forks!`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  depositCarriedLoadFromForklift: () => {
+    const state = get();
+    const cur = state.forklift;
+    const load = cur.carriedLoad;
+    if (!load) {
+      state.showToast('No load carried on forks to deposit.');
+      return false;
+    }
+    const [fx, _fy, fz] = computeForkTipsPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
+    const onScale = isPointInsideScale(fx, fz);
+    const onBaleStorage = Math.hypot(fx - BALE_STORAGE_POS[0], fz - BALE_STORAGE_POS[2]) <= 1.25;
+    const onFoundryCharge = isPointInsideFoundryChargePad(fx, fz);
+    const onFoundryCooling = isPointInsideFoundryCoolingRack(fx, fz);
+
+    let targetZone: ScrapItemState['zone'] = 'yard';
+    let targetPos: [number, number, number] = [
+      Math.round(fx * 100) / 100,
+      0.16,
+      Math.round(fz * 100) / 100,
+    ];
+
+    if (onScale) {
+      targetZone = 'scale';
+      targetPos = [0, 0.36, -2.5];
+      audioEngine.playScaleBeep();
+      state.showToast(`Deposited ${load.label} onto Platform Scale deck!`);
+    } else if (onFoundryCharge) {
+      targetZone = 'foundry_charge';
+      targetPos = [FOUNDRY_CHARGE_PAD_POS[0], 0.2, FOUNDRY_CHARGE_PAD_POS[2]];
+      audioEngine.playMetalClank();
+      state.showToast(`Staged ${load.label} onto Foundry Charging Pad!`);
+    } else if (onFoundryCooling && load.loadType === 'ingot_pallet') {
+      targetZone = 'foundry_ingot_pallet';
+      targetPos = [FOUNDRY_COOLING_RACK_POS[0], 0.24, FOUNDRY_COOLING_RACK_POS[2]];
+      audioEngine.playMetalClank();
+      state.showToast(`Returned ${load.label} to Foundry Cooling Pallet!`);
+    } else if (onBaleStorage && load.loadType === 'pallet_bales') {
+      targetZone = 'bale_storage';
+      targetPos = [BALE_STORAGE_POS[0], 0.24, BALE_STORAGE_POS[2]];
+      audioEngine.playMetalClank();
+      state.showToast(`Restocked ${load.label} on Bale Storage Pallet!`);
+    } else {
+      audioEngine.playForkliftDeposit();
+      state.showToast(`Deposited ${load.label} on yard ground.`);
+    }
+
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+
+    const updatedItems = state.items.map((i, idx) => {
+      if (load.itemIds.includes(i.id)) {
+        const offsetX = targetZone === 'foundry_ingot_pallet' ? ((idx % 3) - 1) * 0.32 : 0;
+        const offsetZ = targetZone === 'foundry_ingot_pallet' ? (Math.floor(idx / 3) % 2) * 0.32 - 0.16 : 0;
+        return {
+          ...i,
+          zone: targetZone,
+          position: [
+            Math.round((targetPos[0] + offsetX) * 100) / 100,
+            targetPos[1],
+            Math.round((targetPos[2] + offsetZ) * 100) / 100,
+          ] as [number, number, number],
+        };
+      }
+      return i;
+    });
+
+    set({
+      items: updatedItems,
+      forklift: {
+        ...cur,
+        carriedLoad: null,
+      },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  refuelForklift: () => {
+    const state = get();
+    const cur = state.forklift;
+    const needed = FORKLIFT_CONFIG.fuelCapacityLiters - cur.fuelLiters;
+    if (needed <= 0.5) {
+      state.showToast('Diesel fuel tank is full (45.0 L).');
+      return false;
+    }
+    const cost = Math.round(needed * FORKLIFT_CONFIG.refuelCostPerLiter * 100) / 100;
+    if (state.cash < cost) {
+      state.showToast(`Need $${cost.toFixed(2)} for ${needed.toFixed(1)} L diesel.`);
+      return false;
+    }
+    audioEngine.playFluidDrain();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    set({
+      cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      forklift: {
+        ...cur,
+        fuelLiters: FORKLIFT_CONFIG.fuelCapacityLiters,
+      },
+    });
+    state.showToast(`Refueled +${needed.toFixed(1)} L diesel for -$${cost.toFixed(2)}.`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  serviceForklift: () => {
+    const state = get();
+    const cur = state.forklift;
+    const cost = FORKLIFT_CONFIG.serviceCostBase;
+    if (state.cash < cost) {
+      state.showToast(`Need $${cost} for hydraulic mast lubrication and engine service.`);
+      return false;
+    }
+    audioEngine.playCashRegister();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    set({
+      cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      forklift: {
+        ...cur,
+        conditionPct: 100,
+      },
+    });
+    state.showToast(`Forklift serviced & lubricated for -$${cost} (100% restored)`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  cycleForkliftCamera: () => {
+    const modes: CameraMode[] = ['fps', 'tps', 'forks', 'overview'];
+    const cur = get().cameraMode;
+    const next = modes[(modes.indexOf(cur) + 1) % modes.length];
+    get().setCameraMode(next);
+  },
+
+  tickForkliftDrive: (dt, inputs) => {
+    const state = get();
+    if (!state.forklift.isMounted) return;
+    const updated = updateForkliftKinematics(state.forklift, inputs, dt, YARD_BOUNDS);
+
+    let updatedItems = state.items;
+    if (updated.carriedLoad) {
+      const [fx, fy, fz] = computeForkTipsPosition(
+        updated.position,
+        updated.rotationY,
+        updated.forkHeight,
+        updated.mastTilt
+      );
+      const itemIds = updated.carriedLoad.itemIds;
+      updatedItems = state.items.map((i) => {
+        if (itemIds.includes(i.id)) {
+          return {
+            ...i,
+            position: [fx, fy + 0.12, fz],
+            rotationY: updated.rotationY,
+          };
+        }
+        return i;
+      });
+    }
+
+    set({
+      forklift: updated,
+      items: updatedItems,
+    });
+  },
+
+  toggleFoundryHatch: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.doorLocked) {
+      state.showToast('Unlock mechanical safety latch before opening charging hatch.');
+      return false;
+    }
+    if (
+      cur.cyclePhase === 'heating' ||
+      cur.cyclePhase === 'molten_ready' ||
+      cur.cyclePhase === 'pouring'
+    ) {
+      state.showToast('Cannot open charging hatch while furnace holds hot molten metal!');
+      return false;
+    }
+    const nextOpen = !cur.hatchOpen;
+    audioEngine.playDoorLatch(!nextOpen);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    set({
+      foundry: {
+        ...cur,
+        hatchOpen: nextOpen,
+        faultState: cur.faultState === 'hatch_interlock' ? 'none' : cur.faultState,
+        faultReason: cur.faultState === 'hatch_interlock' ? null : cur.faultReason,
+      },
+    });
+    state.showToast(nextOpen ? 'Furnace charging hatch OPEN.' : 'Furnace charging hatch CLOSED.');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  toggleFoundryLock: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.hatchOpen && !cur.doorLocked) {
+      state.showToast('Close furnace charging hatch before locking safety interlock.');
+      return false;
+    }
+    if (cur.cyclePhase === 'heating' || cur.cyclePhase === 'pouring') {
+      state.showToast('Safety interlock cannot be unlocked during active heating/pouring.');
+      return false;
+    }
+    const nextLocked = !cur.doorLocked;
+    audioEngine.playDoorLatch(nextLocked);
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    set({
+      foundry: {
+        ...cur,
+        doorLocked: nextLocked,
+        faultState: cur.faultState === 'hatch_interlock' && nextLocked ? 'none' : cur.faultState,
+        faultReason: cur.faultState === 'hatch_interlock' && nextLocked ? null : cur.faultReason,
+      },
+    });
+    state.showToast(
+      nextLocked
+        ? 'Furnace safety latch LOCKED & sealed.'
+        : 'Furnace safety latch UNLOCKED.'
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  loadFeedstockIntoFoundry: (itemId) => {
+    const state = get();
+    const cur = state.foundry;
+    const targetId = itemId ?? state.heldItemId;
+    if (!targetId) {
+      state.showToast('Hold eligible copper/aluminum scrap or select from yard to charge furnace.');
+      return false;
+    }
+    const item = state.items.find((i) => i.id === targetId);
+    if (!item) return false;
+
+    const validation = validateFoundryFeedstock(item, cur);
+    if (!validation.valid || !validation.stream) {
+      audioEngine.playDealRejected();
+      state.showToast(validation.reason ?? 'Item cannot be smelted in foundry.');
+      return false;
+    }
+
+    const loadedEntry: FoundryLoadedItem = {
+      itemId: item.id,
+      grade: item.grade,
+      weightKg: item.weightKg,
+      contaminationRate: item.contaminationRate ?? 0,
+      contaminationType: item.contaminationType ?? 'none',
+      label: item.partMeta?.label ?? MATERIAL_REGISTRY[item.grade].name,
+    };
+
+    const nextLoaded = [...cur.loadedItems, loadedEntry];
+    const nextStream = cur.stream ?? validation.stream;
+    const streamCfg = FOUNDRY_CONFIG[nextStream];
+    const nextTargetTemp =
+      cur.stream === null ? streamCfg.optimalTempC : cur.targetTempC;
+
+    audioEngine.playMetalClank();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+
+    set({
+      heldItemId: state.heldItemId === item.id ? null : state.heldItemId,
+      items: state.items.filter((i) => i.id !== item.id),
+      foundry: {
+        ...cur,
+        stream: nextStream,
+        cyclePhase: 'charging',
+        loadedItems: nextLoaded,
+        targetTempC: nextTargetTemp,
+        faultState: cur.faultState === 'casting_unavailable' ? 'none' : cur.faultState,
+        faultReason: cur.faultState === 'casting_unavailable' ? null : cur.faultReason,
+      },
+    });
+    state.showToast(
+      `Charged ${item.weightKg.toFixed(1)} kg ${MATERIAL_REGISTRY[item.grade].shortLabel} into ${nextStream.toUpperCase()} crucible.`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  loadChargePadContainerIntoFoundry: () => {
+    const state = get();
+    const cur = state.foundry;
+    const padItems = state.items.filter(
+      (i) => i.zone === 'foundry_charge' && i.owner !== 'customer_offer'
+    );
+    if (padItems.length === 0) {
+      state.showToast('No staged feedstock on Foundry Charging Pad.');
+      return false;
+    }
+
+    let workingFoundry = { ...cur };
+    const loadedIds: string[] = [];
+    const addedEntries: FoundryLoadedItem[] = [];
+    let lastRejection: string | undefined;
+
+    for (const item of padItems) {
+      const check = validateFoundryFeedstock(item, workingFoundry);
+      if (!check.valid || !check.stream) {
+        lastRejection = check.reason;
+        continue;
+      }
+      const entry: FoundryLoadedItem = {
+        itemId: item.id,
+        grade: item.grade,
+        weightKg: item.weightKg,
+        contaminationRate: item.contaminationRate ?? 0,
+        contaminationType: item.contaminationType ?? 'none',
+        label: item.partMeta?.label ?? MATERIAL_REGISTRY[item.grade].name,
+      };
+      addedEntries.push(entry);
+      loadedIds.push(item.id);
+      workingFoundry = {
+        ...workingFoundry,
+        stream: workingFoundry.stream ?? check.stream,
+        cyclePhase: 'charging',
+        loadedItems: [...workingFoundry.loadedItems, entry],
+      };
+    }
+
+    if (addedEntries.length === 0) {
+      audioEngine.playDealRejected();
+      state.showToast(lastRejection ?? 'Staged charge pad items cannot enter current crucible batch.');
+      return false;
+    }
+
+    const nextStream = workingFoundry.stream!;
+    const streamCfg = FOUNDRY_CONFIG[nextStream];
+    const nextTargetTemp =
+      cur.stream === null ? streamCfg.optimalTempC : cur.targetTempC;
+
+    audioEngine.playMetalClank();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+
+    set({
+      items: state.items.filter((i) => !loadedIds.includes(i.id)),
+      foundry: {
+        ...workingFoundry,
+        targetTempC: nextTargetTemp,
+      },
+    });
+    state.showToast(
+      `Loaded ${addedEntries.length} lot(s) from Charge Pad into ${nextStream.toUpperCase()} furnace.`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  unloadLastFoundryItem: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.loadedItems.length === 0) {
+      state.showToast('Furnace crucible is empty.');
+      return;
+    }
+    if (cur.cyclePhase !== 'idle' && cur.cyclePhase !== 'charging') {
+      state.showToast('Cannot unload metal after heating cycle has begun.');
+      return;
+    }
+    if (!cur.hatchOpen || cur.doorLocked) {
+      state.showToast('Unlock and open charging hatch to unload scrap.');
+      return;
+    }
+
+    const removed = cur.loadedItems[cur.loadedItems.length - 1];
+    const nextLoaded = cur.loadedItems.slice(0, -1);
+    const restoredItem: ScrapItemState = {
+      id: removed.itemId,
+      grade: removed.grade,
+      weightKg: removed.weightKg,
+      position: [
+        FOUNDRY_CHARGE_PAD_POS[0],
+        0.2,
+        FOUNDRY_CHARGE_PAD_POS[2],
+      ],
+      rotationY: 0,
+      zone: 'foundry_charge',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: removed.contaminationRate,
+      contaminationType: removed.contaminationType,
+    };
+
+    audioEngine.playPickup();
+    set({
+      items: [...state.items, restoredItem],
+      foundry: {
+        ...cur,
+        loadedItems: nextLoaded,
+        stream: nextLoaded.length === 0 ? null : cur.stream,
+        cyclePhase: nextLoaded.length === 0 ? 'idle' : 'charging',
+      },
+    });
+    state.showToast(`Returned ${removed.weightKg.toFixed(1)} kg ${MATERIAL_REGISTRY[removed.grade].shortLabel} to Charge Pad.`);
+    scheduleAutosave(get);
+  },
+
+  toggleFoundryPower: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.faultState === 'estop') {
+      state.showToast('Reset Foundry Emergency Stop before powering furnace.');
+      return false;
+    }
+    const nextOn = !cur.powerOn;
+    if (nextOn) {
+      audioEngine.playFurnaceIgnite();
+      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+      set({
+        foundry: {
+          ...cur,
+          powerOn: true,
+        },
+      });
+      state.showToast('Foundry Induction Power ONLINE.');
+    } else {
+      const wasHeating = cur.cyclePhase === 'heating';
+      audioEngine.playStripperStop();
+      set({
+        foundry: {
+          ...cur,
+          powerOn: false,
+          faultState: wasHeating ? 'heating_interrupted' : cur.faultState,
+          faultReason: wasHeating
+            ? 'Furnace power shut off mid-heat. Charge preserved — power ON and resume heating.'
+            : cur.faultReason,
+        },
+      });
+      state.showToast(
+        wasHeating
+          ? 'Heating interrupted! Crucible charge preserved safely.'
+          : 'Foundry power OFF.'
+      );
+    }
+    scheduleAutosave(get);
+    return true;
+  },
+
+  setFoundryTargetTemp: (tempC) => {
+    const state = get();
+    const cur = state.foundry;
+    const clamped = Math.max(680, Math.min(1320, Math.round(tempC)));
+    audioEngine.playWheelClick();
+    set({
+      foundry: {
+        ...cur,
+        targetTempC: clamped,
+      },
+    });
+    scheduleAutosave(get);
+  },
+
+  startFoundryHeating: () => {
+    const state = get();
+    const cur = state.foundry;
+
+    if (cur.faultState === 'estop') {
+      audioEngine.playFoundryAlarm();
+      state.showToast('E-STOP active — reset Emergency Stop before heating.');
+      return false;
+    }
+    if (cur.conditionPct <= 15) {
+      audioEngine.playFoundryAlarm();
+      set({
+        foundry: {
+          ...cur,
+          faultState: 'wear_lockout',
+          faultReason: 'Refractory crucible lining critically worn (<=15%). Service furnace first.',
+        },
+      });
+      state.showToast('Service worn furnace refractory lining before firing!');
+      return false;
+    }
+    if (cur.loadedItems.length === 0) {
+      state.showToast('Load Copper or Aluminum feedstock into furnace first.');
+      return false;
+    }
+    if (cur.hatchOpen || !cur.doorLocked) {
+      audioEngine.playFoundryAlarm();
+      set({
+        foundry: {
+          ...cur,
+          faultState: 'hatch_interlock',
+          faultReason: 'SAFETY INTERLOCK: Close and lock charging hatch before heating.',
+        },
+      });
+      state.showToast('SAFETY: Close and lock charging hatch first!');
+      return false;
+    }
+    if (!cur.powerOn) {
+      state.showToast('Turn Foundry Induction Power ONLINE first.');
+      return false;
+    }
+    if (
+      cur.faultState !== 'none' &&
+      cur.faultState !== 'heating_interrupted'
+    ) {
+      state.showToast(`Resolve active fault (${cur.faultState}) before heating.`);
+      return false;
+    }
+    if (cur.cyclePhase === 'molten_ready' || cur.cyclePhase === 'pouring' || cur.cyclePhase === 'cooling' || cur.cyclePhase === 'ingots_ready') {
+      state.showToast('Batch already heated or in casting/cooling stage.');
+      return false;
+    }
+
+    const preview = calculateSmeltPreview(cur.loadedItems, cur.conditionPct, cur.targetTempC);
+    if (!preview) return false;
+
+    // Deduct utility & flux cost once per batch
+    let nextCash = state.cash;
+    let paidCost = cur.currentBatchCostPaid;
+    let nextTotalOpCost = cur.totalOperatingCostPaid;
+
+    if (paidCost <= 0) {
+      if (state.cash < preview.totalOperatingCost) {
+        audioEngine.playFoundryAlarm();
+        set({
+          foundry: {
+            ...cur,
+            faultState: 'low_utility',
+            faultReason: `Need $${preview.totalOperatingCost.toFixed(2)} for furnace power & flux consumables.`,
+          },
+        });
+        state.showToast(`Insufficient funds ($${preview.totalOperatingCost.toFixed(2)} needed) for heating cycle.`);
+        return false;
+      }
+      nextCash = Math.max(0, Math.round((state.cash - preview.totalOperatingCost) * 100) / 100);
+      paidCost = preview.totalOperatingCost;
+      nextTotalOpCost = Math.round((cur.totalOperatingCostPaid + paidCost) * 100) / 100;
+    }
+
+    audioEngine.playFurnaceIgnite();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+
+    set({
+      cash: nextCash,
+      foundry: {
+        ...cur,
+        cyclePhase: 'heating',
+        faultState: 'none',
+        faultReason: null,
+        currentBatchCostPaid: paidCost,
+        totalOperatingCostPaid: nextTotalOpCost,
+      },
+    });
+    state.showToast(
+      `Heating ${preview.stream.toUpperCase()} batch toward ${cur.targetTempC}°C (-$${paidCost > 0 ? paidCost.toFixed(2) : '0.00'} power/flux).`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  interruptFoundryHeating: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.cyclePhase !== 'heating') {
+      state.showToast('Furnace is not currently heating.');
+      return false;
+    }
+    audioEngine.playStripperStop();
+    set({
+      foundry: {
+        ...cur,
+        powerOn: false,
+        faultState: 'heating_interrupted',
+        faultReason: 'Heating paused by operator — charge safely retained in crucible.',
+      },
+    });
+    state.showToast('Heating paused — charge safely held in furnace.');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  startMoltenPour: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.faultState === 'estop' || (cur.faultState !== 'none')) {
+      audioEngine.playFoundryAlarm();
+      state.showToast(`Clear fault (${cur.faultState}) before pouring molten metal.`);
+      return false;
+    }
+    if (cur.activeBatchOutput) {
+      audioEngine.playFoundryAlarm();
+      set({
+        foundry: {
+          ...cur,
+          faultState: 'casting_unavailable',
+          faultReason: 'Casting moulds are occupied by previous batch — collect ingots first.',
+        },
+      });
+      state.showToast('Casting moulds unavailable — collect existing ingots first!');
+      return false;
+    }
+    if (cur.cyclePhase !== 'molten_ready') {
+      state.showToast('Heat feedstock to molten temperature before pouring into moulds.');
+      return false;
+    }
+
+    audioEngine.playMoltenPour();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+
+    set({
+      foundry: {
+        ...cur,
+        cyclePhase: 'pouring',
+        phaseProgress: 0,
+      },
+    });
+    state.showToast(`Pouring molten ${cur.stream?.toUpperCase() ?? 'metal'} into ingot moulds...`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  collectFoundryIngots: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.cyclePhase === 'cooling') {
+      audioEngine.playFoundryAlarm();
+      set({
+        foundry: {
+          ...cur,
+          faultState: 'cooling_incomplete',
+          faultReason: `Ingots still hot (${Math.round(cur.temperatureC)}°C) — wait until cooling finishes (<${FOUNDRY_CONFIG.safeHandlingTempC}°C).`,
+        },
+      });
+      state.showToast('DANGER: Ingots still molten/hot! Wait for cooling cycle to finish.');
+      return false;
+    }
+    if (!cur.activeBatchOutput || cur.cyclePhase !== 'ingots_ready') {
+      state.showToast('No solidified ingots ready on the casting table.');
+      return false;
+    }
+
+    const batch = cur.activeBatchOutput;
+    const grade: MetalGradeId =
+      batch.stream === 'copper' ? 'copper_ingot' : 'aluminum_ingot';
+
+    const existingPalletCount = state.items.filter(
+      (i) => i.zone === 'foundry_ingot_pallet'
+    ).length;
+
+    const spawnedIngots: ScrapItemState[] = batch.ingotWeightEachKg.map((w, idx) => {
+      const slot = existingPalletCount + idx;
+      const col = slot % 3;
+      const row = Math.floor(slot / 3) % 2;
+      const layer = Math.floor(slot / 6);
+      return {
+        id: nextItemId(batch.stream === 'copper' ? 'cu_ingot' : 'al_ingot'),
+        grade,
+        weightKg: w,
+        position: [
+          Math.round((FOUNDRY_COOLING_RACK_POS[0] - 0.35 + col * 0.35) * 100) / 100,
+          Math.round((0.24 + layer * 0.14) * 100) / 100,
+          Math.round((FOUNDRY_COOLING_RACK_POS[2] - 0.25 + row * 0.5) * 100) / 100,
+        ],
+        rotationY: 0,
+        zone: 'foundry_ingot_pallet',
+        sortedBonus: false,
+        owner: 'player',
+        contaminationRate: 0,
+        contaminationType: 'none',
+        ingotMeta: {
+          batchId: batch.batchId,
+          stream: batch.stream,
+          totalBatchFeedstockKg: batch.originalFeedstockKg,
+          ingotWeightKg: w,
+          ingotIndex: idx + 1,
+          ingotCount: batch.ingotCount,
+          purityPct: batch.purityPct,
+          qualityGrade: batch.qualityGrade,
+          recoveryYieldPct: batch.recoveryYieldPct,
+          sourceMaterialLabel: batch.sourceMaterialLabel,
+          productionCostPaid: batch.productionCostPaid,
+          producedDay: state.dayNumber,
+          contaminationRate: 0,
+        },
+      };
+    });
+
+    audioEngine.playIngotCollect();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+
+    set({
+      xp: state.xp + 22,
+      items: [...state.items, ...spawnedIngots],
+      foundry: {
+        ...cur,
+        stream: null,
+        powerOn: false,
+        cyclePhase: 'idle',
+        phaseProgress: 0,
+        currentBatchCostPaid: 0,
+        activeBatchOutput: null,
+        faultState: 'none',
+        faultReason: null,
+      },
+    });
+    state.showToast(
+      `Stacked ${spawnedIngots.length} ${batch.qualityGrade} ${batch.stream.toUpperCase()} ingot(s) (${batch.totalIngotsKg.toFixed(1)} kg) onto Cooling Pallet!`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  collectFoundryResidue: () => {
+    const state = get();
+    const cur = state.foundry;
+    if (cur.uncollectedResidueKg < 0.05) {
+      state.showToast('Slag & dross catch drum is empty.');
+      return false;
+    }
+    const slagWeight = Math.round(cur.uncollectedResidueKg * 100) / 100;
+    const slagId = nextItemId('slag');
+    const handEmpty = !state.heldItemId;
+
+    const slagItem: ScrapItemState = {
+      id: slagId,
+      grade: 'foundry_slag',
+      weightKg: slagWeight,
+      position: [...FOUNDRY_RESIDUE_POS],
+      rotationY: 0,
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: 0,
+      contaminationType: 'none',
+    };
+
+    audioEngine.playMetalClank();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+
+    set({
+      heldItemId: handEmpty ? slagId : state.heldItemId,
+      equippedTool: handEmpty ? 'hands' : state.equippedTool,
+      items: [...state.items, slagItem],
+      foundry: {
+        ...cur,
+        uncollectedResidueKg: 0,
+      },
+    });
+    state.showToast(
+      handEmpty
+        ? `Collected ${slagWeight.toFixed(2)} kg Foundry Slag/Dross in hands`
+        : `Placed ${slagWeight.toFixed(2)} kg Slag/Dross beside residue bin`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  triggerFoundryEStop: () => {
+    const cur = get().foundry;
+    audioEngine.playEStop();
+    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(35);
+    set({
+      foundry: {
+        ...cur,
+        powerOn: false,
+        faultState: 'estop',
+        faultReason: 'Emergency stop activated — crucible charge preserved safely.',
+        // Safely hold state without destroying loaded feedstock or cooling batch
+        cyclePhase: cur.cyclePhase === 'pouring' ? 'molten_ready' : cur.cyclePhase,
+      },
+    });
+    get().showToast('EMERGENCY STOP ACTIVATED — Foundry halted safely.');
+    scheduleAutosave(get);
+  },
+
+  resetFoundryEStop: () => {
+    const cur = get().foundry;
+    if (cur.faultState !== 'estop') return;
+    audioEngine.playInspectTick();
+    set({
+      foundry: {
+        ...cur,
+        faultState: 'none',
+        faultReason: null,
+      },
+    });
+    get().showToast('Foundry E-Stop reset — ready to resume.');
+    scheduleAutosave(get);
+  },
+
+  clearFoundryFault: () => {
+    const cur = get().foundry;
+    if (cur.faultState === 'estop') {
+      get().resetFoundryEStop();
+      return;
+    }
+    const streamCfg = FOUNDRY_CONFIG[cur.stream ?? 'copper'];
+    const safeTargetTemp =
+      cur.faultState === 'overtemp'
+        ? Math.min(cur.targetTempC, streamCfg.optimalTempC)
+        : cur.targetTempC;
+    audioEngine.playInspectTick();
+    set({
+      foundry: {
+        ...cur,
+        targetTempC: safeTargetTemp,
+        faultState: 'none',
+        faultReason: null,
+      },
+    });
+    get().showToast('Foundry fault cleared.');
+    scheduleAutosave(get);
+  },
+
+  serviceFoundry: () => {
+    const state = get();
+    const cur = state.foundry;
+    const cost = FOUNDRY_CONFIG.serviceCost;
+    if (state.cash < cost) {
+      state.showToast(`Need $${cost} to reline refractory crucible & clean burners.`);
+      return false;
+    }
+    audioEngine.playCashRegister();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    set({
+      cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      foundry: {
+        ...cur,
+        conditionPct: 100,
+        faultState: cur.faultState === 'wear_lockout' ? 'none' : cur.faultState,
+        faultReason: cur.faultState === 'wear_lockout' ? null : cur.faultReason,
+      },
+    });
+    state.showToast(`Serviced Foundry refractory & coils for -$${cost} (100% restored)`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  tickFoundry: (dt) => {
+    const state = get();
+    const cur = state.foundry;
+
+    // 1. Heating phase
+    if (
+      cur.cyclePhase === 'heating' &&
+      cur.powerOn &&
+      cur.faultState === 'none' &&
+      cur.loadedItems.length > 0
+    ) {
+      const stream = cur.stream ?? getStreamForGrade(cur.loadedItems[0].grade) ?? 'copper';
+      const streamCfg = FOUNDRY_CONFIG[stream];
+
+      const tempStep = streamCfg.heatRateCPerSec * dt;
+      const nextTemp =
+        cur.temperatureC < cur.targetTempC
+          ? Math.min(cur.targetTempC, cur.temperatureC + tempStep)
+          : Math.max(cur.targetTempC, cur.temperatureC - tempStep * 0.35);
+
+      if (nextTemp >= streamCfg.overtempTripC) {
+        audioEngine.playFoundryAlarm();
+        set({
+          foundry: {
+            ...cur,
+            temperatureC: nextTemp,
+            powerOn: false,
+            faultState: 'overtemp',
+            faultReason: `OVERTEMPERATURE TRIP (${Math.round(nextTemp)}°C >= ${streamCfg.overtempTripC}°C). Lower target temp & clear fault.`,
+          },
+        });
+        state.showToast(`FOUNDRY OVERTEMP TRIP (${Math.round(nextTemp)}°C)! Crucible safeguarded.`);
+        return;
+      }
+
+      let nextProg = cur.phaseProgress;
+      if (nextTemp >= streamCfg.meltTempC) {
+        nextProg = Math.min(1, cur.phaseProgress + dt / streamCfg.soakDurationSec);
+      }
+
+      if (nextProg >= 1) {
+        audioEngine.playCoolingComplete();
+        set({
+          foundry: {
+            ...cur,
+            temperatureC: nextTemp,
+            phaseProgress: 1,
+            cyclePhase: 'molten_ready',
+          },
+        });
+        state.showToast(`${stream.toUpperCase()} charge fully molten! Ready to pour into ingot moulds.`);
+        return;
+      }
+
+      set({
+        foundry: {
+          ...cur,
+          temperatureC: nextTemp,
+          phaseProgress: nextProg,
+        },
+      });
+      return;
+    }
+
+    // 2. Pouring molten metal into ingot moulds
+    if (
+      cur.cyclePhase === 'pouring' &&
+      cur.faultState === 'none' &&
+      cur.loadedItems.length > 0
+    ) {
+      const stream = cur.stream ?? getStreamForGrade(cur.loadedItems[0].grade) ?? 'copper';
+      const streamCfg = FOUNDRY_CONFIG[stream];
+      const nextProg = Math.min(1, cur.phaseProgress + dt / streamCfg.pourDurationSec);
+
+      if (nextProg < 1) {
+        set({
+          foundry: {
+            ...cur,
+            phaseProgress: nextProg,
+          },
+        });
+        return;
+      }
+
+      const outcome = calculateSmeltPreview(
+        cur.loadedItems,
+        cur.conditionPct,
+        cur.targetTempC
+      );
+      if (!outcome) return;
+
+      const batchId = `B${state.dayNumber}-${cur.totalBatchesCompleted + 1}`;
+      const ingotWeights = splitIngotMasses(outcome.finishedIngotsKg, outcome.ingotCount);
+      const output: FoundryBatchOutput = {
+        batchId,
+        stream: outcome.stream,
+        ingotCount: outcome.ingotCount,
+        ingotWeightEachKg: ingotWeights,
+        totalIngotsKg: outcome.finishedIngotsKg,
+        recoverableResidueKg: outcome.recoverableResidueKg,
+        accountedProcessLossKg: outcome.accountedProcessLossKg,
+        originalFeedstockKg: outcome.originalFeedstockKg,
+        purityPct: outcome.purityPct,
+        qualityGrade: outcome.qualityGrade,
+        recoveryYieldPct: outcome.recoveryYieldPct,
+        sourceMaterialLabel: outcome.sourceMaterialLabel,
+        productionCostPaid: cur.currentBatchCostPaid,
+      };
+
+      const nextCondition = Math.max(10, Math.round((cur.conditionPct - outcome.wearLoss) * 10) / 10);
+      const nextResidue = Math.round((cur.uncollectedResidueKg + outcome.recoverableResidueKg) * 100) / 100;
+
+      set({
+        foundry: {
+          ...cur,
+          powerOn: false,
+          cyclePhase: 'cooling',
+          phaseProgress: 0,
+          loadedItems: [],
+          activeBatchOutput: output,
+          uncollectedResidueKg: nextResidue,
+          conditionPct: nextCondition,
+          totalBatchesCompleted: cur.totalBatchesCompleted + 1,
+          totalCopperIngotsKg:
+            outcome.stream === 'copper'
+              ? Math.round((cur.totalCopperIngotsKg + outcome.finishedIngotsKg) * 100) / 100
+              : cur.totalCopperIngotsKg,
+          totalAluminumIngotsKg:
+            outcome.stream === 'aluminum'
+              ? Math.round((cur.totalAluminumIngotsKg + outcome.finishedIngotsKg) * 100) / 100
+              : cur.totalAluminumIngotsKg,
+          totalResidueKg: Math.round((cur.totalResidueKg + outcome.recoverableResidueKg) * 100) / 100,
+        },
+      });
+      state.showToast(
+        `Cast ${output.ingotCount} ${output.stream.toUpperCase()} ingot(s) (${output.totalIngotsKg.toFixed(1)} kg) — cooling down...`
+      );
+      return;
+    }
+
+    // 3. Ingot cooling phase
+    if (cur.cyclePhase === 'cooling' && cur.activeBatchOutput) {
+      const streamCfg = FOUNDRY_CONFIG[cur.activeBatchOutput.stream];
+      const nextProg = Math.min(1, cur.phaseProgress + dt / streamCfg.coolDurationSec);
+      const startTemp = streamCfg.meltTempC;
+      const targetCoolTemp = FOUNDRY_CONFIG.safeHandlingTempC - 15;
+      const nextTemp = Math.max(
+        targetCoolTemp,
+        startTemp - (startTemp - targetCoolTemp) * nextProg
+      );
+
+      if (nextProg >= 1) {
+        audioEngine.playCoolingComplete();
+        set({
+          foundry: {
+            ...cur,
+            cyclePhase: 'ingots_ready',
+            phaseProgress: 1,
+            temperatureC: targetCoolTemp,
+            faultState:
+              cur.faultState === 'cooling_incomplete' ? 'none' : cur.faultState,
+            faultReason:
+              cur.faultState === 'cooling_incomplete' ? null : cur.faultReason,
+          },
+        });
+        state.showToast(
+          `${cur.activeBatchOutput.stream.toUpperCase()} ingots cooled & solidified! Collect onto Cooling Pallet.`
+        );
+        return;
+      }
+
+      set({
+        foundry: {
+          ...cur,
+          phaseProgress: nextProg,
+          temperatureC: nextTemp,
+        },
+      });
+      return;
+    }
+
+    // 4. Passive ambient cool-down when furnace is off / idle / paused
+    if (
+      cur.cyclePhase !== 'molten_ready' &&
+      cur.temperatureC > FOUNDRY_CONFIG.ambientTempC + 0.5
+    ) {
+      const nextTemp = Math.max(
+        FOUNDRY_CONFIG.ambientTempC,
+        cur.temperatureC - 38 * dt
+      );
+      set({
+        foundry: {
+          ...cur,
+          temperatureC: nextTemp,
+        },
+      });
+    }
+  },
+}));

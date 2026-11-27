@@ -1,0 +1,110 @@
+export interface PlatformBridge {
+  isAndroid: boolean;
+  vibrate: (durationMs?: number) => void;
+  exportSaveJson: (filename: string, json: string) => Promise<boolean>;
+  requestImportSaveJson: () => Promise<string | null>;
+  exitApp: () => void;
+}
+
+interface AndroidBridgeNative {
+  getPlatform?: () => string;
+  vibrate?: (durationMs: number) => void;
+  exportSaveJson?: (filename: string, json: string) => void;
+  requestImportSaveJson?: () => void;
+  exitApp?: () => void;
+}
+
+declare global {
+  interface Window {
+    AndroidBridge?: AndroidBridgeNative;
+    __onAndroidSaveExported?: (success: boolean) => void;
+    __onAndroidSaveImported?: (json: string | null) => void;
+    __onHostPause?: () => void;
+    __onHostResume?: () => void;
+    __onHostBackPressed?: () => void;
+  }
+}
+
+export function getPlatformBridge(): PlatformBridge {
+  const nativeBridge =
+    typeof window !== 'undefined' ? window.AndroidBridge : undefined;
+  const isAndroid = Boolean(nativeBridge && nativeBridge.getPlatform?.() === 'android');
+
+  return {
+    isAndroid,
+    vibrate(durationMs = 18) {
+      if (isAndroid && nativeBridge?.vibrate) {
+        nativeBridge.vibrate(durationMs);
+        return;
+      }
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(durationMs);
+        } catch {
+          // Ignore unsupported browser vibration
+        }
+      }
+    },
+    exportSaveJson(filename: string, json: string): Promise<boolean> {
+      if (isAndroid && nativeBridge?.exportSaveJson) {
+        return new Promise((resolve) => {
+          window.__onAndroidSaveExported = (ok: boolean) => {
+            window.__onAndroidSaveExported = undefined;
+            resolve(ok);
+          };
+          nativeBridge.exportSaveJson!(filename, json);
+        });
+      }
+
+      try {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        return Promise.resolve(true);
+      } catch {
+        return Promise.resolve(false);
+      }
+    },
+    requestImportSaveJson(): Promise<string | null> {
+      if (isAndroid && nativeBridge?.requestImportSaveJson) {
+        return new Promise((resolve) => {
+          window.__onAndroidSaveImported = (json: string | null) => {
+            window.__onAndroidSaveImported = undefined;
+            resolve(json);
+          };
+          nativeBridge.requestImportSaveJson!();
+        });
+      }
+
+      return new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.onchange = async () => {
+          const file = input.files?.[0];
+          if (!file) {
+            resolve(null);
+            return;
+          }
+          try {
+            resolve(await file.text());
+          } catch {
+            resolve(null);
+          }
+        };
+        input.click();
+      });
+    },
+    exitApp() {
+      if (isAndroid && nativeBridge?.exitApp) {
+        nativeBridge.exitApp();
+      }
+    },
+  };
+}
