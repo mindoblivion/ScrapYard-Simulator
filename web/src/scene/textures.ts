@@ -68,10 +68,10 @@ export function getHazardStripeTexture(): THREE.CanvasTexture {
   canvas.width = 256;
   canvas.height = 64;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#E5A91A';
+  ctx.fillStyle = '#C99A22';
   ctx.fillRect(0, 0, 256, 64);
 
-  ctx.fillStyle = '#181B1F';
+  ctx.fillStyle = '#1D2024';
   for (let x = -64; x < 320; x += 32) {
     ctx.beginPath();
     ctx.moveTo(x, 64);
@@ -80,6 +80,36 @@ export function getHazardStripeTexture(): THREE.CanvasTexture {
     ctx.lineTo(x + 32, 0);
     ctx.closePath();
     ctx.fill();
+  }
+
+  // weathered paint: scuffs, dirt, faded edges
+  let seed = 991;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  for (let i = 0; i < 90; i += 1) {
+    const x = rnd() * 256;
+    const y = rnd() * 64;
+    const w = 1 + rnd() * 10;
+    const h = 0.6 + rnd() * 2.4;
+    ctx.fillStyle = `rgba(${40 + rnd() * 40}, ${36 + rnd() * 34}, ${30 + rnd() * 30}, ${0.2 + rnd() * 0.35})`;
+    ctx.fillRect(x, y, w, h);
+  }
+  const grime = ctx.createLinearGradient(0, 40, 0, 64);
+  grime.addColorStop(0, 'rgba(32, 28, 24, 0)');
+  grime.addColorStop(1, 'rgba(32, 28, 24, 0.42)');
+  ctx.fillStyle = grime;
+  ctx.fillRect(0, 40, 256, 24);
+  for (let i = 0; i < 26; i += 1) {
+    ctx.strokeStyle = `rgba(190, 186, 176, ${0.08 + rnd() * 0.14})`;
+    ctx.lineWidth = 0.6;
+    const x = rnd() * 256;
+    const y = rnd() * 64;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rnd() - 0.5) * 24, y + (rnd() - 0.5) * 8);
+    ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(canvas);

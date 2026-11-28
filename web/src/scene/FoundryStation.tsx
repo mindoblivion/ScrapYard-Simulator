@@ -10,12 +10,22 @@ import {
 } from '../sim/foundry';
 import { useGameStore } from '../sim/store';
 import { drawFoundryDisplay, getHazardStripeTexture } from './textures';
+import {
+  getBrushedSteelSet,
+  getConcreteSet,
+  getHeatSteelSet,
+  getPaintedMetalSet,
+} from './pbr';
 
 export function FoundryStation() {
   const foundry = useGameStore((s) => s.foundry);
   const items = useGameStore((s) => s.items);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
+  const heat = useMemo(() => getHeatSteelSet(2, 1), []);
+  const steel = useMemo(() => getBrushedSteelSet(1, 1), []);
+  const painted = useMemo(() => getPaintedMetalSet(1, 1), []);
+  const concrete = useMemo(() => getConcreteSet(3, 4), []);
 
   const hatchRef = useRef<THREE.Group>(null);
   const latchRef = useRef<THREE.Mesh>(null);
@@ -187,7 +197,13 @@ export function FoundryStation() {
         userData={{ dropSurface: true }}
       >
         <boxGeometry args={[5.8, 0.04, 9.2]} />
-        <meshStandardMaterial color="#67655E" roughness={0.92} />
+        <meshStandardMaterial
+          map={concrete.map}
+          normalMap={concrete.normalMap}
+          roughnessMap={concrete.roughnessMap}
+          roughness={1}
+          metalness={0.04}
+        />
       </mesh>
 
       {/* ================================================================ */}
@@ -242,14 +258,96 @@ export function FoundryStation() {
         {/* Refractory Steel Base Plinth */}
         <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
           <boxGeometry args={[2.3, 0.4, 2.3]} />
-          <meshStandardMaterial color="#1F242B" metalness={0.7} roughness={0.55} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#2b3037"
+            metalness={0.7}
+            roughness={0.6}
+          />
         </mesh>
 
-        {/* Cylindrical Induction Furnace Shell */}
+        {/* Cylindrical Induction Furnace Shell - heat-stained heavy steel */}
         <mesh position={[0, 1.15, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.92, 0.98, 1.55, 24]} />
-          <meshStandardMaterial color="#2D343E" metalness={0.72} roughness={0.46} />
+          <cylinderGeometry args={[0.92, 0.98, 1.55, 32]} />
+          <meshStandardMaterial
+            map={heat.map}
+            normalMap={heat.normalMap}
+            roughnessMap={heat.roughnessMap}
+            metalness={0.72}
+            roughness={0.55}
+          />
         </mesh>
+        {/* Riveted banding around the shell */}
+        {[0.5, 1.78].map((bandY) => (
+          <group key={bandY}>
+            <mesh position={[0, bandY, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.955, 0.028, 8, 40]} />
+              <meshStandardMaterial
+                map={steel.map}
+                normalMap={steel.normalMap}
+                color="#7a7470"
+                metalness={0.8}
+                roughness={0.55}
+              />
+            </mesh>
+            {Array.from({ length: 20 }).map((_, i) => {
+              const a = (i / 20) * Math.PI * 2;
+              return (
+                <mesh
+                  key={i}
+                  position={[Math.cos(a) * 0.97, bandY, Math.sin(a) * 0.97]}
+                >
+                  <sphereGeometry args={[0.022, 6, 5]} />
+                  <meshStandardMaterial color="#8d8781" metalness={0.85} roughness={0.5} />
+                </mesh>
+              );
+            })}
+          </group>
+        ))}
+        {/* Hazard-striped base band */}
+        <mesh position={[0, 0.22, 0]}>
+          <cylinderGeometry args={[1.0, 1.02, 0.18, 32, 1, true]} />
+          <meshStandardMaterial
+            map={hazardTex}
+            side={THREE.DoubleSide}
+            metalness={0.35}
+            roughness={0.62}
+          />
+        </mesh>
+        {/* Service pipes running up the shell */}
+        {[
+          [0.66, 0.9, 0.62, 0.052],
+          [0.82, 0.72, 0.4, 0.038],
+        ].map(([x, y, z, r], i) => (
+          <mesh key={i} position={[x, y, z]} castShadow>
+            <cylinderGeometry args={[r, r, 1.5, 10]} />
+            <meshStandardMaterial
+              map={steel.map}
+              normalMap={steel.normalMap}
+              roughnessMap={steel.roughnessMap}
+              color="#6d6a66"
+              metalness={0.75}
+              roughness={0.55}
+            />
+          </mesh>
+        ))}
+        {/* Pressure gauge on the shell */}
+        <group position={[0.6, 1.45, 0.78]} rotation={[0, -0.5, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.09, 0.05, 16]} />
+            <meshStandardMaterial color="#2a2d30" metalness={0.7} roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0, 0.03]}>
+            <circleGeometry args={[0.072, 20]} />
+            <meshStandardMaterial color="#d9d5c8" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.012, 0.034]} rotation={[0, 0, 0.7]}>
+            <boxGeometry args={[0.008, 0.06, 0.004]} />
+            <meshStandardMaterial color="#8b1d1d" roughness={0.5} />
+          </mesh>
+        </group>
 
         {/* Structural Copper Induction Coil Bands */}
         {[0.72, 1.08, 1.44].map((yPos, idx) => (
@@ -324,12 +422,26 @@ export function FoundryStation() {
 
         {/* Overhead Exhaust Hood & Vent Stack */}
         <mesh position={[0, 3.05, 0]} castShadow>
-          <cylinderGeometry args={[0.42, 1.05, 0.65, 16]} />
-          <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.55} />
+          <cylinderGeometry args={[0.42, 1.05, 0.65, 20]} />
+          <meshStandardMaterial
+            map={heat.map}
+            normalMap={heat.normalMap}
+            roughnessMap={heat.roughnessMap}
+            color="#8b8b8d"
+            metalness={0.65}
+            roughness={0.6}
+          />
         </mesh>
         <mesh position={[0, 4.1, 0]} castShadow>
-          <cylinderGeometry args={[0.36, 0.38, 1.6, 16]} />
-          <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.5} />
+          <cylinderGeometry args={[0.36, 0.38, 1.6, 20]} />
+          <meshStandardMaterial
+            map={heat.map}
+            normalMap={heat.normalMap}
+            roughnessMap={heat.roughnessMap}
+            color="#7e7f81"
+            metalness={0.7}
+            roughness={0.55}
+          />
         </mesh>
 
         {/* Status Warning Beacon */}

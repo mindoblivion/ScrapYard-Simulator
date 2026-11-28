@@ -14,6 +14,7 @@ import {
   type VehicleState,
 } from '../sim/vehicles';
 import { getHazardStripeTexture } from './textures';
+import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
 
 function CrestlineSedanMesh({
   vehicle,
@@ -522,6 +523,9 @@ export function VehicleDismantlingStation() {
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
+  const concrete = useMemo(() => getConcreteSet(3, 3), []);
+  const steel = useMemo(() => getBrushedSteelSet(1, 1), []);
+  const painted = useMemo(() => getPaintedMetalSet(1, 1), []);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -541,7 +545,13 @@ export function VehicleDismantlingStation() {
       <group position={VEHICLE_INTAKE_POS}>
         <mesh position={[0, 0.018, 0]} receiveShadow userData={{ dropSurface: true }}>
           <boxGeometry args={[2.5, 0.036, 4.1]} />
-          <meshStandardMaterial color="#525860" roughness={0.9} />
+          <meshStandardMaterial
+            map={concrete.map}
+            normalMap={concrete.normalMap}
+            roughnessMap={concrete.roughnessMap}
+            roughness={1}
+            metalness={0.04}
+          />
         </mesh>
         <mesh position={[0, 0.038, 2.0]} receiveShadow>
           <boxGeometry args={[2.5, 0.01, 0.14]} />
@@ -661,7 +671,13 @@ export function VehicleDismantlingStation() {
         {/* Concrete Work Slab */}
         <mesh position={[0, 0.02, 0]} receiveShadow userData={{ dropSurface: true }}>
           <boxGeometry args={[4.8, 0.04, 3.2]} />
-          <meshStandardMaterial color="#67696B" roughness={0.9} />
+          <meshStandardMaterial
+            map={concrete.map}
+            normalMap={concrete.normalMap}
+            roughnessMap={concrete.roughnessMap}
+            roughness={1}
+            metalness={0.04}
+          />
         </mesh>
         <mesh position={[0, 0.042, 1.54]} receiveShadow>
           <boxGeometry args={[4.8, 0.01, 0.12]} />
@@ -671,15 +687,36 @@ export function VehicleDismantlingStation() {
         {/* Overhead Gantry Work Light Arch */}
         <mesh position={[-2.1, 1.5, -1.25]} castShadow>
           <boxGeometry args={[0.14, 3.0, 0.14]} />
-          <meshStandardMaterial color="#D97706" metalness={0.5} roughness={0.45} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#c9760f"
+            metalness={0.5}
+            roughness={0.5}
+          />
         </mesh>
         <mesh position={[2.1, 1.5, -1.25]} castShadow>
           <boxGeometry args={[0.14, 3.0, 0.14]} />
-          <meshStandardMaterial color="#D97706" metalness={0.5} roughness={0.45} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#c9760f"
+            metalness={0.5}
+            roughness={0.5}
+          />
         </mesh>
         <mesh position={[0, 2.95, -1.25]} castShadow>
           <boxGeometry args={[4.35, 0.14, 0.16]} />
-          <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.4} />
+          <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
+            color="#4b5563"
+            metalness={0.75}
+            roughness={0.45}
+          />
         </mesh>
         {/* Halogen Bay Floodlight */}
         <mesh position={[0, 2.86, -1.16]}>
@@ -696,7 +733,14 @@ export function VehicleDismantlingStation() {
         <group position={[1.85, 0.45, -1.1]}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[0.78, 0.86, 0.44]} />
-            <meshStandardMaterial color="#B91C1C" metalness={0.48} roughness={0.38} />
+            <meshStandardMaterial
+              map={painted.map}
+              normalMap={painted.normalMap}
+              roughnessMap={painted.roughnessMap}
+              color="#a81f1f"
+              metalness={0.48}
+              roughness={0.45}
+            />
           </mesh>
           <mesh position={[0, 0.44, 0]}>
             <boxGeometry args={[0.8, 0.04, 0.46]} />
@@ -738,9 +782,12 @@ export function VehicleDismantlingStation() {
         >
           <cylinderGeometry args={[0.26, 0.26, 0.88, 14]} />
           <meshStandardMaterial
-            color="#1E293B"
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#2b3440"
             metalness={0.62}
-            roughness={0.42}
+            roughness={0.5}
             emissive={fluidHovered ? '#F59E0B' : '#000000'}
             emissiveIntensity={fluidHovered ? 0.45 : 0}
           />
@@ -753,9 +800,12 @@ export function VehicleDismantlingStation() {
         >
           <cylinderGeometry args={[0.26, 0.26, 0.88, 14]} />
           <meshStandardMaterial
-            color="#0F766E"
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#0d6a62"
             metalness={0.55}
-            roughness={0.44}
+            roughness={0.5}
             emissive={fluidHovered ? '#2DD4BF' : '#000000'}
             emissiveIntensity={fluidHovered ? 0.45 : 0}
           />
