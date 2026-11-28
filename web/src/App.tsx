@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { GameCanvas } from './scene/GameCanvas';
 import { TouchHud } from './ui/TouchHud';
 import { YardModals } from './ui/YardModals';
+import { ContractBoard } from './ui/ContractBoard';
 import { CustomerNegotiationSheet } from './ui/CustomerNegotiationSheet';
 import { WireStripperSheet } from './ui/WireStripperSheet';
 import { HydraulicBalerSheet } from './ui/HydraulicBalerSheet';
@@ -83,6 +84,7 @@ export function App() {
       <VehicleSheet />
       <VehicleCrusherSheet />
       <FoundrySheet />
+      <ContractBoard />
       <YardModals />
     </main>
   );

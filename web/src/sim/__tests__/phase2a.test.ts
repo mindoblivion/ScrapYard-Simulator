@@ -237,6 +237,7 @@ describe('Phase 2A: Customer Deliveries, Inspection & Purchasing', () => {
         soundEnabled: true,
         hapticsEnabled: true,
         lookSensitivity: 1.2,
+        graphicsQuality: 'high',
       },
     };
 

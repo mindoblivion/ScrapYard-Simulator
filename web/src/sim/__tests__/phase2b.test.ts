@@ -265,6 +265,7 @@ describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
         soundEnabled: true,
         hapticsEnabled: true,
         lookSensitivity: 1.0,
+        graphicsQuality: 'high',
       },
     };
 

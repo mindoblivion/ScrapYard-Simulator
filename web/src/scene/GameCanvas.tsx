@@ -7,6 +7,7 @@ import { ScrapObjects } from './ScrapObjects';
 import { PlayerRig } from './PlayerRig';
 import { Atmosphere } from './Atmosphere';
 import { PostFX } from './PostFX';
+import { resolveQuality } from '../sim/quality';
 
 function DropPreviewMarker({
   dropPointRef,
@@ -45,6 +46,8 @@ export function GameCanvas({
   dropPointRef: React.MutableRefObject<[number, number, number] | null>;
 }) {
   const fpsCap = useGameStore((s) => s.settings.fpsCap);
+  const qualityTier = useGameStore((s) => s.settings.graphicsQuality);
+  const quality = resolveQuality(qualityTier, fpsCap);
   const [hostPaused, setHostPaused] = useState(false);
   const [contextLost, setContextLost] = useState(false);
 
@@ -84,8 +87,9 @@ export function GameCanvas({
 
   return (
     <Canvas
-      shadows="soft"
-      dpr={fpsCap === 30 ? [1, 1] : [1, 1.5]}
+      key={qualityTier}
+      shadows={quality.shadows}
+      dpr={[1, quality.maxDpr]}
       frameloop={hostPaused ? 'never' : 'always'}
       camera={{ fov: 64, near: 0.1, far: 110, position: [0, 1.65, 5.5] }}
       gl={{
@@ -119,7 +123,7 @@ export function GameCanvas({
         intensity={2.35}
         color="#ffd9b0"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[quality.shadowMapSize, quality.shadowMapSize]}
         shadow-bias={-0.00035}
         shadow-normalBias={0.025}
         shadow-camera-near={2}
@@ -140,7 +144,7 @@ export function GameCanvas({
       <ScrapObjects />
       <PlayerRig dropPointRef={dropPointRef} />
       <DropPreviewMarker dropPointRef={dropPointRef} />
-      <PostFX />
+      {quality.postFx && <PostFX />}
     </Canvas>
   );
 }

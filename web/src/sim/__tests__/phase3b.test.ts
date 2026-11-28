@@ -176,7 +176,13 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
       dismantlingJob: null,
       stagedShells: [],
       vehicleHistory: [],
-      settings: { fpsCap: 60, soundEnabled: true, hapticsEnabled: true, lookSensitivity: 1.0 },
+      settings: {
+        fpsCap: 60,
+        soundEnabled: true,
+        hapticsEnabled: true,
+        lookSensitivity: 1.0,
+        graphicsQuality: 'high',
+      },
     };
 
     const v6Data = migrateV5ToV6(v5Data);

@@ -480,6 +480,7 @@ describe('Phase 2C: Hydraulic Scrap Baler & Bale Production', () => {
         soundEnabled: true,
         hapticsEnabled: true,
         lookSensitivity: 1.1,
+        graphicsQuality: 'high',
       },
     };
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Download, RotateCcw, Save, Upload, X } from 'lucide-react';
+import { Download, History, RotateCcw, Save, Upload, X } from 'lucide-react';
+import { QUALITY_LABELS, type QualityTier } from '../sim/quality';
 import {
   MATERIAL_LIST,
   MATERIAL_REGISTRY,
@@ -27,6 +28,8 @@ export function YardModals() {
   const persistNow = useGameStore((s) => s.persistNow);
   const exportSave = useGameStore((s) => s.exportSave);
   const importSave = useGameStore((s) => s.importSave);
+  const restoreBackupSave = useGameStore((s) => s.restoreBackupSave);
+  const lastSavedAtIso = useGameStore((s) => s.lastSavedAtIso);
   const resetNewGame = useGameStore((s) => s.resetNewGame);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const showToast = useGameStore((s) => s.showToast);
@@ -268,6 +271,14 @@ export function YardModals() {
             </button>
             <button
               type="button"
+              className="menu-btn"
+              onClick={() => void restoreBackupSave()}
+            >
+              <History size={18} />
+              <span>Restore Backup</span>
+            </button>
+            <button
+              type="button"
               className="menu-btn danger"
               onClick={() => void resetNewGame()}
             >
@@ -278,6 +289,24 @@ export function YardModals() {
 
           <div className="settings-section">
             <h3>DEVICE & CONTROLS</h3>
+
+            <label className="setting-row">
+              <span>Graphics Quality</span>
+              <select
+                value={settings.graphicsQuality}
+                onChange={(e) =>
+                  updateSettings({
+                    graphicsQuality: e.target.value as QualityTier,
+                  })
+                }
+              >
+                {(['low', 'medium', 'high'] as QualityTier[]).map((tier) => (
+                  <option key={tier} value={tier}>
+                    {QUALITY_LABELS[tier]}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <label className="setting-row">
               <span>Frame Rate Cap</span>
@@ -325,6 +354,12 @@ export function YardModals() {
                 }
               />
             </label>
+          </div>
+
+          <div className="controls-hint">
+            {lastSavedAtIso
+              ? `Last autosave: ${new Date(lastSavedAtIso).toLocaleTimeString()}`
+              : 'Autosave pending'}
           </div>
 
           <div className="controls-hint">

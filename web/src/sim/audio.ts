@@ -261,6 +261,17 @@ class IndustrialAudioEngine {
     this.playTone(380, 560, 0.1, 'triangle', 0.14);
     setTimeout(() => this.playTone(620, 880, 0.14, 'triangle', 0.13), 80);
   }
+
+  playContractClaim() {
+    this.playTone(520, 780, 0.12, 'triangle', 0.14);
+    setTimeout(() => this.playTone(780, 1040, 0.16, 'sine', 0.13), 90);
+    setTimeout(() => this.playTone(1040, 1320, 0.2, 'triangle', 0.11), 190);
+  }
+
+  playUpgradePurchase() {
+    this.playTone(240, 420, 0.1, 'square', 0.12);
+    setTimeout(() => this.playTone(420, 620, 0.14, 'triangle', 0.13), 80);
+  }
 }
 
 export const audioEngine = new IndustrialAudioEngine();

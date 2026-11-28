@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Eye,
   Hand,
+  ListChecks,
   Magnet,
   PackageOpen,
   Pause,
@@ -22,6 +23,7 @@ import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
 import { calculateScaleSummary, useGameStore } from '../sim/store';
+import { contractProgress, emptyCounters } from '../sim/progression';
 import { ForkliftHud } from './ForkliftHud';
 
 export function TouchHud({
@@ -45,6 +47,10 @@ export function TouchHud({
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const toastMessage = useGameStore((s) => s.toastMessage);
+  const totalKgSold = useGameStore((s) => s.totalKgSold);
+  const totalSalesCount = useGameStore((s) => s.totalSalesCount);
+  const progression = useGameStore((s) => s.progression);
+  const setContractBoardOpen = useGameStore((s) => s.setContractBoardOpen);
 
   const cycleCameraMode = useGameStore((s) => s.cycleCameraMode);
   const setEquippedTool = useGameStore((s) => s.setEquippedTool);
@@ -103,6 +109,20 @@ export function TouchHud({
     () => calculateScaleSummary(items, marketMultipliers),
     [items, marketMultipliers]
   );
+
+  const claimableJobs = useMemo(() => {
+    const counters = {
+      ...emptyCounters(),
+      kgSold: totalKgSold,
+      sales: totalSalesCount,
+      ...progression.stats,
+    };
+    return progression.contracts.filter(
+      (c) =>
+        !c.claimed &&
+        contractProgress(c, counters, progression.baseline) >= c.target
+    ).length;
+  }, [progression, totalKgSold, totalSalesCount]);
 
   const heldItem = heldItemId ? items.find((i) => i.id === heldItemId) : null;
 
@@ -1083,6 +1103,16 @@ export function TouchHud({
           >
             <Camera size={18} />
             <span className="btn-mini-label">{cameraMode.toUpperCase()}</span>
+          </button>
+          <button
+            type="button"
+            className="hud-icon-btn jobs-btn"
+            onClick={() => setContractBoardOpen(true)}
+            aria-label="Open yard jobs and upgrades"
+          >
+            <ListChecks size={18} />
+            <span className="btn-mini-label">JOBS</span>
+            {claimableJobs > 0 && <span className="jobs-badge">{claimableJobs}</span>}
           </button>
           <button
             type="button"

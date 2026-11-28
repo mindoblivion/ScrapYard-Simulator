@@ -352,6 +352,7 @@ describe('Phase 3A: Vehicle Purchasing, Intake, Inspection & Physical Dismantlin
         soundEnabled: true,
         hapticsEnabled: true,
         lookSensitivity: 1.0,
+        graphicsQuality: 'high',
       },
     };
 

@@ -97,6 +97,7 @@ describe('Scrap Yard Simulator Headless Core', () => {
       forklift: s.forklift,
       foundry: s.foundry,
       settings: s.settings,
+      progression: s.progression,
     });
 
     expect(validateSavePayload(payload)).not.toBeNull();

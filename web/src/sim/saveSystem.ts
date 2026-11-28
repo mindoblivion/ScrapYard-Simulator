@@ -28,8 +28,13 @@ import {
   type FoundryIngotMeta,
   type FoundryState,
 } from './foundry';
+import {
+  createInitialProgression,
+  type ProgressionState,
+} from './progression';
+import { detectQualityTier, type QualityTier } from './quality';
 
-export const SAVE_SCHEMA_VERSION = 8;
+export const SAVE_SCHEMA_VERSION = 9;
 const DB_NAME = 'scrapyard_sim_db';
 const STORE_NAME = 'saves';
 const SLOT_KEYS = ['autosave_a', 'autosave_b'] as const;
@@ -81,6 +86,7 @@ export interface GameSettings {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   lookSensitivity: number;
+  graphicsQuality: QualityTier;
 }
 
 export interface SaveDataV1 {
@@ -209,11 +215,15 @@ export interface SaveDataV8 extends SaveDataV7 {
   foundry: FoundryState;
 }
 
+export interface SaveDataV9 extends SaveDataV8 {
+  progression: ProgressionState;
+}
+
 export interface SavePayload {
   schemaVersion: number;
   savedAtIso: string;
   checksum: string;
-  data: SaveDataV8;
+  data: SaveDataV9;
 }
 
 function normalizeMultipliers(raw: Record<string, number>): Record<MetalGradeId, number> {
@@ -251,7 +261,7 @@ export function computeSaveChecksum(data: unknown): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-export function createSavePayload(data: SaveDataV8): SavePayload {
+export function createSavePayload(data: SaveDataV9): SavePayload {
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: new Date().toISOString(),
@@ -344,6 +354,27 @@ export function migrateV7ToV8(v7Data: SaveDataV7): SaveDataV8 {
   };
 }
 
+export function migrateV8ToV9(v8Data: SaveDataV8): SaveDataV9 {
+  return {
+    ...v8Data,
+    settings: {
+      ...v8Data.settings,
+      graphicsQuality: v8Data.settings.graphicsQuality ?? detectQualityTier(),
+    },
+    progression: createInitialProgression(),
+  };
+}
+
+function finalizeSave(v8: SaveDataV8, savedAtIso?: string): SavePayload {
+  const v9 = migrateV8ToV9(v8);
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    savedAtIso: savedAtIso ?? new Date().toISOString(),
+    checksum: computeSaveChecksum(v9),
+    data: v9,
+  };
+}
+
 export function validateSavePayload(raw: unknown): SavePayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const candidate = raw as {
@@ -379,12 +410,7 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     const v6 = migrateV5ToV6(v5);
     const v7 = migrateV6ToV7(v6);
     const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
+    return finalizeSave(v8, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion === 2) {
@@ -394,12 +420,7 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     const v6 = migrateV5ToV6(v5);
     const v7 = migrateV6ToV7(v6);
     const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
+    return finalizeSave(v8, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion === 3) {
@@ -408,12 +429,7 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     const v6 = migrateV5ToV6(v5);
     const v7 = migrateV6ToV7(v6);
     const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
+    return finalizeSave(v8, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion === 4) {
@@ -421,49 +437,38 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     const v6 = migrateV5ToV6(v5);
     const v7 = migrateV6ToV7(v6);
     const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
+    return finalizeSave(v8, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion === 5) {
     const v6 = migrateV5ToV6(candidate.data as SaveDataV5);
     const v7 = migrateV6ToV7(v6);
     const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
+    return finalizeSave(v8, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion === 6) {
     const v7 = migrateV6ToV7(candidate.data as SaveDataV6);
     const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
+    return finalizeSave(v8, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion === 7) {
     const v8 = migrateV7ToV8(candidate.data as SaveDataV7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
+    return finalizeSave(v8, candidate.savedAtIso);
+  }
+
+  if (candidate.schemaVersion === 8) {
+    return finalizeSave(candidate.data as SaveDataV8, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion !== SAVE_SCHEMA_VERSION) {
     return null;
+  }
+
+  const v9Data = candidate.data as SaveDataV9;
+  if (!v9Data.progression || typeof v9Data.progression !== 'object') {
+    return finalizeSave(v9Data, candidate.savedAtIso);
   }
 
   return candidate as SavePayload;
@@ -554,6 +559,21 @@ export async function loadLatestSave(): Promise<SavePayload | null> {
     const lsRaw = localStorage.getItem(FALLBACK_LS_KEY);
     if (!lsRaw) return null;
     return validateSavePayload(JSON.parse(lsRaw));
+  } catch {
+    return null;
+  }
+}
+
+/** Read the older of the two rotating autosave slots (the "previous" save). */
+export async function loadBackupSave(): Promise<SavePayload | null> {
+  try {
+    const db = await openSaveDb();
+    const lastIndexRaw = localStorage.getItem(ACTIVE_SLOT_META_KEY);
+    const activeIndex = lastIndexRaw === '1' ? 1 : 0;
+    const backupIndex = activeIndex === 1 ? 0 : 1;
+    const raw = await idbGet(db, SLOT_KEYS[backupIndex]);
+    db.close();
+    return validateSavePayload(raw);
   } catch {
     return null;
   }

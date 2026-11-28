@@ -558,6 +558,7 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
           hapticsEnabled: true,
           lookSensitivity: 1.0,
           fpsCap: 60,
+          graphicsQuality: 'high',
         },
       };
 
@@ -597,6 +598,7 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
         forklift: state.forklift,
         foundry: state.foundry,
         settings: state.settings,
+        progression: state.progression,
       });
 
       expect(payload.schemaVersion).toBe(SAVE_SCHEMA_VERSION);

@@ -39,15 +39,32 @@ import {
 } from './hydraulicBaler';
 import {
   createSavePayload,
+  loadBackupSave,
   loadLatestSave,
   saveToStorage,
   validateSavePayload,
   type CameraMode,
   type EquippedTool,
   type GameSettings,
+  type SaveDataV9,
   type SavePayload,
   type ScrapItemState,
 } from './saveSystem';
+import {
+  UPGRADE_DEFS,
+  balerSpeedMultiplier,
+  contractProgress,
+  createInitialProgression,
+  emptyCounters,
+  generateContracts,
+  negotiationDiscount,
+  stripperSpeedMultiplier,
+  upgradeCost,
+  type ContractCounters,
+  type ProgressionState,
+  type UpgradeId,
+} from './progression';
+import { detectQualityTier } from './quality';
 import { audioEngine } from './audio';
 import { getPlatformBridge } from './platformBridge';
 import {
@@ -279,6 +296,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   soundEnabled: true,
   hapticsEnabled: true,
   lookSensitivity: 1.0,
+  graphicsQuality: detectQualityTier(),
 };
 
 export interface GameState {
@@ -307,6 +325,9 @@ export interface GameState {
   stagedShells: VehicleState[];
   vehicleHistory: VehicleTransactionRecord[];
   settings: GameSettings;
+  progression: ProgressionState;
+  contractBoardOpen: boolean;
+  lastSavedAtIso: string | null;
   lastSaleReceipt: SaleReceipt | null;
   lastInspection: InspectionFeedbackToast | null;
   magnetPulseAt: number;
@@ -337,6 +358,10 @@ export interface GameState {
   setVehicleModalOpen: (open: boolean) => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
   showToast: (msg: string) => void;
+  setContractBoardOpen: (open: boolean) => void;
+  claimContract: (id: string) => void;
+  buyUpgrade: (id: UpgradeId) => void;
+  restoreBackupSave: () => Promise<boolean>;
 
   pickupScrap: (itemId: string) => void;
   placeHeldScrap: (worldDropPoint?: [number, number, number]) => void;
@@ -596,6 +621,65 @@ function buildPurchaseRecord(
   };
 }
 
+function currentCounters(state: GameState): ContractCounters {
+  return {
+    ...emptyCounters(),
+    kgSold: state.totalKgSold,
+    sales: state.totalSalesCount,
+    ...state.progression.stats,
+  };
+}
+
+function saveDataToState(d: SaveDataV9): Partial<GameState> {
+  let progression = d.progression ?? createInitialProgression();
+  // A migrated save has no job baseline yet — start counting from now so
+  // historical sales don't instantly complete the first job set.
+  if (
+    progression.baseline.kgSold === 0 &&
+    progression.baseline.sales === 0 &&
+    (d.totalKgSold > 0 || d.totalSalesCount > 0)
+  ) {
+    progression = {
+      ...progression,
+      baseline: {
+        ...progression.baseline,
+        kgSold: d.totalKgSold,
+        sales: d.totalSalesCount,
+      },
+    };
+  }
+
+  return {
+    cash: d.cash,
+    reputation: d.reputation,
+    xp: d.xp,
+    dayNumber: d.dayNumber,
+    totalKgSold: d.totalKgSold,
+    totalSalesCount: d.totalSalesCount,
+    playerPosition: d.playerPosition,
+    playerYaw: d.playerYaw,
+    playerPitch: d.playerPitch,
+    cameraMode: d.cameraMode,
+    equippedTool: d.equippedTool ?? 'hands',
+    heldItemId: d.heldItemId,
+    marketMultipliers: d.marketMultipliers,
+    items: d.items,
+    activeCustomer: d.activeCustomer ?? null,
+    purchaseHistory: d.purchaseHistory ?? [],
+    wireStripper: d.wireStripper ?? createInitialWireStripperState(),
+    hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
+    activeVehicle: d.activeVehicle ?? null,
+    dismantlingJob: d.dismantlingJob ?? null,
+    stagedShells: d.stagedShells ?? [],
+    vehicleHistory: d.vehicleHistory ?? [],
+    vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
+    forklift: d.forklift ?? createInitialForkliftState(),
+    foundry: d.foundry ?? createInitialFoundryState(),
+    settings: { ...DEFAULT_SETTINGS, ...d.settings },
+    progression,
+  };
+}
+
 export const useGameStore = create<GameState>((set, get) => ({
   initialized: false,
   cash: 1200,
@@ -622,6 +706,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   stagedShells: [],
   vehicleHistory: [],
   settings: { ...DEFAULT_SETTINGS },
+  progression: createInitialProgression(),
+  contractBoardOpen: false,
+  lastSavedAtIso: null,
   lastSaleReceipt: null,
   lastInspection: null,
   magnetPulseAt: 0,
@@ -645,32 +732,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       audioEngine.setEnabled(d.settings.soundEnabled);
       set({
         initialized: true,
-        cash: d.cash,
-        reputation: d.reputation,
-        xp: d.xp,
-        dayNumber: d.dayNumber,
-        totalKgSold: d.totalKgSold,
-        totalSalesCount: d.totalSalesCount,
-        playerPosition: d.playerPosition,
-        playerYaw: d.playerYaw,
-        playerPitch: d.playerPitch,
-        cameraMode: d.cameraMode,
-        equippedTool: d.equippedTool ?? 'hands',
-        heldItemId: d.heldItemId,
-        marketMultipliers: d.marketMultipliers,
-        items: d.items,
-        activeCustomer: d.activeCustomer ?? null,
-        purchaseHistory: d.purchaseHistory ?? [],
-        wireStripper: d.wireStripper ?? createInitialWireStripperState(),
-        hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
-        activeVehicle: d.activeVehicle ?? null,
-        dismantlingJob: d.dismantlingJob ?? null,
-        stagedShells: d.stagedShells ?? [],
-        vehicleHistory: d.vehicleHistory ?? [],
-        vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
-        forklift: d.forklift ?? createInitialForkliftState(),
-        foundry: d.foundry ?? createInitialFoundryState(),
-        settings: d.settings,
+        ...saveDataToState(d),
+        lastSavedAtIso: saved.savedAtIso,
       });
       get().showToast('Yard progress restored');
     } else {
@@ -708,8 +771,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       forklift: s.forklift,
       foundry: s.foundry,
       settings: s.settings,
+      progression: s.progression,
     });
     await saveToStorage(payload);
+    set({ lastSavedAtIso: payload.savedAtIso });
   },
 
   exportSave: async () => {
@@ -741,6 +806,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       forklift: s.forklift,
       foundry: s.foundry,
       settings: s.settings,
+      progression: s.progression,
     });
     const ok = await getPlatformBridge().exportSaveJson(
       `scrapyard_day${s.dayNumber}.json`,
@@ -765,33 +831,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       const d = parsed.data;
       audioEngine.setEnabled(d.settings.soundEnabled);
       set({
-        cash: d.cash,
-        reputation: d.reputation,
-        xp: d.xp,
-        dayNumber: d.dayNumber,
-        totalKgSold: d.totalKgSold,
-        totalSalesCount: d.totalSalesCount,
-        playerPosition: d.playerPosition,
-        playerYaw: d.playerYaw,
-        playerPitch: d.playerPitch,
-        cameraMode: d.cameraMode,
-        equippedTool: d.equippedTool,
-        heldItemId: d.heldItemId,
-        marketMultipliers: d.marketMultipliers,
-        items: d.items,
-        activeCustomer: d.activeCustomer,
-        purchaseHistory: d.purchaseHistory,
-        wireStripper: d.wireStripper,
-        hydraulicBaler: d.hydraulicBaler,
-        activeVehicle: d.activeVehicle,
-        dismantlingJob: d.dismantlingJob,
-        stagedShells: d.stagedShells,
-        vehicleHistory: d.vehicleHistory,
-        vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
-        forklift: d.forklift ?? createInitialForkliftState(),
-        foundry: d.foundry ?? createInitialFoundryState(),
-        settings: d.settings,
+        ...saveDataToState(d),
         pauseMenuOpen: false,
+        contractBoardOpen: false,
       });
       await get().persistNow();
       get().showToast('Save imported successfully');
@@ -800,6 +842,25 @@ export const useGameStore = create<GameState>((set, get) => ({
       get().showToast('Could not parse save JSON');
       return false;
     }
+  },
+
+  restoreBackupSave: async () => {
+    const backup = await loadBackupSave();
+    if (!backup) {
+      get().showToast('No previous backup save found');
+      return false;
+    }
+    const d = backup.data;
+    audioEngine.setEnabled(d.settings.soundEnabled);
+    set({
+      ...saveDataToState(d),
+      pauseMenuOpen: false,
+      contractBoardOpen: false,
+      lastSavedAtIso: backup.savedAtIso,
+    });
+    await get().persistNow();
+    get().showToast('Restored previous backup save');
+    return true;
   },
 
   resetNewGame: async () => {
@@ -830,6 +891,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       vehicleCrusher: createInitialVehicleCrusherState(),
       forklift: createInitialForkliftState(),
       foundry: createInitialFoundryState(),
+      progression: createInitialProgression(),
+      contractBoardOpen: false,
       lastSaleReceipt: null,
       lastInspection: null,
       pauseMenuOpen: false,
@@ -893,6 +956,82 @@ export const useGameStore = create<GameState>((set, get) => ({
     toastTimer = setTimeout(() => {
       set({ toastMessage: null });
     }, 2900);
+  },
+
+  setContractBoardOpen: (open) => set({ contractBoardOpen: open }),
+
+  claimContract: (id) => {
+    const state = get();
+    const prog = state.progression;
+    const contract = prog.contracts.find((c) => c.id === id);
+    if (!contract || contract.claimed) return;
+
+    const counters = currentCounters(state);
+    if (contractProgress(contract, counters, prog.baseline) < contract.target) {
+      state.showToast('Job not complete yet');
+      return;
+    }
+
+    const remaining = prog.contracts.filter((c) => c.id !== id && !c.claimed);
+    let next: ProgressionState = {
+      ...prog,
+      contracts: prog.contracts.map((c) =>
+        c.id === id ? { ...c, claimed: true } : c
+      ),
+    };
+
+    if (remaining.length === 0) {
+      const nextCycle = prog.cycle + 1;
+      next = {
+        ...next,
+        cycle: nextCycle,
+        contracts: generateContracts(nextCycle, state.reputation + contract.rewardRep),
+        baseline: counters,
+      };
+    }
+
+    audioEngine.playContractClaim();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+
+    set({
+      cash: Math.round((state.cash + contract.rewardCash) * 100) / 100,
+      reputation: state.reputation + contract.rewardRep,
+      xp: state.xp + 15,
+      progression: next,
+    });
+
+    state.showToast(
+      remaining.length === 0
+        ? `Jobs complete! +$${contract.rewardCash} · new jobs posted`
+        : `Job paid +$${contract.rewardCash} · +${contract.rewardRep} REP`
+    );
+    scheduleAutosave(get);
+  },
+
+  buyUpgrade: (id) => {
+    const state = get();
+    const def = UPGRADE_DEFS.find((d) => d.id === id);
+    if (!def) return;
+    const level = state.progression.upgrades[id] ?? 0;
+    if (level >= def.maxLevel) return;
+    const cost = upgradeCost(def, level);
+    if (state.cash < cost) {
+      state.showToast(`Need $${cost.toFixed(2)} for ${def.name}`);
+      return;
+    }
+
+    audioEngine.playUpgradePurchase();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+
+    set({
+      cash: Math.round((state.cash - cost) * 100) / 100,
+      progression: {
+        ...state.progression,
+        upgrades: { ...state.progression.upgrades, [id]: level + 1 },
+      },
+    });
+    state.showToast(`${def.name} installed (Lv ${level + 1})`);
+    scheduleAutosave(get);
   },
 
   pickupScrap: (itemId) => {
@@ -1447,7 +1586,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     const evalResult = evaluateCustomerOffer(customer, offer);
 
     if (evalResult.outcome === 'accepted' && evalResult.finalPrice !== undefined) {
-      const finalPrice = evalResult.finalPrice;
+      const discount = negotiationDiscount(state.progression.upgrades.negotiation);
+      const finalPrice =
+        discount > 0
+          ? Math.round(evalResult.finalPrice * (1 - discount) * 100) / 100
+          : evalResult.finalPrice;
       audioEngine.playCashRegister();
       if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(30);
 
@@ -1478,6 +1621,13 @@ export const useGameStore = create<GameState>((set, get) => ({
           dialogue: evalResult.dialogue,
         },
         purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+        progression: {
+          ...state.progression,
+          stats: {
+            ...state.progression.stats,
+            delivered: state.progression.stats.delivered + 1,
+          },
+        },
       });
 
       state.showToast(`Purchased ${customer.deliveryLabel} for -$${finalPrice.toFixed(2)}`);
@@ -1821,7 +1971,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       ws.conditionPct
     );
 
-    const deltaProgress = dt / Math.max(1.5, outcome.durationSec);
+    const deltaProgress =
+      (dt * stripperSpeedMultiplier(state.progression.upgrades.stripper)) /
+      Math.max(1.5, outcome.durationSec);
     const nextProgress = Math.min(1, ws.progress + deltaProgress);
 
     // Trigger deterministic jam once if settings mismatch or reckless speed
@@ -1927,6 +2079,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       wireStripper: {
         ...ws,
         uncollectedCopperKg: 0,
+      },
+      progression: {
+        ...state.progression,
+        stats: {
+          ...state.progression.stats,
+          stripRuns: state.progression.stats.stripRuns + 1,
+        },
       },
     });
     state.showToast(`Collected ${weightKg.toFixed(1)} kg Bare Bright Copper!`);
@@ -2456,6 +2615,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         dischargeOpen: false,
         doorState: 'open',
       },
+      progression: {
+        ...state.progression,
+        stats: {
+          ...state.progression.stats,
+          bales: state.progression.stats.bales + 1,
+        },
+      },
     });
     state.showToast(
       `Collected ${baleMeta.totalWeightKg.toFixed(1)} kg ${baleMeta.compressionQuality} Aluminum Bale!`
@@ -2594,7 +2760,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         hb.conditionPct,
         hb.jamClearedCount
       );
-      const step = dt / Math.max(2.0, outcome.strokeDurationSec);
+      const step =
+        (dt * balerSpeedMultiplier(state.progression.upgrades.baler)) /
+        Math.max(2.0, outcome.strokeDurationSec);
       const nextPos = Math.min(1, hb.ramPosition + step);
       const nextPsi = Math.round(
         180 + (outcome.peakExpectedPsi - 180) * Math.pow(nextPos, 1.35)
@@ -3708,6 +3876,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         ...cur,
         uncollectedOutput: null,
         loadedShell: null,
+      },
+      progression: {
+        ...state.progression,
+        stats: {
+          ...state.progression.stats,
+          shells: state.progression.stats.shells + 1,
+        },
       },
     });
     state.showToast(`Collected ${output.compressionLabel} (${output.crushedWeightKg} kg) in hands!`);
@@ -4853,6 +5028,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       xp: state.xp + 22,
       items: [...state.items, ...spawnedIngots],
+      progression: {
+        ...state.progression,
+        stats: {
+          ...state.progression.stats,
+          ingots: state.progression.stats.ingots + 1,
+        },
+      },
       foundry: {
         ...cur,
         stream: null,
