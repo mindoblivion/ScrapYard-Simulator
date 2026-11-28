@@ -9,11 +9,15 @@ import {
 } from '../sim/hydraulicBaler';
 import { useGameStore } from '../sim/store';
 import { drawBalerDisplay, getHazardStripeTexture } from './textures';
+import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
 
 export function HydraulicBalerStation() {
   const hb = useGameStore((s) => s.hydraulicBaler);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
+  const steel = useMemo(() => getBrushedSteelSet(1, 2), []);
+  const painted = useMemo(() => getPaintedMetalSet(1, 1), []);
+  const concrete = useMemo(() => getConcreteSet(2, 2), []);
 
   const upperDoorPivotRef = useRef<THREE.Group>(null);
   const dischargePivotRef = useRef<THREE.Group>(null);
@@ -170,7 +174,13 @@ export function HydraulicBalerStation() {
         {/* Poured Concrete Apron & Hazard Trim */}
         <mesh position={[0, 0.02, 0]} receiveShadow userData={{ dropSurface: true }}>
           <boxGeometry args={[2.9, 0.04, 2.2]} />
-          <meshStandardMaterial color="#6D6B65" roughness={0.92} />
+          <meshStandardMaterial
+            map={concrete.map}
+            normalMap={concrete.normalMap}
+            roughnessMap={concrete.roughnessMap}
+            roughness={1}
+            metalness={0.04}
+          />
         </mesh>
         <mesh position={[0, 0.042, 1.05]} receiveShadow>
           <boxGeometry args={[2.9, 0.012, 0.1]} />
@@ -180,23 +190,51 @@ export function HydraulicBalerStation() {
         {/* Heavy Welded Steel Platen Base */}
         <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.55, 0.24, 1.15]} />
-          <meshStandardMaterial color="#232A32" metalness={0.78} roughness={0.42} />
+          <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
+            color="#3a424b"
+            metalness={0.78}
+            roughness={0.48}
+          />
         </mesh>
 
         {/* Left & Right Heavy Structural Steel Side Columns */}
         <mesh position={[-0.64, 1.25, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.16, 2.2, 0.96]} />
-          <meshStandardMaterial color="#334155" metalness={0.72} roughness={0.44} />
+          <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
+            color="#4a5563"
+            metalness={0.72}
+            roughness={0.5}
+          />
         </mesh>
         <mesh position={[0.64, 1.25, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.16, 2.2, 0.96]} />
-          <meshStandardMaterial color="#334155" metalness={0.72} roughness={0.44} />
+          <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
+            color="#4a5563"
+            metalness={0.72}
+            roughness={0.5}
+          />
         </mesh>
 
         {/* Reinforced Rear Chamber Wall & Exterior Vertical Rib Stiffeners */}
         <mesh position={[0, 1.2, -0.44]} castShadow receiveShadow>
           <boxGeometry args={[1.28, 2.1, 0.12]} />
-          <meshStandardMaterial color="#1E293B" metalness={0.75} roughness={0.45} />
+          <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
+            color="#39424d"
+            metalness={0.75}
+            roughness={0.5}
+          />
         </mesh>
         {[-0.36, 0, 0.36].map((rx, idx) => (
           <mesh key={idx} position={[rx, 1.15, -0.52]} castShadow>
@@ -208,7 +246,14 @@ export function HydraulicBalerStation() {
         {/* Top Hydraulic Crown Crossbeam */}
         <mesh position={[0, 2.34, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.64, 0.24, 1.06]} />
-          <meshStandardMaterial color="#D97706" metalness={0.48} roughness={0.44} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#c9760f"
+            metalness={0.48}
+            roughness={0.52}
+          />
         </mesh>
 
         {/* Twin Top-Mounted Hydraulic Cylinder Barrels */}
@@ -345,9 +390,12 @@ export function HydraulicBalerStation() {
           >
             <boxGeometry args={[1.08, 0.92, 0.07]} />
             <meshStandardMaterial
-              color="#B45309"
+              map={painted.map}
+              normalMap={painted.normalMap}
+              roughnessMap={painted.roughnessMap}
+              color="#a75a10"
               metalness={0.55}
-              roughness={0.44}
+              roughness={0.5}
               emissive={doorHovered ? '#F59E0B' : '#000000'}
               emissiveIntensity={doorHovered ? 0.45 : 0}
             />
@@ -402,9 +450,12 @@ export function HydraulicBalerStation() {
           >
             <boxGeometry args={[1.08, 0.72, 0.08]} />
             <meshStandardMaterial
-              color="#374151"
+              map={steel.map}
+              normalMap={steel.normalMap}
+              roughnessMap={steel.roughnessMap}
+              color="#525d69"
               metalness={0.72}
-              roughness={0.42}
+              roughness={0.5}
               emissive={dischargeHovered ? '#38BDF8' : '#000000'}
               emissiveIntensity={dischargeHovered ? 0.45 : 0}
             />

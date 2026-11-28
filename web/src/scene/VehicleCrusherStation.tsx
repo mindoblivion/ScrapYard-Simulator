@@ -8,11 +8,15 @@ import {
 } from '../sim/vehicleCrusher';
 import { useGameStore } from '../sim/store';
 import { drawCrusherDisplay, getHazardStripeTexture } from './textures';
+import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
 
 export function VehicleCrusherStation() {
   const crusher = useGameStore((s) => s.vehicleCrusher);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
+  const steel = useMemo(() => getBrushedSteelSet(2, 2), []);
+  const painted = useMemo(() => getPaintedMetalSet(2, 2), []);
+  const concrete = useMemo(() => getConcreteSet(3, 2), []);
 
   const platenGroupRef = useRef<THREE.Group>(null);
   const loadingSledRef = useRef<THREE.Group>(null);
@@ -160,7 +164,13 @@ export function VehicleCrusherStation() {
         {/* Reinforced Concrete Pit & Foundation Pad */}
         <mesh position={[0, 0.02, 0]} receiveShadow userData={{ dropSurface: true }}>
           <boxGeometry args={[4.8, 0.04, 3.2]} />
-          <meshStandardMaterial color="#57534E" roughness={0.92} />
+          <meshStandardMaterial
+            map={concrete.map}
+            normalMap={concrete.normalMap}
+            roughnessMap={concrete.roughnessMap}
+            roughness={1}
+            metalness={0.04}
+          />
         </mesh>
         <mesh position={[0, 0.042, 1.54]} receiveShadow>
           <boxGeometry args={[4.8, 0.012, 0.12]} />
@@ -170,7 +180,14 @@ export function VehicleCrusherStation() {
         {/* Heavy Steel Base Frame */}
         <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
           <boxGeometry args={[4.2, 0.24, 2.6]} />
-          <meshStandardMaterial color="#1E293B" metalness={0.78} roughness={0.42} />
+          <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
+            color="#3b444e"
+            metalness={0.78}
+            roughness={0.5}
+          />
         </mesh>
 
         {/* Four Heavy H-Frame Steel Corner Columns */}
@@ -182,14 +199,28 @@ export function VehicleCrusherStation() {
         ].map(([cx, cz], i) => (
           <mesh key={i} position={[cx, 1.45, cz]} castShadow receiveShadow>
             <boxGeometry args={[0.26, 2.6, 0.26]} />
-            <meshStandardMaterial color="#D97706" metalness={0.65} roughness={0.4} />
+            <meshStandardMaterial
+              map={painted.map}
+              normalMap={painted.normalMap}
+              roughnessMap={painted.roughnessMap}
+              color="#c9760f"
+              metalness={0.65}
+              roughness={0.5}
+            />
           </mesh>
         ))}
 
         {/* Top Hydraulic Crown Crossbeam */}
         <mesh position={[0, 2.78, 0]} castShadow receiveShadow>
           <boxGeometry args={[4.4, 0.32, 2.8]} />
-          <meshStandardMaterial color="#B45309" metalness={0.55} roughness={0.42} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#a75a10"
+            metalness={0.55}
+            roughness={0.5}
+          />
         </mesh>
 
         {/* Four Twin Heavy Hydraulic Compression Cylinders */}
@@ -216,7 +247,14 @@ export function VehicleCrusherStation() {
           ))}
           <mesh castShadow receiveShadow>
             <boxGeometry args={[3.8, 0.22, 2.3]} />
-            <meshStandardMaterial color="#334155" metalness={0.82} roughness={0.35} />
+            <meshStandardMaterial
+              map={steel.map}
+              normalMap={steel.normalMap}
+              roughnessMap={steel.roughnessMap}
+              color="#4b5563"
+              metalness={0.82}
+              roughness={0.4}
+            />
           </mesh>
           <mesh position={[0, -0.12, 0]}>
             <boxGeometry args={[3.6, 0.04, 2.1]} />
@@ -237,9 +275,12 @@ export function VehicleCrusherStation() {
           >
             <boxGeometry args={[3.6, 0.08, 2.2]} />
             <meshStandardMaterial
-              color="#475569"
+              map={steel.map}
+              normalMap={steel.normalMap}
+              roughnessMap={steel.roughnessMap}
+              color="#66707c"
               metalness={0.7}
-              roughness={0.45}
+              roughness={0.5}
               emissive={platformHovered ? '#38BDF8' : '#000000'}
               emissiveIntensity={platformHovered ? 0.4 : 0}
             />

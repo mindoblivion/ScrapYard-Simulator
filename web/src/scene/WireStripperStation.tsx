@@ -4,11 +4,15 @@ import * as THREE from 'three';
 import { audioEngine } from '../sim/audio';
 import { useGameStore } from '../sim/store';
 import { drawStripperDisplay, getHazardStripeTexture } from './textures';
+import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
 
 export function WireStripperStation() {
   const ws = useGameStore((s) => s.wireStripper);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
+  const steel = useMemo(() => getBrushedSteelSet(2, 1), []);
+  const concrete = useMemo(() => getConcreteSet(2, 2), []);
+  const painted = useMemo(() => getPaintedMetalSet(1, 1), []);
 
   const rollerTopRef = useRef<THREE.Mesh>(null);
   const rollerBotRef = useRef<THREE.Mesh>(null);
@@ -135,7 +139,13 @@ export function WireStripperStation() {
       {/* Concrete Slab & Hazard Apron Trim */}
       <mesh position={[0, 0.02, 0]} receiveShadow userData={{ dropSurface: true }}>
         <boxGeometry args={[2.8, 0.04, 2.0]} />
-        <meshStandardMaterial color="#71706B" roughness={0.92} />
+        <meshStandardMaterial
+          map={concrete.map}
+          normalMap={concrete.normalMap}
+          roughnessMap={concrete.roughnessMap}
+          roughness={1}
+          metalness={0.04}
+        />
       </mesh>
       <mesh position={[0, 0.042, 0.96]} receiveShadow>
         <boxGeometry args={[2.8, 0.012, 0.09]} />
@@ -147,7 +157,14 @@ export function WireStripperStation() {
         <group key={i} position={[lx, 0, lz]}>
           <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.085, 0.84, 0.085]} />
-            <meshStandardMaterial color="#27303A" metalness={0.72} roughness={0.45} />
+            <meshStandardMaterial
+              map={steel.map}
+              normalMap={steel.normalMap}
+              roughnessMap={steel.roughnessMap}
+              color="#3a434c"
+              metalness={0.72}
+              roughness={0.5}
+            />
           </mesh>
           <mesh position={[0, 0.055, 0]} receiveShadow>
             <boxGeometry args={[0.18, 0.03, 0.18]} />
@@ -177,7 +194,14 @@ export function WireStripperStation() {
       {/* Industrial Brushed Steel Benchtop */}
       <mesh position={[0, 0.89, 0]} castShadow receiveShadow>
         <boxGeometry args={[2.04, 0.065, 1.02]} />
-        <meshStandardMaterial color="#4B5563" metalness={0.78} roughness={0.38} />
+        <meshStandardMaterial
+          map={steel.map}
+          normalMap={steel.normalMap}
+          roughnessMap={steel.roughnessMap}
+          color="#8b9299"
+          metalness={0.78}
+          roughness={0.4}
+        />
       </mesh>
       <mesh position={[0, 0.89, 0.515]}>
         <boxGeometry args={[2.04, 0.05, 0.02]} />
@@ -188,7 +212,14 @@ export function WireStripperStation() {
       <group position={[-0.36, 1.07, -0.26]}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.145, 0.145, 0.42, 16]} />
-          <meshStandardMaterial color="#1D4ED8" metalness={0.62} roughness={0.42} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            color="#2c56c9"
+            metalness={0.62}
+            roughness={0.48}
+          />
         </mesh>
         {/* Cooling Fin Rings */}
         {[-0.14, -0.07, 0, 0.07, 0.14].map((fx, idx) => (
