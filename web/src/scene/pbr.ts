@@ -95,56 +95,9 @@ function normalFromHeight(height: HTMLCanvasElement, strength: number): THREE.Ca
   return tex;
 }
 
-function canvasOf(size: number, h = size): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = h;
-  return c;
-}
-
-const setCache = new Map<string, PBRSet>();
-
-function finishSet(
-  key: string,
-  albedo: HTMLCanvasElement,
-  height: HTMLCanvasElement,
-  rough: HTMLCanvasElement,
-  repeatX: number,
-  repeatY: number,
-  normalStrength: number
-): PBRSet {
-  const existing = setCache.get(key);
-  if (existing) return setFromCache(existing);
-  const set: PBRSet = {
-    map: texFrom(albedo, [repeatX, repeatY], true),
-    normalMap: normalFromHeight(height, normalStrengthFor()),
-    roughnessMap: texFrom(rough, [repeatX, repeatY], false),
-  };
-  // strength is folded in by regenerating the normal with the requested value
-  set.normalMap = normalFromHeight(height, arguments[2] as number);
-  set.normalMap.repeat.set(repeatX, repeatY);
-  caches.set(key, set);
-  return set;
-}
-
 /* ---------------------------- */
 /* canvas helpers                                                        */
 /* ------------------------------------------------------------------ */
-
-function makeCanvas(size: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  return c;
-}
-
-function randGen(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
 
 /* ------------------------------------------------------------------ */
 /* yard ground (dirt + cracked concrete + gravel)                      */
@@ -1371,6 +1324,8 @@ export function getYardDecalTexture(): THREE.CanvasTexture {
   yardDecalTex.anisotropy = 4;
   return yardDecalTex;
 }
+
+let puddleTex: THREE.CanvasTexture | null = null;
 
 export function getPuddleTexture(): THREE.CanvasTexture {
   if (puddleTex) return puddleTex;
