@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MATERIAL_REGISTRY } from '../sim/materials';
 import { useGameStore } from '../sim/store';
 import type { ScrapItemState } from '../sim/saveSystem';
+import { getBrushedSteelSet, getRustySteelSet, getTireSet } from './pbr';
 
 interface ScrapMeshProps {
   item: ScrapItemState;
@@ -35,6 +36,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
   const def = MATERIAL_REGISTRY[item.grade];
   const emissive = isHovered ? '#F59E0B' : '#000000';
   const emissiveIntensity = isHovered ? 0.55 : 0;
+  const rusty = useMemo(() => getRustySteelSet(1, 1), []);
+  const steel = useMemo(() => getBrushedSteelSet(1, 1), []);
+  const tire = useMemo(() => getTireSet(3, 1), []);
 
   if (def.shape === 'can') {
     return (
@@ -46,6 +50,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         <mesh castShadow receiveShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.14, 0.13, 0.24, 12]} />
           <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -56,6 +63,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         <mesh position={[0.14, 0.04, 0.05]} rotation={[0.4, 0.5, 1.1]} castShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.1, 0.11, 0.2, 10]} />
           <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
             color="#B4C0CC"
             metalness={0.85}
             roughness={0.32}
@@ -78,6 +88,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.075, 0.075, 0.62, 10]} />
           <meshStandardMaterial
+            map={rusty.map}
+            normalMap={rusty.normalMap}
+            roughnessMap={rusty.roughnessMap}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -88,6 +101,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         <mesh position={[0.26, 0.12, 0]} castShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.075, 0.075, 0.28, 10]} />
           <meshStandardMaterial
+            map={rusty.map}
+            normalMap={rusty.normalMap}
+            roughnessMap={rusty.roughnessMap}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -148,6 +164,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <boxGeometry args={[0.56, 0.04, 0.42]} />
           <meshStandardMaterial
+            map={rusty.map}
+            normalMap={rusty.normalMap}
+            roughnessMap={rusty.roughnessMap}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -163,6 +182,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <boxGeometry args={[0.48, 0.035, 0.36]} />
           <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
             color="#CBD5E1"
             metalness={0.86}
             roughness={0.28}
@@ -195,6 +217,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <boxGeometry args={[sx, sy, sz]} />
           <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
             color={isContam ? '#8B949E' : def.colorHex}
             metalness={def.metalness}
             roughness={isContam ? 0.55 : def.roughness}
@@ -259,7 +284,10 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <boxGeometry args={[sx, sy, sz]} />
           <meshStandardMaterial
-            color="#4B5563"
+            map={rusty.map}
+            normalMap={rusty.normalMap}
+            roughnessMap={rusty.roughnessMap}
+            color="#7d838a"
             metalness={0.72}
             roughness={0.5}
             emissive={emissive}
@@ -274,8 +302,11 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <boxGeometry args={[sx * 0.75, 0.03, sz * 0.7]} />
           <meshStandardMaterial
-            color="#374151"
-            metalness={0.5}
+            map={rusty.map}
+            normalMap={rusty.normalMap}
+            roughnessMap={rusty.roughnessMap}
+            color="#8b9095"
+            metalness={0.55}
             roughness={0.6}
             emissive={emissive}
             emissiveIntensity={emissiveIntensity}
@@ -403,6 +434,8 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
           >
             <cylinderGeometry args={[0.042, 0.042, 0.48, 10]} />
             <meshStandardMaterial
+              normalMap={steel.normalMap}
+              roughnessMap={steel.roughnessMap}
               color="#E8743B"
               metalness={0.95}
               roughness={0.18}
@@ -719,9 +752,12 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <cylinderGeometry args={[0.26, 0.26, 0.16, 16]} />
           <meshStandardMaterial
-            color={def.colorHex}
-            metalness={def.metalness}
-            roughness={def.roughness}
+            map={tire.map}
+            normalMap={tire.normalMap}
+            roughnessMap={tire.roughnessMap}
+            color="#c9c9cb"
+            metalness={0.05}
+            roughness={0.92}
             emissive={emissive}
             emissiveIntensity={emissiveIntensity}
           />
@@ -733,6 +769,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <cylinderGeometry args={[0.16, 0.16, 0.17, 12]} />
           <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
             color="#CBD5E1"
             metalness={0.88}
             roughness={0.25}
@@ -764,6 +803,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
         >
           <boxGeometry args={[0.28, 0.11, 0.44]} />
           <meshStandardMaterial
+            map={steel.map}
+            normalMap={steel.normalMap}
+            roughnessMap={steel.roughnessMap}
             color={baseCol}
             metalness={0.95}
             roughness={0.18}
@@ -802,13 +844,35 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
           receiveShadow
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
-          <cylinderGeometry args={[0.18, 0.19, 0.32, 12]} />
+          <cylinderGeometry args={[0.18, 0.19, 0.32, 16]} />
           <meshStandardMaterial
-            color={def.colorHex}
-            metalness={0.2}
-            roughness={0.92}
+            map={rusty.map}
+            normalMap={rusty.normalMap}
+            roughnessMap={rusty.roughnessMap}
+            color="#a0968c"
+            metalness={0.45}
+            roughness={0.8}
             emissive={emissive}
             emissiveIntensity={emissiveIntensity}
+          />
+        </mesh>
+        {/* rolled rims */}
+        {[0.06, 0.26].map((y, idx) => (
+          <mesh key={idx} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.186, 0.008, 5, 16]} />
+            <meshStandardMaterial color="#6f6459" metalness={0.6} roughness={0.65} />
+          </mesh>
+        ))}
+        {/* faded painted label band */}
+        <mesh position={[0, 0.16, 0]}>
+          <cylinderGeometry args={[0.188, 0.193, 0.09, 16, 1, true]} />
+          <meshStandardMaterial
+            color="#6c684e"
+            roughness={0.9}
+            metalness={0.2}
+            transparent
+            opacity={0.62}
+            side={THREE.DoubleSide}
           />
         </mesh>
       </group>
@@ -824,6 +888,9 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
       <mesh castShadow receiveShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
         <boxGeometry args={[0.72, 0.18, 0.24]} />
         <meshStandardMaterial
+          map={rusty.map}
+          normalMap={rusty.normalMap}
+          roughnessMap={rusty.roughnessMap}
           color={def.colorHex}
           metalness={def.metalness}
           roughness={def.roughness}
@@ -834,7 +901,10 @@ function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
       <mesh position={[0, 0.09, 0]} castShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
         <boxGeometry args={[0.74, 0.05, 0.3]} />
         <meshStandardMaterial
-          color="#55372A"
+          map={rusty.map}
+          normalMap={rusty.normalMap}
+          roughnessMap={rusty.roughnessMap}
+          color="#8a6a56"
           metalness={0.5}
           roughness={0.82}
           emissive={emissive}
