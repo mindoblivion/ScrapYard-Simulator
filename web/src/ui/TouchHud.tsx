@@ -22,7 +22,15 @@ import {
 import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
-import { getYardLevel, isContractComplete } from '../sim/progression';
+import {
+  formatGoalProgress,
+  getGoalProgress,
+  getNextGoal,
+  getYardLevel,
+  isContractComplete,
+  isGoalComplete,
+} from '../sim/progression';
+import { getCrewEffects } from '../sim/crew';
 import { calculateScaleSummary, useGameStore } from '../sim/store';
 import { ForkliftHud } from './ForkliftHud';
 
@@ -49,12 +57,14 @@ export function TouchHud({
   const toastMessage = useGameStore((s) => s.toastMessage);
   const xp = useGameStore((s) => s.xp);
   const progression = useGameStore((s) => s.progression);
+  const crew = useGameStore((s) => s.crew);
 
   const cycleCameraMode = useGameStore((s) => s.cycleCameraMode);
   const setEquippedTool = useGameStore((s) => s.setEquippedTool);
   const setPauseMenuOpen = useGameStore((s) => s.setPauseMenuOpen);
   const setLedgerModalOpen = useGameStore((s) => s.setLedgerModalOpen);
   const setContractsModalOpen = useGameStore((s) => s.setContractsModalOpen);
+  const setCareerTab = useGameStore((s) => s.setCareerTab);
   const setPlayGamesModalOpen = useGameStore((s) => s.setPlayGamesModalOpen);
   const setNegotiationModalOpen = useGameStore((s) => s.setNegotiationModalOpen);
   const setStripperModalOpen = useGameStore((s) => s.setStripperModalOpen);
@@ -106,11 +116,27 @@ export function TouchHud({
   const resetFoundryEStop = useGameStore((s) => s.resetFoundryEStop);
 
   const scaleSummary = useMemo(
-    () => calculateScaleSummary(items, marketMultipliers, progression.upgrades),
-    [items, marketMultipliers, progression.upgrades]
+    () =>
+      calculateScaleSummary(
+        items,
+        marketMultipliers,
+        progression.upgrades,
+        getCrewEffects(crew).scalePayoutBonusPct
+      ),
+    [items, marketMultipliers, progression.upgrades, crew]
   );
 
   const levelInfo = useMemo(() => getYardLevel(xp), [xp]);
+  const nextGoal = useMemo(() => getNextGoal(progression.claimedGoals), [progression.claimedGoals]);
+  const goalReady = nextGoal ? isGoalComplete(nextGoal, progression.stats, xp) : false;
+  const goalProgress = nextGoal ? getGoalProgress(nextGoal, progression.stats, xp) : 0;
+  const goalPct = nextGoal
+    ? Math.min(100, Math.round((goalProgress / nextGoal.target) * 100))
+    : 0;
+  const openGoals = useCallback(() => {
+    setCareerTab('goals');
+    setContractsModalOpen(true);
+  }, [setCareerTab, setContractsModalOpen]);
   const readyContractCount = useMemo(
     () =>
       progression.contracts.filter(
@@ -1039,6 +1065,7 @@ export function TouchHud({
         onPointerCancel={onLookPointerUp}
       />
 
+      <div className="hud-stack">
       <header className="hud-top-bar">
         <div className="telemetry-group">
           <button
@@ -1141,6 +1168,28 @@ export function TouchHud({
         </div>
       </header>
 
+      {nextGoal && (
+        <button
+          type="button"
+          className={`goal-banner ${goalReady ? 'ready' : ''}`}
+          onClick={openGoals}
+          aria-label="Open yard goals"
+        >
+          <div className="goal-banner-row">
+            <span className="goal-banner-label">
+              {goalReady ? 'GOAL READY' : 'NEXT GOAL'}
+            </span>
+            <strong>{nextGoal.title}</strong>
+            <span className="goal-banner-progress tabular">
+              {goalReady ? `CLAIM $${nextGoal.rewardCash}` : formatGoalProgress(nextGoal, goalProgress)}
+            </span>
+          </div>
+          <div className="goal-banner-track">
+            <div className="goal-banner-fill" style={{ width: `${goalPct}%` }} />
+          </div>
+        </button>
+      )}
+
       {heldItem && (
         <div className="held-banner">
           <PackageOpen size={16} />
@@ -1173,6 +1222,7 @@ export function TouchHud({
       )}
 
       {toastMessage && <div className="toast-banner">{toastMessage}</div>}
+      </div>
 
       <div className="reticle-wrap">
         <div className={`reticle-dot ${primaryBtnActive ? 'active' : ''}`} />

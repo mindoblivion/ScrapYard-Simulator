@@ -181,7 +181,9 @@ export function generateCustomerDelivery(
   dayNumber: number,
   reputation: number,
   marketMultipliers: Record<MetalGradeId, number>,
-  forcedPersonality?: CustomerPersonality
+  forcedPersonality?: CustomerPersonality,
+  /** Extra delivery pieces from the Gate Dispatch Desk upgrade / Scrap Scout crew. */
+  bonusItemCount = 0
 ): { customer: CustomerDeliveryState; worldItems: ScrapItemState[] } {
   const personalities: CustomerPersonality[] = [
     'regular',
@@ -195,12 +197,13 @@ export function generateCustomerDelivery(
   const name = pickRandom(meta.names);
   const deliveryId = `deliv_${Date.now().toString(36)}_${Math.floor(Math.random() * 999)}`;
 
-  const itemCount =
+  const baseItemCount =
     personality === 'commercial_supplier'
       ? 5
       : personality === 'regular'
         ? 3
         : 3 + (Math.random() > 0.5 ? 1 : 0);
+  const itemCount = Math.min(8, baseItemCount + Math.max(0, bonusItemCount));
 
   const nonFerrousGrades: MetalGradeId[] = [
     'copper_pipe',

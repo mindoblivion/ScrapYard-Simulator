@@ -11,8 +11,8 @@ inside the web preview.
 
 ## What is already implemented in the web client
 
-- 12 achievements with stable IDs and point values (`web/src/sim/playGames.ts`).
-- 4 leaderboards with stable IDs and score formatting.
+- 16 achievements with stable IDs and point values (`web/src/sim/playGames.ts`).
+- 5 leaderboards with stable IDs and score formatting.
 - Saved Games cloud-save sync/restore hooks with a two-step restore confirmation.
 - Automatic achievement unlocks and leaderboard submissions from lifetime stats.
 - In-app **Data safety**, **permissions**, **content rating** and **data deletion**
@@ -36,6 +36,10 @@ inside the web preview.
 | `contract_5` | Contractor | 20 |
 | `max_upgrade` | Fully Equipped | 25 |
 | `crusher_crew` | Crusher Crew | 40 |
+| `first_goal` | Goal Getter | 5 |
+| `goal_5` | Career Climber | 30 |
+| `crew_hired` | Help Wanted | 10 |
+| `crew_full` | Full Crew | 25 |
 
 ## Leaderboard IDs
 
@@ -45,6 +49,7 @@ inside the web preview.
 | `yard_kg` | Scrap Hauler | Lifetime kg sold |
 | `yard_crusher` | Crusher Crew | Shells crushed |
 | `yard_rank` | Yard Rank | Career level |
+| `yard_crew` | Yard Crew | Crew hands hired |
 
 Use these exact strings as the achievement and leaderboard IDs in Play Console so
 the native bridge can forward the web client's calls without a mapping table.
@@ -72,7 +77,7 @@ local preview mode, so a build without Play Games still works.
 
 1. Create the game in **Play Console → Play Games Services → Setup and management**.
 2. Add the app package `com.aistudio.scrapyard.vkmqrx` and enable **Saved Games**.
-3. Create the 12 achievements and 4 leaderboards with the IDs above.
+3. Create the 16 achievements and 5 leaderboards with the IDs above.
 4. Copy the **Application ID** (a numeric project ID).
 5. Add it to the Android manifest:
    ```xml

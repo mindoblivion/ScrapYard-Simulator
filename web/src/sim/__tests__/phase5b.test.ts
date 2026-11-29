@@ -31,7 +31,18 @@ function makeSnapshot(overrides: Partial<ProgressionSnapshot> = {}): Progression
       earnings: 12000,
       contractsCompleted: 5,
     },
-    upgrades: { scale: 5, stripper: 0, foundry: 0, negotiation: 0 },
+    upgrades: {
+      scale: 5,
+      stripper: 0,
+      baler: 0,
+      crusher: 0,
+      foundry: 0,
+      forklift: 0,
+      intake: 0,
+      negotiation: 0,
+    },
+    claimedGoalCount: 5,
+    crewHands: 5,
     ...overrides,
   };
 }
@@ -57,8 +68,8 @@ describe('Phase 5B — Google Play Games Achievements, Leaderboards & Cloud Save
     it('defines unique achievement and leaderboard IDs', () => {
       expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
       expect(new Set(LEADERBOARDS.map((b) => b.id)).size).toBe(LEADERBOARDS.length);
-      expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(12);
-      expect(LEADERBOARDS).toHaveLength(4);
+      expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(16);
+      expect(LEADERBOARDS).toHaveLength(5);
     });
 
     it('evaluates only locked achievements that the snapshot satisfies', () => {
@@ -87,7 +98,18 @@ describe('Phase 5B — Google Play Games Achievements, Leaderboards & Cloud Save
           ...snapshot,
           level: 1,
           stats: createInitialStats(),
-          upgrades: { scale: 0, stripper: 0, foundry: 0, negotiation: 0 },
+          upgrades: {
+            scale: 0,
+            stripper: 0,
+            baler: 0,
+            crusher: 0,
+            foundry: 0,
+            forklift: 0,
+            intake: 0,
+            negotiation: 0,
+          },
+          claimedGoalCount: 0,
+          crewHands: 0,
         },
         {}
       );
@@ -96,7 +118,7 @@ describe('Phase 5B — Google Play Games Achievements, Leaderboards & Cloud Save
   });
 
   describe('2. Leaderboard scoring', () => {
-    it('maps lifetime stats to the four Play Games leaderboards', () => {
+    it('maps lifetime stats to the five Play Games leaderboards', () => {
       const snapshot = makeSnapshot();
       const earnings = LEADERBOARDS.find((b) => b.id === 'yard_earnings')!;
       const kg = LEADERBOARDS.find((b) => b.id === 'yard_kg')!;

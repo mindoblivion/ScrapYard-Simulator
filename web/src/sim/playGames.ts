@@ -17,6 +17,10 @@ export interface ProgressionSnapshot {
   xp: number;
   stats: LifetimeStats;
   upgrades: UpgradeState;
+  /** Career goals claimed so far (Phase 6). */
+  claimedGoalCount?: number;
+  /** Total crew hands hired (Phase 6). */
+  crewHands?: number;
 }
 
 export interface AchievementDef {
@@ -133,6 +137,38 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     points: 40,
     check: (s) => s.stats.shellsCrushed >= 10,
   },
+  {
+    id: 'first_goal',
+    name: 'Goal Getter',
+    description: 'Claim your first yard goal.',
+    emoji: '🎯',
+    points: 5,
+    check: (s) => (s.claimedGoalCount ?? 0) >= 1,
+  },
+  {
+    id: 'goal_5',
+    name: 'Career Climber',
+    description: 'Claim 5 yard goals.',
+    emoji: '🧭',
+    points: 30,
+    check: (s) => (s.claimedGoalCount ?? 0) >= 5,
+  },
+  {
+    id: 'crew_hired',
+    name: 'Help Wanted',
+    description: 'Hire your first crew hand.',
+    emoji: '🧑‍🔧',
+    points: 10,
+    check: (s) => (s.crewHands ?? 0) >= 1,
+  },
+  {
+    id: 'crew_full',
+    name: 'Full Crew',
+    description: 'Have 4 crew hands working the yard.',
+    emoji: '👷',
+    points: 25,
+    check: (s) => (s.crewHands ?? 0) >= 4,
+  },
 ];
 
 export const LEADERBOARDS: LeaderboardDef[] = [
@@ -163,6 +199,13 @@ export const LEADERBOARDS: LeaderboardDef[] = [
     description: 'Current career level.',
     format: (value) => `Level ${Math.round(value)}`,
     score: (s) => s.level,
+  },
+  {
+    id: 'yard_crew',
+    name: 'Yard Crew',
+    description: 'Crew hands hired at the yard.',
+    format: (value) => `${Math.round(value)} hands`,
+    score: (s) => s.crewHands ?? 0,
   },
 ];
 

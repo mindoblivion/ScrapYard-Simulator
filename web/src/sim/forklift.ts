@@ -117,11 +117,12 @@ export function computeForkTipsPosition(
 }
 
 export function computeForkliftStability(
-  state: ForkliftState
+  state: ForkliftState,
+  ratedCapacityKg: number = FORKLIFT_CONFIG.ratedCapacityKg
 ): { stabilityScorePct: number; isTippedWarning: boolean } {
   let score = 100;
   const loadKg = state.carriedLoad?.totalWeightKg ?? 0;
-  const loadRatio = loadKg / FORKLIFT_CONFIG.ratedCapacityKg;
+  const loadRatio = loadKg / ratedCapacityKg;
 
   // Mast height penalty: raising mast elevates center of gravity
   const heightRatio = Math.max(0, (state.forkHeight - 0.3) / 2.15);
@@ -139,8 +140,8 @@ export function computeForkliftStability(
   }
 
   // Overweight penalty
-  if (loadKg > FORKLIFT_CONFIG.ratedCapacityKg) {
-    const overKg = loadKg - FORKLIFT_CONFIG.ratedCapacityKg;
+  if (loadKg > ratedCapacityKg) {
+    const overKg = loadKg - ratedCapacityKg;
     score -= (overKg / 200) * 35;
   }
 
@@ -166,9 +167,12 @@ export interface ForkliftPickupCandidate {
 
 export function scanForkliftPickupCandidates(
   forkliftState: ForkliftState,
-  allItems: ScrapItemState[]
+  allItems: ScrapItemState[],
+  capacityMultiplier = 1
 ): ForkliftPickupCandidate[] {
   const candidates: ForkliftPickupCandidate[] = [];
+  const maxSafeKg = FORKLIFT_CONFIG.maxOverloadSafeKg * capacityMultiplier;
+  const ratedCapacityKg = Math.round(FORKLIFT_CONFIG.ratedCapacityKg * capacityMultiplier);
   const [fx, fy, fz] = computeForkTipsPosition(
     forkliftState.position,
     forkliftState.rotationY,
@@ -199,9 +203,9 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.28) {
       canPickUp = false;
       rejectionReason = `Fork height misaligned (${fy.toFixed(2)}m) — lower forks to pallet slots (~0.12m)`;
-    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (totalWeightKg > maxSafeKg) {
       canPickUp = false;
-      rejectionReason = `Pallet load (${totalWeightKg.toFixed(0)} kg) exceeds forklift rated capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
+      rejectionReason = `Pallet load (${totalWeightKg.toFixed(0)} kg) exceeds forklift rated capacity (${ratedCapacityKg} kg)`;
     }
 
     candidates.push({
@@ -242,9 +246,9 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.25) {
       canPickUp = false;
       rejectionReason = `Fork height too high (${fy.toFixed(2)}m) — lower forks to ground level`;
-    } else if (cube.weightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (cube.weightKg > maxSafeKg) {
       canPickUp = false;
-      rejectionReason = `Cube weight (${cube.weightKg.toFixed(0)} kg) exceeds capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
+      rejectionReason = `Cube weight (${cube.weightKg.toFixed(0)} kg) exceeds capacity (${ratedCapacityKg} kg)`;
     }
 
     const dims = cube.crushedShellMeta?.dimensionsCm ?? [210, 50, 140];
@@ -326,9 +330,9 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.28) {
       canPickUp = false;
       rejectionReason = `Fork height misaligned (${fy.toFixed(2)}m) — lower forks to pallet (~0.14m)`;
-    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (totalWeightKg > maxSafeKg) {
       canPickUp = false;
-      rejectionReason = `Ingot pallet (${totalWeightKg.toFixed(0)} kg) exceeds forklift capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
+      rejectionReason = `Ingot pallet (${totalWeightKg.toFixed(0)} kg) exceeds forklift capacity (${ratedCapacityKg} kg)`;
     }
 
     const cuCount = palletIngots.filter((i) => i.grade === 'copper_ingot').length;
@@ -375,7 +379,7 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.28) {
       canPickUp = false;
       rejectionReason = `Lower forks to Charge Container slots (~0.14m)`;
-    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (totalWeightKg > maxSafeKg) {
       canPickUp = false;
       rejectionReason = `Container weight (${totalWeightKg.toFixed(0)} kg) exceeds capacity`;
     }
@@ -410,11 +414,15 @@ export function updateForkliftKinematics(
     tiltBack: boolean;
   },
   dt: number,
-  yardBounds: { minX: number; maxX: number; minZ: number; maxZ: number }
+  yardBounds: { minX: number; maxX: number; minZ: number; maxZ: number },
+  performance: { speedMultiplier?: number; capacityMultiplier?: number } = {}
 ): ForkliftState {
   if (!state.isMounted) {
     return state;
   }
+
+  const speedMultiplier = performance.speedMultiplier ?? 1;
+  const ratedCapacityKg = FORKLIFT_CONFIG.ratedCapacityKg * (performance.capacityMultiplier ?? 1);
 
   let fuelLiters = state.fuelLiters;
   let operatingHours = state.operatingHours;
@@ -489,9 +497,9 @@ export function updateForkliftKinematics(
   // Speed & acceleration
   let speed = state.speed;
   const loadKg = state.carriedLoad?.totalWeightKg ?? 0;
-  const loadPenaltyFactor = Math.max(0.5, 1 - (loadKg / FORKLIFT_CONFIG.ratedCapacityKg) * 0.35);
-  const maxFwd = FORKLIFT_CONFIG.maxForwardSpeed * loadPenaltyFactor;
-  const maxRev = -FORKLIFT_CONFIG.maxReverseSpeed * loadPenaltyFactor;
+  const loadPenaltyFactor = Math.max(0.5, 1 - (loadKg / ratedCapacityKg) * 0.35);
+  const maxFwd = FORKLIFT_CONFIG.maxForwardSpeed * speedMultiplier * loadPenaltyFactor;
+  const maxRev = -FORKLIFT_CONFIG.maxReverseSpeed * speedMultiplier * loadPenaltyFactor;
 
   if (state.engineRunning && !state.parkingBrake) {
     if (inputs.brake) {
@@ -503,11 +511,16 @@ export function updateForkliftKinematics(
       }
     } else if (inputs.throttle > 0.05) {
       // Forward throttle
-      const accel = FORKLIFT_CONFIG.accelerationRate * inputs.throttle * loadPenaltyFactor;
+      const accel =
+        FORKLIFT_CONFIG.accelerationRate * speedMultiplier * inputs.throttle * loadPenaltyFactor;
       speed = Math.min(maxFwd, speed + accel * dt);
     } else if (inputs.throttle < -0.05) {
       // Reverse throttle
-      const accel = FORKLIFT_CONFIG.accelerationRate * Math.abs(inputs.throttle) * loadPenaltyFactor;
+      const accel =
+        FORKLIFT_CONFIG.accelerationRate *
+        speedMultiplier *
+        Math.abs(inputs.throttle) *
+        loadPenaltyFactor;
       speed = Math.max(maxRev, speed - accel * dt);
     } else {
       // Natural rolling friction coast
@@ -561,7 +574,10 @@ export function updateForkliftKinematics(
     reverseBeepActive,
   };
 
-  const { stabilityScorePct, isTippedWarning } = computeForkliftStability(intermediateState);
+  const { stabilityScorePct, isTippedWarning } = computeForkliftStability(
+    intermediateState,
+    ratedCapacityKg
+  );
 
   return {
     ...intermediateState,

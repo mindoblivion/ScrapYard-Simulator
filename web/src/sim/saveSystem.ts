@@ -33,8 +33,9 @@ import {
   getYardLevel,
   type ProgressionState,
 } from './progression';
+import { createInitialCrewState, type CrewState } from './crew';
 
-export const SAVE_SCHEMA_VERSION = 9;
+export const SAVE_SCHEMA_VERSION = 10;
 const DB_NAME = 'scrapyard_sim_db';
 const STORE_NAME = 'saves';
 const SLOT_KEYS = ['autosave_a', 'autosave_b'] as const;
@@ -218,11 +219,15 @@ export interface SaveDataV9 extends SaveDataV8 {
   progression: ProgressionState;
 }
 
+export interface SaveDataV10 extends SaveDataV9 {
+  crew: CrewState;
+}
+
 export interface SavePayload {
   schemaVersion: number;
   savedAtIso: string;
   checksum: string;
-  data: SaveDataV9;
+  data: SaveDataV10;
 }
 
 function normalizeMultipliers(raw: Record<string, number>): Record<MetalGradeId, number> {
@@ -261,17 +266,38 @@ export function computeSaveChecksum(data: unknown): string {
 }
 
 export function createSavePayload(
-  data: SaveDataV8 & { progression?: ProgressionState }
+  data: SaveDataV8 & { progression?: ProgressionState; crew?: CrewState }
 ): SavePayload {
-  const progression =
+  const progression = normalizeProgression(
     data.progression ??
-    createInitialProgression(data.dayNumber, getYardLevel(data.xp).level, data.reputation);
-  const complete: SaveDataV9 = { ...data, progression };
+      createInitialProgression(data.dayNumber, getYardLevel(data.xp).level, data.reputation)
+  );
+  const complete: SaveDataV10 = {
+    ...data,
+    progression,
+    crew: data.crew ?? createInitialCrewState(),
+  };
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: new Date().toISOString(),
     checksum: computeSaveChecksum(complete),
     data: complete,
+  };
+}
+
+/** Fills in fields added by later phases so older payloads stay usable. */
+export function normalizeProgression(progression: ProgressionState): ProgressionState {
+  const base = createInitialProgression();
+  return {
+    ...base,
+    ...progression,
+    claimedGoals: progression.claimedGoals ?? [],
+    upgrades: { ...base.upgrades, ...(progression.upgrades ?? {}) },
+    stats: {
+      ...base.stats,
+      ...(progression.stats ?? {}),
+      goalsCompleted: progression.stats?.goalsCompleted ?? 0,
+    },
   };
 }
 
@@ -377,6 +403,15 @@ export function migrateV8ToV9(v8Data: SaveDataV8): SaveDataV9 {
   };
 }
 
+export function migrateV9ToV10(v9Data: SaveDataV9): SaveDataV10 {
+  return {
+    ...v9Data,
+    marketMultipliers: normalizeMultipliers(v9Data.marketMultipliers),
+    crew: createInitialCrewState(),
+    progression: normalizeProgression(v9Data.progression),
+  };
+}
+
 export function validateSavePayload(raw: unknown): SavePayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const candidate = raw as {
@@ -439,13 +474,16 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
       case 8:
         data = migrateV8ToV9(data as SaveDataV8);
         break;
+      case 9:
+        data = migrateV9ToV10(data as SaveDataV9);
+        break;
       default:
         return null;
     }
     version += 1;
   }
 
-  const migrated = data as SaveDataV9;
+  const migrated = data as SaveDataV10;
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),

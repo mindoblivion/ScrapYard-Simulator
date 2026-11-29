@@ -4,7 +4,7 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 - Any modern browser, GitHub Pages, or **Base44** web deployment (`npm run dev` / `npm run build` -> `dist/`)
 - Android APK via `WebViewAssetLoader` (`npm run build:android` -> `../app/src/main/assets/web/`)
 
-## Implemented Gameplay (Milestones 1, 2A–2C, 3A–3B, 4A–4B & 5A–5C)
+## Implemented Gameplay (Milestones 1, 2A–2C, 3A–3B, 4A–4B & 5A–6D)
 - **3 Camera Modes**: First-Person, Third-Person worker avatar, and Management Overview (`C` or top HUD button).
 - **Yard Operations**: Collect scrap, sort into color-coded bins (`+15%` clean purity bonus), weigh & sell on the 3D digital platform scale.
 - **Customer Deliveries (Phase 2A)**: Ring the gate bell to summon customers across 5 personalities (`Regular`, `Bargain Hunter`, `Urgent Seller`, `Commercial Contractor`, `Shady Hauler`).
@@ -15,10 +15,12 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 - **Negotiation & Ledger**: Counteroffer, buy, or decline deliveries and vehicles; review spot prices, deliveries, and vehicle P&L in the **Yard Ledger**.
 - **Career Contracts (Phase 5A)**: A three-job contract board tied to lifetime stats — sell a target weight of a material, clear the apron, earn cash, buy deliveries, pull vehicle parts, crush shells or cast ingots. Claim cash, XP and reputation, then post a new board.
 - **Yard Ranks (Phase 5A)**: XP drives a 12-rank career ladder (Yard Rookie → Scrap Legend) with a level-up cash bonus, HUD level pill and career stat sheet.
-- **Equipment Upgrades (Phase 5A)**: Four five-tier tracks — Certified Platform Scale (sale value), Precision Blade Set (copper recovery), Refractory Lining (ingot purity) and Market Intel Network (purchase discount) — applied to live simulation results.
-- **Google Play Games (Phase 5B)**: 12 achievements, 4 leaderboards, Saved Games cloud save/restore, sign-in status and a local preview mode; Android builds connect through the native `AndroidBridge` contract in `docs/GOOGLE_PLAY_GAMES.md`.
+- **Equipment Upgrades (Phase 5A/6B)**: Eight five-tier tracks applied to live simulation results — Certified Platform Scale (sale value), Precision Blade Set (copper recovery), Baler Power Unit (bale grade), Crusher Platen Refit (metal recovery), Refractory Lining (ingot purity), Forklift Tune-Up (speed & rated capacity), Gate Dispatch Desk (delivery lot size) and Market Intel Network (purchase discount).
+- **Yard Goals (Phase 6A)**: A ten-step career spine (First Payday → Scrap Legend) with cash/XP/REP rewards. Each goal also unlocks one of the four advanced upgrade tracks, and the HUD keeps a live "Next Goal" tracker with a claim shortcut.
+- **Yard Crew (Phase 6C)**: Hire up to seven hands across three roles — Sorting Hand (+scale payout), Yard Mechanic (cheaper machine service) and Scrap Scout (bigger delivery lots) — from the Crew tab, all effects applied to the running simulation.
+- **Google Play Games (Phase 5B/6D)**: 16 achievements, 5 leaderboards, Saved Games cloud save/restore, sign-in status and a local preview mode; Android builds connect through the native `AndroidBridge` contract in `docs/GOOGLE_PLAY_GAMES.md`.
 - **Play Compliance (Phase 5C)**: In-app data safety, permission, content-rating and deletion summaries, plus `docs/PRIVACY_POLICY.md` for the store listing.
-- **Saves**: Atomic rotating IndexedDB autosaves (`schemaVersion: 9`, lossless `v1 -> … -> v9` migrations) plus JSON Export/Import.
+- **Saves**: Atomic rotating IndexedDB autosaves (`schemaVersion: 10`, lossless `v1 -> … -> v10` migrations) plus JSON Export/Import.
 
 ## Commands
 - `npm install` — Install dependencies

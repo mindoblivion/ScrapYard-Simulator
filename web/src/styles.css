@@ -155,7 +155,7 @@ body,
 
 .held-banner {
   position: absolute;
-  top: calc(66px + var(--safe-top));
+  top: calc(108px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
@@ -176,7 +176,7 @@ body,
 
 .toast-banner {
   position: absolute;
-  top: calc(104px + var(--safe-top));
+  top: calc(150px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 16px;
@@ -1821,7 +1821,14 @@ body,
 }
 
 .career-tabs {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.career-tabs .tab-btn {
+  min-height: 40px;
+  padding: 0 2px;
+  font-size: 10px;
 }
 
 .play-tabs {
@@ -2409,6 +2416,174 @@ body,
     width: 100%;
   }
 }
+
+/* Phase 6 — Yard goals, crew & expanded upgrades */
+
+/* Header, banners and toasts flow in one column so nothing overlaps the
+   telemetry pills when the top bar wraps on a narrow phone screen. */
+.hud-stack {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-stack .hud-top-bar {
+  position: static;
+  width: 100%;
+}
+
+.hud-stack .goal-banner,
+.hud-stack .held-banner,
+.hud-stack .toast-banner {
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+  pointer-events: auto;
+  max-width: 100%;
+}
+
+.hud-stack .goal-banner {
+  width: min(420px, 100%);
+}
+
+.goal-banner {
+  position: absolute;
+  top: calc(66px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, 92vw);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 12px 7px;
+  border-radius: 12px;
+  background: rgba(18, 23, 29, 0.9);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: var(--text-main);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  text-align: left;
+}
+
+.goal-banner.ready {
+  border-color: rgba(34, 197, 94, 0.7);
+  background: rgba(20, 36, 26, 0.94);
+}
+
+.goal-banner-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.goal-banner-label {
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--amber-bright);
+}
+
+.goal-banner.ready .goal-banner-label {
+  color: #86efac;
+}
+
+.goal-banner-row strong {
+  font-size: 12px;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-banner-progress {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.goal-banner.ready .goal-banner-progress {
+  color: #bbf7d0;
+  font-weight: 800;
+}
+
+.goal-banner-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #0d1217;
+  overflow: hidden;
+}
+
+.goal-banner-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition: width 0.25s ease;
+}
+
+.goal-banner.ready .goal-banner-fill {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+.goal-list,
+.crew-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.goal-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #12171d;
+  border: 1px solid var(--panel-border);
+}
+
+.goal-card.next {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.goal-card.ready {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.07);
+}
+
+.goal-card.claimed {
+  opacity: 0.6;
+}
+
+.contract-status.locked {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.goal-unlock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.upgrade-card.locked {
+  border-style: dashed;
+}
+
 
 
 

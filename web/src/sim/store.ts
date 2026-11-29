@@ -40,6 +40,7 @@ import {
 import {
   createSavePayload,
   loadLatestSave,
+  normalizeProgression,
   saveToStorage,
   validateSavePayload,
   type CameraMode,
@@ -49,18 +50,31 @@ import {
   type ScrapItemState,
 } from './saveSystem';
 import {
+  GOAL_LADDER,
   UPGRADE_TRACKS,
   applyScaleUpgrade,
   createInitialProgression,
   generateContractBoard,
   getLevelUpCashBonus,
+  getUnlockingGoal,
   getUpgradeCost,
   getUpgradeEffects,
   getYardLevel,
   isContractComplete,
+  isGoalComplete,
+  isTrackUnlocked,
+  type CareerTab,
   type ProgressionState,
   type UpgradeTrackId,
 } from './progression';
+import {
+  CREW_ROLES,
+  createInitialCrewState,
+  getCrewEffects,
+  getHireCost,
+  type CrewRoleId,
+  type CrewState,
+} from './crew';
 import { usePlayGamesStore } from './playGames';
 import { audioEngine } from './audio';
 import { getPlatformBridge } from './platformBridge';
@@ -467,11 +481,16 @@ export interface GameState {
   foundryModalOpen: boolean;
   setFoundryModalOpen: (open: boolean) => void;
   progression: ProgressionState;
+  crew: CrewState;
+  careerTab: CareerTab;
   contractsModalOpen: boolean;
   playGamesModalOpen: boolean;
   setContractsModalOpen: (open: boolean) => void;
   setPlayGamesModalOpen: (open: boolean) => void;
+  setCareerTab: (tab: CareerTab) => void;
   claimContract: (contractId: string) => boolean;
+  claimGoal: (goalId: string) => boolean;
+  hireCrew: (role: CrewRoleId) => boolean;
   refreshContracts: () => boolean;
   buyUpgrade: (track: UpgradeTrackId) => boolean;
   syncProgression: () => void;
@@ -536,7 +555,8 @@ export function doesItemMatchBin(itemGrade: MetalGradeId, binGrade: MetalGradeId
 export function calculateScaleSummary(
   items: ScrapItemState[],
   marketMultipliers: Record<MetalGradeId, number>,
-  upgrades?: Partial<Record<UpgradeTrackId, number>>
+  upgrades?: Partial<Record<UpgradeTrackId, number>>,
+  crewPayoutBonusPct = 0
 ): {
   count: number;
   playerCount: number;
@@ -575,12 +595,13 @@ export function calculateScaleSummary(
     }
   }
 
+  const upgraded = applyScaleUpgrade(estimatedValue, upgrades);
   return {
     count,
     playerCount,
     customerCheckCount,
     totalWeightKg: Math.round(totalWeightKg * 10) / 10,
-    estimatedValue: applyScaleUpgrade(estimatedValue, upgrades),
+    estimatedValue: Math.round(upgraded * (1 + crewPayoutBonusPct / 100) * 100) / 100,
   };
 }
 
@@ -612,6 +633,7 @@ function buildSavePayloadFromState(state: GameState): SavePayload {
     forklift: state.forklift,
     foundry: state.foundry,
     progression: state.progression,
+    crew: state.crew,
     settings: state.settings,
   });
 }
@@ -697,6 +719,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   foundry: createInitialFoundryState(),
   foundryModalOpen: false,
   progression: createInitialProgression(),
+  crew: createInitialCrewState(),
+  careerTab: 'contracts',
   contractsModalOpen: false,
   playGamesModalOpen: false,
 
@@ -732,9 +756,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
         forklift: d.forklift ?? createInitialForkliftState(),
         foundry: d.foundry ?? createInitialFoundryState(),
-        progression:
+        progression: normalizeProgression(
           d.progression ??
-          createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation),
+            createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation)
+        ),
+        crew: d.crew ?? createInitialCrewState(),
         contractsModalOpen: false,
         playGamesModalOpen: false,
         settings: d.settings,
@@ -803,9 +829,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
         forklift: d.forklift ?? createInitialForkliftState(),
         foundry: d.foundry ?? createInitialFoundryState(),
-        progression:
+        progression: normalizeProgression(
           d.progression ??
-          createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation),
+            createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation)
+        ),
+        crew: d.crew ?? createInitialCrewState(),
         settings: d.settings,
         pauseMenuOpen: false,
         contractsModalOpen: false,
@@ -850,6 +878,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       forklift: createInitialForkliftState(),
       foundry: createInitialFoundryState(),
       progression: createInitialProgression(),
+      crew: createInitialCrewState(),
+      careerTab: 'contracts',
       lastSaleReceipt: null,
       lastInspection: null,
       pauseMenuOpen: false,
@@ -903,6 +933,68 @@ export const useGameStore = create<GameState>((set, get) => ({
   setFoundryModalOpen: (open) => set({ foundryModalOpen: open }),
   setContractsModalOpen: (open) => set({ contractsModalOpen: open }),
   setPlayGamesModalOpen: (open) => set({ playGamesModalOpen: open }),
+  setCareerTab: (tab) => set({ careerTab: tab }),
+
+  claimGoal: (goalId) => {
+    const state = get();
+    const goal = GOAL_LADDER.find((entry) => entry.id === goalId);
+    if (!goal || state.progression.claimedGoals.includes(goalId)) return false;
+    if (!isGoalComplete(goal, state.progression.stats, state.xp)) {
+      state.showToast('Goal objective is not complete yet');
+      return false;
+    }
+    audioEngine.playCashRegister();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(30);
+    set({
+      cash: Math.round((state.cash + goal.rewardCash) * 100) / 100,
+      xp: state.xp + goal.rewardXp,
+      reputation: state.reputation + goal.rewardRep,
+      progression: {
+        ...state.progression,
+        claimedGoals: [...state.progression.claimedGoals, goalId],
+        stats: {
+          ...state.progression.stats,
+          goalsCompleted: state.progression.stats.goalsCompleted + 1,
+        },
+      },
+    });
+    const unlock = goal.unlockTrack
+      ? ` · Unlocked ${UPGRADE_TRACKS.find((t) => t.id === goal.unlockTrack)?.name}`
+      : '';
+    state.showToast(
+      `Goal paid: +$${goal.rewardCash} · +${goal.rewardXp} XP · +${goal.rewardRep} REP${unlock}`
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  hireCrew: (role) => {
+    const state = get();
+    const def = CREW_ROLES.find((entry) => entry.id === role);
+    if (!def) return false;
+    const hands = state.crew.hands[role] ?? 0;
+    if (hands >= def.maxHands) {
+      state.showToast(`${def.name} crew is fully staffed`);
+      return false;
+    }
+    const cost = getHireCost(role, hands);
+    if (state.cash < cost) {
+      state.showToast(`Need $${cost} to hire a ${def.name}`);
+      return false;
+    }
+    audioEngine.playCashRegister();
+    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(26);
+    set({
+      cash: Math.round((state.cash - cost) * 100) / 100,
+      crew: {
+        hands: { ...state.crew.hands, [role]: hands + 1 },
+        totalHires: state.crew.totalHires + 1,
+      },
+    });
+    state.showToast(`Hired ${def.name} #${hands + 1} (-$${cost}) — ${def.effectLabel(hands + 1)}`);
+    scheduleAutosave(get);
+    return true;
+  },
 
   claimContract: (contractId) => {
     const state = get();
@@ -960,6 +1052,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     const def = UPGRADE_TRACKS.find((entry) => entry.id === track);
     if (!def) return false;
+    if (!isTrackUnlocked(track, state.progression.claimedGoals)) {
+      const goal = getUnlockingGoal(track);
+      state.showToast(
+        goal ? `Locked — claim the "${goal.title}" goal first` : 'This upgrade is locked'
+      );
+      return false;
+    }
     const tier = state.progression.upgrades[track];
     if (tier >= def.maxTier) {
       state.showToast(`${def.name} is already fully upgraded`);
@@ -1002,6 +1101,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       xp: state.xp,
       stats: progression.stats,
       upgrades: progression.upgrades,
+      claimedGoalCount: progression.claimedGoals.length,
+      crewHands: getCrewEffects(state.crew).totalHands,
     });
     if (progression !== p) {
       set({ progression, cash });
@@ -1059,9 +1160,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
         forklift: d.forklift ?? createInitialForkliftState(),
         foundry: d.foundry ?? createInitialFoundryState(),
-        progression:
+        progression: normalizeProgression(
           d.progression ??
-          createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation),
+            createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation)
+        ),
+        crew: d.crew ?? createInitialCrewState(),
         settings: d.settings,
         pauseMenuOpen: false,
         contractsModalOpen: false,
@@ -1290,7 +1393,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const summary = calculateScaleSummary(
       state.items,
       state.marketMultipliers,
-      state.progression.upgrades
+      state.progression.upgrades,
+      getCrewEffects(state.crew).scalePayoutBonusPct
     );
     const sortedBonusApplied = playerItemsOnScale.some((i) => i.sortedBonus);
     const xpEarned = Math.max(5, Math.round(summary.totalWeightKg * 2));
@@ -1436,11 +1540,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
+    const crewEffects = getCrewEffects(state.crew);
     const { customer, worldItems } = generateCustomerDelivery(
       state.dayNumber + 1,
       state.reputation,
       state.marketMultipliers,
-      forcedPersonality
+      forcedPersonality,
+      crewEffects.deliveryItemBonus +
+        getUpgradeEffects(state.progression.upgrades).deliveryItemBonus
     );
 
     audioEngine.playGateBell();
@@ -2216,7 +2323,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('Blades & rollers are already sharp');
       return false;
     }
-    const cost = 20;
+    const cost = Math.round(20 * getCrewEffects(state.crew).serviceCostMultiplier * 100) / 100;
     if (state.cash < cost) {
       state.showToast('Need $20.00 to replace worn stripper blades');
       return false;
@@ -2555,7 +2662,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       hb.loadedItems,
       hb.targetPressurePsi,
       hb.conditionPct,
-      hb.jamClearedCount
+      hb.jamClearedCount,
+      getUpgradeEffects(state.progression.upgrades).balerQualityBonusPct
     );
     if (state.cash < outcome.powerCost) {
       state.showToast(`Need $${outcome.powerCost.toFixed(2)} for hydraulic power`);
@@ -2794,7 +2902,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('Hydraulic seals & fluid are already in top shape');
       return false;
     }
-    const cost = BALER_CONFIG.serviceCost;
+    const cost =
+      Math.round(BALER_CONFIG.serviceCost * getCrewEffects(state.crew).serviceCostMultiplier * 100) /
+      100;
     if (state.cash < cost) {
       state.showToast(`Need $${cost.toFixed(2)} to service hydraulic seals & pump`);
       return false;
@@ -2824,7 +2934,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         hb.loadedItems,
         hb.targetPressurePsi,
         hb.conditionPct,
-        hb.jamClearedCount
+        hb.jamClearedCount,
+        getUpgradeEffects(state.progression.upgrades).balerQualityBonusPct
       );
       const step = dt / Math.max(2.0, outcome.strokeDurationSec);
       const nextPos = Math.min(1, hb.ramPosition + step);
@@ -4061,7 +4172,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   serviceVehicleCrusher: () => {
     const state = get();
     const cur = state.vehicleCrusher;
-    const cost = CRUSHER_CONFIG.serviceCost;
+    const cost =
+      Math.round(
+        CRUSHER_CONFIG.serviceCost * getCrewEffects(state.crew).serviceCostMultiplier * 100
+      ) / 100;
     if (state.cash < cost) {
       state.showToast(`Need $${cost} for hydraulic service seals & fluid flush.`);
       return false;
@@ -4110,7 +4224,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     if (cur.cyclePhase === 'compressing' && cur.loadedShell) {
-      const outcome = calculateCrusherOutcome(cur.loadedShell, cur.program, cur.conditionPct);
+      const outcome = calculateCrusherOutcome(
+        cur.loadedShell,
+        cur.program,
+        cur.conditionPct,
+        getUpgradeEffects(state.progression.upgrades).crusherRecoveryBonusPct
+      );
       const nextCrush = Math.min(1, cur.crushProgress + dt / Math.max(1.0, outcome.strokeDurationSec));
       const targetPsi = outcome.peakExpectedPsi;
       const curPsi = Math.round(targetPsi * Math.sin(nextCrush * (Math.PI / 2)));
@@ -4361,7 +4480,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('Forks already carrying a load — deposit it first!');
       return false;
     }
-    const candidates = scanForkliftPickupCandidates(cur, state.items);
+    const candidates = scanForkliftPickupCandidates(
+      cur,
+      state.items,
+      getUpgradeEffects(state.progression.upgrades).forkliftCapacityMultiplier
+    );
     if (candidates.length === 0) {
       state.showToast('No compatible pallets or crushed cubes in front of forks.');
       return false;
@@ -4528,7 +4651,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   serviceForklift: () => {
     const state = get();
     const cur = state.forklift;
-    const cost = FORKLIFT_CONFIG.serviceCostBase;
+    const cost =
+      Math.round(
+        FORKLIFT_CONFIG.serviceCostBase * getCrewEffects(state.crew).serviceCostMultiplier * 100
+      ) / 100;
     if (state.cash < cost) {
       state.showToast(`Need $${cost} for hydraulic mast lubrication and engine service.`);
       return false;
@@ -4557,7 +4683,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   tickForkliftDrive: (dt, inputs) => {
     const state = get();
     if (!state.forklift.isMounted) return;
-    const updated = updateForkliftKinematics(state.forklift, inputs, dt, YARD_BOUNDS);
+    const forkliftEffects = getUpgradeEffects(state.progression.upgrades);
+    const updated = updateForkliftKinematics(state.forklift, inputs, dt, YARD_BOUNDS, {
+      speedMultiplier: forkliftEffects.forkliftSpeedMultiplier,
+      capacityMultiplier: forkliftEffects.forkliftCapacityMultiplier,
+    });
 
     let updatedItems = state.items;
     if (updated.carriedLoad) {
@@ -5243,7 +5373,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   serviceFoundry: () => {
     const state = get();
     const cur = state.foundry;
-    const cost = FOUNDRY_CONFIG.serviceCost;
+    const cost =
+      Math.round(FOUNDRY_CONFIG.serviceCost * getCrewEffects(state.crew).serviceCostMultiplier * 100) /
+      100;
     if (state.cash < cost) {
       state.showToast(`Need $${cost} to reline refractory crucible & clean burners.`);
       return false;

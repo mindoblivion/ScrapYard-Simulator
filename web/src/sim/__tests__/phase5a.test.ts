@@ -213,7 +213,16 @@ describe('Phase 5A — Yard Ranks, Contracts & Equipment Upgrades', () => {
         marketMultipliers: { ...ALL_ONE },
         progression: {
           ...createInitialProgression(),
-          upgrades: { scale: 5, stripper: 0, foundry: 0, negotiation: 0 },
+          upgrades: {
+            scale: 5,
+            stripper: 0,
+            baler: 0,
+            crusher: 0,
+            foundry: 0,
+            forklift: 0,
+            intake: 0,
+            negotiation: 0,
+          },
         },
       });
 

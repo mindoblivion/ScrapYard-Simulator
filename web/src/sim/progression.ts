@@ -26,9 +26,18 @@ export interface LifetimeStats {
   shellsCrushed: number;
   ingotsCast: number;
   contractsCompleted: number;
+  goalsCompleted: number;
 }
 
-export type UpgradeTrackId = 'scale' | 'stripper' | 'foundry' | 'negotiation';
+export type UpgradeTrackId =
+  | 'scale'
+  | 'stripper'
+  | 'baler'
+  | 'crusher'
+  | 'foundry'
+  | 'forklift'
+  | 'intake'
+  | 'negotiation';
 
 export type UpgradeState = Record<UpgradeTrackId, number>;
 
@@ -38,6 +47,8 @@ export interface UpgradeTrackDef {
   description: string;
   baseCost: number;
   maxTier: number;
+  /** Goal that must be claimed before this track can be purchased. */
+  unlockGoalId?: string;
   effectLabel: (tier: number) => string;
 }
 
@@ -60,8 +71,11 @@ export interface ProgressionState {
   contracts: ContractState[];
   contractBoardDay: number;
   upgrades: UpgradeState;
+  claimedGoals: string[];
   lastKnownLevel: number;
 }
+
+export type CareerTab = 'goals' | 'contracts' | 'upgrades' | 'crew' | 'career';
 
 export interface YardRank {
   level: number;
@@ -82,7 +96,12 @@ export interface YardLevelInfo {
 export interface UpgradeEffects {
   saleMultiplier: number;
   stripperYieldMultiplier: number;
+  balerQualityBonusPct: number;
+  crusherRecoveryBonusPct: number;
   foundryPurityBonusPct: number;
+  forkliftSpeedMultiplier: number;
+  forkliftCapacityMultiplier: number;
+  deliveryItemBonus: number;
   purchaseDiscountPct: number;
 }
 
@@ -121,12 +140,48 @@ export const UPGRADE_TRACKS: UpgradeTrackDef[] = [
     effectLabel: (tier) => `+${tier * 5}% copper recovery`,
   },
   {
+    id: 'baler',
+    name: 'Baler Power Unit',
+    description: 'A stronger hydraulic pump packs denser bales that grade higher at the mill.',
+    baseCost: 700,
+    maxTier: 5,
+    unlockGoalId: 'goal_first_payday',
+    effectLabel: (tier) => `+${tier * 2} bale grade points`,
+  },
+  {
+    id: 'crusher',
+    name: 'Crusher Platen Refit',
+    description: 'Hardened platen teeth tear more metal free from every crushed shell.',
+    baseCost: 900,
+    maxTier: 5,
+    unlockGoalId: 'goal_aluminum_rush',
+    effectLabel: (tier) => `+${(tier * 1.2).toFixed(1)}% metal recovery`,
+  },
+  {
     id: 'foundry',
     name: 'Refractory Lining',
     description: 'Hotter, cleaner melts raise ingot purity and resale value.',
     baseCost: 800,
     maxTier: 5,
     effectLabel: (tier) => `+${tier * 3}% ingot purity`,
+  },
+  {
+    id: 'forklift',
+    name: 'Forklift Tune-Up',
+    description: 'Hotter hydraulics and a reinforced mast: faster laps and a heavier rated load.',
+    baseCost: 600,
+    maxTier: 5,
+    unlockGoalId: 'goal_salvage_season',
+    effectLabel: (tier) => `+${tier * 5}% speed · +${tier * 6}% capacity`,
+  },
+  {
+    id: 'intake',
+    name: 'Gate Dispatch Desk',
+    description: 'A proper scale house and dispatch board pull in bigger delivery lots.',
+    baseCost: 750,
+    maxTier: 5,
+    unlockGoalId: 'goal_flat_rate',
+    effectLabel: (tier) => `+${Math.floor(tier / 2)} delivery piece${Math.floor(tier / 2) === 1 ? '' : 's'} per lot`,
   },
   {
     id: 'negotiation',
@@ -194,6 +249,7 @@ export function createInitialStats(): LifetimeStats {
     shellsCrushed: 0,
     ingotsCast: 0,
     contractsCompleted: 0,
+    goalsCompleted: 0,
   };
 }
 
@@ -221,6 +277,8 @@ export function getStatValue(stats: LifetimeStats, statKey: string): number {
       return stats.ingotsCast;
     case 'contractsCompleted':
       return stats.contractsCompleted;
+    case 'goalsCompleted':
+      return stats.goalsCompleted;
     default:
       return 0;
   }
@@ -265,12 +323,21 @@ export function getUpgradeCost(track: UpgradeTrackId, currentTier: number): numb
 export function getUpgradeEffects(upgrades: Partial<UpgradeState> | undefined): UpgradeEffects {
   const scale = upgrades?.scale ?? 0;
   const stripper = upgrades?.stripper ?? 0;
+  const baler = upgrades?.baler ?? 0;
+  const crusher = upgrades?.crusher ?? 0;
   const foundry = upgrades?.foundry ?? 0;
+  const forklift = upgrades?.forklift ?? 0;
+  const intake = upgrades?.intake ?? 0;
   const negotiation = upgrades?.negotiation ?? 0;
   return {
     saleMultiplier: 1 + scale * 0.02,
     stripperYieldMultiplier: 1 + stripper * 0.05,
+    balerQualityBonusPct: baler * 2,
+    crusherRecoveryBonusPct: crusher * 1.2,
     foundryPurityBonusPct: foundry * 3,
+    forkliftSpeedMultiplier: 1 + forklift * 0.05,
+    forkliftCapacityMultiplier: 1 + forklift * 0.06,
+    deliveryItemBonus: Math.floor(intake / 2),
     purchaseDiscountPct: negotiation * 1.5,
   };
 }
@@ -447,7 +514,17 @@ export function createInitialProgression(
     stats,
     contracts: generateContractBoard(dayNumber, level, reputation, stats),
     contractBoardDay: dayNumber,
-    upgrades: { scale: 0, stripper: 0, foundry: 0, negotiation: 0 },
+    upgrades: {
+      scale: 0,
+      stripper: 0,
+      baler: 0,
+      crusher: 0,
+      foundry: 0,
+      forklift: 0,
+      intake: 0,
+      negotiation: 0,
+    },
+    claimedGoals: [],
     lastKnownLevel: level,
   };
 }
@@ -462,4 +539,173 @@ export function getLevelUpCashBonus(fromLevel: number, toLevel: number): number 
 
 export function applyScaleUpgrade(value: number, upgrades: Partial<UpgradeState> | undefined): number {
   return round2(value * getUpgradeEffects(upgrades).saleMultiplier);
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 6 — Yard goals: the career spine that gives the yard a motive. */
+/* ------------------------------------------------------------------ */
+
+export interface GoalDef {
+  id: string;
+  title: string;
+  detail: string;
+  /** Lifetime stat key, or 'xp' for career-level goals. */
+  statKey: string;
+  target: number;
+  rewardCash: number;
+  rewardXp: number;
+  rewardRep: number;
+  /** Upgrade track this goal unlocks when claimed. */
+  unlockTrack?: UpgradeTrackId;
+}
+
+export const GOAL_LADDER: GoalDef[] = [
+  {
+    id: 'goal_first_payday',
+    title: 'First Payday',
+    detail: 'Sell 10 pieces of scrap on the platform scale.',
+    statKey: 'piecesSold',
+    target: 10,
+    rewardCash: 300,
+    rewardXp: 40,
+    rewardRep: 2,
+    unlockTrack: 'baler',
+  },
+  {
+    id: 'goal_aluminum_rush',
+    title: 'Aluminum Rush',
+    detail: 'Deliver 60 kg of aluminum cans to the scale.',
+    statKey: 'grade:aluminum_can',
+    target: 60,
+    rewardCash: 500,
+    rewardXp: 60,
+    rewardRep: 2,
+    unlockTrack: 'crusher',
+  },
+  {
+    id: 'goal_salvage_season',
+    title: 'Salvage Season',
+    detail: 'Buy 3 customer deliveries at the gate.',
+    statKey: 'deliveriesPurchased',
+    target: 3,
+    rewardCash: 700,
+    rewardXp: 80,
+    rewardRep: 3,
+    unlockTrack: 'forklift',
+  },
+  {
+    id: 'goal_flat_rate',
+    title: 'Flat Rate',
+    detail: 'Crush 2 stripped vehicle shells.',
+    statKey: 'shellsCrushed',
+    target: 2,
+    rewardCash: 900,
+    rewardXp: 100,
+    rewardRep: 3,
+    unlockTrack: 'intake',
+  },
+  {
+    id: 'goal_foundry_hand',
+    title: 'Foundry Hand',
+    detail: 'Cast 5 metal ingots at the foundry.',
+    statKey: 'ingotsCast',
+    target: 5,
+    rewardCash: 1200,
+    rewardXp: 120,
+    rewardRep: 3,
+  },
+  {
+    id: 'goal_ten_grand',
+    title: 'Five Figures Club',
+    detail: 'Earn $10,000 from scale sales.',
+    statKey: 'earnings',
+    target: 10000,
+    rewardCash: 2000,
+    rewardXp: 200,
+    rewardRep: 5,
+  },
+  {
+    id: 'goal_ton_club',
+    title: 'Ton Club',
+    detail: 'Sell 1,000 kg of scrap in total.',
+    statKey: 'kgSold',
+    target: 1000,
+    rewardCash: 3000,
+    rewardXp: 300,
+    rewardRep: 5,
+  },
+  {
+    id: 'goal_parts_king',
+    title: 'Parts King',
+    detail: 'Pull 20 components at the Dismantling Bay.',
+    statKey: 'partsDismantled',
+    target: 20,
+    rewardCash: 4000,
+    rewardXp: 400,
+    rewardRep: 6,
+  },
+  {
+    id: 'goal_yard_boss',
+    title: 'Yard Boss',
+    detail: 'Reach career level 5 (1,400 XP).',
+    statKey: 'xp',
+    target: 1400,
+    rewardCash: 5000,
+    rewardXp: 500,
+    rewardRep: 8,
+  },
+  {
+    id: 'goal_scrap_legend',
+    title: 'Scrap Legend',
+    detail: 'Reach career level 12 (13,500 XP).',
+    statKey: 'xp',
+    target: 13500,
+    rewardCash: 10000,
+    rewardXp: 1000,
+    rewardRep: 10,
+  },
+];
+
+export function getGoalProgress(goal: GoalDef, stats: LifetimeStats, xp: number): number {
+  if (goal.statKey === 'xp') {
+    return Math.max(0, Math.min(goal.target, xp));
+  }
+  return Math.max(0, Math.min(goal.target, getStatValue(stats, goal.statKey)));
+}
+
+export function isGoalComplete(goal: GoalDef, stats: LifetimeStats, xp: number): boolean {
+  return getGoalProgress(goal, stats, xp) >= goal.target;
+}
+
+export function getNextGoal(claimedGoals: string[] | undefined): GoalDef | null {
+  const claimed = claimedGoals ?? [];
+  return GOAL_LADDER.find((goal) => !claimed.includes(goal.id)) ?? null;
+}
+
+export function isTrackUnlocked(
+  track: UpgradeTrackId,
+  claimedGoals: string[] | undefined
+): boolean {
+  const def = UPGRADE_TRACKS.find((entry) => entry.id === track);
+  if (!def?.unlockGoalId) return true;
+  return (claimedGoals ?? []).includes(def.unlockGoalId);
+}
+
+export function getUnlockingGoal(track: UpgradeTrackId): GoalDef | null {
+  const def = UPGRADE_TRACKS.find((entry) => entry.id === track);
+  if (!def?.unlockGoalId) return null;
+  return GOAL_LADDER.find((goal) => goal.id === def.unlockGoalId) ?? null;
+}
+
+export function formatGoalProgress(goal: GoalDef, value: number): string {
+  if (goal.statKey === 'earnings') {
+    return `$${Math.round(value).toLocaleString('en-US')}`;
+  }
+  if (goal.statKey === 'xp') {
+    return `${Math.round(value).toLocaleString('en-US')} XP`;
+  }
+  if (goal.target >= 100) {
+    return `${Math.round(value).toLocaleString('en-US')} / ${goal.target.toLocaleString('en-US')}`;
+  }
+  return `${Math.round(value * 10) / 10} / ${goal.target}`;
 }

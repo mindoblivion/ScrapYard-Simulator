@@ -283,7 +283,9 @@ function round2(val: number): number {
 export function calculateCrusherOutcome(
   shell: VehicleState,
   program: CrusherProgram,
-  conditionPct: number
+  conditionPct: number,
+  /** Extra metal recovery percentage from the Crusher Platen Refit upgrade. */
+  recoveryBonusPct = 0
 ): CrusherSimulationOutcome {
   const spec = CRUSHER_PROGRAMS[program];
   const comp: VehicleShellComposition = shell.shellComposition;
@@ -306,7 +308,7 @@ export function calculateCrusherOutcome(
   const wearPenaltyFactor = conditionPct < 60 ? (60 - conditionPct) * 0.002 : 0;
   const effectiveRecovery = Math.max(
     0.78,
-    Math.min(0.99, spec.metalRecoveryFactor - wearPenaltyFactor)
+    Math.min(0.99, spec.metalRecoveryFactor - wearPenaltyFactor + recoveryBonusPct / 100)
   );
 
   // Strict conservation: each recovered metal <= original composition category

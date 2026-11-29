@@ -173,7 +173,9 @@ export function calculateBalerCompressionOutcome(
   loadedItems: BalerLoadedItem[],
   targetPressurePsi: 1800 | 2400 | 3000,
   conditionPct: number,
-  jamClearedCount: number
+  jamClearedCount: number,
+  /** Extra bale grade points from the Baler Power Unit upgrade. */
+  qualityBonusPct = 0
 ): BalerSimulationOutcome {
   const summary = getBalerLoadSummary(loadedItems);
   const rawWeight = summary.totalWeightKg;
@@ -197,7 +199,7 @@ export function calculateBalerCompressionOutcome(
     45,
     Math.min(
       100,
-      Math.round(92 * pressureFactor - wearPenalty - contamPenalty)
+      Math.round(92 * pressureFactor - wearPenalty - contamPenalty + qualityBonusPct)
     )
   );
 
