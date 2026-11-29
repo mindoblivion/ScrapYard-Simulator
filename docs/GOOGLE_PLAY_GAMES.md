@@ -51,14 +51,18 @@ inside the web preview.
 | `yard_rank` | Yard Rank | Career level |
 | `yard_crew` | Yard Crew | Crew hands hired |
 
-Use these exact strings as the achievement and leaderboard IDs in Play Console so
-the native bridge can forward the web client's calls without a mapping table.
+Play Console assigns its own numeric IDs to achievements and leaderboards, so the
+slugs above are mapped to those IDs in one place:
+`app/src/main/java/com/example/PlayGamesBridge.kt` (`ACHIEVEMENT_IDS` and
+`LEADERBOARD_IDS`). A slug left empty simply stays local-only — the game never
+crashes and never blocks play because a console ID is missing.
 
 ## Android bridge contract
 
 `web/src/sim/platformBridge.ts` calls these methods when the Android shell
-provides them. Implement them on the `AndroidBridge` object in
-`app/src/main/java/com/example/MainActivity.kt`.
+provides them. They ship in the repo: `MainActivity.kt` exposes the
+`AndroidBridge` JavaScript interface and `PlayGamesBridge.kt` makes the Play
+Games Services v2 calls.
 
 | JS method | Behaviour |
 | --- | --- |
@@ -77,40 +81,30 @@ local preview mode, so a build without Play Games still works.
 
 1. Create the game in **Play Console → Play Games Services → Setup and management**.
 2. Add the app package `com.aistudio.scrapyard.vkmqrx` and enable **Saved Games**.
-3. Create the 16 achievements and 5 leaderboards with the IDs above.
-4. Copy the **Application ID** (a numeric project ID).
-5. Add it to the Android manifest:
-   ```xml
-   <meta-data
-       android:name="com.google.android.gms.games.APP_ID"
-       android:value="@string/game_services_project_id" />
-   ```
-   and define the string in `app/src/main/res/values/strings.xml`.
-6. Add the Play Games SDK dependency in `gradle/libs.versions.toml` and
-   `app/build.gradle.kts`:
-   ```toml
-   playServicesGames = "20.1.2"
-   play-services-games-v2 = { group = "com.google.android.gms", name = "play-services-games-v2", version.ref = "playServicesGames" }
-   ```
-   ```kotlin
-   implementation(libs.play.services.games.v2)
-   ```
-7. Use the Play Games v2 clients in `MainActivity`:
-   - `PlayGames.getGamesSignInClient(this)`
-   - `PlayGames.getAchievementsClient(this)`
-   - `PlayGames.getLeaderboardsClient(this)`
-   - `PlayGames.getSnapshotsClient(this)`
-8. Add testers under **Play Games Services → Testers**, then test with a signed-in
-   test account before publishing.
-9. Complete the Play Console **Data safety** form using the answers shown in the
+3. Create the 16 achievements and 5 leaderboards, then paste their numeric IDs
+   into `ACHIEVEMENT_IDS` / `LEADERBOARD_IDS` in `PlayGamesBridge.kt`.
+4. Copy the numeric **Application ID** into `game_services_project_id` in
+   `app/src/main/res/values/strings.xml`. It ships as `0`, which leaves sign-in
+   disabled until you replace it.
+5. The manifest `<meta-data>` entry, the `play-services-games-v2` dependency and
+   the Play Games client wiring already ship in this repo; rebuild the bundle
+   (`npm run build:android`) and then the Android app after step 4.
+6. Add testers under **Play Games Services → Testers** and verify sign-in, one
+   achievement, one leaderboard score and a cloud save/restore with a signed-in
+   test account on a real device.
+7. Complete the Play Console **Data safety** form using the answers shown in the
    in-app Policy tab and `docs/PRIVACY_POLICY.md`.
-10. Host `docs/PRIVACY_POLICY.md` at a public URL and add that URL to the store
-    listing.
+8. Host `docs/PRIVACY_POLICY.md` at a public URL and add that URL to the store
+   listing.
+9. Fill in the store listing (title, short/full description, screenshots for
+   phone and 7-inch tablet, feature graphic, content rating questionnaire).
+10. Roll out to **Internal testing** first, then promote the same build to
+    production once the Play Games and save flows pass on device.
 
 ## Saved Games notes
 
 - Snapshot name: `scrapyard_save_v1`.
-- Payload: the same JSON produced by **Export JSON** (schema v9, checksummed).
+- Payload: the same JSON produced by **Export JSON** (schema v10, checksummed).
 - Resolve conflicts with the Saved Games conflict API; prefer the snapshot with
   the newer `savedAtIso` when both exist.
 - The web client only restores after the player confirms **Overwrite** in the
@@ -122,3 +116,10 @@ The web preview verifies local-mode achievements, leaderboards, cloud sync and
 restore confirmation. Native Play Games sign-in and Saved Games require a Play
 Console project and an Android build, so they are not automatically verified in
 the Base44 sandbox.
+
+The Android module (`PlayGamesBridge.kt`, the manifest `<meta-data>` entry, the
+`game_services_project_id` string and the `play-services-games-v2:20.1.2`
+dependency) is written against the Play Games Services v2 API but cannot be
+compiled in the web sandbox. Build it once in Android Studio or CI before the
+internal-testing rollout, then confirm sign-in, one achievement, one leaderboard
+and a cloud save/restore on a real device.

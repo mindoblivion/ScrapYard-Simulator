@@ -307,6 +307,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   soundEnabled: true,
   hapticsEnabled: true,
   lookSensitivity: 1.0,
+  graphicsQuality: 'auto',
 };
 
 export interface GameState {
@@ -763,7 +764,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         crew: d.crew ?? createInitialCrewState(),
         contractsModalOpen: false,
         playGamesModalOpen: false,
-        settings: d.settings,
+        settings: { ...DEFAULT_SETTINGS, ...d.settings },
       });
       get().syncProgression();
       get().showToast('Yard progress restored');
@@ -834,7 +835,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation)
         ),
         crew: d.crew ?? createInitialCrewState(),
-        settings: d.settings,
+        settings: { ...DEFAULT_SETTINGS, ...d.settings },
         pauseMenuOpen: false,
         contractsModalOpen: false,
         playGamesModalOpen: false,
@@ -931,8 +932,12 @@ export const useGameStore = create<GameState>((set, get) => ({
   setBalerModalOpen: (open) => set({ balerModalOpen: open }),
   setVehicleModalOpen: (open) => set({ vehicleModalOpen: open }),
   setFoundryModalOpen: (open) => set({ foundryModalOpen: open }),
-  setContractsModalOpen: (open) => set({ contractsModalOpen: open }),
-  setPlayGamesModalOpen: (open) => set({ playGamesModalOpen: open }),
+  // The pause menu is rendered after the career and Play Games sheets, so it
+  // must step aside or those sheets would open underneath it.
+  setContractsModalOpen: (open) =>
+    set(open ? { contractsModalOpen: true, pauseMenuOpen: false } : { contractsModalOpen: false }),
+  setPlayGamesModalOpen: (open) =>
+    set(open ? { playGamesModalOpen: true, pauseMenuOpen: false } : { playGamesModalOpen: false }),
   setCareerTab: (tab) => set({ careerTab: tab }),
 
   claimGoal: (goalId) => {
@@ -1165,7 +1170,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             createInitialProgression(d.dayNumber, getYardLevel(d.xp).level, d.reputation)
         ),
         crew: d.crew ?? createInitialCrewState(),
-        settings: d.settings,
+        settings: { ...DEFAULT_SETTINGS, ...d.settings },
         pauseMenuOpen: false,
         contractsModalOpen: false,
         playGamesModalOpen: false,

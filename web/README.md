@@ -22,6 +22,12 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 - **Play Compliance (Phase 5C)**: In-app data safety, permission, content-rating and deletion summaries, plus `docs/PRIVACY_POLICY.md` for the store listing.
 - **Saves**: Atomic rotating IndexedDB autosaves (`schemaVersion: 10`, lossless `v1 -> … -> v10` migrations) plus JSON Export/Import.
 
+## Performance & low-end devices
+- **Graphics presets** (`Auto` / `Low` / `Medium` / `High`) in the pause menu. `Auto` derives the tier from CPU cores, device memory, GPU family and touch support (`web/src/sim/quality.ts`).
+- **Low** turns off shadows, image-based lighting, antialiasing and the post-process pass, renders at a 1x pixel ratio and uses `mediump` shaders.
+- **Capped, on-demand render loop**: the 30/60 FPS setting really renders that many frames instead of drawing every display refresh, and rendering stops completely while the app is backgrounded.
+- **Adaptive resolution** steps the pixel ratio down when frames overrun the budget; it never climbs back mid-session, so a slow device settles on one stable resolution.
+
 ## Commands
 - `npm install` — Install dependencies
 - `npm run dev` — Start local Vite dev server

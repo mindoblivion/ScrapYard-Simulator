@@ -7,10 +7,40 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#14181D" />
+    <meta
+      name="description"
+      content="Scrap Yard Simulator — run a 3D scrapyard: weigh scrap, strip copper, bale aluminum, dismantle cars and cast ingots."
+    />
     <title>Scrap Yard Simulator</title>
+    <style>
+      /* Painted before the bundle parses so slow devices see the game's dark
+         shell instead of a white flash. React replaces it on mount. */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #14181d;
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      #root {
+        height: 100%;
+      }
+      .boot-splash {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #f59e0b;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash">Loading Scrap Yard…</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

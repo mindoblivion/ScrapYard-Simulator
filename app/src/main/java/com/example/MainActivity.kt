@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
   private var gameWebView: WebView? = null
   private var pendingExportJson: String? = null
+  private val playGamesBridge by lazy { PlayGamesBridge(this) }
 
   private val createDocumentLauncher =
       registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    playGamesBridge.initialize()
     enableEdgeToEdge(
         statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -176,6 +178,47 @@ class MainActivity : ComponentActivity() {
     fun exitApp() {
       runOnUiThread { finish() }
     }
+
+    // --- Google Play Games Services -------------------------------------
+    // These five methods are what switch the web client from its local
+    // preview mode to real Play Games records (see docs/GOOGLE_PLAY_GAMES.md).
+
+    @JavascriptInterface
+    fun playGamesSignIn() {
+      playGamesBridge.signIn()
+    }
+
+    @JavascriptInterface
+    fun playGamesUnlock(achievementId: String) {
+      playGamesBridge.unlockAchievement(achievementId)
+    }
+
+    @JavascriptInterface
+    fun playGamesSubmitScore(leaderboardId: String, score: Double) {
+      playGamesBridge.submitScore(leaderboardId, score)
+    }
+
+    @JavascriptInterface
+    fun playGamesSaveSnapshot(json: String) {
+      playGamesBridge.saveSnapshot(json) { ok ->
+        dispatchToWeb(
+            "window.__onPlayGamesSnapshotSaved && window.__onPlayGamesSnapshotSaved($ok)"
+        )
+      }
+    }
+
+    @JavascriptInterface
+    fun playGamesLoadSnapshot() {
+      playGamesBridge.loadSnapshot { json ->
+        val argument = if (json == null) "null" else JSONObject.quote(json)
+        dispatchToWeb(
+            "window.__onPlayGamesSnapshotLoaded && window.__onPlayGamesSnapshotLoaded($argument)"
+        )
+      }
+    }
+
+    @JavascriptInterface
+    fun getPlayGamesPlayerName(): String = playGamesBridge.playerName()
   }
 }
 

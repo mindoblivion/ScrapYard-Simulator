@@ -5,6 +5,7 @@ import {
   MATERIAL_REGISTRY,
   computeMaterialSpotPrice,
 } from '../sim/materials';
+import type { GraphicsQuality } from '../sim/quality';
 import { useGameStore } from '../sim/store';
 
 export function YardModals() {
@@ -229,7 +230,7 @@ export function YardModals() {
             <div>
               <h2>SCRAP YARD MENU & SAVES</h2>
               <p className="modal-sub">
-                Stage 5: Career Contracts, Upgrades & Google Play Games · Phase 5A–5C
+                Yard progress, saves and device settings
               </p>
             </div>
             <button
@@ -298,6 +299,23 @@ export function YardModals() {
 
           <div className="settings-section">
             <h3>DEVICE & CONTROLS</h3>
+
+            <label className="setting-row">
+              <span>Graphics Quality</span>
+              <select
+                value={settings.graphicsQuality ?? 'auto'}
+                onChange={(e) =>
+                  updateSettings({
+                    graphicsQuality: e.target.value as GraphicsQuality,
+                  })
+                }
+              >
+                <option value="auto">Auto — recommended</option>
+                <option value="high">High — all effects</option>
+                <option value="medium">Medium — balanced</option>
+                <option value="low">Low — fastest</option>
+              </select>
+            </label>
 
             <label className="setting-row">
               <span>Frame Rate Cap</span>

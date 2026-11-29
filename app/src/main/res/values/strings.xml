@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Scrap Yard Simulator</string>
+    <!-- Numeric Google Play Games Services project ID from Play Console →
+         Play Games Services → Setup and management → Configuration.
+         The placeholder disables sign-in; replace it before publishing. -->
+    <string name="game_services_project_id" translatable="false">0</string>
 </resources>

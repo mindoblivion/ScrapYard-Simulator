@@ -8,23 +8,26 @@ import { getSkyTexture } from './pbr';
  * power lines, far-off industrial sheds) that keeps the yard from floating
  * in an empty void. Everything here is scenery only.
  */
-export function Atmosphere() {
+export function Atmosphere({ ibl = true }: { ibl?: boolean }) {
   const { gl, scene } = useThree();
   const skyTexture = useMemo(() => getSkyTexture(), []);
 
+  // Image-based lighting costs a cube lookup per lit pixel; the low-end profile
+  // turns it off and relies on the analytic lights only.
   const envMap = useMemo(() => {
+    if (!ibl) return null;
     const pmrem = new THREE.PMREMGenerator(gl);
     const target = pmrem.fromEquirectangular(skyTexture);
     pmrem.dispose();
     return target.texture;
-  }, [gl, skyTexture]);
+  }, [gl, skyTexture, ibl]);
 
   useEffect(() => {
     scene.environment = envMap;
     scene.environmentIntensity = 0.72;
     return () => {
       scene.environment = null;
-      envMap.dispose();
+      envMap?.dispose();
     };
   }, [scene, envMap]);
 

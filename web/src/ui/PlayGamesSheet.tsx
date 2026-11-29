@@ -69,7 +69,7 @@ export function PlayGamesSheet() {
           <div>
             <h2>GOOGLE PLAY GAMES</h2>
             <p className="modal-sub">
-              Stage 5 · Phase 5B — Achievements, leaderboards & cloud saves
+              Achievements, leaderboards & cloud saves
             </p>
           </div>
           <button

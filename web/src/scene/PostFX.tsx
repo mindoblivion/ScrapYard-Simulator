@@ -87,21 +87,30 @@ const RealismShader = {
   `,
 };
 
-export function PostFX() {
+export function PostFX({
+  blur = 2.4,
+  samples = 2,
+}: {
+  /** Radial depth-of-field strength; 0 skips the blur taps entirely. */
+  blur?: number;
+  /** MSAA samples on the composer target (0 = off, cheaper on mobile). */
+  samples?: number;
+}) {
   const { gl, scene, camera, size } = useThree();
 
   const composer = useMemo(() => {
     const renderTarget = new THREE.WebGLRenderTarget(1, 1, {
       type: THREE.HalfFloatType,
-      samples: 2,
+      samples,
     });
     const comp = new EffectComposer(gl, renderTarget);
     comp.addPass(new RenderPass(scene, camera));
     const grade = new ShaderPass(RealismShader);
+    (grade.uniforms.uBlur.value as number) = blur;
     comp.addPass(grade);
     comp.addPass(new OutputPass());
     return comp;
-  }, [gl, scene, camera]);
+  }, [gl, scene, camera, samples, blur]);
 
   const metricsRef = useRef({ dpr: 0, width: 0, height: 0 });
 

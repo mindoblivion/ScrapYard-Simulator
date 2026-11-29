@@ -1,4 +1,5 @@
 import type { ContaminationType, MetalGradeId, WireCondition } from './materials';
+import type { GraphicsQuality } from './quality';
 import type { CustomerDeliveryState, PurchaseRecord } from './customers';
 import {
   createInitialWireStripperState,
@@ -87,6 +88,9 @@ export interface GameSettings {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   lookSensitivity: number;
+  /** Graphics preset; `auto` follows the detected device tier. Optional in
+   * older saves and filled from the defaults when a save is loaded. */
+  graphicsQuality?: GraphicsQuality;
 }
 
 export interface SaveDataV1 {

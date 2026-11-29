@@ -80,7 +80,7 @@ export function ContractsSheet() {
         <div className="modal-header">
           <div>
             <h2>YARD GOALS, UPGRADES & CREW</h2>
-            <p className="modal-sub">Stage 6 · Phase 6A–6C — Career spine, equipment & staff</p>
+            <p className="modal-sub">Career goals, contracts, equipment & crew</p>
           </div>
           <button
             type="button"

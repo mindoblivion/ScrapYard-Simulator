@@ -56,6 +56,13 @@ body,
   font-weight: 600;
 }
 
+/* Covers a still-mounted canvas while the GPU context is restored. */
+.context-lost-banner.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
 .hud-root {
   position: absolute;
   inset: 0;
