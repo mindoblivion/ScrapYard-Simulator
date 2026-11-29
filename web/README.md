@@ -25,7 +25,7 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 ## Commands
 - `npm install` — Install dependencies
 - `npm run dev` — Start local Vite dev server
-- `npm run test` — Run headless simulation unit tests (Vitest)
+- `npm run test` — Run every Vitest suite: headless simulation units plus jsdom user-flow tests (`src/__tests__/`) that drive the HUD, career board, contracts, crew and Play Games sheet
 - `npm run build` — Build standalone web bundle (`dist/`)
 - `npm run build:android` — Build and sync bundle directly into Android `assets/web/`
 
