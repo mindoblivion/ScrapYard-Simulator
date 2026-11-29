@@ -8,6 +8,8 @@ import { HydraulicBalerSheet } from './ui/HydraulicBalerSheet';
 import { VehicleSheet } from './ui/VehicleSheet';
 import { VehicleCrusherSheet } from './ui/VehicleCrusherSheet';
 import { FoundrySheet } from './ui/FoundrySheet';
+import { ContractsSheet } from './ui/ContractsSheet';
+import { PlayGamesSheet } from './ui/PlayGamesSheet';
 import { useGameStore } from './sim/store';
 
 export function App() {
@@ -24,6 +26,14 @@ export function App() {
       const s = useGameStore.getState();
       if (s.forklift.isMounted) {
         s.dismountForklift();
+        return;
+      }
+      if (s.playGamesModalOpen) {
+        s.setPlayGamesModalOpen(false);
+        return;
+      }
+      if (s.contractsModalOpen) {
+        s.setContractsModalOpen(false);
         return;
       }
       if (s.foundryModalOpen) {
@@ -83,6 +93,8 @@ export function App() {
       <VehicleSheet />
       <VehicleCrusherSheet />
       <FoundrySheet />
+      <ContractsSheet />
+      <PlayGamesSheet />
       <YardModals />
     </main>
   );

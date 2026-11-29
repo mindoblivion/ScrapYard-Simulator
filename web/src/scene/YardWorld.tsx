@@ -24,6 +24,7 @@ import { FoundryStation } from './FoundryStation';
 export function YardWorld() {
   const items = useGameStore((s) => s.items);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
+  const upgrades = useGameStore((s) => s.progression.upgrades);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
 
   const gravelTex = useMemo(() => getGravelTexture(), []);
@@ -40,8 +41,8 @@ export function YardWorld() {
   }, []);
 
   const scaleSummary = useMemo(
-    () => calculateScaleSummary(items, marketMultipliers),
-    [items, marketMultipliers]
+    () => calculateScaleSummary(items, marketMultipliers, upgrades),
+    [items, marketMultipliers, upgrades]
   );
 
   useEffect(() => {

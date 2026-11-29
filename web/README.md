@@ -4,7 +4,7 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 - Any modern browser, GitHub Pages, or **Base44** web deployment (`npm run dev` / `npm run build` -> `dist/`)
 - Android APK via `WebViewAssetLoader` (`npm run build:android` -> `../app/src/main/assets/web/`)
 
-## Implemented Gameplay (Milestones 1, 2A, 2B, 2C & 3A)
+## Implemented Gameplay (Milestones 1, 2A–2C, 3A–3B, 4A–4B & 5A–5C)
 - **3 Camera Modes**: First-Person, Third-Person worker avatar, and Management Overview (`C` or top HUD button).
 - **Yard Operations**: Collect scrap, sort into color-coded bins (`+15%` clean purity bonus), weigh & sell on the 3D digital platform scale.
 - **Customer Deliveries (Phase 2A)**: Ring the gate bell to summon customers across 5 personalities (`Regular`, `Bargain Hunter`, `Urgent Seller`, `Commercial Contractor`, `Shady Hauler`).
@@ -13,7 +13,12 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 - **Hydraulic Scrap Baler (Phase 2C)**: Load **Aluminum Cans** or **Aluminum Sheet** (1.5–18.0 kg) into the HB-40 vertical hydraulic baler, secure the chamber door and mechanical lock latch, power the HPU ON, choose relief pressure (`1800 / 2400 / 3000 PSI`), compress and retract the ram, unlock & open the discharge chute, collect strapped **Compressed Aluminum Bales**, stack them on the South Storage Pallet or weigh & sell on the Platform Scale.
 - **Automotive Salvage & Dismantling (Phase 3A)**: Summon sellers at the **Vehicle Intake Pad** (`1998 Crestline LX Sedan`), perform a **6-Zone Physical Inspection** to expose missing catalytic converters or worn drivetrains, negotiate purchase price, tow the car into the **Dismantling Bay**, drain hazardous **Engine Oil & Coolant**, physically strip Stages A/B/C components onto the **2-Tier Parts Rack**, strip recovered wiring harnesses in the Wire Stripper, weigh & sell salvage parts with vehicle profit tracking, and stage stripped shells on the **Crusher Staging Pad**.
 - **Negotiation & Ledger**: Counteroffer, buy, or decline deliveries and vehicles; review spot prices, deliveries, and vehicle P&L in the **Yard Ledger**.
-- **Saves**: Atomic rotating IndexedDB autosaves (`schemaVersion: 5`, lossless `v1 -> v2 -> v3 -> v4 -> v5` migrations) plus JSON Export/Import.
+- **Career Contracts (Phase 5A)**: A three-job contract board tied to lifetime stats — sell a target weight of a material, clear the apron, earn cash, buy deliveries, pull vehicle parts, crush shells or cast ingots. Claim cash, XP and reputation, then post a new board.
+- **Yard Ranks (Phase 5A)**: XP drives a 12-rank career ladder (Yard Rookie → Scrap Legend) with a level-up cash bonus, HUD level pill and career stat sheet.
+- **Equipment Upgrades (Phase 5A)**: Four five-tier tracks — Certified Platform Scale (sale value), Precision Blade Set (copper recovery), Refractory Lining (ingot purity) and Market Intel Network (purchase discount) — applied to live simulation results.
+- **Google Play Games (Phase 5B)**: 12 achievements, 4 leaderboards, Saved Games cloud save/restore, sign-in status and a local preview mode; Android builds connect through the native `AndroidBridge` contract in `docs/GOOGLE_PLAY_GAMES.md`.
+- **Play Compliance (Phase 5C)**: In-app data safety, permission, content-rating and deletion summaries, plus `docs/PRIVACY_POLICY.md` for the store listing.
+- **Saves**: Atomic rotating IndexedDB autosaves (`schemaVersion: 9`, lossless `v1 -> … -> v9` migrations) plus JSON Export/Import.
 
 ## Commands
 - `npm install` — Install dependencies
@@ -21,3 +26,8 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 - `npm run test` — Run headless simulation unit tests (Vitest)
 - `npm run build` — Build standalone web bundle (`dist/`)
 - `npm run build:android` — Build and sync bundle directly into Android `assets/web/`
+
+## Google Play release
+- Native Play Games Services setup, achievement/leaderboard IDs and the `AndroidBridge` contract: `docs/GOOGLE_PLAY_GAMES.md`.
+- Store privacy policy: `docs/PRIVACY_POLICY.md` (host it and add the URL in Play Console).
+- Android target SDK 36, VIBRATE + INTERNET permissions only, no ads, no in-app purchases and no third-party analytics.

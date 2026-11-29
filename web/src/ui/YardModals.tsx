@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, RotateCcw, Save, Upload, X } from 'lucide-react';
+import { ClipboardCheck, Download, RotateCcw, Save, Trophy, Upload, X } from 'lucide-react';
 import {
   MATERIAL_LIST,
   MATERIAL_REGISTRY,
@@ -14,6 +14,8 @@ export function YardModals() {
   const ledgerModalOpen = useGameStore((s) => s.ledgerModalOpen);
   const setPauseMenuOpen = useGameStore((s) => s.setPauseMenuOpen);
   const setLedgerModalOpen = useGameStore((s) => s.setLedgerModalOpen);
+  const setContractsModalOpen = useGameStore((s) => s.setContractsModalOpen);
+  const setPlayGamesModalOpen = useGameStore((s) => s.setPlayGamesModalOpen);
 
   const cash = useGameStore((s) => s.cash);
   const totalKgSold = useGameStore((s) => s.totalKgSold);
@@ -226,7 +228,9 @@ export function YardModals() {
           <div className="modal-header">
             <div>
               <h2>SCRAP YARD MENU & SAVES</h2>
-              <p className="modal-sub">Stage 4: Industrial Foundry & Logistics · Phase 4B</p>
+              <p className="modal-sub">
+                Stage 5: Career Contracts, Upgrades & Google Play Games · Phase 5A–5C
+              </p>
             </div>
             <button
               type="button"
@@ -239,6 +243,22 @@ export function YardModals() {
           </div>
 
           <div className="menu-actions-grid">
+            <button
+              type="button"
+              className="menu-btn"
+              onClick={() => setContractsModalOpen(true)}
+            >
+              <ClipboardCheck size={18} />
+              <span>Contracts</span>
+            </button>
+            <button
+              type="button"
+              className="menu-btn"
+              onClick={() => setPlayGamesModalOpen(true)}
+            >
+              <Trophy size={18} />
+              <span>Play Games</span>
+            </button>
             <button
               type="button"
               className="menu-btn primary"

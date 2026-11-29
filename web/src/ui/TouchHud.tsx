@@ -10,6 +10,7 @@ import {
   Pause,
   Scale,
   Star,
+  Trophy,
   UserCheck,
 } from 'lucide-react';
 import { inputState } from '../input/inputState';
@@ -21,6 +22,7 @@ import {
 import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
+import { getYardLevel, isContractComplete } from '../sim/progression';
 import { calculateScaleSummary, useGameStore } from '../sim/store';
 import { ForkliftHud } from './ForkliftHud';
 
@@ -45,11 +47,15 @@ export function TouchHud({
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const toastMessage = useGameStore((s) => s.toastMessage);
+  const xp = useGameStore((s) => s.xp);
+  const progression = useGameStore((s) => s.progression);
 
   const cycleCameraMode = useGameStore((s) => s.cycleCameraMode);
   const setEquippedTool = useGameStore((s) => s.setEquippedTool);
   const setPauseMenuOpen = useGameStore((s) => s.setPauseMenuOpen);
   const setLedgerModalOpen = useGameStore((s) => s.setLedgerModalOpen);
+  const setContractsModalOpen = useGameStore((s) => s.setContractsModalOpen);
+  const setPlayGamesModalOpen = useGameStore((s) => s.setPlayGamesModalOpen);
   const setNegotiationModalOpen = useGameStore((s) => s.setNegotiationModalOpen);
   const setStripperModalOpen = useGameStore((s) => s.setStripperModalOpen);
   const setBalerModalOpen = useGameStore((s) => s.setBalerModalOpen);
@@ -100,8 +106,18 @@ export function TouchHud({
   const resetFoundryEStop = useGameStore((s) => s.resetFoundryEStop);
 
   const scaleSummary = useMemo(
-    () => calculateScaleSummary(items, marketMultipliers),
-    [items, marketMultipliers]
+    () => calculateScaleSummary(items, marketMultipliers, progression.upgrades),
+    [items, marketMultipliers, progression.upgrades]
+  );
+
+  const levelInfo = useMemo(() => getYardLevel(xp), [xp]);
+  const readyContractCount = useMemo(
+    () =>
+      progression.contracts.filter(
+        (contract) =>
+          !contract.claimed && isContractComplete(contract, progression.stats)
+      ).length,
+    [progression.contracts, progression.stats]
   );
 
   const heldItem = heldItemId ? items.find((i) => i.id === heldItemId) : null;
@@ -1025,6 +1041,18 @@ export function TouchHud({
 
       <header className="hud-top-bar">
         <div className="telemetry-group">
+          <button
+            type="button"
+            className="stat-pill level-pill"
+            onClick={() => setContractsModalOpen(true)}
+            aria-label="Open yard contracts and upgrades"
+          >
+            <span className="level-badge">LVL {levelInfo.level}</span>
+            <span className="level-title">{levelInfo.title}</span>
+            {readyContractCount > 0 && (
+              <span className="level-ready">{readyContractCount}</span>
+            )}
+          </button>
           <div className="stat-pill cash-pill">
             <span className="stat-label">CASH</span>
             <span className="stat-value tabular">${cash.toFixed(2)}</span>
@@ -1092,6 +1120,15 @@ export function TouchHud({
           >
             <ClipboardList size={18} />
             <span className="btn-mini-label">LEDGER</span>
+          </button>
+          <button
+            type="button"
+            className="hud-icon-btn"
+            onClick={() => setPlayGamesModalOpen(true)}
+            aria-label="Open Google Play Games"
+          >
+            <Trophy size={18} />
+            <span className="btn-mini-label">PLAY</span>
           </button>
           <button
             type="button"

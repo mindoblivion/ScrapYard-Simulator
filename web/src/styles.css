@@ -1682,6 +1682,734 @@ body,
   border-color: rgba(249, 115, 22, 0.45);
 }
 
+/* ---------- Phase 5A: Career, Contracts & Upgrades ---------- */
+
+.level-pill {
+  pointer-events: auto;
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+  cursor: pointer;
+  position: relative;
+}
+
+.level-badge {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.level-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fef3c7;
+}
+
+.level-ready {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #06210f;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #10151a;
+}
+
+.career-card,
+.play-card {
+  width: min(640px, 100%);
+}
+
+.career-rank-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(20, 24, 29, 0.4));
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  margin-bottom: 12px;
+}
+
+.career-level-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.career-level-badge span {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+}
+
+.career-level-badge strong {
+  font-size: 20px;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.career-level-badge.alt {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.career-level-badge.alt span {
+  color: #bbf7d0;
+}
+
+.career-rank-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.career-rank-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.career-rank-title strong {
+  font-size: 14px;
+  color: #fff;
+}
+
+.career-rank-title span {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.career-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #0d1217;
+  border: 1px solid var(--panel-border);
+  overflow: hidden;
+}
+
+.career-progress-track.slim {
+  height: 6px;
+}
+
+.career-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition: width 0.25s ease;
+}
+
+.career-tabs,
+.play-tabs {
+  margin-bottom: 10px;
+}
+
+.career-tabs {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.play-tabs {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.career-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.career-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.career-effect-summary {
+  text-align: right;
+}
+
+.career-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.career-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.career-mini-btn.danger {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+}
+
+.contract-list,
+.upgrade-list,
+.achievement-list,
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contract-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #12171d;
+  border: 1px solid var(--panel-border);
+}
+
+.contract-card.ready {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.07);
+}
+
+.contract-card.claimed {
+  opacity: 0.62;
+}
+
+.contract-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.contract-head strong {
+  display: block;
+  font-size: 13px;
+  color: #fff;
+}
+
+.contract-head p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.contract-status {
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #1f2937;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.contract-status.ready {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+.contract-status.claimed {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+.contract-progress-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.contract-rewards {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.reward-cash {
+  color: #4ade80;
+  font-weight: 800;
+}
+
+.career-claim-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.18);
+  color: #bbf7d0;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.career-claim-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.upgrade-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #12171d;
+  border: 1px solid var(--panel-border);
+}
+
+.upgrade-card.maxed {
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.upgrade-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.upgrade-head strong {
+  font-size: 13px;
+  color: #fff;
+}
+
+.upgrade-head p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.upgrade-tier {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--amber-bright);
+  flex-shrink: 0;
+}
+
+.upgrade-pips {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+
+.upgrade-pip {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #1e293b;
+}
+
+.upgrade-pip.filled {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.upgrade-effect-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.upgrade-buy-btn {
+  margin-left: 0;
+  width: 100%;
+  justify-content: center;
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+}
+
+.career-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.career-stat-grid > div {
+  background: #11161b;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.career-stat-grid span {
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.career-stat-grid strong {
+  font-size: 12px;
+  color: #fff;
+}
+
+.career-section-title {
+  margin: 6px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.rank-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #11161b;
+  border: 1px solid transparent;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.rank-row.achieved {
+  color: #cbd5e1;
+}
+
+.rank-row.current {
+  border-color: var(--amber);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fef3c7;
+}
+
+.rank-level {
+  min-width: 48px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.rank-row strong {
+  flex: 1;
+  font-size: 12px;
+}
+
+/* ---------- Phase 5B: Google Play Games ---------- */
+
+.play-account-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #12171d;
+  border: 1px solid var(--panel-border);
+}
+
+.play-account-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #64748b;
+  box-shadow: 0 0 0 4px rgba(100, 116, 139, 0.15);
+  flex-shrink: 0;
+}
+
+.play-account-dot.online {
+  background: var(--green);
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+}
+
+.play-account-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.play-account-text strong {
+  font-size: 13px;
+  color: #fff;
+}
+
+.play-account-text span {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.play-mode-note {
+  margin: 8px 0 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.play-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.play-kpi-grid > div {
+  background: #11161b;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.play-kpi-grid span {
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.play-kpi-grid strong {
+  font-size: 14px;
+  color: #fff;
+}
+
+.play-kpi-grid .play-when {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.play-cloud-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #12171d;
+  border: 1px solid var(--panel-border);
+}
+
+.play-cloud-card strong {
+  font-size: 12px;
+  color: #fff;
+}
+
+.play-cloud-card p {
+  margin: 2px 0 0;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.play-cloud-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.play-confirm-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  font-size: 11px;
+  color: #fecaca;
+}
+
+.play-confirm-row > div {
+  display: flex;
+  gap: 8px;
+}
+
+.play-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  font-size: 10px;
+  line-height: 1.4;
+  color: #bbf7d0;
+}
+
+.play-tip svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.achievement-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #12171d;
+  border: 1px solid var(--panel-border);
+  opacity: 0.66;
+}
+
+.achievement-card.unlocked {
+  opacity: 1;
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.07);
+}
+
+.achievement-emoji {
+  font-size: 20px;
+  line-height: 1;
+  width: 28px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.achievement-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.achievement-text strong {
+  font-size: 12px;
+  color: #fff;
+}
+
+.achievement-text p {
+  margin: 1px 0 0;
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.achievement-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+.achievement-points {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--amber-bright);
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #12171d;
+  border: 1px solid var(--panel-border);
+}
+
+.leaderboard-row strong {
+  display: block;
+  font-size: 12px;
+  color: #fff;
+}
+
+.leaderboard-row p {
+  margin: 1px 0 0;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.leaderboard-score {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--amber-bright);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.play-policy-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+@media (max-width: 480px) {
+  .level-title {
+    display: none;
+  }
+
+  .career-rank-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .career-stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .play-tabs .tab-btn {
+    font-size: 10px;
+    padding: 0 2px;
+  }
+
+  .contract-rewards {
+    gap: 6px;
+  }
+
+  .play-cloud-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .play-cloud-actions {
+    width: 100%;
+  }
+}
+
 
 
 

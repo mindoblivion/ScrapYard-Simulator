@@ -28,8 +28,13 @@ import {
   type FoundryIngotMeta,
   type FoundryState,
 } from './foundry';
+import {
+  createInitialProgression,
+  getYardLevel,
+  type ProgressionState,
+} from './progression';
 
-export const SAVE_SCHEMA_VERSION = 8;
+export const SAVE_SCHEMA_VERSION = 9;
 const DB_NAME = 'scrapyard_sim_db';
 const STORE_NAME = 'saves';
 const SLOT_KEYS = ['autosave_a', 'autosave_b'] as const;
@@ -209,11 +214,15 @@ export interface SaveDataV8 extends SaveDataV7 {
   foundry: FoundryState;
 }
 
+export interface SaveDataV9 extends SaveDataV8 {
+  progression: ProgressionState;
+}
+
 export interface SavePayload {
   schemaVersion: number;
   savedAtIso: string;
   checksum: string;
-  data: SaveDataV8;
+  data: SaveDataV9;
 }
 
 function normalizeMultipliers(raw: Record<string, number>): Record<MetalGradeId, number> {
@@ -251,12 +260,18 @@ export function computeSaveChecksum(data: unknown): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-export function createSavePayload(data: SaveDataV8): SavePayload {
+export function createSavePayload(
+  data: SaveDataV8 & { progression?: ProgressionState }
+): SavePayload {
+  const progression =
+    data.progression ??
+    createInitialProgression(data.dayNumber, getYardLevel(data.xp).level, data.reputation);
+  const complete: SaveDataV9 = { ...data, progression };
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: new Date().toISOString(),
-    checksum: computeSaveChecksum(data),
-    data,
+    checksum: computeSaveChecksum(complete),
+    data: complete,
   };
 }
 
@@ -344,6 +359,24 @@ export function migrateV7ToV8(v7Data: SaveDataV7): SaveDataV8 {
   };
 }
 
+export function migrateV8ToV9(v8Data: SaveDataV8): SaveDataV9 {
+  const level = getYardLevel(v8Data.xp).level;
+  const progression = createInitialProgression(v8Data.dayNumber, level, v8Data.reputation);
+  return {
+    ...v8Data,
+    marketMultipliers: normalizeMultipliers(v8Data.marketMultipliers),
+    progression: {
+      ...progression,
+      stats: {
+        ...progression.stats,
+        kgSold: v8Data.totalKgSold,
+        piecesSold: v8Data.totalSalesCount,
+      },
+      lastKnownLevel: level,
+    },
+  };
+}
+
 export function validateSavePayload(raw: unknown): SavePayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const candidate = raw as {
@@ -361,7 +394,7 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     return null;
   }
 
-  const dataObj = candidate.data as Partial<SaveDataV8>;
+  const dataObj = candidate.data as Partial<SaveDataV9>;
   if (typeof dataObj.cash !== 'number' || !Array.isArray(dataObj.items)) {
     return null;
   }
@@ -371,102 +404,54 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     return null;
   }
 
-  if (candidate.schemaVersion === 1) {
-    const v2 = migrateV1ToV2(candidate.data as SaveDataV1);
-    const v3 = migrateV2ToV3(v2);
-    const v4 = migrateV3ToV4(v3);
-    const v5 = migrateV4ToV5(v4);
-    const v6 = migrateV5ToV6(v5);
-    const v7 = migrateV6ToV7(v6);
-    const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
-  }
-
-  if (candidate.schemaVersion === 2) {
-    const v3 = migrateV2ToV3(candidate.data as SaveDataV2);
-    const v4 = migrateV3ToV4(v3);
-    const v5 = migrateV4ToV5(v4);
-    const v6 = migrateV5ToV6(v5);
-    const v7 = migrateV6ToV7(v6);
-    const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
-  }
-
-  if (candidate.schemaVersion === 3) {
-    const v4 = migrateV3ToV4(candidate.data as SaveDataV3);
-    const v5 = migrateV4ToV5(v4);
-    const v6 = migrateV5ToV6(v5);
-    const v7 = migrateV6ToV7(v6);
-    const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
-  }
-
-  if (candidate.schemaVersion === 4) {
-    const v5 = migrateV4ToV5(candidate.data as SaveDataV4);
-    const v6 = migrateV5ToV6(v5);
-    const v7 = migrateV6ToV7(v6);
-    const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
-  }
-
-  if (candidate.schemaVersion === 5) {
-    const v6 = migrateV5ToV6(candidate.data as SaveDataV5);
-    const v7 = migrateV6ToV7(v6);
-    const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
-  }
-
-  if (candidate.schemaVersion === 6) {
-    const v7 = migrateV6ToV7(candidate.data as SaveDataV6);
-    const v8 = migrateV7ToV8(v7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
-  }
-
-  if (candidate.schemaVersion === 7) {
-    const v8 = migrateV7ToV8(candidate.data as SaveDataV7);
-    return {
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
-      checksum: computeSaveChecksum(v8),
-      data: v8,
-    };
-  }
-
-  if (candidate.schemaVersion !== SAVE_SCHEMA_VERSION) {
+  if (
+    candidate.schemaVersion < 1 ||
+    candidate.schemaVersion > SAVE_SCHEMA_VERSION
+  ) {
     return null;
   }
 
-  return candidate as SavePayload;
+  let data: unknown = candidate.data;
+  let version = candidate.schemaVersion;
+  while (version < SAVE_SCHEMA_VERSION) {
+    switch (version) {
+      case 1:
+        data = migrateV1ToV2(data as SaveDataV1);
+        break;
+      case 2:
+        data = migrateV2ToV3(data as SaveDataV2);
+        break;
+      case 3:
+        data = migrateV3ToV4(data as SaveDataV3);
+        break;
+      case 4:
+        data = migrateV4ToV5(data as SaveDataV4);
+        break;
+      case 5:
+        data = migrateV5ToV6(data as SaveDataV5);
+        break;
+      case 6:
+        data = migrateV6ToV7(data as SaveDataV6);
+        break;
+      case 7:
+        data = migrateV7ToV8(data as SaveDataV7);
+        break;
+      case 8:
+        data = migrateV8ToV9(data as SaveDataV8);
+        break;
+      default:
+        return null;
+    }
+    version += 1;
+  }
+
+  const migrated = data as SaveDataV9;
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    savedAtIso: candidate.savedAtIso ?? new Date().toISOString(),
+    checksum: computeSaveChecksum(migrated),
+    data: migrated,
+  };
 }
 
 function openSaveDb(): Promise<IDBDatabase> {
