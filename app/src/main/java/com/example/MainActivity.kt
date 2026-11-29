@@ -32,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
@@ -88,6 +90,10 @@ class MainActivity : ComponentActivity() {
         statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
     )
+    WindowCompat.getInsetsController(window, window.decorView).apply {
+      systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      hide(WindowInsetsCompat.Type.navigationBars())
+    }
 
     setContent {
       BackHandler {

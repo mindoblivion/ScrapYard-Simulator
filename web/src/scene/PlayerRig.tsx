@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { inputState } from '../input/inputState';
+import { audioEngine } from '../sim/audio';
 import { MATERIAL_REGISTRY } from '../sim/materials';
 import { YARD_BOUNDS, useGameStore, type InteractTarget } from '../sim/store';
 import { computeForkTipsPosition } from '../sim/forklift';
+import { resolveYardCircleCollision } from '../sim/yardCollision';
 
 function clampYardPosition(x: number, z: number): [number, number] {
-  const cx = Math.max(YARD_BOUNDS.minX + 0.45, Math.min(YARD_BOUNDS.maxX - 0.45, x));
-  const cz = Math.max(YARD_BOUNDS.minZ + 0.45, Math.min(YARD_BOUNDS.maxZ - 0.45, z));
-  return [cx, cz];
+  return resolveYardCircleCollision(x, z, 0.42, YARD_BOUNDS);
 }
 
 export function PlayerRig({
@@ -30,6 +30,8 @@ export function PlayerRig({
   const yawRef = useRef<number>(useGameStore.getState().playerYaw);
   const pitchRef = useRef<number>(useGameStore.getState().playerPitch);
   const syncTimerRef = useRef(0);
+  const shiftTickRef = useRef(0);
+  const strideDistRef = useRef(0);
 
   // Sync local refs when store resets or loads a save
   useEffect(() => {
@@ -53,6 +55,7 @@ export function PlayerRig({
     if (
       state.pauseMenuOpen ||
       state.ledgerModalOpen ||
+      state.endOfDayModalOpen ||
       state.negotiationModalOpen ||
       state.stripperModalOpen ||
       state.balerModalOpen ||
@@ -63,12 +66,19 @@ export function PlayerRig({
       return;
     }
 
+    shiftTickRef.current += dt;
+    if (shiftTickRef.current >= 1.0) {
+      state.tickShiftClock(shiftTickRef.current);
+      shiftTickRef.current = 0;
+    }
+
     // 1. Apply look deltas
     const sens = 0.0042 * state.settings.lookSensitivity;
+    const ySign = state.settings.invertY ? -1 : 1;
     yawRef.current -= inputState.lookDeltaX * sens;
     pitchRef.current = Math.max(
       -1.2,
-      Math.min(1.1, pitchRef.current - inputState.lookDeltaY * sens)
+      Math.min(1.1, pitchRef.current - inputState.lookDeltaY * sens * ySign)
     );
     inputState.lookDeltaX = 0;
     inputState.lookDeltaY = 0;
@@ -164,6 +174,12 @@ export function PlayerRig({
           posRef.current[0] + worldMoveX,
           posRef.current[2] + worldMoveZ
         );
+        const stepMoved = Math.hypot(nx - posRef.current[0], nz - posRef.current[2]);
+        strideDistRef.current += stepMoved;
+        if (strideDistRef.current >= (inputState.sprint ? 1.55 : 1.25)) {
+          strideDistRef.current = 0;
+          audioEngine.playFootstep(inputState.sprint);
+        }
         posRef.current = [nx, 0, nz];
       }
 

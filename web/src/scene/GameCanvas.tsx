@@ -5,8 +5,8 @@ import { useGameStore } from '../sim/store';
 import { YardWorld } from './YardWorld';
 import { ScrapObjects } from './ScrapObjects';
 import { PlayerRig } from './PlayerRig';
-import { Atmosphere } from './Atmosphere';
-import { PostFX } from './PostFX';
+import { ParticleEffects } from './ParticleEffects';
+import { SHIFT_DURATION_SECONDS } from '../sim/simulatorSystems';
 
 function DropPreviewMarker({
   dropPointRef,
@@ -36,6 +36,43 @@ function DropPreviewMarker({
       <ringGeometry args={[0.22, 0.3, 24]} />
       <meshBasicMaterial color="#F59E0B" transparent opacity={0.85} />
     </mesh>
+  );
+}
+
+function ShiftAtmosphere() {
+  const remaining = useGameStore((s) => s.shiftTimeRemainingSec);
+  const ratio = Math.max(0, Math.min(1, remaining / SHIFT_DURATION_SECONDS));
+
+  // Morning (#9FB3C6) -> Midday (#A9C4DC) -> Dusk (#C58C68)
+  const skyColor =
+    ratio < 0.25
+      ? '#BA8B6E'
+      : ratio < 0.55
+        ? '#B3B8BF'
+        : '#9FB3C6';
+  const sunColor = ratio < 0.25 ? '#FFD4A8' : '#FFF5E4';
+  const sunIntensity = ratio < 0.25 ? 1.45 : 1.75;
+
+  return (
+    <>
+      <color attach="background" args={[skyColor]} />
+      <fog attach="fog" args={[skyColor, 26, 66]} />
+      <hemisphereLight args={['#DDEBF7', '#5E5346', ratio < 0.25 ? 0.72 : 0.85]} />
+      <directionalLight
+        position={[14, 22, 12]}
+        intensity={sunIntensity}
+        color={sunColor}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0005}
+        shadow-camera-near={2}
+        shadow-camera-far={60}
+        shadow-camera-left={-15}
+        shadow-camera-right={15}
+        shadow-camera-top={15}
+        shadow-camera-bottom={-15}
+      />
+    </>
   );
 }
 
@@ -84,7 +121,7 @@ export function GameCanvas({
 
   return (
     <Canvas
-      shadows="soft"
+      shadows
       dpr={fpsCap === 30 ? [1, 1] : [1, 1.5]}
       frameloop={hostPaused ? 'never' : 'always'}
       camera={{ fov: 64, near: 0.1, far: 110, position: [0, 1.65, 5.5] }}
@@ -92,7 +129,7 @@ export function GameCanvas({
         antialias: true,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.0,
+        toneMappingExposure: 1.05,
       }}
       onCreated={({ gl }) => {
         const canvas = gl.domElement;
@@ -108,39 +145,12 @@ export function GameCanvas({
         canvas.addEventListener('webglcontextrestored', handleRestored, false);
       }}
     >
-      <color attach="background" args={['#b0aa9e']} />
-      <fog attach="fog" args={['#b3ada1', 20, 78]} />
-
-      {/* Overcast late-afternoon light: warm low sun, cool sky fill */}
-      <hemisphereLight args={['#c3d1e0', '#4b4136', 0.55]} />
-      <ambientLight color="#7c8794" intensity={0.28} />
-      <directionalLight
-        position={[18, 24, 10]}
-        intensity={2.35}
-        color="#ffd9b0"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.00035}
-        shadow-normalBias={0.025}
-        shadow-camera-near={2}
-        shadow-camera-far={72}
-        shadow-camera-left={-18}
-        shadow-camera-right={18}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
-      />
-      <directionalLight
-        position={[-14, 9, -12]}
-        intensity={0.32}
-        color="#a7bccf"
-      />
-
-      <Atmosphere />
+      <ShiftAtmosphere />
       <YardWorld />
       <ScrapObjects />
+      <ParticleEffects />
       <PlayerRig dropPointRef={dropPointRef} />
       <DropPreviewMarker dropPointRef={dropPointRef} />
-      <PostFX />
     </Canvas>
   );
 }

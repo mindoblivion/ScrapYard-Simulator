@@ -20,6 +20,7 @@ import {
 } from './customers';
 import {
   WIRE_CONDITION_SPECS,
+  WIRE_STRIPPER_POS,
   calculateStrippingOutcome,
   createInitialWireStripperState,
   isValidWireInput,
@@ -27,6 +28,7 @@ import {
 } from './wireStripper';
 import {
   BALER_CONFIG,
+  BALER_POS,
   calculateBalerCompressionOutcome,
   createInitialHydraulicBalerState,
   getBalerLoadSummary,
@@ -93,6 +95,7 @@ import {
   FOUNDRY_CHARGE_PAD_POS,
   FOUNDRY_CONFIG,
   FOUNDRY_COOLING_RACK_POS,
+  FOUNDRY_POS,
   FOUNDRY_RESIDUE_POS,
   calculateSmeltPreview,
   createInitialFoundryState,
@@ -105,6 +108,25 @@ import {
   type FoundryLoadedItem,
   type FoundryState,
 } from './foundry';
+import { emitParticles } from './particleEvents';
+import { resolveYardCircleCollision } from './yardCollision';
+import {
+  SHIFT_DURATION_SECONDS,
+  UPGRADE_SPECS,
+  applyForecastToMultipliers,
+  applySaleToContracts,
+  createEmptyDailyStats,
+  createInitialUpgrades,
+  generateContractsForDay,
+  generateMarketForecast,
+  getUpgradeCost,
+  type EndOfDaySummary,
+  type MarketForecastItem,
+  type MillContract,
+  type ShiftDailyStats,
+  type UpgradeId,
+  type UpgradeLevels,
+} from './simulatorSystems';
 
 
 export type InteractTarget =
@@ -279,6 +301,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   soundEnabled: true,
   hapticsEnabled: true,
   lookSensitivity: 1.0,
+  invertY: false,
+  leftHandedHud: false,
 };
 
 export interface GameState {
@@ -317,6 +341,25 @@ export interface GameState {
   stripperModalOpen: boolean;
   balerModalOpen: boolean;
   vehicleModalOpen: boolean;
+
+  // Release Polish: Upgrades, Contracts, Shift Loop & Daily Ledger
+  upgrades: UpgradeLevels;
+  contracts: MillContract[];
+  shiftTimeRemainingSec: number;
+  dailyStats: ShiftDailyStats;
+  marketForecast: MarketForecastItem[];
+  shiftGuideDismissed: boolean;
+  endOfDayModalOpen: boolean;
+  endOfDaySummary: EndOfDaySummary | null;
+
+  setEndOfDayModalOpen: (open: boolean) => void;
+  tickShiftClock: (dt: number) => void;
+  endCurrentShift: () => void;
+  startNextShift: () => void;
+  purchaseUpgrade: (upgradeId: UpgradeId) => boolean;
+  refreshContracts: () => void;
+  dismissShiftGuide: () => void;
+  resetForkliftPosition: () => void;
 
   hydrateFromSave: () => Promise<void>;
   persistNow: () => Promise<void>;
@@ -637,6 +680,200 @@ export const useGameStore = create<GameState>((set, get) => ({
   forklift: createInitialForkliftState(),
   foundry: createInitialFoundryState(),
   foundryModalOpen: false,
+  upgrades: createInitialUpgrades(),
+  contracts: generateContractsForDay(1, 10),
+  shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
+  dailyStats: createEmptyDailyStats(),
+  marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
+  shiftGuideDismissed: false,
+  endOfDayModalOpen: false,
+  endOfDaySummary: null,
+
+  setEndOfDayModalOpen: (open) => set({ endOfDayModalOpen: open }),
+
+  dismissShiftGuide: () => {
+    set((s) => ({ shiftGuideDismissed: !s.shiftGuideDismissed }));
+    scheduleAutosave(get);
+  },
+
+  resetForkliftPosition: () => {
+    const state = get();
+    set({
+      forklift: {
+        ...state.forklift,
+        isMounted: false,
+        position: [-1.8, 0, 1.2],
+        rotationY: 0,
+        speed: 0,
+        steerAngle: 0,
+        parkingBrake: true,
+        reverseBeepActive: false,
+      },
+      pauseMenuOpen: false,
+    });
+    state.showToast('Forklift towed back to central yard bay');
+    scheduleAutosave(get);
+  },
+
+  tickShiftClock: (dt) => {
+    const s = get();
+    if (
+      s.endOfDayModalOpen ||
+      s.pauseMenuOpen ||
+      s.ledgerModalOpen ||
+      s.negotiationModalOpen ||
+      s.stripperModalOpen ||
+      s.balerModalOpen ||
+      s.vehicleModalOpen ||
+      s.vehicleCrusherModalOpen ||
+      s.foundryModalOpen
+    ) {
+      return;
+    }
+    if (s.shiftTimeRemainingSec <= 0) return;
+    const nextSec = Math.max(0, s.shiftTimeRemainingSec - dt);
+    if (nextSec === 0 && s.shiftTimeRemainingSec > 0) {
+      audioEngine.playShiftBell();
+      s.showToast('Shift closing bell! Tap END SHIFT or finish current job.');
+    }
+    set({ shiftTimeRemainingSec: nextSec });
+  },
+
+  endCurrentShift: () => {
+    const s = get();
+    const activeMachinesCount =
+      (s.wireStripper.totalProcessedKg > 0 ? 1 : 0) +
+      (s.hydraulicBaler.totalBalesProduced > 0 ? 1 : 0) +
+      (s.vehicleCrusher.totalShellsCrushed > 0 ? 1 : 0) +
+      (s.foundry.totalBatchesCompleted > 0 ? 1 : 0);
+    const rawUpkeep = 20 + activeMachinesCount * 8;
+    const upkeepCharged = Math.min(s.cash, rawUpkeep);
+    const forecast =
+      s.marketForecast.length > 0
+        ? s.marketForecast
+        : generateMarketForecast(s.marketMultipliers);
+
+    const netProfit =
+      Math.round(
+        (s.dailyStats.grossSales -
+          s.dailyStats.scrapPurchases -
+          s.dailyStats.vehiclePurchases -
+          s.dailyStats.operatingExpenses -
+          upkeepCharged) *
+          100
+      ) / 100;
+
+    audioEngine.playShiftBell();
+    set({
+      cash: Math.max(0, Math.round((s.cash - upkeepCharged) * 100) / 100),
+      endOfDaySummary: {
+        dayCompleted: s.dayNumber,
+        grossSales: s.dailyStats.grossSales,
+        scrapPurchases: s.dailyStats.scrapPurchases,
+        vehiclePurchases: s.dailyStats.vehiclePurchases,
+        operatingExpenses: s.dailyStats.operatingExpenses,
+        upkeepCharged,
+        netProfit,
+        kgSold: s.dailyStats.kgSold,
+        contractsCompleted: s.dailyStats.contractsCompleted,
+        forecast,
+      },
+      endOfDayModalOpen: true,
+      pauseMenuOpen: false,
+      ledgerModalOpen: false,
+    });
+    scheduleAutosave(get);
+  },
+
+  startNextShift: () => {
+    const s = get();
+    const forecast =
+      s.endOfDaySummary?.forecast ??
+      s.marketForecast ??
+      generateMarketForecast(s.marketMultipliers);
+    const nextMultipliers = applyForecastToMultipliers(s.marketMultipliers, forecast);
+    const nextDay = s.dayNumber + 1;
+    const decrementedContracts = s.contracts
+      .filter((c) => !c.completed)
+      .map((c) => ({ ...c, daysLeft: c.daysLeft - 1 }))
+      .filter((c) => c.daysLeft > 0);
+    const nextContracts = generateContractsForDay(
+      nextDay,
+      s.reputation,
+      decrementedContracts
+    );
+    const nextForecast = generateMarketForecast(nextMultipliers);
+
+    audioEngine.playGateBell();
+    set({
+      dayNumber: nextDay,
+      marketMultipliers: nextMultipliers,
+      contracts: nextContracts,
+      marketForecast: nextForecast,
+      dailyStats: createEmptyDailyStats(),
+      shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
+      endOfDayModalOpen: false,
+      endOfDaySummary: null,
+    });
+    s.showToast(`Day ${nextDay} shift open! Market prices & mill contracts updated.`);
+    scheduleAutosave(get);
+  },
+
+  purchaseUpgrade: (upgradeId) => {
+    const s = get();
+    const spec = UPGRADE_SPECS.find((u) => u.id === upgradeId);
+    if (!spec) return false;
+    const currentLv = s.upgrades[upgradeId] ?? 0;
+    if (currentLv >= spec.maxLevel) {
+      s.showToast(`${spec.name} is already maxed out!`);
+      return false;
+    }
+    const cost = getUpgradeCost(spec, currentLv);
+    if (s.cash < cost) {
+      s.showToast(`Need $${cost} to install ${spec.name}`);
+      return false;
+    }
+    audioEngine.playUpgradeInstalled();
+    if (s.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    set({
+      cash: Math.round((s.cash - cost) * 100) / 100,
+      xp: s.xp + 25,
+      upgrades: {
+        ...s.upgrades,
+        [upgradeId]: currentLv + 1,
+      },
+      dailyStats: {
+        ...s.dailyStats,
+        operatingExpenses:
+          Math.round((s.dailyStats.operatingExpenses + cost) * 100) / 100,
+      },
+    });
+    s.showToast(`Installed ${spec.name} Lv.${currentLv + 1}!`);
+    scheduleAutosave(get);
+    return true;
+  },
+
+  refreshContracts: () => {
+    const s = get();
+    const fee = 25;
+    if (s.cash < fee) {
+      s.showToast(`Need $${fee} broker fee to refresh mill contracts`);
+      return;
+    }
+    const nextContracts = generateContractsForDay(s.dayNumber, s.reputation, []);
+    audioEngine.playInspectTick();
+    set({
+      cash: Math.round((s.cash - fee) * 100) / 100,
+      contracts: nextContracts,
+      dailyStats: {
+        ...s.dailyStats,
+        operatingExpenses:
+          Math.round((s.dailyStats.operatingExpenses + fee) * 100) / 100,
+      },
+    });
+    s.showToast('Brokered fresh mill supply contracts (-$25)');
+    scheduleAutosave(get);
+  },
 
   hydrateFromSave: async () => {
     const saved = await loadLatestSave();
@@ -670,7 +907,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
         forklift: d.forklift ?? createInitialForkliftState(),
         foundry: d.foundry ?? createInitialFoundryState(),
-        settings: d.settings,
+        upgrades: d.upgrades ?? createInitialUpgrades(),
+        contracts: d.contracts ?? generateContractsForDay(d.dayNumber, d.reputation),
+        shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
+        dailyStats: d.dailyStats ?? createEmptyDailyStats(),
+        marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
+        shiftGuideDismissed: d.shiftGuideDismissed ?? false,
+        settings: { ...DEFAULT_SETTINGS, ...d.settings },
       });
       get().showToast('Yard progress restored');
     } else {
@@ -707,6 +950,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       vehicleCrusher: s.vehicleCrusher,
       forklift: s.forklift,
       foundry: s.foundry,
+      upgrades: s.upgrades,
+      contracts: s.contracts,
+      shiftTimeRemainingSec: s.shiftTimeRemainingSec,
+      dailyStats: s.dailyStats,
+      marketForecast: s.marketForecast,
+      shiftGuideDismissed: s.shiftGuideDismissed,
       settings: s.settings,
     });
     await saveToStorage(payload);
@@ -740,6 +989,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       vehicleCrusher: s.vehicleCrusher,
       forklift: s.forklift,
       foundry: s.foundry,
+      upgrades: s.upgrades,
+      contracts: s.contracts,
+      shiftTimeRemainingSec: s.shiftTimeRemainingSec,
+      dailyStats: s.dailyStats,
+      marketForecast: s.marketForecast,
+      shiftGuideDismissed: s.shiftGuideDismissed,
       settings: s.settings,
     });
     const ok = await getPlatformBridge().exportSaveJson(
@@ -790,7 +1045,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
         forklift: d.forklift ?? createInitialForkliftState(),
         foundry: d.foundry ?? createInitialFoundryState(),
-        settings: d.settings,
+        upgrades: d.upgrades ?? createInitialUpgrades(),
+        contracts: d.contracts ?? generateContractsForDay(d.dayNumber, d.reputation),
+        shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
+        dailyStats: d.dailyStats ?? createEmptyDailyStats(),
+        marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
+        shiftGuideDismissed: d.shiftGuideDismissed ?? false,
+        settings: { ...DEFAULT_SETTINGS, ...d.settings },
         pauseMenuOpen: false,
       });
       await get().persistNow();
@@ -830,6 +1091,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       vehicleCrusher: createInitialVehicleCrusherState(),
       forklift: createInitialForkliftState(),
       foundry: createInitialFoundryState(),
+      upgrades: createInitialUpgrades(),
+      contracts: generateContractsForDay(1, 10),
+      shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
+      dailyStats: createEmptyDailyStats(),
+      marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
+      shiftGuideDismissed: false,
+      endOfDayModalOpen: false,
+      endOfDaySummary: null,
       lastSaleReceipt: null,
       lastInspection: null,
       pauseMenuOpen: false,
@@ -1151,27 +1420,55 @@ export const useGameStore = create<GameState>((set, get) => ({
       };
     });
 
+    const marketingLv = state.upgrades.yard_marketing ?? 0;
+    const contractEval = applySaleToContracts(
+      state.contracts,
+      playerItemsOnScale,
+      state.marketMultipliers,
+      marketingLv
+    );
+    const totalPayout =
+      Math.round((summary.estimatedValue + contractEval.bonusCash) * 100) / 100;
+    const finalRepGain =
+      Math.round(repGain * (1 + marketingLv * 0.25)) + contractEval.bonusRep;
+
+    if (contractEval.completedTitles.length > 0) {
+      audioEngine.playContractComplete();
+    }
+    emitParticles('cash', [SCALE_ZONE.center[0], 0.45, SCALE_ZONE.center[2]], 16);
+
     set({
-      cash: Math.round((state.cash + summary.estimatedValue) * 100) / 100,
-      xp: state.xp + xpEarned,
-      reputation: state.reputation + repGain,
+      cash: Math.round((state.cash + totalPayout) * 100) / 100,
+      xp: state.xp + xpEarned + contractEval.completedTitles.length * 40,
+      reputation: state.reputation + finalRepGain,
       totalKgSold: Math.round((state.totalKgSold + summary.totalWeightKg) * 10) / 10,
       totalSalesCount: nextSalesCount,
       items: remaining,
       activeVehicle: updatedActiveVehicle,
       vehicleHistory: updatedVehicleHistory,
+      contracts: contractEval.updatedContracts,
+      dailyStats: {
+        ...state.dailyStats,
+        grossSales: Math.round((state.dailyStats.grossSales + totalPayout) * 100) / 100,
+        itemsSoldCount: state.dailyStats.itemsSoldCount + summary.playerCount,
+        kgSold: Math.round((state.dailyStats.kgSold + summary.totalWeightKg) * 10) / 10,
+        contractsCompleted:
+          state.dailyStats.contractsCompleted + contractEval.completedTitles.length,
+      },
       lastSaleReceipt: {
         id: nextSalesCount,
         count: summary.playerCount,
         weightKg: summary.totalWeightKg,
-        payout: summary.estimatedValue,
+        payout: totalPayout,
         sortedBonusApplied,
       },
     });
 
     get().tickMarketPrices();
     get().showToast(
-      `Sold ${summary.playerCount} item(s) for +$${summary.estimatedValue.toFixed(2)}`
+      contractEval.completedTitles.length > 0
+        ? `Sold + Contract Complete! +$${totalPayout.toFixed(2)}`
+        : `Sold ${summary.playerCount} item(s) for +$${summary.estimatedValue.toFixed(2)}`
     );
     scheduleAutosave(get);
   },
@@ -1478,6 +1775,11 @@ export const useGameStore = create<GameState>((set, get) => ({
           dialogue: evalResult.dialogue,
         },
         purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+        dailyStats: {
+          ...state.dailyStats,
+          scrapPurchases:
+            Math.round((state.dailyStats.scrapPurchases + finalPrice) * 100) / 100,
+        },
       });
 
       state.showToast(`Purchased ${customer.deliveryLabel} for -$${finalPrice.toFixed(2)}`);
@@ -1821,7 +2123,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       ws.conditionPct
     );
 
-    const deltaProgress = dt / Math.max(1.5, outcome.durationSec);
+    const speedMult = 1 + (state.upgrades.stripper_motor ?? 0) * 0.25;
+    const deltaProgress = (dt * speedMult) / Math.max(1.5, outcome.durationSec);
     const nextProgress = Math.min(1, ws.progress + deltaProgress);
 
     // Trigger deterministic jam once if settings mismatch or reckless speed
@@ -1848,6 +2151,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     if (nextProgress >= 1) {
       audioEngine.playStripperComplete();
+      emitParticles('sparks', [WIRE_STRIPPER_POS[0], 0.9, WIRE_STRIPPER_POS[2]], 10);
       if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
 
       const newCopper =
@@ -1859,6 +2163,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({
         cash: Math.max(0, Math.round((state.cash - outcome.powerCost) * 100) / 100),
         xp: state.xp + Math.max(6, Math.round(outcome.copperKg * 4)),
+        dailyStats: {
+          ...state.dailyStats,
+          operatingExpenses:
+            Math.round((state.dailyStats.operatingExpenses + outcome.powerCost) * 100) / 100,
+        },
         wireStripper: {
           ...ws,
           status: 'idle',
@@ -2594,7 +2903,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         hb.conditionPct,
         hb.jamClearedCount
       );
-      const step = dt / Math.max(2.0, outcome.strokeDurationSec);
+      const balerLv = state.upgrades.baler_hydraulics ?? 0;
+      const step = (dt * (1 + balerLv * 0.25)) / Math.max(2.0, outcome.strokeDurationSec);
       const nextPos = Math.min(1, hb.ramPosition + step);
       const nextPsi = Math.round(
         180 + (outcome.peakExpectedPsi - 180) * Math.pow(nextPos, 1.35)
@@ -2646,6 +2956,10 @@ export const useGameStore = create<GameState>((set, get) => ({
           });
         }
 
+        const boostedQualityPct = Math.min(
+          100,
+          outcome.compressionQualityPct + balerLv * 4
+        );
         const estValue = computeEffectiveItemResaleValue(
           'aluminum_bale',
           outcome.finishedWeightKg,
@@ -2653,7 +2967,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           {
             contaminationRate:
               outcome.compressionQuality === 'Contaminated / Loose' ? 0.12 : 0,
-            compressionQualityPct: outcome.compressionQualityPct,
+            compressionQualityPct: boostedQualityPct,
           }
         );
 
@@ -2664,18 +2978,24 @@ export const useGameStore = create<GameState>((set, get) => ({
           totalWeightKg: outcome.finishedWeightKg,
           dimensionsCm: outcome.dimensionsCm,
           compressionQuality: outcome.compressionQuality,
-          compressionQualityPct: outcome.compressionQualityPct,
+          compressionQualityPct: boostedQualityPct,
           producedDay: state.dayNumber,
           estimatedResaleValue: estValue,
           powerCostPaid: outcome.powerCost,
         };
 
         audioEngine.playStripperComplete();
+        emitParticles('sparks', [BALER_POS[0], 1.1, BALER_POS[2]], 10);
         if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(26);
 
         set({
           cash: Math.max(0, Math.round((state.cash - outcome.powerCost) * 100) / 100),
           xp: state.xp + Math.max(8, Math.round(outcome.finishedWeightKg * 2.5)),
+          dailyStats: {
+            ...state.dailyStats,
+            operatingExpenses:
+              Math.round((state.dailyStats.operatingExpenses + outcome.powerCost) * 100) / 100,
+          },
           hydraulicBaler: {
             ...hb,
             ramPhase: 'compressed',
@@ -2873,6 +3193,11 @@ export const useGameStore = create<GameState>((set, get) => ({
           },
         },
         vehicleHistory: [tx, ...state.vehicleHistory].slice(0, 30),
+        dailyStats: {
+          ...state.dailyStats,
+          vehiclePurchases:
+            Math.round((state.dailyStats.vehiclePurchases + price) * 100) / 100,
+        },
       });
       state.showToast(
         `Purchased ${v.modelName} for -$${price.toFixed(2)} — move it to Dismantling Bay!`
@@ -3224,7 +3549,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const v = state.activeVehicle;
     if (!job || !v || job.vehicleId !== v.id) return;
 
-    const nextProgress = Math.min(1, job.progress + dt / Math.max(0.5, job.durationSec));
+    const impactLv = state.upgrades.dismantle_impact ?? 0;
+    const speedMult = 1 + impactLv * 0.3;
+    const nextProgress = Math.min(1, job.progress + (dt * speedMult) / Math.max(0.5, job.durationSec));
     if (nextProgress < 1) {
       set({
         dismantlingJob: {
@@ -3234,6 +3561,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       });
       return;
     }
+    emitParticles('sparks', [DISMANTLING_BAY_POS[0], 0.85, DISMANTLING_BAY_POS[2]], 14);
 
     const comp = v.components.find((c) => c.id === job.componentId);
     if (!comp || comp.removed || !comp.present) {
@@ -3894,6 +4222,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return;
       }
 
+      emitParticles('sparks', [CRUSHER_POS[0], 1.1, CRUSHER_POS[2]], 18);
       const valuations = estimateCrushedShellValues(outcome, state.marketMultipliers);
       const crushedMeta: CrushedVehicleShellMeta = {
         crushedId: nextItemId('crushed_meta'),
@@ -4301,7 +4630,31 @@ export const useGameStore = create<GameState>((set, get) => ({
   tickForkliftDrive: (dt, inputs) => {
     const state = get();
     if (!state.forklift.isMounted) return;
-    const updated = updateForkliftKinematics(state.forklift, inputs, dt, YARD_BOUNDS);
+    const turboLv = state.upgrades.forklift_turbo ?? 0;
+    const prevFuel = state.forklift.fuelLiters;
+    const rawUpdated = updateForkliftKinematics(
+      state.forklift,
+      inputs,
+      dt * (1 + turboLv * 0.15),
+      YARD_BOUNDS
+    );
+    const [cx, cz] = resolveYardCircleCollision(
+      rawUpdated.position[0],
+      rawUpdated.position[2],
+      0.95,
+      YARD_BOUNDS
+    );
+    const fuelRefund =
+      turboLv > 0 ? (prevFuel - rawUpdated.fuelLiters) * Math.min(0.45, turboLv * 0.15) : 0;
+    const updated: ForkliftState = {
+      ...rawUpdated,
+      position: [Math.round(cx * 1000) / 1000, 0, Math.round(cz * 1000) / 1000],
+      fuelLiters: Math.min(45, rawUpdated.fuelLiters + fuelRefund),
+    };
+
+    if (inputs.brake && Math.abs(state.forklift.speed) > 1.8) {
+      emitParticles('dust', [updated.position[0], 0.1, updated.position[2]], 5);
+    }
 
     let updatedItems = state.items;
     if (updated.carriedLoad) {
@@ -5011,8 +5364,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     ) {
       const stream = cur.stream ?? getStreamForGrade(cur.loadedItems[0].grade) ?? 'copper';
       const streamCfg = FOUNDRY_CONFIG[stream];
+      const coilLv = state.upgrades.foundry_coils ?? 0;
+      const heatMult = 1 + coilLv * 0.25;
 
-      const tempStep = streamCfg.heatRateCPerSec * dt;
+      const tempStep = streamCfg.heatRateCPerSec * heatMult * dt;
       const nextTemp =
         cur.temperatureC < cur.targetTempC
           ? Math.min(cur.targetTempC, cur.temperatureC + tempStep)
@@ -5035,11 +5390,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       let nextProg = cur.phaseProgress;
       if (nextTemp >= streamCfg.meltTempC) {
-        nextProg = Math.min(1, cur.phaseProgress + dt / streamCfg.soakDurationSec);
+        nextProg = Math.min(1, cur.phaseProgress + (dt * heatMult) / streamCfg.soakDurationSec);
       }
 
       if (nextProg >= 1) {
         audioEngine.playCoolingComplete();
+        emitParticles('embers', [FOUNDRY_POS[0], 1.2, FOUNDRY_POS[2]], 14);
         set({
           foundry: {
             ...cur,
@@ -5084,10 +5440,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       const outcome = calculateSmeltPreview(
         cur.loadedItems,
-        cur.conditionPct,
+        Math.min(100, cur.conditionPct + (state.upgrades.foundry_coils ?? 0) * 6),
         cur.targetTempC
       );
       if (!outcome) return;
+      emitParticles('embers', [FOUNDRY_POS[0], 0.9, FOUNDRY_POS[2]], 16);
 
       const batchId = `B${state.dayNumber}-${cur.totalBatchesCompleted + 1}`;
       const ingotWeights = splitIngotMasses(outcome.finishedIngotsKg, outcome.ingotCount);

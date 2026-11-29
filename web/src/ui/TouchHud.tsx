@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   Car,
+  CheckCircle2,
   ClipboardList,
+  Clock,
   Eye,
   Hand,
   Magnet,
@@ -10,7 +12,9 @@ import {
   Pause,
   Scale,
   Star,
+  Sunset,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { inputState } from '../input/inputState';
 import { audioEngine } from '../sim/audio';
@@ -21,6 +25,7 @@ import {
 import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
+import { computeShiftChecklist } from '../sim/simulatorSystems';
 import { calculateScaleSummary, useGameStore } from '../sim/store';
 import { ForkliftHud } from './ForkliftHud';
 
@@ -45,11 +50,20 @@ export function TouchHud({
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const toastMessage = useGameStore((s) => s.toastMessage);
+  const shiftTimeRemainingSec = useGameStore((s) => s.shiftTimeRemainingSec);
+  const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
+  const totalSalesCount = useGameStore((s) => s.totalSalesCount);
+  const purchaseHistoryCount = useGameStore((s) => s.purchaseHistory.length);
+  const vehicleHistoryCount = useGameStore((s) => s.vehicleHistory.length);
+  const foundryBatches = useGameStore((s) => s.foundry.totalBatchesCompleted);
+  const leftHandedHud = useGameStore((s) => Boolean(s.settings.leftHandedHud));
 
   const cycleCameraMode = useGameStore((s) => s.cycleCameraMode);
   const setEquippedTool = useGameStore((s) => s.setEquippedTool);
   const setPauseMenuOpen = useGameStore((s) => s.setPauseMenuOpen);
   const setLedgerModalOpen = useGameStore((s) => s.setLedgerModalOpen);
+  const endCurrentShift = useGameStore((s) => s.endCurrentShift);
+  const dismissShiftGuide = useGameStore((s) => s.dismissShiftGuide);
   const setNegotiationModalOpen = useGameStore((s) => s.setNegotiationModalOpen);
   const setStripperModalOpen = useGameStore((s) => s.setStripperModalOpen);
   const setBalerModalOpen = useGameStore((s) => s.setBalerModalOpen);
@@ -103,6 +117,35 @@ export function TouchHud({
     () => calculateScaleSummary(items, marketMultipliers),
     [items, marketMultipliers]
   );
+
+  const shiftSteps = useMemo(
+    () =>
+      computeShiftChecklist({
+        totalSalesCount,
+        items,
+        purchaseHistoryCount,
+        wireStripperStrippedKg: wireStripper.totalProcessedKg,
+        hydraulicBalerTotalBales: hydraulicBaler.totalBalesProduced,
+        vehicleHistoryCount,
+        foundryIngotsProduced: foundryBatches,
+      }),
+    [
+      totalSalesCount,
+      items,
+      purchaseHistoryCount,
+      wireStripper.totalProcessedKg,
+      hydraulicBaler.totalBalesProduced,
+      vehicleHistoryCount,
+      foundryBatches,
+    ]
+  );
+  const activeStepIndex = shiftSteps.findIndex((st) => !st.done);
+  const activeShiftStep = activeStepIndex >= 0 ? shiftSteps[activeStepIndex] : null;
+  const completedStepsCount = shiftSteps.filter((st) => st.done).length;
+
+  const shiftMins = Math.floor(shiftTimeRemainingSec / 60);
+  const shiftSecs = Math.floor(shiftTimeRemainingSec % 60);
+  const shiftClockText = `${shiftMins}:${String(shiftSecs).padStart(2, '0')}`;
 
   const heldItem = heldItemId ? items.find((i) => i.id === heldItemId) : null;
 
@@ -1014,7 +1057,7 @@ export function TouchHud({
   }
 
   return (
-    <div className="hud-root">
+    <div className={`hud-root ${leftHandedHud ? 'left-handed' : ''}`}>
       <div
         className="look-pad"
         onPointerDown={onLookPointerDown}
@@ -1033,10 +1076,20 @@ export function TouchHud({
             <Star size={14} className="accent-icon" />
             <span className="stat-value tabular">REP {reputation}</span>
           </div>
-          <div className="stat-pill hide-compact">
-            <span className="stat-label">DAY</span>
-            <span className="stat-value tabular">{dayNumber}</span>
+          <div className="stat-pill">
+            <Clock size={14} className={shiftTimeRemainingSec <= 30 ? 'accent-icon' : ''} />
+            <span className="stat-value tabular">
+              D{dayNumber} · {shiftClockText}
+            </span>
           </div>
+          <button
+            type="button"
+            className={`stat-pill end-shift-pill ${shiftTimeRemainingSec <= 0 ? 'urgent' : ''}`}
+            onClick={endCurrentShift}
+          >
+            <Sunset size={14} />
+            <span>END SHIFT</span>
+          </button>
           <div className="stat-pill scale-pill">
             <Scale size={14} className="green-icon" />
             <span className="stat-value tabular">
@@ -1103,6 +1156,26 @@ export function TouchHud({
           </button>
         </div>
       </header>
+
+      {!shiftGuideDismissed && activeShiftStep && (
+        <div className="shift-guide-card">
+          <div className="shift-guide-head">
+            <span className="shift-guide-badge tabular">
+              <CheckCircle2 size={13} /> SHIFT GUIDE ({completedStepsCount}/{shiftSteps.length})
+            </span>
+            <button
+              type="button"
+              className="shift-guide-close"
+              onClick={dismissShiftGuide}
+              aria-label="Dismiss shift guide"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <div className="shift-guide-title">{activeShiftStep.label}</div>
+          <div className="shift-guide-hint">{activeShiftStep.hint}</div>
+        </div>
+      )}
 
       {heldItem && (
         <div className="held-banner">

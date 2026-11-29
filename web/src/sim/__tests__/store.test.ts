@@ -96,6 +96,12 @@ describe('Scrap Yard Simulator Headless Core', () => {
       vehicleCrusher: s.vehicleCrusher,
       forklift: s.forklift,
       foundry: s.foundry,
+      upgrades: s.upgrades,
+      contracts: s.contracts,
+      shiftTimeRemainingSec: s.shiftTimeRemainingSec,
+      dailyStats: s.dailyStats,
+      marketForecast: s.marketForecast,
+      shiftGuideDismissed: s.shiftGuideDismissed,
       settings: s.settings,
     });
 

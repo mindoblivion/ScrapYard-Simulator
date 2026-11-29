@@ -3,6 +3,47 @@ import * as THREE from 'three';
 let cachedGravel: THREE.CanvasTexture | null = null;
 let cachedCorrugated: THREE.CanvasTexture | null = null;
 let cachedHazard: THREE.CanvasTexture | null = null;
+const cachedZoneSigns = new Map<string, THREE.CanvasTexture>();
+
+export function getZoneMarkingsTexture(
+  label: string,
+  accentHex = '#F59E0B'
+): THREE.CanvasTexture {
+  const key = `${label}::${accentHex}`;
+  const hit = cachedZoneSigns.get(key);
+  if (hit) return hit;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(20, 24, 29, 0.72)';
+  ctx.fillRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+  // Corner hazard ticks
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(14, 14, 44, 14);
+  ctx.fillRect(canvas.width - 58, 14, 44, 14);
+  ctx.fillRect(14, canvas.height - 28, 44, 14);
+  ctx.fillRect(canvas.width - 58, canvas.height - 28, 44, 14);
+
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = 'bold 46px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cachedZoneSigns.set(key, tex);
+  return tex;
+}
 
 export function getGravelTexture(): THREE.CanvasTexture {
   if (cachedGravel) return cachedGravel;

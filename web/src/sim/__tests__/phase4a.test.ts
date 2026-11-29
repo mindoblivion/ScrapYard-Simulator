@@ -596,6 +596,12 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
         vehicleCrusher: state.vehicleCrusher,
         forklift: state.forklift,
         foundry: state.foundry,
+        upgrades: state.upgrades,
+        contracts: state.contracts,
+        shiftTimeRemainingSec: state.shiftTimeRemainingSec,
+        dailyStats: state.dailyStats,
+        marketForecast: state.marketForecast,
+        shiftGuideDismissed: state.shiftGuideDismissed,
         settings: state.settings,
       });
 

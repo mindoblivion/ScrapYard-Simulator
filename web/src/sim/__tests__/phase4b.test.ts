@@ -627,10 +627,16 @@ describe('Phase 4B — Copper & Aluminum Foundry, Smelting, Casting & Logistics'
         vehicleCrusher: s.vehicleCrusher,
         forklift: s.forklift,
         foundry: customFoundry,
+        upgrades: s.upgrades,
+        contracts: s.contracts,
+        shiftTimeRemainingSec: s.shiftTimeRemainingSec,
+        dailyStats: s.dailyStats,
+        marketForecast: s.marketForecast,
+        shiftGuideDismissed: s.shiftGuideDismissed,
         settings: s.settings,
       });
 
-      expect(payload.schemaVersion).toBe(8);
+      expect(payload.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
       const valid = validateSavePayload(payload);
       expect(valid).not.toBeNull();
       expect(valid!.data.foundry.stream).toBe('copper');

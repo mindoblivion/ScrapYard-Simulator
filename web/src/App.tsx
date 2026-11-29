@@ -50,6 +50,10 @@ export function App() {
         s.setNegotiationModalOpen(false);
         return;
       }
+      if (s.endOfDayModalOpen) {
+        s.setEndOfDayModalOpen(false);
+        return;
+      }
       if (s.ledgerModalOpen) {
         s.setLedgerModalOpen(false);
         return;
