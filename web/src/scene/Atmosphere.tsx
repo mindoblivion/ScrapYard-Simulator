@@ -1,16 +1,25 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { getSkyTexture } from './pbr';
+import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
 
 /**
- * Sky dome, image-based lighting and the hazy distant scenery (tree line,
- * power lines, far-off industrial sheds) that keeps the yard from floating
- * in an empty void. Everything here is scenery only.
+ * Sky, image-based lighting, drifting dust and the hazy distant scenery (tree
+ * line, power lines, far-off industrial sheds) that keeps the yard from
+ * floating in an empty void. Everything here is scenery only: no colliders,
+ * no interaction data, raycasting disabled on the dust.
+ *
+ * The analytic sky texture is used both as the scene background and, through
+ * PMREM, as the environment map, so metal and wet-surface reflections match
+ * the sky the player sees.
  */
 export function Atmosphere() {
   const { gl, scene } = useThree();
-  const skyTexture = useMemo(() => getSkyTexture(), []);
+  const tier = useGfxTier();
+  const preset = useMemo(() => getSkyPreset(), []);
+  const sunDir = useMemo(() => getSunDirection(preset), [preset]);
+  const skyTexture = useMemo(() => getSkyTexture(preset, sunDir), [preset, sunDir]);
 
   const envMap = useMemo(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
@@ -20,31 +29,139 @@ export function Atmosphere() {
   }, [gl, skyTexture]);
 
   useEffect(() => {
+    const prevBg = scene.background;
     scene.environment = envMap;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = preset === 'overcast' ? 1.1 : 0.95;
+    scene.background = skyTexture;
+    scene.backgroundIntensity = 1;
     return () => {
       scene.environment = null;
+      scene.background = prevBg;
       envMap.dispose();
     };
-  }, [scene, envMap]);
+  }, [scene, envMap, skyTexture, preset]);
+
+  const dustCount = tier === 'high' ? 700 : tier === 'medium' ? 320 : 0;
 
   return (
     <group name="atmosphere">
-      {/* Cloudy late-afternoon sky dome */}
-      <mesh name="sky_dome" renderOrder={-10}>
-        <sphereGeometry args={[175, 40, 24]} />
-        <meshBasicMaterial
-          map={skyTexture}
-          side={THREE.BackSide}
-          fog={false}
-          depthWrite={false}
-        />
-      </mesh>
-
       <TreeLine />
       <PowerLines />
       <DistantSheds />
+      {dustCount > 0 && <DustMotes count={dustCount} sunDir={sunDir} preset={preset} />}
     </group>
+  );
+}
+
+/**
+ * Airborne dust: a box of motes that wraps around the camera so density stays
+ * constant wherever the player is. Each mote brightens with forward scattering
+ * (looking toward the sun), which reads as dust glinting in light beams.
+ * One draw call, additive, no depth write, never raycast.
+ */
+function DustMotes({
+  count,
+  sunDir,
+  preset,
+}: {
+  count: number;
+  sunDir: [number, number, number];
+  preset: 'sunset' | 'overcast';
+}) {
+  const ref = useRef<THREE.Points>(null);
+  const { geometry, material } = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const seed = new Float32Array(count);
+    let s = 4242;
+    const rnd = () => {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      return s / 0x7fffffff;
+    };
+    for (let i = 0; i < count; i += 1) {
+      pos[i * 3] = rnd() * 24;
+      pos[i * 3 + 1] = rnd() * 6;
+      pos[i * 3 + 2] = rnd() * 24;
+      seed[i] = rnd();
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uCam: { value: new THREE.Vector3() },
+        uSun: { value: new THREE.Vector3(...sunDir).normalize() },
+        uColor: { value: new THREE.Color(preset === 'overcast' ? '#d8dde0' : '#ffd9a8') },
+        uStrength: { value: preset === 'overcast' ? 0.25 : 0.55 },
+        uPx: { value: 1 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aSeed;
+        uniform float uTime;
+        uniform vec3 uCam;
+        uniform vec3 uSun;
+        uniform float uPx;
+        varying float vGlow;
+        void main() {
+          vec3 p = position;
+          p.x += sin(uTime * 0.11 + aSeed * 40.0) * 0.6 + uTime * 0.12;
+          p.y += sin(uTime * 0.07 + aSeed * 17.0) * 0.4;
+          p.z += cos(uTime * 0.09 + aSeed * 23.0) * 0.6 + uTime * 0.05;
+          // wrap the 24 x 6 x 24 box around the camera
+          vec3 base = uCam - vec3(12.0, 0.0, 12.0);
+          p.xz = base.xz + mod(p.xz - base.xz, 24.0);
+          p.y = 0.15 + mod(p.y, 6.0);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vec3 viewDir = normalize(p - uCam);
+          float mu = max(dot(viewDir, uSun), 0.0);
+          float dist = length(mv.xyz);
+          float near = smoothstep(0.4, 1.6, dist) * (1.0 - smoothstep(9.0, 14.0, dist));
+          vGlow = (0.18 + 1.6 * pow(mu, 6.0)) * near * (0.5 + 0.5 * fract(aSeed * 13.7));
+          gl_PointSize = uPx * (1.2 + aSeed * 1.6) * (6.0 / max(dist, 0.5));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uStrength;
+        varying float vGlow;
+        void main() {
+          vec2 c = gl_PointCoord - 0.5;
+          float a = smoothstep(0.5, 0.0, length(c));
+          gl_FragColor = vec4(uColor * a * vGlow * uStrength, 1.0);
+        }
+      `,
+    });
+    return { geometry: g, material: m };
+  }, [count, sunDir, preset]);
+
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material]
+  );
+
+  useFrame((state) => {
+    material.uniforms.uTime.value = state.clock.elapsedTime;
+    material.uniforms.uCam.value.copy(state.camera.position);
+    material.uniforms.uPx.value = state.gl.getPixelRatio() * (state.size.height / 412);
+  });
+
+  return (
+    <points
+      ref={ref}
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      renderOrder={5}
+      raycast={() => null}
+    />
   );
 }
 

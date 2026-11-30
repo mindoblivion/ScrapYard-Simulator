@@ -548,7 +548,7 @@ export function VehicleDismantlingStation() {
           <meshStandardMaterial
             map={concrete.map}
             normalMap={concrete.normalMap}
-            roughnessMap={concrete.roughnessMap}
+            roughnessMap={concrete.roughnessMap} metalnessMap={concrete.metalnessMap} aoMap={concrete.aoMap}
             roughness={1}
             metalness={0.04}
           />
@@ -674,7 +674,7 @@ export function VehicleDismantlingStation() {
           <meshStandardMaterial
             map={concrete.map}
             normalMap={concrete.normalMap}
-            roughnessMap={concrete.roughnessMap}
+            roughnessMap={concrete.roughnessMap} metalnessMap={concrete.metalnessMap} aoMap={concrete.aoMap}
             roughness={1}
             metalness={0.04}
           />
@@ -690,7 +690,7 @@ export function VehicleDismantlingStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#c9760f"
             metalness={0.5}
             roughness={0.5}
@@ -701,7 +701,7 @@ export function VehicleDismantlingStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#c9760f"
             metalness={0.5}
             roughness={0.5}
@@ -712,7 +712,7 @@ export function VehicleDismantlingStation() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#4b5563"
             metalness={0.75}
             roughness={0.45}
@@ -736,7 +736,7 @@ export function VehicleDismantlingStation() {
             <meshStandardMaterial
               map={painted.map}
               normalMap={painted.normalMap}
-              roughnessMap={painted.roughnessMap}
+              roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
               color="#a81f1f"
               metalness={0.48}
               roughness={0.45}
@@ -784,7 +784,7 @@ export function VehicleDismantlingStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#2b3440"
             metalness={0.62}
             roughness={0.5}
@@ -802,7 +802,7 @@ export function VehicleDismantlingStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#0d6a62"
             metalness={0.55}
             roughness={0.5}

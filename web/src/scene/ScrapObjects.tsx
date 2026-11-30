@@ -4,6 +4,33 @@ import * as THREE from 'three';
 import { MATERIAL_REGISTRY } from '../sim/materials';
 import { useGameStore } from '../sim/store';
 import type { ScrapItemState } from '../sim/saveSystem';
+import { getScrapDetailSet } from './pbr';
+
+/**
+ * Shared weathering detail for every scrap item: dents (normal), scratches,
+ * oxidation spots and grime (albedo / roughness / metalness multipliers near
+ * 1.0 so each grade keeps its own colour, metalness and roughness).
+ */
+let scrapSurfaceProps: {
+  map: THREE.Texture;
+  normalMap: THREE.Texture;
+  roughnessMap: THREE.Texture;
+  metalnessMap?: THREE.Texture;
+  aoMap?: THREE.Texture;
+} | null = null;
+function useScrapSurface() {
+  if (!scrapSurfaceProps) {
+    const set = getScrapDetailSet(1, 1);
+    scrapSurfaceProps = {
+      map: set.map,
+      normalMap: set.normalMap,
+      roughnessMap: set.roughnessMap,
+      metalnessMap: set.metalnessMap,
+      aoMap: set.aoMap,
+    };
+  }
+  return scrapSurfaceProps;
+}
 
 interface ScrapMeshProps {
   item: ScrapItemState;
@@ -33,6 +60,7 @@ function ContaminationVisualOverlay({ item }: { item: ScrapItemState }) {
 
 const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: ScrapMeshProps) {
   const def = MATERIAL_REGISTRY[item.grade];
+  const sd = useScrapSurface();
   const emissive = isHovered ? '#F59E0B' : '#000000';
   const emissiveIntensity = isHovered ? 0.55 : 0;
 
@@ -45,7 +73,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
       >
         <mesh receiveShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.14, 0.13, 0.24, 12]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -55,7 +83,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
         </mesh>
         <mesh position={[0.14, 0.04, 0.05]} rotation={[0.4, 0.5, 1.1]} userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.1, 0.11, 0.2, 10]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#B4C0CC"
             metalness={0.85}
             roughness={0.32}
@@ -77,7 +105,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
       >
         <mesh rotation={[0, 0, Math.PI / 2]} receiveShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.075, 0.075, 0.62, 10]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -87,7 +115,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
         </mesh>
         <mesh position={[0.26, 0.12, 0]} userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.075, 0.075, 0.28, 10]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -109,7 +137,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
       >
         <mesh receiveShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.14, 0.14, 0.22, 6]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -119,7 +147,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
         </mesh>
         <mesh position={[0, 0.14, 0]} rotation={[Math.PI / 2, 0, 0]} userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <torusGeometry args={[0.16, 0.035, 8, 16]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#A93226"
             metalness={0.4}
             roughness={0.5}
@@ -147,7 +175,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.56, 0.04, 0.42]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -162,7 +190,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.48, 0.035, 0.36]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#CBD5E1"
             metalness={0.86}
             roughness={0.28}
@@ -194,7 +222,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[sx, sy, sz]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={isContam ? '#8B949E' : def.colorHex}
             metalness={def.metalness}
             roughness={isContam ? 0.55 : def.roughness}
@@ -209,7 +237,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
             userData={{ interact: { kind: 'scrap', itemId: item.id } }}
           >
             <boxGeometry args={[0.022, sy + 0.014, sz + 0.014]} />
-            <meshStandardMaterial
+            <meshStandardMaterial {...sd}
               color="#334155"
               metalness={0.75}
               roughness={0.35}
@@ -223,7 +251,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.16, 0.01, 0.1]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={
               item.baleMeta?.compressionQuality === 'Mill Grade A'
                 ? '#22C55E'
@@ -258,7 +286,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[sx, sy, sz]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#4B5563"
             metalness={0.72}
             roughness={0.5}
@@ -273,7 +301,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[sx * 0.75, 0.03, sz * 0.7]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#374151"
             metalness={0.5}
             roughness={0.6}
@@ -300,7 +328,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.42, 0.28, 0.36]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#27272A"
             metalness={0.05}
             roughness={0.92}
@@ -339,7 +367,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <torusGeometry args={[0.18, 0.075, 10, 18]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={jacketColor}
             metalness={0.18}
             roughness={0.62}
@@ -355,7 +383,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <torusGeometry args={[0.15, 0.055, 8, 16]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={cond === 'heavy_insulated' ? '#991B1B' : jacketColor}
             metalness={0.2}
             roughness={0.65}
@@ -371,7 +399,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.032, 0.032, 0.16, 8]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#D97736"
             metalness={0.9}
             roughness={0.25}
@@ -402,7 +430,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
             userData={{ interact: { kind: 'scrap', itemId: item.id } }}
           >
             <cylinderGeometry args={[0.042, 0.042, 0.48, 10]} />
-            <meshStandardMaterial
+            <meshStandardMaterial {...sd}
               color="#E8743B"
               metalness={0.95}
               roughness={0.18}
@@ -418,7 +446,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.06, 0.14, 0.22]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#C2410C"
             metalness={0.88}
             roughness={0.28}
@@ -445,7 +473,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.17, 0.21, 0.28, 10]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#334155"
             metalness={0.05}
             roughness={0.92}
@@ -460,7 +488,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.04, 0.12, 0.04]} />
-          <meshStandardMaterial color="#2563EB" roughness={0.75} emissive={emissive} emissiveIntensity={emissiveIntensity} />
+          <meshStandardMaterial {...sd} color="#2563EB" roughness={0.75} emissive={emissive} emissiveIntensity={emissiveIntensity} />
         </mesh>
         <mesh
           position={[0.05, 0.25, -0.02]}
@@ -468,7 +496,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.04, 0.1, 0.04]} />
-          <meshStandardMaterial color="#EAB308" roughness={0.75} emissive={emissive} emissiveIntensity={emissiveIntensity} />
+          <meshStandardMaterial {...sd} color="#EAB308" roughness={0.75} emissive={emissive} emissiveIntensity={emissiveIntensity} />
         </mesh>
       </group>
     );
@@ -488,7 +516,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.3, 0.22, 0.2]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -502,15 +530,15 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.31, 0.03, 0.21]} />
-          <meshStandardMaterial color="#B91C1C" roughness={0.55} emissive={emissive} emissiveIntensity={emissiveIntensity * 0.5} />
+          <meshStandardMaterial {...sd} color="#B91C1C" roughness={0.55} emissive={emissive} emissiveIntensity={emissiveIntensity * 0.5} />
         </mesh>
         <mesh position={[-0.1, 0.255, 0]} userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.018, 0.018, 0.04, 8]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.85} roughness={0.25} />
+          <meshStandardMaterial {...sd} color="#CBD5E1" metalness={0.85} roughness={0.25} />
         </mesh>
         <mesh position={[0.1, 0.255, 0]} userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
           <cylinderGeometry args={[0.018, 0.018, 0.04, 8]} />
-          <meshStandardMaterial color="#EF4444" metalness={0.5} roughness={0.35} />
+          <meshStandardMaterial {...sd} color="#EF4444" metalness={0.5} roughness={0.35} />
         </mesh>
         <ContaminationVisualOverlay item={item} />
       </group>
@@ -532,7 +560,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.085, 0.085, 0.28, 12]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -548,7 +576,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.036, 0.036, 0.56, 10]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#94A3B8"
             metalness={0.82}
             roughness={0.35}
@@ -576,7 +604,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.42, 0.26, 0.34]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -591,7 +619,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.38, 0.08, 0.22]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#94A3B8"
             metalness={0.85}
             roughness={0.32}
@@ -606,7 +634,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.075, 0.075, 0.04, 12]} />
-          <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.45} />
+          <meshStandardMaterial {...sd} color="#1E293B" metalness={0.7} roughness={0.45} />
         </mesh>
         <ContaminationVisualOverlay item={item} />
       </group>
@@ -629,7 +657,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.14, 0.18, 0.22, 12]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -645,7 +673,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.09, 0.13, 0.28, 10]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#64748B"
             metalness={0.8}
             roughness={0.4}
@@ -673,7 +701,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.09, 0.09, 0.18, 12]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -688,7 +716,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.093, 0.093, 0.05, 12]} />
-          <meshStandardMaterial color="#D97736" metalness={0.88} roughness={0.28} />
+          <meshStandardMaterial {...sd} color="#D97736" metalness={0.88} roughness={0.28} />
         </mesh>
         <mesh
           position={[0.12, 0.09, 0]}
@@ -696,7 +724,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.045, 0.045, 0.04, 10]} />
-          <meshStandardMaterial color="#334155" metalness={0.85} roughness={0.3} />
+          <meshStandardMaterial {...sd} color="#334155" metalness={0.85} roughness={0.3} />
         </mesh>
         <ContaminationVisualOverlay item={item} />
       </group>
@@ -718,7 +746,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.26, 0.26, 0.16, 16]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={def.metalness}
             roughness={def.roughness}
@@ -732,7 +760,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.16, 0.16, 0.17, 12]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color="#CBD5E1"
             metalness={0.88}
             roughness={0.25}
@@ -763,7 +791,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.28, 0.11, 0.44]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={baseCol}
             metalness={0.95}
             roughness={0.18}
@@ -777,7 +805,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <boxGeometry args={[0.2, 0.02, 0.34]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={bandCol}
             metalness={0.85}
             roughness={0.28}
@@ -803,7 +831,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
           userData={{ interact: { kind: 'scrap', itemId: item.id } }}
         >
           <cylinderGeometry args={[0.18, 0.19, 0.32, 12]} />
-          <meshStandardMaterial
+          <meshStandardMaterial {...sd}
             color={def.colorHex}
             metalness={0.2}
             roughness={0.92}
@@ -823,7 +851,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
     >
       <mesh receiveShadow userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
         <boxGeometry args={[0.72, 0.18, 0.24]} />
-        <meshStandardMaterial
+        <meshStandardMaterial {...sd}
           color={def.colorHex}
           metalness={def.metalness}
           roughness={def.roughness}
@@ -833,7 +861,7 @@ const ScrapGeometryMesh = memo(function ScrapGeometryMesh({ item, isHovered }: S
       </mesh>
       <mesh position={[0, 0.09, 0]} userData={{ interact: { kind: 'scrap', itemId: item.id } }}>
         <boxGeometry args={[0.74, 0.05, 0.3]} />
-        <meshStandardMaterial
+        <meshStandardMaterial {...sd}
           color="#55372A"
           metalness={0.5}
           roughness={0.82}

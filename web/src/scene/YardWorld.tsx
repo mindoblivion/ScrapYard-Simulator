@@ -11,11 +11,20 @@ import { computeShiftChecklist } from '../sim/simulatorSystems';
 import { MATERIAL_REGISTRY } from '../sim/materials';
 import {
   drawScaleDisplay,
-  getCorrugatedTexture,
-  getGravelTexture,
   getHazardStripeTexture,
   getZoneMarkingsTexture,
 } from './textures';
+import {
+  getAsphaltSet,
+  getBrushedSteelSet,
+  getConcreteSet,
+  getCorrugatedSet,
+  getPaintedMetalSet,
+  getRustySteelSet,
+  getTireSet,
+} from './pbr';
+import { YardGroundMaterial, VergeGroundMaterial } from './GroundSurface';
+import { OfficeInterior } from './OfficeInterior';
 import { CustomerNpc } from './CustomerNpc';
 import { WireStripperStation } from './WireStripperStation';
 import { HydraulicBalerStation } from './HydraulicBalerStation';
@@ -66,6 +75,8 @@ function YardFloorSigns() {
 function InstancedYardAtmosphereProps() {
   const tireRef = useRef<THREE.InstancedMesh>(null);
   const drumRef = useRef<THREE.InstancedMesh>(null);
+  const tire = useMemo(() => getTireSet(3, 1), []);
+  const drumPaint = useMemo(() => getPaintedMetalSet(1, 1), []);
 
   const tirePositions = useMemo<Array<[number, number, number, number]>>(
     () => {
@@ -129,11 +140,28 @@ function InstancedYardAtmosphereProps() {
     <group name="yard_instanced_props">
       <instancedMesh ref={tireRef} args={[undefined, undefined, tirePositions.length]} receiveShadow>
         <torusGeometry args={[0.32, 0.13, 8, 14]} />
-        <meshStandardMaterial color="#1F2429" roughness={0.92} metalness={0.08} />
+        <meshStandardMaterial
+          map={tire.map}
+          normalMap={tire.normalMap}
+          roughnessMap={tire.roughnessMap}
+          aoMap={tire.aoMap}
+          color="#d6d6d6"
+          roughness={1}
+          metalness={0}
+        />
       </instancedMesh>
       <instancedMesh ref={drumRef} args={[undefined, undefined, drumPositions.length]} receiveShadow>
         <cylinderGeometry args={[0.28, 0.28, 0.84, 12]} />
-        <meshStandardMaterial color="#2563EB" roughness={0.58} metalness={0.45} />
+        <meshStandardMaterial
+          map={drumPaint.map}
+          normalMap={drumPaint.normalMap}
+          roughnessMap={drumPaint.roughnessMap}
+          metalnessMap={drumPaint.metalnessMap}
+          aoMap={drumPaint.aoMap}
+          color="#3567b5"
+          roughness={1}
+          metalness={1}
+        />
       </instancedMesh>
     </group>
   );
@@ -201,9 +229,18 @@ export function YardWorld() {
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
 
-  const gravelTex = useMemo(() => getGravelTexture(), []);
-  const corrugatedTex = useMemo(() => getCorrugatedTexture(), []);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
+  // Shed: corrugated rusty sheet at ~0.6 m per texture tile
+  const shedWallWide = useMemo(() => getCorrugatedSet(7.7, 2), []);
+  const shedWallSide = useMemo(() => getCorrugatedSet(7, 2), []);
+  const shedWallFront = useMemo(() => getCorrugatedSet(2.7, 2), []);
+  const shedRoof = useMemo(() => getRustySteelSet(3, 3), []);
+  const shedFloor = useMemo(() => getConcreteSet(1.5, 1.4), []);
+  const apron = useMemo(() => getAsphaltSet(1.8, 1.4), []);
+  const sortStrip = useMemo(() => getConcreteSet(1, 4.5), []);
+  const plate = useMemo(() => getBrushedSteelSet(1, 1), []);
+  const binPaint = useMemo(() => getPaintedMetalSet(1, 0.5), []);
+  const darkPaint = useMemo(() => getPaintedMetalSet(1, 1), []);
 
   const scaleDisplay = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -250,13 +287,13 @@ export function YardWorld() {
         userData={{ dropSurface: true }}
       >
         <planeGeometry args={[62, 46]} />
-        <meshStandardMaterial map={gravelTex} roughness={0.95} metalness={0.05} />
+        <YardGroundMaterial />
       </mesh>
 
       {/* Outer Grass / Dirt Verge */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -1]}>
         <planeGeometry args={[150, 150]} />
-        <meshStandardMaterial color="#3c4234" roughness={0.98} />
+        <VergeGroundMaterial />
       </mesh>
 
       {/* Concrete Apron under Scale */}
@@ -266,7 +303,15 @@ export function YardWorld() {
         userData={{ dropSurface: true }}
       >
         <boxGeometry args={[5.5, 0.03, 4.4]} />
-        <meshStandardMaterial color="#7C7A74" roughness={0.88} />
+        <meshStandardMaterial
+          map={apron.map}
+          normalMap={apron.normalMap}
+          roughnessMap={apron.roughnessMap}
+          aoMap={apron.aoMap}
+          color="#c9c6c0"
+          roughness={1}
+          metalness={0}
+        />
       </mesh>
 
       {/* Digital Platform Scale Deck */}
@@ -277,7 +322,16 @@ export function YardWorld() {
         </mesh>
         <mesh position={[0, 0.245, 0]} receiveShadow userData={{ dropSurface: true }}>
           <boxGeometry args={[2.25, 0.03, 1.85]} />
-          <meshStandardMaterial color="#363B40" metalness={0.7} roughness={0.45} />
+          <meshStandardMaterial
+            map={plate.map}
+            normalMap={plate.normalMap}
+            roughnessMap={plate.roughnessMap}
+            metalnessMap={plate.metalnessMap}
+            aoMap={plate.aoMap}
+            color="#5b6168"
+            metalness={0.8}
+            roughness={1}
+          />
         </mesh>
       </group>
 
@@ -335,7 +389,15 @@ export function YardWorld() {
       {/* Sorting Bins Along East Concrete Apron */}
       <mesh position={[16, 0.015, 0]} receiveShadow userData={{ dropSurface: true }}>
         <boxGeometry args={[3.4, 0.03, 15.4]} />
-        <meshStandardMaterial color="#75736D" roughness={0.9} />
+        <meshStandardMaterial
+          map={sortStrip.map}
+          normalMap={sortStrip.normalMap}
+          roughnessMap={sortStrip.roughnessMap}
+          aoMap={sortStrip.aoMap}
+          color="#c4c0b8"
+          roughness={1}
+          metalness={0}
+        />
       </mesh>
       {SORTING_BINS.map((bin) => {
         const def = MATERIAL_REGISTRY[bin.grade];
@@ -344,20 +406,56 @@ export function YardWorld() {
             {/* Bin Base Pad */}
             <mesh position={[0, 0.08, 0]} receiveShadow castShadow userData={{ dropSurface: true }}>
               <boxGeometry args={[1.9, 0.16, 1.9]} />
-              <meshStandardMaterial color="#2C3035" metalness={0.5} roughness={0.65} />
+              <meshStandardMaterial
+                map={darkPaint.map}
+                normalMap={darkPaint.normalMap}
+                roughnessMap={darkPaint.roughnessMap}
+                metalnessMap={darkPaint.metalnessMap}
+                aoMap={darkPaint.aoMap}
+                color="#3a3f45"
+                metalness={1}
+                roughness={1}
+              />
             </mesh>
             {/* Color-coded Rim Walls */}
             <mesh position={[0, 0.36, -0.9]} castShadow>
               <boxGeometry args={[1.9, 0.45, 0.12]} />
-              <meshStandardMaterial color={def.colorHex} metalness={0.65} roughness={0.4} />
+              <meshStandardMaterial
+                map={binPaint.map}
+                normalMap={binPaint.normalMap}
+                roughnessMap={binPaint.roughnessMap}
+                metalnessMap={binPaint.metalnessMap}
+                aoMap={binPaint.aoMap}
+                color={def.colorHex}
+                metalness={1}
+                roughness={0.85}
+              />
             </mesh>
             <mesh position={[0, 0.36, 0.9]} castShadow>
               <boxGeometry args={[1.9, 0.45, 0.12]} />
-              <meshStandardMaterial color={def.colorHex} metalness={0.65} roughness={0.4} />
+              <meshStandardMaterial
+                map={binPaint.map}
+                normalMap={binPaint.normalMap}
+                roughnessMap={binPaint.roughnessMap}
+                metalnessMap={binPaint.metalnessMap}
+                aoMap={binPaint.aoMap}
+                color={def.colorHex}
+                metalness={1}
+                roughness={0.85}
+              />
             </mesh>
             <mesh position={[0.9, 0.36, 0]} castShadow>
               <boxGeometry args={[0.12, 0.45, 1.9]} />
-              <meshStandardMaterial color={def.colorHex} metalness={0.65} roughness={0.4} />
+              <meshStandardMaterial
+                map={binPaint.map}
+                normalMap={binPaint.normalMap}
+                roughnessMap={binPaint.roughnessMap}
+                metalnessMap={binPaint.metalnessMap}
+                aoMap={binPaint.aoMap}
+                color={def.colorHex}
+                metalness={1}
+                roughness={0.85}
+              />
             </mesh>
           </group>
         );
@@ -367,43 +465,103 @@ export function YardWorld() {
       <group position={[-12, 0, 15]}>
         <mesh position={[0, 0.04, 0]} receiveShadow>
           <boxGeometry args={[4.6, 0.08, 4.2]} />
-          <meshStandardMaterial color="#6A6862" roughness={0.92} />
+          <meshStandardMaterial
+            map={shedFloor.map}
+            normalMap={shedFloor.normalMap}
+            roughnessMap={shedFloor.roughnessMap}
+            aoMap={shedFloor.aoMap}
+            color="#a29d94"
+            roughness={1}
+            metalness={0}
+          />
         </mesh>
         {/* Back Wall */}
         <mesh position={[0, 1.5, -2.0]} castShadow receiveShadow>
           <boxGeometry args={[4.6, 3.0, 0.16]} />
-          <meshStandardMaterial map={corrugatedTex} metalness={0.5} roughness={0.7} />
+          <meshStandardMaterial
+            map={shedWallWide.map}
+            normalMap={shedWallWide.normalMap}
+            roughnessMap={shedWallWide.roughnessMap}
+            metalnessMap={shedWallWide.metalnessMap}
+            aoMap={shedWallWide.aoMap}
+            color="#b9b4ac"
+            metalness={1}
+            roughness={1}
+          />
         </mesh>
         {/* Left Wall */}
         <mesh position={[-2.22, 1.5, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.16, 3.0, 4.2]} />
-          <meshStandardMaterial map={corrugatedTex} metalness={0.5} roughness={0.7} />
+          <meshStandardMaterial
+            map={shedWallSide.map}
+            normalMap={shedWallSide.normalMap}
+            roughnessMap={shedWallSide.roughnessMap}
+            metalnessMap={shedWallSide.metalnessMap}
+            aoMap={shedWallSide.aoMap}
+            color="#b9b4ac"
+            metalness={1}
+            roughness={1}
+          />
         </mesh>
         {/* Right Wall */}
         <mesh position={[2.22, 1.5, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.16, 3.0, 4.2]} />
-          <meshStandardMaterial map={corrugatedTex} metalness={0.5} roughness={0.7} />
+          <meshStandardMaterial
+            map={shedWallSide.map}
+            normalMap={shedWallSide.normalMap}
+            roughnessMap={shedWallSide.roughnessMap}
+            metalnessMap={shedWallSide.metalnessMap}
+            aoMap={shedWallSide.aoMap}
+            color="#b9b4ac"
+            metalness={1}
+            roughness={1}
+          />
         </mesh>
         {/* Front Wall flanking doorway */}
         <mesh position={[-1.5, 1.5, 2.0]} castShadow receiveShadow>
           <boxGeometry args={[1.6, 3.0, 0.16]} />
-          <meshStandardMaterial map={corrugatedTex} metalness={0.5} roughness={0.7} />
+          <meshStandardMaterial
+            map={shedWallFront.map}
+            normalMap={shedWallFront.normalMap}
+            roughnessMap={shedWallFront.roughnessMap}
+            metalnessMap={shedWallFront.metalnessMap}
+            aoMap={shedWallFront.aoMap}
+            color="#b9b4ac"
+            metalness={1}
+            roughness={1}
+          />
         </mesh>
         <mesh position={[1.5, 1.5, 2.0]} castShadow receiveShadow>
           <boxGeometry args={[1.6, 3.0, 0.16]} />
-          <meshStandardMaterial map={corrugatedTex} metalness={0.5} roughness={0.7} />
+          <meshStandardMaterial
+            map={shedWallFront.map}
+            normalMap={shedWallFront.normalMap}
+            roughnessMap={shedWallFront.roughnessMap}
+            metalnessMap={shedWallFront.metalnessMap}
+            aoMap={shedWallFront.aoMap}
+            color="#b9b4ac"
+            metalness={1}
+            roughness={1}
+          />
         </mesh>
         {/* Sloped Roof */}
         <mesh position={[0, 3.12, 0]} rotation={[0.12, 0, 0]} castShadow>
           <boxGeometry args={[5.0, 0.14, 4.7]} />
-          <meshStandardMaterial color="#583E30" metalness={0.55} roughness={0.75} />
+          <meshStandardMaterial
+            map={shedRoof.map}
+            normalMap={shedRoof.normalMap}
+            roughnessMap={shedRoof.roughnessMap}
+            metalnessMap={shedRoof.metalnessMap}
+            aoMap={shedRoof.aoMap}
+            color="#a08a7a"
+            metalness={1}
+            roughness={1}
+          />
         </mesh>
-        {/* Interior Office Desk */}
-        <mesh position={[0, 0.42, -1.1]} castShadow receiveShadow>
-          <boxGeometry args={[2.0, 0.8, 0.85]} />
-          <meshStandardMaterial color="#4A3F35" roughness={0.8} />
-        </mesh>
-        <pointLight position={[0, 2.5, 0]} intensity={3.5} distance={7} color="#FFD28A" />
+        {/* Interior Office Desk (worn wood) + restyled office interior details */}
+        <OfficeInterior />
+        {/* Fluorescent tube light (was warm incandescent) */}
+        <pointLight position={[0, 2.5, 0]} intensity={3.5} distance={7} color="#E8F1FF" />
       </group>
 
       {/* Perimeter Fence & Delivery Gate */}
@@ -452,6 +610,12 @@ function PerimeterFence({
   const GATE_HALF = 5.8;
 
   const postsRef = useRef<THREE.InstancedMesh>(null);
+  // rusty corrugated perimeter sheets, ~0.8 m per tile horizontally
+  const fenceNS = useMemo(() => getCorrugatedSet(Math.round((E - W) / 0.8), 1), []);
+  const fenceEW = useMemo(() => getCorrugatedSet(Math.round((S - N) / 0.8), 1), []);
+  const fenceS1 = useMemo(() => getCorrugatedSet(Math.round((2 - GATE_HALF - W) / 0.8), 1), []);
+  const fenceS2 = useMemo(() => getCorrugatedSet(Math.round((E - (2 + GATE_HALF)) / 0.8), 1), []);
+  const postSteel = useMemo(() => getRustySteelSet(1, 2), []);
   const postPositions = useMemo<Array<[number, number]>>(() => {
     const pts: Array<[number, number]> = [];
     const step = 5;
@@ -483,32 +647,86 @@ function PerimeterFence({
     <group name="perimeter_fence">
       <instancedMesh ref={postsRef} args={[undefined, undefined, postPositions.length]} castShadow>
         <cylinderGeometry args={[0.08, 0.08, 2.6, 8]} />
-        <meshStandardMaterial color="#4A525A" metalness={0.75} roughness={0.45} />
+        <meshStandardMaterial
+          map={postSteel.map}
+          normalMap={postSteel.normalMap}
+          roughnessMap={postSteel.roughnessMap}
+          metalnessMap={postSteel.metalnessMap}
+          aoMap={postSteel.aoMap}
+          color="#9aa0a4"
+          metalness={1}
+          roughness={1}
+        />
       </instancedMesh>
 
       {/* North Wall Panels */}
       <mesh position={[0, 1.2, N]} receiveShadow>
         <boxGeometry args={[E - W, 2.3, 0.1]} />
-        <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
+        <meshStandardMaterial
+          map={fenceNS.map}
+          normalMap={fenceNS.normalMap}
+          roughnessMap={fenceNS.roughnessMap}
+          metalnessMap={fenceNS.metalnessMap}
+          aoMap={fenceNS.aoMap}
+          color="#a7a49d"
+          metalness={1}
+          roughness={1}
+        />
       </mesh>
       {/* West Wall Panels */}
       <mesh position={[W, 1.2, (N + S) / 2]} receiveShadow>
         <boxGeometry args={[0.1, 2.3, S - N]} />
-        <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
+        <meshStandardMaterial
+          map={fenceEW.map}
+          normalMap={fenceEW.normalMap}
+          roughnessMap={fenceEW.roughnessMap}
+          metalnessMap={fenceEW.metalnessMap}
+          aoMap={fenceEW.aoMap}
+          color="#a7a49d"
+          metalness={1}
+          roughness={1}
+        />
       </mesh>
       {/* East Wall Panels */}
       <mesh position={[E, 1.2, (N + S) / 2]} receiveShadow>
         <boxGeometry args={[0.1, 2.3, S - N]} />
-        <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
+        <meshStandardMaterial
+          map={fenceEW.map}
+          normalMap={fenceEW.normalMap}
+          roughnessMap={fenceEW.roughnessMap}
+          metalnessMap={fenceEW.metalnessMap}
+          aoMap={fenceEW.aoMap}
+          color="#a7a49d"
+          metalness={1}
+          roughness={1}
+        />
       </mesh>
       {/* South Fence flanking Gate */}
       <mesh position={[(W + (2 - GATE_HALF)) / 2, 1.2, S]} receiveShadow>
         <boxGeometry args={[2 - GATE_HALF - W, 2.3, 0.1]} />
-        <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
+        <meshStandardMaterial
+          map={fenceS1.map}
+          normalMap={fenceS1.normalMap}
+          roughnessMap={fenceS1.roughnessMap}
+          metalnessMap={fenceS1.metalnessMap}
+          aoMap={fenceS1.aoMap}
+          color="#a7a49d"
+          metalness={1}
+          roughness={1}
+        />
       </mesh>
       <mesh position={[((2 + GATE_HALF) + E) / 2, 1.2, S]} receiveShadow>
         <boxGeometry args={[E - (2 + GATE_HALF), 2.3, 0.1]} />
-        <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
+        <meshStandardMaterial
+          map={fenceS2.map}
+          normalMap={fenceS2.normalMap}
+          roughnessMap={fenceS2.roughnessMap}
+          metalnessMap={fenceS2.metalnessMap}
+          aoMap={fenceS2.aoMap}
+          color="#a7a49d"
+          metalness={1}
+          roughness={1}
+        />
       </mesh>
 
       {/* Hazard Gate Pillars */}

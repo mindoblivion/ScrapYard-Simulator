@@ -1,6 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
 import {
+  getScrapDetailSet,
   getConcreteSet,
+  getGroundSet,
   getPaintedMetalSet,
   getPuddleTexture,
   getRustySteelSet,
@@ -8,6 +11,7 @@ import {
   getWoodSet,
   type PBRSet,
 } from './pbr';
+import { useGfxTier } from './quality';
 
 /**
  * Static yard clutter: everything a real scrapyard has lying around.
@@ -24,6 +28,7 @@ export function YardProps() {
   const painted = useMemo(() => getPaintedMetalSet(1, 1), []);
   const concrete = useMemo(() => getConcreteSet(1, 1), []);
   const puddle = useMemo(() => getPuddleTexture(), []);
+  const gravel = useMemo(() => getGroundSet(2, 1), []);
 
   return (
     <group name="yard_props">
@@ -101,8 +106,8 @@ export function YardProps() {
           <meshStandardMaterial
             map={rusty.map}
             normalMap={rusty.normalMap}
-            roughnessMap={rusty.roughnessMap}
-            color="#9b8f84"
+            roughnessMap={rusty.roughnessMap} metalnessMap={rusty.metalnessMap} aoMap={rusty.aoMap}
+            color="#e8e2dc"
             metalness={0.65}
             roughness={0.78}
           />
@@ -112,12 +117,12 @@ export function YardProps() {
       {/* ---------------------------------------------------------------- */}
       {/* Loose scrap mounds (crushed bundle heaps) across the open ground */}
       {/* ---------------------------------------------------------------- */}
-      <ScrapMound x={-9.6} z={5.6} rusty={rusty} seed={1} />
-      <ScrapMound x={12.4} z={-17.4} rusty={rusty} seed={2} />
-      <ScrapMound x={-25.2} z={3.0} rusty={rusty} seed={3} />
-      <ScrapMound x={21.4} z={14.2} rusty={rusty} seed={4} />
-      <ScrapMound x={-6.2} z={-19.2} rusty={rusty} seed={5} />
-      <ScrapMound x={8.2} z={-12.6} rusty={rusty} seed={6} />
+      <ScrapMound x={-9.6} z={5.6} painted={painted} tire={tire} rusty={rusty} seed={1} />
+      <ScrapMound x={12.4} z={-17.4} painted={painted} tire={tire} rusty={rusty} seed={2} />
+      <ScrapMound x={-25.2} z={3.0} painted={painted} tire={tire} rusty={rusty} seed={3} />
+      <ScrapMound x={21.4} z={14.2} painted={painted} tire={tire} rusty={rusty} seed={4} />
+      <ScrapMound x={-6.2} z={-19.2} painted={painted} tire={tire} rusty={rusty} seed={5} />
+      <ScrapMound x={8.2} z={-12.6} painted={painted} tire={tire} rusty={rusty} seed={6} />
 
       {/* ---------------------------------------------------------------- */}
       {/* Gravel / dirt piles                                              */}
@@ -131,11 +136,24 @@ export function YardProps() {
         <group key={`gravel${i}`} position={[x, 0, z]}>
           <mesh position={[0, r * 0.2, 0]} castShadow receiveShadow>
             <coneGeometry args={[r, r * 0.42, 18]} />
-            <meshStandardMaterial color="#5f5a50" roughness={1} />
+            <meshStandardMaterial
+              map={gravel.map}
+              normalMap={gravel.normalMap}
+              roughnessMap={gravel.roughnessMap}
+              aoMap={gravel.aoMap}
+              color="#c9c2b6"
+              roughness={1}
+            />
           </mesh>
           <mesh position={[r * 0.5, r * 0.09, r * 0.2]} castShadow>
             <coneGeometry args={[r * 0.5, r * 0.24, 14]} />
-            <meshStandardMaterial color="#6a6458" roughness={1} />
+            <meshStandardMaterial
+              map={gravel.map}
+              normalMap={gravel.normalMap}
+              roughnessMap={gravel.roughnessMap}
+              color="#d6cfc2"
+              roughness={1}
+            />
           </mesh>
         </group>
       ))}
@@ -195,7 +213,7 @@ export function YardProps() {
           <meshStandardMaterial
             map={concrete.map}
             normalMap={concrete.normalMap}
-            roughnessMap={concrete.roughnessMap}
+            roughnessMap={concrete.roughnessMap} metalnessMap={concrete.metalnessMap} aoMap={concrete.aoMap}
             color="#8f8d86"
             roughness={0.95}
             metalness={0.03}
@@ -216,14 +234,18 @@ export function YardProps() {
           rotation={[-Math.PI / 2, 0, rot]}
         >
           <planeGeometry args={[w, h]} />
+          {/* still water: near-mirror, reflects the PMREM sky; alpha from the puddle mask */}
           <meshStandardMaterial
-            map={puddle}
-            color="#151412"
+            alphaMap={puddle}
+            color="#2a2824"
             transparent
-            opacity={0.72}
-            roughness={0.3}
-            metalness={0.2}
+            opacity={0.92}
+            roughness={0.05}
+            metalness={0}
+            envMapIntensity={1.7}
             depthWrite={false}
+            polygonOffset
+            polygonOffsetFactor={-1}
           />
         </mesh>
       ))}
@@ -268,8 +290,8 @@ function Barrel({
         <meshStandardMaterial
           map={rusty.map}
           normalMap={rusty.normalMap}
-          roughnessMap={rusty.roughnessMap}
-          color="#7f6b5c"
+          roughnessMap={rusty.roughnessMap} metalnessMap={rusty.metalnessMap} aoMap={rusty.aoMap}
+          color="#e0d6cc"
           metalness={0.6}
           roughness={0.78}
         />
@@ -303,7 +325,7 @@ function Pallet({ wood }: { wood: PBRSet }) {
           <meshStandardMaterial
             map={wood.map}
             normalMap={wood.normalMap}
-            roughnessMap={wood.roughnessMap}
+            roughnessMap={wood.roughnessMap} metalnessMap={wood.metalnessMap} aoMap={wood.aoMap}
             color="#9a8668"
             roughness={0.95}
           />
@@ -315,7 +337,7 @@ function Pallet({ wood }: { wood: PBRSet }) {
           <meshStandardMaterial
             map={wood.map}
             normalMap={wood.normalMap}
-            roughnessMap={wood.roughnessMap}
+            roughnessMap={wood.roughnessMap} metalnessMap={wood.metalnessMap} aoMap={wood.aoMap}
             color="#9a8668"
             roughness={0.95}
           />
@@ -335,8 +357,8 @@ function TyreStack({ x, z, tire }: { x: number; z: number; tire: PBRSet }) {
             <meshStandardMaterial
               map={tire.map}
               normalMap={tire.normalMap}
-              roughnessMap={tire.roughnessMap}
-              color="#4a4a4c"
+              roughnessMap={tire.roughnessMap} metalnessMap={tire.metalnessMap} aoMap={tire.aoMap}
+              color="#d8d8d8"
               roughness={0.92}
               metalness={0.02}
             />
@@ -380,8 +402,8 @@ function DrumBlock({
             <meshStandardMaterial
               map={set.map}
               normalMap={set.normalMap}
-              roughnessMap={set.roughnessMap}
-              color={isRusty ? '#7a6a5c' : i % 2 ? '#2f6f4f' : '#2b5d8a'}
+              roughnessMap={set.roughnessMap} metalnessMap={set.metalnessMap} aoMap={set.aoMap}
+              color={isRusty ? '#d8cec4' : i % 2 ? '#2f6f4f' : '#2b5d8a'}
               metalness={0.55}
               roughness={0.6}
             />
@@ -421,8 +443,8 @@ function PipePile({
           <meshStandardMaterial
             map={rusty.map}
             normalMap={rusty.normalMap}
-            roughnessMap={rusty.roughnessMap}
-            color="#9b8f84"
+            roughnessMap={rusty.roughnessMap} metalnessMap={rusty.metalnessMap} aoMap={rusty.aoMap}
+            color="#e8e2dc"
             metalness={0.65}
             roughness={0.75}
           />
@@ -432,17 +454,69 @@ function PipePile({
   );
 }
 
+const CAR_PAINTS = ['#9b2c25', '#2f4f7a', '#d9d4c7', '#3f5a3a', '#6b6f73', '#a87b2c'];
+const noRaycast = () => null;
+
 function ScrapMound({
   x,
   z,
   rusty,
+  painted,
+  tire,
   seed,
 }: {
   x: number;
   z: number;
   rusty: PBRSet;
+  painted: PBRSet;
+  tire: PBRSet;
   seed: number;
 }) {
+  const scrapDetail = useMemo(() => getScrapDetailSet(1, 1), []);
+  const showExtras = useGfxTier() !== 'low'; // skip ~8 draw calls per heap on low-end phones
+  // Decorative layering on top of the heap (no colliders, never raycast):
+  // crushed body panels in faded car paint, tangled wire and a half-buried tyre.
+  const extras = useMemo(() => {
+    let s = seed * 7919 + 104729;
+    const rnd = () => {
+      s = (s * 16807) % 2147483647;
+      return s / 2147483647;
+    };
+    const panels = Array.from({ length: 4 }, (_, i) => {
+      const ang = rnd() * Math.PI * 2;
+      const rad = 0.25 + rnd() * 0.5;
+      return {
+        p: [Math.cos(ang) * rad, 0.35 + rnd() * 0.35 - rad * 0.3, Math.sin(ang) * rad] as [number, number, number],
+        r: [(rnd() - 0.5) * 1.4, rnd() * Math.PI, (rnd() - 0.5) * 1.4] as [number, number, number],
+        size: [0.5 + rnd() * 0.5, 0.025, 0.35 + rnd() * 0.35] as [number, number, number],
+        color: CAR_PAINTS[(seed + i) % CAR_PAINTS.length],
+      };
+    });
+    const wires = Array.from({ length: 3 }, (_, i) => {
+      const pts: THREE.Vector3[] = [];
+      let a = rnd() * Math.PI * 2;
+      for (let k = 0; k < 7; k += 1) {
+        a += (rnd() - 0.3) * 1.3;
+        const rad = 0.2 + rnd() * 0.65;
+        const px = Math.cos(a) * rad;
+        const pz = Math.sin(a) * rad;
+        // follow the dome surface (radius 0.95, base at y 0.16)
+        const py = 0.16 + Math.sqrt(Math.max(0, 0.9 - px * px - pz * pz)) + 0.02 + rnd() * 0.08;
+        pts.push(new THREE.Vector3(px, py, pz));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      return {
+        geo: new THREE.TubeGeometry(curve, 40, 0.008 + (i === 0 ? 0.004 : 0), 5, false),
+        color: i === 0 ? '#b5651d' : i === 1 ? '#1d1f22' : '#8a1c1c',
+        metal: i === 0 ? 0.9 : 0.0,
+      };
+    });
+    const tyre = seed % 2 === 0;
+    return { panels, wires, tyre };
+  }, [seed]);
+
+  useEffect(() => () => extras.wires.forEach((w) => w.geo.dispose()), [extras]);
+
   // Deterministic pseudo-random jitter so repeated renders are stable
   const chips = useMemo(() => {
     let s = seed * 9301 + 49297;
@@ -471,26 +545,63 @@ function ScrapMound({
         <meshStandardMaterial
           map={rusty.map}
           normalMap={rusty.normalMap}
-          roughnessMap={rusty.roughnessMap}
-          color="#6b5f52"
+          roughnessMap={rusty.roughnessMap} metalnessMap={rusty.metalnessMap} aoMap={rusty.aoMap}
+          color="#cfc6bc"
           metalness={0.7}
           roughness={0.85}
         />
       </mesh>
+      {/* Layered crushed body panels, wiring and a half-buried tyre (decorative) */}
+      {showExtras && extras.panels.map((pn, i) => (
+        <mesh key={`pn${i}`} position={pn.p} rotation={pn.r} castShadow receiveShadow raycast={noRaycast}>
+          <boxGeometry args={pn.size} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            metalnessMap={painted.metalnessMap}
+            aoMap={painted.aoMap}
+            color={pn.color}
+            metalness={1}
+            roughness={1}
+          />
+        </mesh>
+      ))}
+      {showExtras && extras.wires.map((w, i) => (
+        <mesh key={`w${i}`} geometry={w.geo} raycast={noRaycast}>
+          <meshStandardMaterial color={w.color} metalness={w.metal} roughness={w.metal ? 0.35 : 0.6} />
+        </mesh>
+      ))}
+      {showExtras && extras.tyre && (
+        <mesh position={[0.55, 0.22, -0.3]} rotation={[1.1, 0.4, 0.2]} castShadow raycast={noRaycast}>
+          <torusGeometry args={[0.3, 0.11, 8, 18]} />
+          <meshStandardMaterial
+            map={tire.map}
+            normalMap={tire.normalMap}
+            roughnessMap={tire.roughnessMap}
+            color="#d8d8d8"
+            roughness={1}
+            metalness={0}
+          />
+        </mesh>
+      )}
       {/* Irregular twisted metal chunks */}
-      {chips.map((ch, i) => (
+      {chips.map((ch, i) => {
+        const set = i % 3 === 0 ? scrapDetail : rusty;
+        return (
         <mesh key={i} position={ch.p} rotation={ch.r} castShadow>
           <boxGeometry args={[ch.c * 2.2, ch.c, ch.c * 1.7]} />
           <meshStandardMaterial
-            map={rusty.map}
-            normalMap={rusty.normalMap}
-            roughnessMap={rusty.roughnessMap}
-            color={i % 2 ? '#8a7a68' : '#5f564c'}
+            map={set.map}
+            normalMap={set.normalMap}
+            roughnessMap={set.roughnessMap} metalnessMap={set.metalnessMap} aoMap={set.aoMap}
+            color={i % 2 ? '#ddd2c4' : '#bdb4aa'}
             metalness={0.72}
             roughness={0.8}
           />
         </mesh>
-      ))}
+        );
+      })}
     </group>
   );
 }

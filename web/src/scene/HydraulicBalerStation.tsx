@@ -177,7 +177,7 @@ export function HydraulicBalerStation() {
           <meshStandardMaterial
             map={concrete.map}
             normalMap={concrete.normalMap}
-            roughnessMap={concrete.roughnessMap}
+            roughnessMap={concrete.roughnessMap} metalnessMap={concrete.metalnessMap} aoMap={concrete.aoMap}
             roughness={1}
             metalness={0.04}
           />
@@ -193,7 +193,7 @@ export function HydraulicBalerStation() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#3a424b"
             metalness={0.78}
             roughness={0.48}
@@ -206,7 +206,7 @@ export function HydraulicBalerStation() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#4a5563"
             metalness={0.72}
             roughness={0.5}
@@ -217,7 +217,7 @@ export function HydraulicBalerStation() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#4a5563"
             metalness={0.72}
             roughness={0.5}
@@ -230,7 +230,7 @@ export function HydraulicBalerStation() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#39424d"
             metalness={0.75}
             roughness={0.5}
@@ -249,7 +249,7 @@ export function HydraulicBalerStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#c9760f"
             metalness={0.48}
             roughness={0.52}
@@ -392,7 +392,7 @@ export function HydraulicBalerStation() {
             <meshStandardMaterial
               map={painted.map}
               normalMap={painted.normalMap}
-              roughnessMap={painted.roughnessMap}
+              roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
               color="#a75a10"
               metalness={0.55}
               roughness={0.5}
@@ -452,7 +452,7 @@ export function HydraulicBalerStation() {
             <meshStandardMaterial
               map={steel.map}
               normalMap={steel.normalMap}
-              roughnessMap={steel.roughnessMap}
+              roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
               color="#525d69"
               metalness={0.72}
               roughness={0.5}

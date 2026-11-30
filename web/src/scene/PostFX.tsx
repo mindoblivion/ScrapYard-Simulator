@@ -5,8 +5,14 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import type { GfxTier } from './quality';
 
 /**
+ * Only mounted on the medium / high tiers (low renders straight to the canvas
+ * with the renderer's own tone mapping - no extra full-screen passes).
+ * High tier adds GTAO screen-space ambient occlusion before the grade.
+ *
  * Final-frame treatment: a subtle radial depth-of-field, film grain,
  * gentle colour grade (warm highlights / cool shadows) and a light vignette.
  * Runs as a single cheap fullscreen pass, then OutputPass applies tone
@@ -17,9 +23,9 @@ const RealismShader = {
     tDiffuse: { value: null as THREE.Texture | null },
     uResolution: { value: new THREE.Vector2(1, 1) },
     uTime: { value: 0 },
-    uGrain: { value: 0.045 },
-    uBlur: { value: 2.4 },
-    uVignette: { value: 0.32 },
+    uGrain: { value: 0.018 },
+    uBlur: { value: 1.4 },
+    uVignette: { value: 0.26 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -68,7 +74,9 @@ const RealismShader = {
 
       // gentle natural grade: slightly desaturated, warm sun / cool shadow
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col = mix(vec3(l), col, 0.88);
+      col = mix(vec3(l), col, 0.9);
+      // gentle S-curve for depth (linear HDR, before OutputPass tone mapping)
+      col = col * (1.0 + 0.06 * smoothstep(0.02, 0.6, l)) * (0.97 + 0.03 * smoothstep(0.0, 0.08, l));
       vec3 cool = vec3(0.95, 0.985, 1.045);
       vec3 warm = vec3(1.045, 1.005, 0.955);
       col *= mix(cool, warm, smoothstep(0.08, 0.75, l));
@@ -87,21 +95,33 @@ const RealismShader = {
   `,
 };
 
-export function PostFX() {
+export function PostFX({ tier }: { tier: GfxTier }) {
   const { gl, scene, camera, size } = useThree();
 
-  const composer = useMemo(() => {
+  const { composer, grade } = useMemo(() => {
     const renderTarget = new THREE.WebGLRenderTarget(1, 1, {
       type: THREE.HalfFloatType,
-      samples: 2,
+      samples: tier === 'high' ? 4 : 2,
     });
     const comp = new EffectComposer(gl, renderTarget);
     comp.addPass(new RenderPass(scene, camera));
-    const grade = new ShaderPass(RealismShader);
-    comp.addPass(grade);
+    if (tier === 'high') {
+      const ao = new GTAOPass(scene, camera, 1, 1);
+      ao.updateGtaoMaterial({
+        radius: 0.6,
+        distanceExponent: 1.4,
+        thickness: 1.2,
+        scale: 1.0,
+        samples: 12,
+      });
+      ao.blendIntensity = 0.85;
+      comp.addPass(ao);
+    }
+    const gradePass = new ShaderPass(RealismShader);
+    comp.addPass(gradePass);
     comp.addPass(new OutputPass());
-    return comp;
-  }, [gl, scene, camera]);
+    return { composer: comp, grade: gradePass };
+  }, [gl, scene, camera, tier]);
 
   const metricsRef = useRef({ dpr: 0, width: 0, height: 0 });
 
@@ -128,11 +148,9 @@ export function PostFX() {
       metrics.height = size.height;
       composer.setPixelRatio(dpr);
       composer.setSize(size.width, size.height);
-      const gradePass = composer.passes[1] as ShaderPass;
-      const res = gradePass.uniforms.uResolution.value as THREE.Vector2;
+      const res = grade.uniforms.uResolution.value as THREE.Vector2;
       res.set(size.width * dpr, size.height * dpr);
     }
-    const grade = composer.passes[1] as ShaderPass;
     grade.uniforms.uTime.value = state.clock.elapsedTime;
     composer.render();
   }, 1);
