@@ -1,0 +1,115 @@
+
+name: Firecrawl Development Research
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: "What do you want to research?"
+        required: true
+        type: string
+      limit:
+        description: "Maximum search results (1-10)"
+        required: true
+        default: "5"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate inputs
+        env:
+          QUERY: ${{ inputs.query }}
+          RESULT_LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -z "$QUERY" ]; then
+            echo "Research query cannot be empty."
+            exit 1
+          fi
+
+          if ! [[ "$RESULT_LIMIT" =~ ^[0-9]+$ ]] || \
+             [ "$RESULT_LIMIT" -lt 1 ] || \
+             [ "$RESULT_LIMIT" -gt 10 ]; then
+            echo "Limit must be between 1 and 10."
+            exit 1
+          fi
+
+      - name: Search web with Firecrawl
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+          QUERY: ${{ inputs.query }}
+          RESULT_LIMIT: ${{ inputs.limit }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${FIRECRAWL_API_KEY:-}" ]; then
+            echo "FIRECRAWL_API_KEY secret is missing."
+            exit 1
+          fi
+
+          mkdir -p research
+
+          jq -n \
+            --arg query "$QUERY" \
+            --argjson limit "$RESULT_LIMIT" \
+            '{query: $query, limit: $limit}' \
+            > research/request.json
+
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://api.firecrawl.dev/v2/search" \
+            -H "Authorization: Bearer ${FIRECRAWL_API_KEY}" \
+            -H "Content-Type: application/json" \
+            --data @research/request.json \
+            -o research/results.json
+
+          echo "Research completed successfully."
+
+      - name: Create readable research report
+        run: |
+          set -euo pipefail
+
+          {
+            echo "# Firecrawl Research Report"
+            echo
+            echo "Generated: $(date -u)"
+            echo
+            echo "## Query"
+            jq -r '.query' research/request.json
+            echo
+            echo "## Results"
+            echo
+            jq -r '
+              (.data // [])[] |
+              "### " + (.title // "Untitled") + "\n\n" +
+              "URL: " + (.url // "Unavailable") + "\n\n" +
+              (.description // .markdown // "No summary available") +
+              "\n\n---\n"
+            ' research/results.json
+          } > research/REPORT.md
+
+      - name: Add research summary to GitHub Actions
+        run: |
+          echo "## Firecrawl Research" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.query' research/request.json \
+            >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          jq -r '
+            (.data // [])[] |
+            "- [" + (.title // "Untitled") + "](" +
+            (.url // "#") + "): " +
+            (.description // "No summary")
+          ' research/results.json \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload research files
+        uses: actions/upload-artifact@v4
+        with:
+          name: firecrawl-research-${{ github.run_number }}
+          path: research/
+          retention-days: 14
