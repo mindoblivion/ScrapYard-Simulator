@@ -77,9 +77,9 @@ export interface PurchaseRecord {
   outcome: 'purchased' | 'rejected';
 }
 
-export const RECEIVING_PAD_CENTER: [number, number, number] = [-1.4, 0, 7.2];
-export const CUSTOMER_WAIT_POS: [number, number, number] = [-2.9, 0, 7.5];
-export const CUSTOMER_SPAWN_POS: [number, number, number] = [-0.4, 0, 14.0];
+export const RECEIVING_PAD_CENTER: [number, number, number] = [2, 0, 14];
+export const CUSTOMER_WAIT_POS: [number, number, number] = [1.05, 0, 14.5];
+export const CUSTOMER_SPAWN_POS: [number, number, number] = [6, 0, 24];
 
 const PERSONALITY_META: Record<
   CustomerPersonality,

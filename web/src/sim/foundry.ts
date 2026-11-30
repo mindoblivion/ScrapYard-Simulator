@@ -121,10 +121,10 @@ export interface FoundryState {
   totalOperatingCostPaid: number;
 }
 
-export const FOUNDRY_POS: [number, number, number] = [11.6, 0, -1.5];
-export const FOUNDRY_CHARGE_PAD_POS: [number, number, number] = [9.2, 0, -1.5];
-export const FOUNDRY_COOLING_RACK_POS: [number, number, number] = [11.6, 0, -4.6];
-export const FOUNDRY_RESIDUE_POS: [number, number, number] = [11.6, 0, 1.6];
+export const FOUNDRY_POS: [number, number, number] = [22, 0, -13];
+export const FOUNDRY_CHARGE_PAD_POS: [number, number, number] = [18.4, 0, -13];
+export const FOUNDRY_COOLING_RACK_POS: [number, number, number] = [22, 0, -8.6];
+export const FOUNDRY_RESIDUE_POS: [number, number, number] = [22, 0, -16.4];
 
 export const FOUNDRY_CONFIG = {
   ambientTempC: 28,

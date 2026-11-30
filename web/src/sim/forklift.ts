@@ -71,7 +71,7 @@ export const FORKLIFT_CONFIG = {
   forkLengthM: 1.15,
 };
 
-export const FORKLIFT_PARK_POS: [number, number, number] = [-1.8, 0, 1.2];
+export const FORKLIFT_PARK_POS: [number, number, number] = [-4, 0, 9];
 
 export function createInitialForkliftState(): ForkliftState {
   return {

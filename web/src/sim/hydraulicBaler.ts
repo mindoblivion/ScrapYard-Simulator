@@ -54,8 +54,8 @@ export interface HydraulicBalerState {
   totalPowerCostPaid: number;
 }
 
-export const BALER_POS: [number, number, number] = [-6.4, 0, 5.0];
-export const BALE_STORAGE_POS: [number, number, number] = [-6.4, 0, 7.8];
+export const BALER_POS: [number, number, number] = [-21, 0, -10];
+export const BALE_STORAGE_POS: [number, number, number] = [-21, 0, -6.4];
 
 export const BALER_CONFIG = {
   maxCapacityKg: 18.0,

@@ -160,12 +160,12 @@ export interface VehicleTransactionRecord {
   shellRecoveredKg?: number;
 }
 
-export const VEHICLE_INTAKE_POS: [number, number, number] = [1.8, 0, 6.2];
-export const VEHICLE_SELLER_POS: [number, number, number] = [3.65, 0, 6.85];
-export const DISMANTLING_BAY_POS: [number, number, number] = [1.6, 0, -7.2];
-export const PARTS_RACK_POS: [number, number, number] = [4.75, 0, -7.4];
-export const FLUID_STATION_POS: [number, number, number] = [4.35, 0, -5.5];
-export const SHELL_STAGING_POS: [number, number, number] = [-2.2, 0, -7.4];
+export const VEHICLE_INTAKE_POS: [number, number, number] = [14, 0, 11];
+export const VEHICLE_SELLER_POS: [number, number, number] = [16.4, 0, 11.7];
+export const DISMANTLING_BAY_POS: [number, number, number] = [-3, 0, -14];
+export const PARTS_RACK_POS: [number, number, number] = [2.6, 0, -14];
+export const FLUID_STATION_POS: [number, number, number] = [2.6, 0, -9.4];
+export const SHELL_STAGING_POS: [number, number, number] = [-9, 0, -14];
 
 export const VEHICLE_ECONOMY = {
   oilDrainDisposalFee: 8,

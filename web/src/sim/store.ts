@@ -190,14 +190,14 @@ export interface InspectionFeedbackToast {
 }
 
 export const YARD_BOUNDS = {
-  minX: -9.8,
-  maxX: 14.8,
-  minZ: -9.8,
-  maxZ: 9.8,
+  minX: -29.5,
+  maxX: 29.5,
+  minZ: -21.5,
+  maxZ: 19.5,
 };
 
 export const SCALE_ZONE = {
-  center: [0, 0.24, -2.5] as [number, number, number],
+  center: [0, 0.24, -3.5] as [number, number, number],
   halfW: 1.15,
   halfD: 0.95,
 };
@@ -207,10 +207,10 @@ export const SORTING_BINS: Array<{
   center: [number, number, number];
   label: string;
 }> = [
-  { grade: 'aluminum_can', center: [6.2, 0.16, -4.5], label: 'ALUMINUM BIN' },
-  { grade: 'copper_pipe', center: [6.2, 0.16, -1.5], label: 'COPPER BIN' },
-  { grade: 'brass_valve', center: [6.2, 0.16, 1.5], label: 'BRASS BIN' },
-  { grade: 'ferrous_steel', center: [6.2, 0.16, 4.5], label: 'STEEL BIN' },
+  { grade: 'aluminum_can', center: [16, 0.16, -6.6], label: 'ALUMINUM BIN' },
+  { grade: 'copper_pipe', center: [16, 0.16, -2.2], label: 'COPPER BIN' },
+  { grade: 'brass_valve', center: [16, 0.16, 2.2], label: 'BRASS BIN' },
+  { grade: 'ferrous_steel', center: [16, 0.16, 6.6], label: 'STEEL BIN' },
 ];
 
 function randomWeight(grade: MetalGradeId): number {
@@ -231,29 +231,34 @@ function createStarterItems(): ScrapItemState[] {
     pos: [number, number, number];
     wireCondition?: WireCondition;
   }> = [
-    { grade: 'aluminum_can', pos: [-2.6, 0.15, 2.2] },
-    { grade: 'aluminum_can', pos: [-2.1, 0.15, 2.8] },
-    { grade: 'aluminum_can', pos: [-3.2, 0.15, 1.7] },
-    { grade: 'copper_pipe', pos: [2.8, 0.15, 2.4] },
-    { grade: 'copper_pipe', pos: [3.4, 0.15, 3.1] },
-    { grade: 'brass_valve', pos: [-1.4, 0.15, 5.2] },
-    { grade: 'brass_valve', pos: [1.8, 0.15, 5.6] },
-    { grade: 'ferrous_steel', pos: [-4.8, 0.18, 4.2] },
-    { grade: 'ferrous_steel', pos: [4.2, 0.18, 6.2] },
-    { grade: 'copper_pipe', pos: [-5.4, 0.15, -1.2] },
-    { grade: 'aluminum_can', pos: [2.5, 0.15, -5.2] },
-    { grade: 'ferrous_steel', pos: [-3.2, 0.18, -3.2] },
-    { grade: 'aluminum_sheet', pos: [-2.8, 0.16, 4.1] },
-    { grade: 'aluminum_sheet', pos: [-3.5, 0.16, 4.8] },
-    { grade: 'aluminum_sheet', pos: [2.1, 0.16, 4.2] },
+    // Scattered spawn-area litter (South-West near the worker start)
+    { grade: 'aluminum_can', pos: [-8.5, 0.15, 10.0] },
+    { grade: 'aluminum_can', pos: [-7.8, 0.15, 11.2] },
+    { grade: 'aluminum_can', pos: [-9.6, 0.15, 12.4] },
+    { grade: 'copper_pipe', pos: [-10.2, 0.15, 8.4] },
+    { grade: 'copper_pipe', pos: [-9.1, 0.15, 9.2] },
+    // Brass near the office / weigh apron
+    { grade: 'brass_valve', pos: [-6.4, 0.15, 6.2] },
+    { grade: 'brass_valve', pos: [-5.5, 0.15, 4.8] },
+    // Heavy steel chunks around the yard (scattered far apart)
+    { grade: 'ferrous_steel', pos: [-12.5, 0.18, 5.2] },
+    { grade: 'ferrous_steel', pos: [7.4, 0.18, 12.2] },
+    { grade: 'copper_pipe', pos: [-16.8, 0.15, -0.8] },
+    { grade: 'aluminum_can', pos: [6.2, 0.15, -8.4] },
+    { grade: 'ferrous_steel', pos: [-14.2, 0.18, -3.4] },
+    // Aluminum sheet stacks near the baler bay
+    { grade: 'aluminum_sheet', pos: [-17.6, 0.16, -9.2] },
+    { grade: 'aluminum_sheet', pos: [-17.0, 0.16, -8.1] },
+    { grade: 'aluminum_sheet', pos: [4.5, 0.16, 6.8] },
+    // Insulated wire spools staged by the West stripper bench
     {
       grade: 'insulated_copper_wire',
-      pos: [-4.2, 0.16, 1.4],
+      pos: [-20.8, 0.16, -2.2],
       wireCondition: 'clean_wire',
     },
     {
       grade: 'insulated_copper_wire',
-      pos: [-4.6, 0.16, 2.5],
+      pos: [-21.6, 0.16, -3.4],
       wireCondition: 'heavy_insulated',
     },
   ];
@@ -647,7 +652,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   dayNumber: 1,
   totalKgSold: 0,
   totalSalesCount: 0,
-  playerPosition: [0, 0, 5.5],
+  playerPosition: [-3.5, 0, 11.5],
   playerYaw: 0,
   playerPitch: -0.08,
   cameraMode: 'fps',
@@ -1951,7 +1956,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: ws.loadedWire.itemId,
       grade: 'insulated_copper_wire',
       weightKg: ws.loadedWire.weightKg,
-      position: [-5.1, 0.16, 0.4],
+      position: [-22.1, 0.16, -4.0],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2217,7 +2222,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: nextItemId('bare_cu'),
       grade: 'bare_bright_copper',
       weightKg,
-      position: [-5.1, 0.25, 0.1],
+      position: [-22.1, 0.25, -3.7],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2260,7 +2265,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: nextItemId('pvc_waste'),
       grade: 'insulation_waste',
       weightKg,
-      position: [-5.1, 0.2, 0.7],
+      position: [-22.1, 0.2, -4.3],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2511,7 +2516,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: popped.itemId,
       grade: popped.grade,
       weightKg: popped.weightKg,
-      position: [-5.0, 0.16, 4.9],
+      position: [-19.6, 0.16, -10.0],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2742,7 +2747,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: baleMeta.baleId,
       grade: 'aluminum_bale',
       weightKg: baleMeta.totalWeightKg,
-      position: [-4.9, 0.24, 5.2],
+      position: [-19.5, 0.24, -9.7],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,

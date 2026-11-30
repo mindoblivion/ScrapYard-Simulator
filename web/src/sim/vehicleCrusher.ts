@@ -88,9 +88,9 @@ export interface VehicleCrusherState {
   totalDisposalCostPaid: number;
 }
 
-export const CRUSHER_POS: [number, number, number] = [7.25, 0, 8.0];
-export const CRUSHER_LOAD_POS: [number, number, number] = [7.25, 0.34, 8.0];
-export const CRUSHER_OUTPUT_POS: [number, number, number] = [4.65, 0, 8.35];
+export const CRUSHER_POS: [number, number, number] = [22, 0, 5];
+export const CRUSHER_LOAD_POS: [number, number, number] = [22, 0.34, 5];
+export const CRUSHER_OUTPUT_POS: [number, number, number] = [18.5, 0, 5.35];
 
 export const CRUSHER_CONFIG = {
   maxSafeWeightKg: 820,

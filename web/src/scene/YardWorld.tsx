@@ -23,16 +23,20 @@ import { VehicleDismantlingStation } from './VehicleDismantlingStation';
 import { VehicleCrusherStation } from './VehicleCrusherStation';
 import { IndustrialForklift } from './IndustrialForklift';
 import { FoundryStation } from './FoundryStation';
+import { YardProps } from './YardProps';
 
 function YardFloorSigns() {
   const signs = useMemo(
     () => [
-      { label: 'SCALE #01', color: '#22C55E', pos: [0, 0.032, -0.75] as [number, number, number], rotY: 0, w: 2.3, d: 0.72 },
-      { label: 'RECEIVING', color: '#F59E0B', pos: [-2.9, 0.025, 5.85] as [number, number, number], rotY: 0, w: 2.2, d: 0.7 },
-      { label: 'DISMANTLE BAY', color: '#38BDF8', pos: [1.6, 0.025, -4.7] as [number, number, number], rotY: 0, w: 2.6, d: 0.75 },
-      { label: 'CRUSHER SC-120', color: '#EF4444', pos: [7.25, 0.025, 6.0] as [number, number, number], rotY: 0, w: 2.5, d: 0.72 },
-      { label: 'FOUNDRY F-900', color: '#F97316', pos: [9.2, 0.025, -3.55] as [number, number, number], rotY: 0, w: 2.4, d: 0.72 },
-      { label: 'SORTING BINS', color: '#FACC15', pos: [4.25, 0.025, 0] as [number, number, number], rotY: -Math.PI / 2, w: 2.5, d: 0.7 },
+      { label: 'SCALE #01', color: '#22C55E', pos: [0, 0.032, -1.75] as [number, number, number], rotY: 0, w: 2.3, d: 0.72 },
+      { label: 'RECEIVING', color: '#F59E0B', pos: [2.0, 0.025, 11.6] as [number, number, number], rotY: 0, w: 2.2, d: 0.7 },
+      { label: 'DISMANTLE BAY', color: '#38BDF8', pos: [-3, 0.025, -11.6] as [number, number, number], rotY: 0, w: 2.7, d: 0.75 },
+      { label: 'CRUSHER SC-120', color: '#EF4444', pos: [22, 0.025, 8.4] as [number, number, number], rotY: 0, w: 2.6, d: 0.72 },
+      { label: 'FOUNDRY F-900', color: '#F97316', pos: [18.4, 0.025, -9.9] as [number, number, number], rotY: 0, w: 2.4, d: 0.72 },
+      { label: 'SORTING BINS', color: '#FACC15', pos: [13.9, 0.025, 0] as [number, number, number], rotY: -Math.PI / 2, w: 2.5, d: 0.7 },
+      { label: 'WIRE STRIPPER', color: '#38BDF8', pos: [-21.2, 0.025, -4] as [number, number, number], rotY: 0, w: 2.4, d: 0.7 },
+      { label: 'BALER HB-40', color: '#A78BFA', pos: [-21, 0.025, -7.6] as [number, number, number], rotY: 0, w: 2.2, d: 0.7 },
+      { label: 'VEHICLE INTAKE', color: '#F59E0B', pos: [14, 0.025, 14.1] as [number, number, number], rotY: 0, w: 2.6, d: 0.72 },
     ],
     []
   );
@@ -64,29 +68,35 @@ function InstancedYardAtmosphereProps() {
   const drumRef = useRef<THREE.InstancedMesh>(null);
 
   const tirePositions = useMemo<Array<[number, number, number, number]>>(
-    () => [
-      [-9.1, 0.16, -2.5, 0.2],
-      [-9.05, 0.42, -2.48, 0.7],
-      [-9.15, 0.16, -1.7, 0.4],
-      [-9.1, 0.16, 2.4, 0.1],
-      [-9.05, 0.42, 2.42, 0.9],
-      [-3.5, 0.16, -9.1, 0.3],
-      [-2.8, 0.16, -9.15, 0.6],
-      [-2.82, 0.42, -9.12, 1.1],
-      [13.9, 0.16, 5.2, 0.2],
-      [13.95, 0.42, 5.22, 0.8],
-    ],
+    () => {
+      // Several tyre stacks spread around the expanded yard
+      const stacks: Array<[number, number]> = [
+        [25.0, 1.5],    // by the crusher
+        [-10.8, -11.4], // by the dismantle bay
+        [-17.2, 11.4],  // by the office shed
+        [8.6, 16.4],    // near the receiving pad
+      ];
+      const out: Array<[number, number, number, number]> = [];
+      stacks.forEach(([x, z]) => {
+        out.push([x, 0.16, z, Math.random() * 0.7]);
+        out.push([x + 0.03, 0.42, z + 0.02, Math.random()]);
+        out.push([x - 0.02, 0.68, z - 0.02, Math.random() * 1.2]);
+      });
+      return out;
+    },
     []
   );
 
   const drumPositions = useMemo<Array<[number, number, number]>>(
     () => [
-      [-9.0, 0.42, 8.8],
-      [-8.3, 0.42, 9.0],
-      [14.1, 0.42, -8.8],
-      [13.3, 0.42, -9.0],
-      [14.0, 0.42, 8.6],
-      [13.2, 0.42, 9.0],
+      [25.4, 0.42, -16.0],
+      [24.6, 0.42, -16.5],
+      [25.2, 0.42, 8.8],
+      [-25.6, 0.42, -13.6],
+      [-24.9, 0.42, -14.3],
+      [10.2, 0.42, -18.6],
+      [-27.0, 0.42, 4.0],
+      [12.6, 0.42, 16.8],
     ],
     []
   );
@@ -232,26 +242,26 @@ export function YardWorld() {
 
   return (
     <group name="yard_world">
-      {/* Gravel Yard Ground (widened east for Foundry corridor) */}
+      {/* Gravel Yard Ground (large open yard) */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[2.5, 0, 0]}
+        position={[0, 0, -1]}
         receiveShadow
         userData={{ dropSurface: true }}
       >
-        <planeGeometry args={[36, 28]} />
+        <planeGeometry args={[62, 46]} />
         <meshStandardMaterial map={gravelTex} roughness={0.95} metalness={0.05} />
       </mesh>
 
       {/* Outer Grass / Dirt Verge */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-        <planeGeometry args={[70, 70]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -1]}>
+        <planeGeometry args={[150, 150]} />
         <meshStandardMaterial color="#3c4234" roughness={0.98} />
       </mesh>
 
       {/* Concrete Apron under Scale */}
       <mesh
-        position={[0, 0.015, -2.5]}
+        position={[0, 0.015, -3.5]}
         receiveShadow
         userData={{ dropSurface: true }}
       >
@@ -272,7 +282,7 @@ export function YardWorld() {
       </group>
 
       {/* Scale Control Stand & Physical Buttons */}
-      <group position={[1.65, 0, -2.2]} rotation={[0, -0.35, 0]}>
+      <group position={[1.75, 0, -3.2]} rotation={[0, -0.35, 0]}>
         {/* Pedestal Post */}
         <mesh position={[0, 0.65, 0]} castShadow>
           <boxGeometry args={[0.16, 1.3, 0.16]} />
@@ -323,8 +333,8 @@ export function YardWorld() {
       </group>
 
       {/* Sorting Bins Along East Concrete Apron */}
-      <mesh position={[6.2, 0.015, 0]} receiveShadow userData={{ dropSurface: true }}>
-        <boxGeometry args={[3.2, 0.03, 12.5]} />
+      <mesh position={[16, 0.015, 0]} receiveShadow userData={{ dropSurface: true }}>
+        <boxGeometry args={[3.4, 0.03, 15.4]} />
         <meshStandardMaterial color="#75736D" roughness={0.9} />
       </mesh>
       {SORTING_BINS.map((bin) => {
@@ -353,8 +363,8 @@ export function YardWorld() {
         );
       })}
 
-      {/* Starter Corrugated Shed Office (-6.5, 0, -6.5) */}
-      <group position={[-6.5, 0, -6.5]}>
+      {/* Yard Office Shed (-12, 0, 15) - South-West by the worker spawn */}
+      <group position={[-12, 0, 15]}>
         <mesh position={[0, 0.04, 0]} receiveShadow>
           <boxGeometry args={[4.6, 0.08, 4.2]} />
           <meshStandardMaterial color="#6A6862" roughness={0.92} />
@@ -417,7 +427,8 @@ export function YardWorld() {
       {/* Copper & Aluminum Foundry Facility (Phase 4B) */}
       <FoundryStation />
 
-      {/* Stencil Floor Zone Decals, Instanced Yard Props & Shift Objective Beacon */}
+      {/* Scattered static scrap clutter, stencil decals, instanced props & beacon */}
+      <YardProps />
       <YardFloorSigns />
       <InstancedYardAtmosphereProps />
       <ObjectiveBeacon />
@@ -432,16 +443,28 @@ function PerimeterFence({
   bellHovered: boolean;
   hazardTex: THREE.Texture;
 }) {
+  // Expanded yard extents: X in [-29.5, 29.5], Z in [-21.5, 19.5]
+  const W = -29.5;
+  const E = 29.5;
+  const N = -21.5;
+  const S = 19.5;
+  // Delivery gate opening on the South edge, centred on the Receiving Pad (x = 2)
+  const GATE_HALF = 5.8;
+
   const postsRef = useRef<THREE.InstancedMesh>(null);
-  const postPositions = useMemo<Array<[number, number]>>(
-    () => [
-      [-10, -10], [-5, -10], [0, -10], [5, -10], [10, -10], [15, -10],
-      [-10, -5], [-10, 0], [-10, 5], [-10, 10],
-      [15, -5], [15, 0], [15, 5], [15, 10],
-      [-6, 10], [-2.8, 10], [2.8, 10], [6, 10], [10.5, 10],
-    ],
-    []
-  );
+  const postPositions = useMemo<Array<[number, number]>>(() => {
+    const pts: Array<[number, number]> = [];
+    const step = 5;
+    for (let x = W; x <= E + 0.01; x += step) pts.push([x, N]); // North
+    for (let z = N + step; z < S - 0.01; z += step) {
+      pts.push([W, z]); // West
+      pts.push([E, z]); // East
+    }
+    for (let x = W; x <= E + 0.01; x += step) {
+      if (Math.abs(x - 2) > GATE_HALF + 0.2) pts.push([x, S]); // South (skip gate)
+    }
+    return pts;
+  }, []);
 
   useEffect(() => {
     if (!postsRef.current) return;
@@ -459,58 +482,58 @@ function PerimeterFence({
   return (
     <group name="perimeter_fence">
       <instancedMesh ref={postsRef} args={[undefined, undefined, postPositions.length]} castShadow>
-        <cylinderGeometry args={[0.07, 0.07, 2.4, 8]} />
+        <cylinderGeometry args={[0.08, 0.08, 2.6, 8]} />
         <meshStandardMaterial color="#4A525A" metalness={0.75} roughness={0.45} />
       </instancedMesh>
 
       {/* North Wall Panels */}
-      <mesh position={[2.5, 1.1, -10]} receiveShadow>
-        <boxGeometry args={[25, 2.1, 0.08]} />
+      <mesh position={[0, 1.2, N]} receiveShadow>
+        <boxGeometry args={[E - W, 2.3, 0.1]} />
         <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
       </mesh>
       {/* West Wall Panels */}
-      <mesh position={[-10, 1.1, 0]} receiveShadow>
-        <boxGeometry args={[0.08, 2.1, 20]} />
+      <mesh position={[W, 1.2, (N + S) / 2]} receiveShadow>
+        <boxGeometry args={[0.1, 2.3, S - N]} />
         <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
       </mesh>
       {/* East Wall Panels */}
-      <mesh position={[15, 1.1, 0]} receiveShadow>
-        <boxGeometry args={[0.08, 2.1, 20]} />
+      <mesh position={[E, 1.2, (N + S) / 2]} receiveShadow>
+        <boxGeometry args={[0.1, 2.3, S - N]} />
         <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
       </mesh>
       {/* South Fence flanking Gate */}
-      <mesh position={[-6.4, 1.1, 10]} receiveShadow>
-        <boxGeometry args={[7.2, 2.1, 0.08]} />
+      <mesh position={[(W + (2 - GATE_HALF)) / 2, 1.2, S]} receiveShadow>
+        <boxGeometry args={[2 - GATE_HALF - W, 2.3, 0.1]} />
         <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
       </mesh>
-      <mesh position={[8.9, 1.1, 10]} receiveShadow>
-        <boxGeometry args={[12.2, 2.1, 0.08]} />
+      <mesh position={[((2 + GATE_HALF) + E) / 2, 1.2, S]} receiveShadow>
+        <boxGeometry args={[E - (2 + GATE_HALF), 2.3, 0.1]} />
         <meshStandardMaterial color="#3A4046" metalness={0.5} roughness={0.75} />
       </mesh>
 
       {/* Hazard Gate Pillars */}
-      <mesh position={[-2.8, 1.35, 10]} castShadow>
-        <boxGeometry args={[0.32, 2.7, 0.32]} />
+      <mesh position={[2 - GATE_HALF, 1.45, S]} castShadow>
+        <boxGeometry args={[0.4, 2.9, 0.4]} />
         <meshStandardMaterial map={hazardTex} roughness={0.5} />
       </mesh>
-      <mesh position={[2.8, 1.35, 10]} castShadow>
-        <boxGeometry args={[0.32, 2.7, 0.32]} />
+      <mesh position={[2 + GATE_HALF, 1.45, S]} castShadow>
+        <boxGeometry args={[0.4, 2.9, 0.4]} />
         <meshStandardMaterial map={hazardTex} roughness={0.5} />
       </mesh>
 
-      {/* Gate Delivery Bell Pedestal */}
-      <group position={[2.4, 0, 9.1]}>
+      {/* Gate Delivery Bell Pedestal (beside the new Receiving Pad) */}
+      <group position={[2.9, 0, 17.0]}>
         <mesh position={[0, 0.65, 0]} castShadow>
-          <boxGeometry args={[0.14, 1.3, 0.14]} />
+          <boxGeometry args={[0.16, 1.3, 0.16]} />
           <meshStandardMaterial color="#2C3238" metalness={0.6} roughness={0.5} />
         </mesh>
         <mesh
-          position={[0, 1.28, -0.09]}
+          position={[0, 1.28, -0.1]}
           rotation={[Math.PI / 2, 0, 0]}
           castShadow
           userData={{ interact: { kind: 'gate_bell' } }}
         >
-          <cylinderGeometry args={[0.12, 0.12, 0.08, 16]} />
+          <cylinderGeometry args={[0.14, 0.14, 0.09, 16]} />
           <meshStandardMaterial
             color="#F59E0B"
             emissive={bellHovered ? '#FBBF24' : '#78350F'}
@@ -518,6 +541,11 @@ function PerimeterFence({
             metalness={0.5}
             roughness={0.3}
           />
+        </mesh>
+        {/* Bell mounting plate */}
+        <mesh position={[0, 1.32, 0]} castShadow>
+          <boxGeometry args={[0.26, 0.32, 0.06]} />
+          <meshStandardMaterial color="#1F2328" metalness={0.7} roughness={0.4} />
         </mesh>
       </group>
       {/* Industrial Diesel Forklift */}

@@ -192,11 +192,11 @@ export function FoundryStation() {
     <group name="foundry_station_root">
       {/* Concrete Slab Apron under Foundry Corridor */}
       <mesh
-        position={[11.2, 0.02, -1.6]}
+        position={[20.2, 0.02, -12.4]}
         receiveShadow
         userData={{ dropSurface: true }}
       >
-        <boxGeometry args={[5.8, 0.04, 9.2]} />
+        <boxGeometry args={[7.6, 0.04, 10.4]} />
         <meshStandardMaterial
           map={concrete.map}
           normalMap={concrete.normalMap}

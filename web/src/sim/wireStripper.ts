@@ -38,7 +38,7 @@ export interface WireConditionSpec {
   jamSusceptibility: number;
 }
 
-export const WIRE_STRIPPER_POS: [number, number, number] = [-6.4, 0, 0.2];
+export const WIRE_STRIPPER_POS: [number, number, number] = [-24, 0, -4];
 
 export const WIRE_CONDITION_SPECS: Record<WireCondition, WireConditionSpec> = {
   clean_wire: {

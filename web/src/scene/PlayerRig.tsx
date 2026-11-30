@@ -198,12 +198,12 @@ export function PlayerRig({
         camera.position.set(camX, Math.max(1.1, camY), camZ);
         camera.lookAt(px, py + 1.35, pz);
       } else {
-        // Management overview camera orbiting gently around yard center
-        const orbitDist = 14.5;
-        const camX = px * 0.45 + Math.sin(yawRef.current) * orbitDist;
-        const camZ = pz * 0.45 + Math.cos(yawRef.current) * orbitDist;
-        camera.position.set(camX, 12.5, camZ);
-        camera.lookAt(px * 0.45, 0.5, pz * 0.45);
+        // Management overview camera orbiting gently around yard centre
+        const orbitDist = 26;
+        const camX = px * 0.5 + Math.sin(yawRef.current) * orbitDist;
+        const camZ = pz * 0.5 + Math.cos(yawRef.current) * orbitDist;
+        camera.position.set(camX, 21, camZ);
+        camera.lookAt(px * 0.5, 0.5, pz * 0.5);
       }
 
       if (workerRef.current) {
@@ -214,7 +214,7 @@ export function PlayerRig({
 
     // 4. Center-screen raycast for interaction & placement
     raycaster.current.setFromCamera(screenCenter.current, camera);
-    raycaster.current.far = cameraMode === 'overview' ? 28 : 4.2;
+    raycaster.current.far = cameraMode === 'overview' ? 46 : 4.2;
 
     const hits = raycaster.current.intersectObjects(scene.children, true);
     let foundInteract: InteractTarget | null = null;

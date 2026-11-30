@@ -83,7 +83,7 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
 
     it('successfully mounts when player is near operator cabin', () => {
       useGameStore.setState({
-        playerPosition: [-1.6, 0, 1.3],
+        playerPosition: [FORKLIFT_PARK_POS[0] + 1.0, 0, FORKLIFT_PARK_POS[2]],
       });
 
       const mounted = useGameStore.getState().mountForklift();
@@ -93,7 +93,7 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
 
     it('fails to dismount while forklift is traveling at speed', () => {
       useGameStore.setState({
-        playerPosition: [-1.6, 0, 1.3],
+        playerPosition: [FORKLIFT_PARK_POS[0] + 1.0, 0, FORKLIFT_PARK_POS[2]],
         forklift: {
           ...createInitialForkliftState(),
           isMounted: true,
@@ -382,8 +382,8 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
         forklift: {
           ...createInitialForkliftState(),
           isMounted: true,
-          position: [-6.4, 0, 5.8],
-          rotationY: Math.PI,
+          position: [BALE_STORAGE_POS[0] + 2.4, 0, BALE_STORAGE_POS[2]],
+          rotationY: Math.PI / 2,
           forkHeight: 0.12,
         },
       });

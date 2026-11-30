@@ -150,14 +150,14 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     expect(ox).toBeCloseTo(0, 4);
     expect(oz).toBeCloseTo(0, 4);
 
-    // Office shed front doorway at x=-6.5, z=-4.5 remains open
-    const [dx, dz] = resolveYardCircleCollision(-6.5, -4.5, 0.42, YARD_BOUNDS);
-    expect(dx).toBeCloseTo(-6.5, 2);
-    expect(dz).toBeCloseTo(-4.5, 2);
+    // Yard office shed front doorway (center x=-12, front wall z~17.1) remains open
+    const [dx, dz] = resolveYardCircleCollision(-12, 17.1, 0.42, YARD_BOUNDS);
+    expect(dx).toBeCloseTo(-12, 2);
+    expect(dz).toBeCloseTo(17.1, 2);
 
-    // Wire stripper solid bench (-6.4, 0.2) pushes player out
-    const [wx, wz] = resolveYardCircleCollision(-6.4, 0.2, 0.42, YARD_BOUNDS);
-    const outsideStripper = wx < -7.15 || wx > -5.65 || wz < -0.35 || wz > 0.75;
+    // Wire stripper solid bench (-24, -4) pushes player out
+    const [wx, wz] = resolveYardCircleCollision(-24, -4, 0.42, YARD_BOUNDS);
+    const outsideStripper = wx < -25.15 || wx > -22.85 || wz < -5.55 || wz > -2.45;
     expect(outsideStripper).toBe(true);
 
     // Clamps inside yard bounds

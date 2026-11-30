@@ -32,7 +32,7 @@ export function Atmosphere() {
     <group name="atmosphere">
       {/* Cloudy late-afternoon sky dome */}
       <mesh name="sky_dome" renderOrder={-10}>
-        <sphereGeometry args={[92, 32, 20]} />
+        <sphereGeometry args={[175, 40, 24]} />
         <meshBasicMaterial
           map={skyTexture}
           side={THREE.BackSide}
@@ -61,9 +61,9 @@ function TreeLine() {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       return seed / 0x7fffffff;
     };
-    for (let i = 0; i < 26; i += 1) {
-      const angle = (i / 26) * Math.PI * 2 + rnd() * 0.18;
-      const radius = 25 + rnd() * 8;
+    for (let i = 0; i < 40; i += 1) {
+      const angle = (i / 40) * Math.PI * 2 + rnd() * 0.18;
+      const radius = 52 + rnd() * 22;
       out.push({
         pos: [Math.cos(angle) * radius, 0, Math.sin(angle) * radius],
         scale: 2.6 + rnd() * 2.6,
@@ -103,10 +103,10 @@ function TreeLine() {
 function PowerLines() {
   const { poles, wires } = useMemo(() => {
     const polePositions: Array<[number, number, number]> = [
-      [-26, 0, -28],
-      [-6, 0, -31],
-      [16, 0, -30],
-      [34, 0, -27],
+      [-58, 0, -42],
+      [-18, 0, -48],
+      [24, 0, -46],
+      [64, 0, -41],
     ];
     const wireObjects: THREE.Line[] = [];
     const wireMaterial = new THREE.LineBasicMaterial({
@@ -126,7 +126,7 @@ function PowerLines() {
           points.push(
             new THREE.Vector3(
               a[0] + (b[0] - a[0]) * t,
-              8.4 - sag + lane * 0.18,
+              9.4 - sag + lane * 0.18,
               a[2] + (b[2] - a[2]) * t + lane * 0.45
             )
           );
@@ -143,7 +143,7 @@ function PowerLines() {
       {poles.map((pos, i) => (
         <group key={i} position={pos}>
           <mesh position={[0, 4.2, 0]}>
-            <cylinderGeometry args={[0.09, 0.14, 8.4, 8]} />
+            <cylinderGeometry args={[0.11, 0.17, 9.4, 8]} />
             <meshStandardMaterial color="#4a4238" roughness={0.92} />
           </mesh>
           <mesh position={[0, 7.6, 0]}>
@@ -168,24 +168,30 @@ function PowerLines() {
 function DistantSheds() {
   return (
     <group name="distant_sheds">
-      <group position={[-20, 0, -34]}>
-        <mesh position={[0, 3.2, 0]} castShadow={false}>
-          <boxGeometry args={[14, 6.4, 8]} />
+      <group position={[-48, 0, -54]}>
+        <mesh position={[0, 4.4, 0]} castShadow={false}>
+          <boxGeometry args={[22, 8.8, 12]} />
           <meshStandardMaterial color="#565a58" roughness={0.9} />
         </mesh>
-        <mesh position={[0, 6.6, 0]} rotation={[0, 0, 0.05]}>
-          <boxGeometry args={[14.6, 0.3, 8.6]} />
+        <mesh position={[0, 9.2, 0]} rotation={[0, 0, 0.04]}>
+          <boxGeometry args={[23, 0.4, 13]} />
           <meshStandardMaterial color="#3f4340" roughness={0.85} metalness={0.3} />
         </mesh>
       </group>
-      <group position={[24, 0, -36]}>
-        <mesh position={[0, 2.4, 0]}>
-          <boxGeometry args={[10, 4.8, 7]} />
+      <group position={[46, 0, -58]}>
+        <mesh position={[0, 3.4, 0]}>
+          <boxGeometry args={[16, 6.8, 10]} />
           <meshStandardMaterial color="#5d5c56" roughness={0.92} />
         </mesh>
       </group>
-      <mesh position={[36, 2.5, -30]} rotation={[0, 0.4, 0]}>
-        <cylinderGeometry args={[0.7, 0.9, 5, 12]} />
+      <group position={[70, 0, -40]}>
+        <mesh position={[0, 3.2, 0]}>
+          <boxGeometry args={[14, 6.4, 9]} />
+          <meshStandardMaterial color="#55595a" roughness={0.9} />
+        </mesh>
+      </group>
+      <mesh position={[64, 3.4, -34]} rotation={[0, 0.4, 0]}>
+        <cylinderGeometry args={[1.0, 1.3, 7, 12]} />
         <meshStandardMaterial color="#4c4f4e" roughness={0.8} metalness={0.3} />
       </mesh>
     </group>

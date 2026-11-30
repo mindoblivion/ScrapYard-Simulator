@@ -6,6 +6,8 @@ import { YardWorld } from './YardWorld';
 import { ScrapObjects } from './ScrapObjects';
 import { PlayerRig } from './PlayerRig';
 import { ParticleEffects } from './ParticleEffects';
+import { Atmosphere } from './Atmosphere';
+import { PostFX } from './PostFX';
 import { SHIFT_DURATION_SECONDS } from '../sim/simulatorSystems';
 
 function DropPreviewMarker({
@@ -56,21 +58,21 @@ function ShiftAtmosphere() {
   return (
     <>
       <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 26, 66]} />
+      <fog attach="fog" args={[skyColor, 46, 132]} />
       <hemisphereLight args={['#DDEBF7', '#5E5346', ratio < 0.25 ? 0.72 : 0.85]} />
       <directionalLight
-        position={[14, 22, 12]}
+        position={[26, 40, 22]}
         intensity={sunIntensity}
         color={sunColor}
         castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.0005}
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
         shadow-camera-near={2}
-        shadow-camera-far={60}
-        shadow-camera-left={-15}
-        shadow-camera-right={15}
-        shadow-camera-top={15}
-        shadow-camera-bottom={-15}
+        shadow-camera-far={130}
+        shadow-camera-left={-38}
+        shadow-camera-right={38}
+        shadow-camera-top={38}
+        shadow-camera-bottom={-38}
       />
     </>
   );
@@ -124,7 +126,7 @@ export function GameCanvas({
       shadows
       dpr={fpsCap === 30 ? [1, 1] : [1, 1.5]}
       frameloop={hostPaused ? 'never' : 'always'}
-      camera={{ fov: 64, near: 0.1, far: 110, position: [0, 1.65, 5.5] }}
+      camera={{ fov: 64, near: 0.1, far: 220, position: [-3.5, 1.65, 13] }}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',
@@ -146,11 +148,13 @@ export function GameCanvas({
       }}
     >
       <ShiftAtmosphere />
+      <Atmosphere />
       <YardWorld />
       <ScrapObjects />
       <ParticleEffects />
       <PlayerRig dropPointRef={dropPointRef} />
       <DropPreviewMarker dropPointRef={dropPointRef} />
+      <PostFX />
     </Canvas>
   );
 }
