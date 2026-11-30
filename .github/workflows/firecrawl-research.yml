@@ -69,6 +69,7 @@ jobs:
 
           echo "Research completed successfully."
 
+      - 
       - name: Create readable research report
         run: |
           set -euo pipefail
@@ -83,15 +84,19 @@ jobs:
             echo
             echo "## Results"
             echo
+
             jq -r '
-              (.data // [])[] |
+              [(.data // []) | .. | objects | select(has("url"))] |
+              unique_by(.url)[] |
               "### " + (.title // "Untitled") + "\n\n" +
               "URL: " + (.url // "Unavailable") + "\n\n" +
-              (.description // .markdown // "No summary available") +
+              (.description // .markdown // .content // "No summary available") +
               "\n\n---\n"
             ' research/results.json
+
           } > research/REPORT.md
 
+      
       - name: Add research summary to GitHub Actions
         run: |
           echo "## Firecrawl Research" >> "$GITHUB_STEP_SUMMARY"
@@ -99,11 +104,13 @@ jobs:
           jq -r '.query' research/request.json \
             >> "$GITHUB_STEP_SUMMARY"
           echo >> "$GITHUB_STEP_SUMMARY"
+
           jq -r '
-            (.data // [])[] |
+            [(.data // []) | .. | objects | select(has("url"))] |
+            unique_by(.url)[] |
             "- [" + (.title // "Untitled") + "](" +
             (.url // "#") + "): " +
-            (.description // "No summary")
+            (.description // .markdown // .content // "No summary available")
           ' research/results.json \
             >> "$GITHUB_STEP_SUMMARY"
 
