@@ -437,6 +437,42 @@ export function computeMaterialSpotPrice(
   return Math.round(def.basePricePerKg * mult * 100) / 100;
 }
 
+/**
+ * Insulated copper wire (ICW) is graded by copper recovery: yards price each
+ * wire class roughly in proportion to the copper left after stripping
+ * (e.g. Reliable Recycling: #1 Insulated 80%+ $3.10/lb, Romex 65% $2.45,
+ * Communication 50% $1.50; Rockaway Recycling: THHN 74-78% $3.20, Romex 64-68%
+ * $2.35, ICW 45-50% $1.50 - Firecrawl research run 46553382264).
+ *
+ * The recovery figures match the Wire Stripper's base copper ratios, and the
+ * registry base price stays the "mixed wire" reference so un-graded wire (old
+ * saves, customer claims) is valued exactly as before.
+ */
+export const ICW_COPPER_RECOVERY: Record<WireCondition, number> = {
+  clean_wire: 0.72,
+  mixed_wire: 0.64,
+  heavy_insulated: 0.54,
+  damaged_contaminated: 0.48,
+};
+
+/** Short yard-style grade label for a wire class, e.g. "#1 ICW ~72% Cu". */
+export const ICW_GRADE_LABEL: Record<WireCondition, string> = {
+  clean_wire: '#1 ICW',
+  mixed_wire: '#2 ICW',
+  heavy_insulated: 'Heavy Jacket ICW',
+  damaged_contaminated: 'Low-Grade ICW',
+};
+
+export function icwGradeLabel(condition: WireCondition): string {
+  return `${ICW_GRADE_LABEL[condition]} ~${Math.round(ICW_COPPER_RECOVERY[condition] * 100)}% Cu`;
+}
+
+/** Price multiplier for an insulated wire class, relative to mixed wire. */
+export function icwRecoveryMultiplier(condition: WireCondition | undefined): number {
+  if (!condition) return 1;
+  return ICW_COPPER_RECOVERY[condition] / ICW_COPPER_RECOVERY.mixed_wire;
+}
+
 export function isItemMagnetic(
   grade: MetalGradeId,
   contaminationType: ContaminationType = 'none'
@@ -455,6 +491,7 @@ export function computeEffectiveItemResaleValue(
     compressionQualityPct?: number;
     partConditionPct?: number;
     ingotPurityPct?: number;
+    wireCondition?: WireCondition;
   }
 ): number {
   const def = MATERIAL_REGISTRY[grade];
@@ -484,6 +521,9 @@ export function computeEffectiveItemResaleValue(
   } else if (options?.partConditionPct !== undefined) {
     const clampedCond = Math.max(10, Math.min(100, options.partConditionPct));
     qualityMult = 0.55 + (clampedCond / 100) * 0.6;
+  }
+  if (effectiveGrade === 'insulated_copper_wire' && options?.wireCondition) {
+    qualityMult *= icwRecoveryMultiplier(options.wireCondition);
   }
 
   const sortMult =

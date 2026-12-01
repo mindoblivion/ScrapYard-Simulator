@@ -1,6 +1,7 @@
 import {
   MATERIAL_REGISTRY,
   computeEffectiveItemResaleValue,
+  icwGradeLabel,
   isItemMagnetic,
   type ContaminationType,
   type MetalGradeId,
@@ -164,7 +165,7 @@ export function buildVisualFinding(spec: {
     const wSpec = WIRE_CONDITION_SPECS[spec.wireCondition];
     const extraPct = Math.round(spec.contaminationRate * 100);
     const grimeNote = extraPct > 0 ? ` (+~${extraPct}% dirt/oil)` : '';
-    return `${wSpec.label} (${spec.weightKg.toFixed(1)} kg)${grimeNote} — ${wSpec.shortHint}.`;
+    return `${wSpec.label} — ${icwGradeLabel(spec.wireCondition)} (${spec.weightKg.toFixed(1)} kg)${grimeNote} — ${wSpec.shortHint}.`;
   }
   if (spec.contaminationType === 'insulation_coat') {
     const pct = Math.round(spec.contaminationRate * 100);
@@ -295,7 +296,7 @@ export function generateCustomerDelivery(
       trueGrade,
       weightKg,
       marketMultipliers,
-      { contaminationRate, contaminationType }
+      { contaminationRate, contaminationType, wireCondition }
     );
 
     claimedTotalResale += claimedItemVal;

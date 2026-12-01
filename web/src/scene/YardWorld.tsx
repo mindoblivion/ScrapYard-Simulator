@@ -222,14 +222,33 @@ function ObjectiveBeacon() {
   if (!nextStep) return null;
 
   return (
-    <mesh
-      ref={ringRef}
-      position={[nextStep.waypoint[0], 0.06, nextStep.waypoint[2]]}
-      rotation={[-Math.PI / 2, 0, 0]}
-    >
-      <ringGeometry args={[0.72, 0.92, 28]} />
-      <meshBasicMaterial color="#F59E0B" transparent opacity={0.75} side={THREE.DoubleSide} />
-    </mesh>
+    <group>
+      <mesh
+        ref={ringRef}
+        position={[nextStep.waypoint[0], 0.06, nextStep.waypoint[2]]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <ringGeometry args={[0.72, 0.92, 28]} />
+        <meshBasicMaterial color="#F59E0B" transparent opacity={0.75} side={THREE.DoubleSide} />
+      </mesh>
+      {/* Tall soft light pillar so the next guide step is findable from across
+          the yard (reviews of junkyard sims flag a "lack of direction"). One
+          unlit, non-shadow draw; raycasts ignore it so it never blocks E. */}
+      <mesh
+        position={[nextStep.waypoint[0], 3.2, nextStep.waypoint[2]]}
+        raycast={() => null}
+        renderOrder={2}
+      >
+        <cylinderGeometry args={[0.16, 0.42, 6.4, 12, 1, true]} />
+        <meshBasicMaterial
+          color="#FBBF24"
+          transparent
+          opacity={0.22}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
   );
 }
 

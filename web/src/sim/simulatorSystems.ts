@@ -471,3 +471,90 @@ export function computeShiftChecklist(params: {
     },
   ];
 }
+
+/**
+ * Shift-guide milestone rewards.
+ *
+ * Research (Firecrawl runs 46553373134 / 46553399776): Junkyard Simulator
+ * reviews call out "a lack of reward when you complete mammoth tasks" and a
+ * lack of direction (completexbox.co.uk), and FTUE guides stress early wins in
+ * the first minutes (progamespoint.com, nastyrodent.com). Each guide step now
+ * pays a one-time bonus the first time it is done. Total = $350, roughly one
+ * early station upgrade, so a first session ends with a meaningful choice.
+ * No timers, no premium currency: rewards are earned by playing only.
+ */
+export interface GuideStepReward {
+  cash: number;
+  xp: number;
+}
+
+export const GUIDE_STEP_REWARDS: Record<string, GuideStepReward> = {
+  sort_bin: { cash: 25, xp: 10 },
+  sell_scale: { cash: 40, xp: 15 },
+  customer_buy: { cash: 50, xp: 20 },
+  strip_wire: { cash: 60, xp: 25 },
+  bale_or_car: { cash: 75, xp: 30 },
+  foundry_ingot: { cash: 100, xp: 40 },
+};
+
+export interface GuideRewardPayout {
+  newlyClaimed: string[];
+  cash: number;
+  xp: number;
+}
+
+/** Rewards for guide steps that are done but not yet paid out. Pure. */
+export function computeGuideRewardPayout(
+  steps: Pick<ShiftChecklistStep, 'id' | 'done'>[],
+  claimed: readonly string[]
+): GuideRewardPayout {
+  const already = new Set(claimed);
+  const newlyClaimed: string[] = [];
+  let cash = 0;
+  let xp = 0;
+  for (const st of steps) {
+    if (!st.done || already.has(st.id)) continue;
+    const reward = GUIDE_STEP_REWARDS[st.id];
+    if (!reward) continue;
+    newlyClaimed.push(st.id);
+    cash += reward.cash;
+    xp += reward.xp;
+  }
+  return { newlyClaimed, cash, xp };
+}
+
+/**
+ * Save migration for guide rewards: saves written before rewards existed have
+ * no `guideRewardsClaimed`. Steps already done in such a save are treated as
+ * claimed, so loading an old save never pays a retroactive lump sum.
+ */
+export function backfillGuideRewardsClaimed(
+  claimed: string[] | undefined,
+  steps: Pick<ShiftChecklistStep, 'id' | 'done'>[]
+): string[] {
+  if (Array.isArray(claimed)) return claimed.filter((id) => typeof id === 'string');
+  return steps.filter((st) => st.done).map((st) => st.id);
+}
+
+/**
+ * Distance and on-screen bearing from the player to a guide waypoint.
+ * Camera forward for yaw y is (-sin y, -cos y) on the XZ plane (see PlayerRig).
+ * `relativeRad` is how far the target is clockwise from straight ahead on
+ * screen (0 = ahead, +PI/2 = to the right), wrapped to (-PI, PI].
+ */
+export function computeWaypointBearing(
+  playerPos: readonly [number, number, number],
+  playerYaw: number,
+  waypoint: readonly [number, number, number]
+): { distanceM: number; relativeRad: number } {
+  const dx = waypoint[0] - playerPos[0];
+  const dz = waypoint[2] - playerPos[2];
+  const distanceM = Math.hypot(dx, dz);
+  const targetYaw = Math.atan2(-dx, -dz);
+  // yaw grows counter-clockwise (to the left) seen from above, so a target
+  // with a larger yaw is to the LEFT: screen-clockwise angle is the negative.
+  let rel = -(targetYaw - playerYaw);
+  rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  if (rel === -Math.PI) rel = Math.PI;
+  return { distanceM, relativeRad: rel };
+}

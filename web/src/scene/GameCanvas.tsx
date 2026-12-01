@@ -11,6 +11,7 @@ import { PostFX } from './PostFX';
 import { SHIFT_DURATION_SECONDS } from '../sim/simulatorSystems';
 import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
 import { SKY_PALETTES } from './surfaces';
+import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
 
 function DropPreviewMarker({
   dropPointRef,
@@ -129,6 +130,47 @@ function FrameLimiter({ fps }: { fps: number }) {
   return null;
 }
 
+/**
+ * Low tier only: stop small meshes (bolts, cans, knobs, small scrap pieces,
+ * machine trim) from rendering into the shadow map. At 1024 px over the 80 m
+ * sun frustum a shadow texel is ~8 cm, so casters under ~0.8 m leave only a
+ * small soft blob, yet each one is a full extra draw call in the shadow pass. Research
+ * (Firecrawl run 46553391137: digitalstrategyforce.com, threejsroadmap.com
+ * "Draw Calls: The Silent Killer") ranks draw-call count as the main mobile
+ * WebGL cost. Large casters (sheds, stacks, machines, forklift, people) keep
+ * their shadows. Re-scans every 1.5 s so newly spawned scrap is covered, and
+ * restores everything if the tier leaves 'low'.
+ */
+const SHADOW_PRUNE_RADIUS_M = SHADOW_PRUNE_RADIUS;
+function LowTierShadowPruner({ enabled }: { enabled: boolean }) {
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const pruned = new Set<THREE.Mesh>();
+    const sphere = new THREE.Sphere();
+    const scale = new THREE.Vector3();
+    const scan = () => {
+      scene.updateMatrixWorld();
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || !m.castShadow || pruned.has(m) || !m.geometry) return;
+        if (shouldPruneShadowCaster(m, sphere, scale, SHADOW_PRUNE_RADIUS_M)) {
+          m.castShadow = false;
+          pruned.add(m);
+        }
+      });
+    };
+    if (!enabled) return undefined;
+    scan();
+    const id = window.setInterval(scan, 1500);
+    return () => {
+      window.clearInterval(id);
+      for (const m of pruned) m.castShadow = true;
+      pruned.clear();
+    };
+  }, [scene, enabled]);
+  return null;
+}
+
 /** Applies tier-dependent renderer settings (exposure, shadow filter). */
 function RendererTuning() {
   const { gl } = useThree();
@@ -216,6 +258,7 @@ export function GameCanvas({
       }}
     >
       <RendererTuning />
+      <LowTierShadowPruner enabled={tier === 'low'} />
       {fpsCap === 30 && !hostPaused && <FrameLimiter fps={30} />}
       <ShiftAtmosphere />
       <Atmosphere />

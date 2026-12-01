@@ -67,7 +67,10 @@ export function CustomerNpc() {
           ref={npcGroupRef}
           position={activeCustomer.position}
           rotation={[0, activeCustomer.rotationY, 0]}
-          userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}
+          userData={{
+            interact: { kind: 'customer', customerId: activeCustomer.id },
+            keepShadows: true,
+          }}
         >
           {/* Legs */}
           <mesh

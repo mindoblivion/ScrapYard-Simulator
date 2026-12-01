@@ -136,6 +136,9 @@ import {
   type ShiftDailyStats,
   type UpgradeId,
   type UpgradeLevels,
+  backfillGuideRewardsClaimed,
+  computeGuideRewardPayout,
+  computeShiftChecklist,
 } from './simulatorSystems';
 
 
@@ -359,6 +362,7 @@ export interface GameState {
   dailyStats: ShiftDailyStats;
   marketForecast: MarketForecastItem[];
   shiftGuideDismissed: boolean;
+  guideRewardsClaimed: string[];
   endOfDayModalOpen: boolean;
   endOfDaySummary: EndOfDaySummary | null;
 
@@ -369,6 +373,7 @@ export interface GameState {
   purchaseUpgrade: (upgradeId: UpgradeId) => boolean;
   refreshContracts: () => void;
   dismissShiftGuide: () => void;
+  claimGuideRewards: () => void;
   resetForkliftPosition: () => void;
 
   hydrateFromSave: () => Promise<void>;
@@ -595,6 +600,7 @@ export function calculateScaleSummary(
             compressionQualityPct: item.baleMeta?.compressionQualityPct,
             partConditionPct: item.partMeta?.conditionPct,
             ingotPurityPct: item.ingotMeta?.purityPct,
+            wireCondition: item.wireCondition,
           }
         );
       }
@@ -649,6 +655,27 @@ function buildPurchaseRecord(
   };
 }
 
+/** Shift-guide checklist from live state or a save's data (same fields). */
+export function guideStepsFromState(s: {
+  totalSalesCount: number;
+  items: ScrapItemState[];
+  purchaseHistory: unknown[];
+  wireStripper: { totalProcessedKg: number };
+  hydraulicBaler: { totalBalesProduced: number };
+  vehicleHistory: unknown[];
+  foundry: { totalBatchesCompleted: number };
+}) {
+  return computeShiftChecklist({
+    totalSalesCount: s.totalSalesCount,
+    items: s.items,
+    purchaseHistoryCount: s.purchaseHistory?.length ?? 0,
+    wireStripperStrippedKg: s.wireStripper?.totalProcessedKg ?? 0,
+    hydraulicBalerTotalBales: s.hydraulicBaler?.totalBalesProduced ?? 0,
+    vehicleHistoryCount: s.vehicleHistory?.length ?? 0,
+    foundryIngotsProduced: s.foundry?.totalBatchesCompleted ?? 0,
+  });
+}
+
 export const useGameStore = create<GameState>((set, get) => ({
   initialized: false,
   cash: 1200,
@@ -696,6 +723,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   dailyStats: createEmptyDailyStats(),
   marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
   shiftGuideDismissed: false,
+  guideRewardsClaimed: [],
   endOfDayModalOpen: false,
   endOfDaySummary: null,
 
@@ -704,6 +732,23 @@ export const useGameStore = create<GameState>((set, get) => ({
   dismissShiftGuide: () => {
     set((s) => ({ shiftGuideDismissed: !s.shiftGuideDismissed }));
     scheduleAutosave(get);
+  },
+
+  claimGuideRewards: () => {
+    const s = get();
+    if (!s.initialized) return;
+    const payout = computeGuideRewardPayout(guideStepsFromState(s), s.guideRewardsClaimed);
+    if (payout.newlyClaimed.length === 0) return;
+    set({
+      cash: Math.round((s.cash + payout.cash) * 100) / 100,
+      xp: s.xp + payout.xp,
+      guideRewardsClaimed: [...s.guideRewardsClaimed, ...payout.newlyClaimed],
+    });
+    scheduleAutosave(get);
+    // Let the action's own toast (sale receipt, deal, etc.) read first
+    setTimeout(() => {
+      get().showToast(`Guide milestone! +$${payout.cash} · +${payout.xp} XP`);
+    }, 1800);
   },
 
   resetForkliftPosition: () => {
@@ -924,6 +969,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         dailyStats: d.dailyStats ?? createEmptyDailyStats(),
         marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
         shiftGuideDismissed: d.shiftGuideDismissed ?? false,
+        guideRewardsClaimed: backfillGuideRewardsClaimed(
+          d.guideRewardsClaimed,
+          guideStepsFromState(d)
+        ),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
       });
       get().showToast('Yard progress restored');
@@ -967,6 +1016,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyStats: s.dailyStats,
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
+      guideRewardsClaimed: s.guideRewardsClaimed,
       settings: s.settings,
     });
     await saveToStorage(payload);
@@ -1006,6 +1056,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyStats: s.dailyStats,
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
+      guideRewardsClaimed: s.guideRewardsClaimed,
       settings: s.settings,
     });
     const ok = await getPlatformBridge().exportSaveJson(
@@ -1062,6 +1113,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         dailyStats: d.dailyStats ?? createEmptyDailyStats(),
         marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
         shiftGuideDismissed: d.shiftGuideDismissed ?? false,
+        guideRewardsClaimed: backfillGuideRewardsClaimed(
+          d.guideRewardsClaimed,
+          guideStepsFromState(d)
+        ),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
         pauseMenuOpen: false,
       });
@@ -1108,6 +1163,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyStats: createEmptyDailyStats(),
       marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
       shiftGuideDismissed: false,
+      guideRewardsClaimed: [],
       endOfDayModalOpen: false,
       endOfDaySummary: null,
       lastSaleReceipt: null,
@@ -1396,6 +1452,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             contaminationRate: soldItem.contaminationRate ?? 0,
             contaminationType: soldItem.contaminationType ?? 'none',
             partConditionPct: soldItem.partMeta.conditionPct,
+            wireCondition: soldItem.wireCondition,
           }
         );
         partRevenueByVehicle[soldItem.partMeta.vehicleId] =
@@ -5565,3 +5622,23 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 }));
+
+// Pay one-time guide milestone rewards whenever a guide step becomes done.
+// Runs after every state change but only does work when progress fields move.
+useGameStore.subscribe((state, prev) => {
+  if (!state.initialized) return;
+  if (
+    state.totalSalesCount === prev.totalSalesCount &&
+    state.items === prev.items &&
+    state.purchaseHistory === prev.purchaseHistory &&
+    state.wireStripper.totalProcessedKg === prev.wireStripper.totalProcessedKg &&
+    state.hydraulicBaler.totalBalesProduced === prev.hydraulicBaler.totalBalesProduced &&
+    state.vehicleHistory === prev.vehicleHistory &&
+    state.foundry.totalBatchesCompleted === prev.foundry.totalBatchesCompleted &&
+    state.guideRewardsClaimed === prev.guideRewardsClaimed &&
+    state.initialized === prev.initialized
+  ) {
+    return;
+  }
+  state.claimGuideRewards();
+});

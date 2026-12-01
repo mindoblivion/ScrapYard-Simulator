@@ -82,7 +82,7 @@ export function IndustrialForklift() {
   });
 
   return (
-    <group ref={forkliftGroupRef} name="industrial_forklift">
+    <group ref={forkliftGroupRef} name="industrial_forklift" userData={{ keepShadows: true }}>
       {/* ============================================================ */}
       {/* 1. MAIN CHASSIS & COUNTERWEIGHT                             */}
       {/* ============================================================ */}

@@ -7,6 +7,7 @@ import { MATERIAL_REGISTRY } from '../sim/materials';
 import { YARD_BOUNDS, useGameStore, type InteractTarget } from '../sim/store';
 import { computeForkTipsPosition } from '../sim/forklift';
 import { resolveYardCircleCollision } from '../sim/yardCollision';
+import { findInteractTag } from './interactPick';
 
 function clampYardPosition(x: number, z: number): [number, number] {
   return resolveYardCircleCollision(x, z, 0.42, YARD_BOUNDS);
@@ -222,8 +223,9 @@ export function PlayerRig({
 
     for (const hit of hits) {
       const ud = hit.object.userData;
-      if (!foundInteract && ud?.interact) {
-        foundInteract = ud.interact as InteractTarget;
+      if (!foundInteract) {
+        // Tags may sit on a parent group (e.g. the forklift seat), not the hit mesh
+        foundInteract = findInteractTag<InteractTarget>(hit.object);
       }
       if (!foundDrop && ud?.dropSurface) {
         foundDrop = [hit.point.x, hit.point.y, hit.point.z];
@@ -261,6 +263,7 @@ export function PlayerRig({
       ref={workerRef}
       visible={cameraMode !== 'fps'}
       name="player_worker_avatar"
+      userData={{ keepShadows: true }}
     >
       {/* Boots */}
       <mesh position={[-0.14, 0.1, 0]} castShadow>
