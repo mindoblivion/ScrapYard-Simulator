@@ -8,6 +8,7 @@ import { HydraulicBalerSheet } from './ui/HydraulicBalerSheet';
 import { VehicleSheet } from './ui/VehicleSheet';
 import { VehicleCrusherSheet } from './ui/VehicleCrusherSheet';
 import { FoundrySheet } from './ui/FoundrySheet';
+import { CareerSheet } from './ui/CareerSheet';
 import { useGameStore } from './sim/store';
 
 export function App() {
@@ -28,6 +29,10 @@ export function App() {
       }
       if (s.foundryModalOpen) {
         s.setFoundryModalOpen(false);
+        return;
+      }
+      if (s.careerModalOpen) {
+        s.setCareerModalOpen(false);
         return;
       }
       if (s.vehicleCrusherModalOpen) {
@@ -87,6 +92,7 @@ export function App() {
       <VehicleSheet />
       <VehicleCrusherSheet />
       <FoundrySheet />
+      <CareerSheet />
       <YardModals />
     </main>
   );

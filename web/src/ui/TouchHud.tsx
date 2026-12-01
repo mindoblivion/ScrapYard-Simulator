@@ -73,6 +73,7 @@ export function TouchHud({
   const setStripperModalOpen = useGameStore((s) => s.setStripperModalOpen);
   const setBalerModalOpen = useGameStore((s) => s.setBalerModalOpen);
   const setVehicleModalOpen = useGameStore((s) => s.setVehicleModalOpen);
+  const setCareerModalOpen = useGameStore((s) => s.setCareerModalOpen);
   const pickupScrap = useGameStore((s) => s.pickupScrap);
   const placeHeldScrap = useGameStore((s) => s.placeHeldScrap);
   const sellScaleLoad = useGameStore((s) => s.sellScaleLoad);
@@ -1082,8 +1083,11 @@ export function TouchHud({
             <Star size={14} className="accent-icon" />
             <span className="stat-value tabular">REP {reputation}</span>
           </div>
-          <div
+          <button
+            type="button"
             className="stat-pill career-pill"
+            onClick={() => setCareerModalOpen(true)}
+            aria-label={`Career: level ${career.level}, ${career.rank.title}. Open career ladder.`}
             title={`${career.rank.title} — ${career.rank.blurb}${
               career.payoutBonusPct > 0
                 ? ` (+${(career.payoutBonusPct * 100).toFixed(0)}% sale bonus)`
@@ -1103,7 +1107,7 @@ export function TouchHud({
                 />
               </span>
             </span>
-          </div>
+          </button>
           <div className="stat-pill">
             <Clock size={14} className={shiftTimeRemainingSec <= 30 ? 'accent-icon' : ''} />
             <span className="stat-value tabular">

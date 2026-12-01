@@ -127,6 +127,26 @@ body,
     rgba(245, 158, 11, 0.14) 0%,
     var(--panel-bg) 62%
   );
+  /* It is a real <button> now — undo the browser button chrome. */
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    border-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.career-pill:active {
+  transform: scale(0.97);
+  border-color: var(--amber);
+}
+
+@media (hover: hover) {
+  .career-pill:hover {
+    border-color: rgba(245, 158, 11, 0.7);
+  }
 }
 
 .career-badge {
@@ -2058,3 +2078,265 @@ body,
 
 
 
+
+/* ============================================================
+   Career ladder screen
+   ============================================================ */
+
+.career-sheet {
+  width: min(560px, 100%);
+}
+
+.career-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #1c1206;
+  background: linear-gradient(160deg, var(--amber-bright), #d97706);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* --- current level hero card --- */
+
+.career-hero {
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      rgba(245, 158, 11, 0.18) 0%,
+      rgba(245, 158, 11, 0) 58%
+    ),
+    #11161b;
+}
+
+.career-hero-rank {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.career-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(160deg, var(--amber-bright), #b45309);
+  color: #1c1206;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 4px 14px rgba(245, 158, 11, 0.28);
+}
+
+.career-hero-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+}
+
+.career-hero-rankname {
+  color: var(--amber-bright);
+}
+
+.career-hero-blurb {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.career-hero-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #1e293b;
+  overflow: hidden;
+}
+
+.career-hero-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--amber), var(--amber-bright));
+  transition: width 0.3s ease-out;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+}
+
+.career-hero-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* --- KPI strip --- */
+
+.career-kpi-row {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (min-width: 460px) {
+  .career-kpi-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.career-kpi-row .kpi-box strong {
+  font-size: 15px;
+}
+
+/* --- next promotion banner --- */
+
+.career-next-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: rgba(56, 189, 248, 0.1);
+  color: #7dd3fc;
+}
+
+.career-next-banner.ceiling {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--amber-bright);
+}
+
+.career-next-banner div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.career-next-banner strong {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.career-next-banner span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* --- ladder rungs --- */
+
+.career-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.career-rung {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: #0f1419;
+  opacity: 0.62;
+}
+
+.career-rung.reached {
+  opacity: 1;
+  border-color: var(--panel-border);
+  background: #131a21;
+}
+
+.career-rung.current {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: linear-gradient(
+    100deg,
+    rgba(245, 158, 11, 0.16),
+    rgba(245, 158, 11, 0.03)
+  );
+}
+
+.career-rung-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #1c242d;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.career-rung.reached .career-rung-badge {
+  background: linear-gradient(160deg, var(--amber-bright), #b45309);
+  border-color: transparent;
+  color: #1c1206;
+}
+
+.career-rung-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.career-rung-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.career-rung-head strong {
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+.career-rung-body small {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.career-rung-lvl {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.career-you {
+  color: var(--amber-bright);
+}
+
+.career-rung-star {
+  flex: 0 0 auto;
+  color: var(--amber-bright);
+}
+
+.career-footnote {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}

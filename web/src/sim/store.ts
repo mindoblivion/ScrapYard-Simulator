@@ -355,6 +355,7 @@ export interface GameState {
   stripperModalOpen: boolean;
   balerModalOpen: boolean;
   vehicleModalOpen: boolean;
+  careerModalOpen: boolean;
 
   // Release Polish: Upgrades, Contracts, Shift Loop & Daily Ledger
   upgrades: UpgradeLevels;
@@ -394,6 +395,7 @@ export interface GameState {
   setStripperModalOpen: (open: boolean) => void;
   setBalerModalOpen: (open: boolean) => void;
   setVehicleModalOpen: (open: boolean) => void;
+  setCareerModalOpen: (open: boolean) => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
   showToast: (msg: string) => void;
 
@@ -713,6 +715,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   stripperModalOpen: false,
   balerModalOpen: false,
   vehicleModalOpen: false,
+  careerModalOpen: false,
   vehicleCrusher: createInitialVehicleCrusherState(),
   vehicleCrusherModalOpen: false,
   forklift: createInitialForkliftState(),
@@ -782,7 +785,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.balerModalOpen ||
       s.vehicleModalOpen ||
       s.vehicleCrusherModalOpen ||
-      s.foundryModalOpen
+      s.foundryModalOpen ||
+      s.careerModalOpen
     ) {
       return;
     }
@@ -1215,6 +1219,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setStripperModalOpen: (open) => set({ stripperModalOpen: open }),
   setBalerModalOpen: (open) => set({ balerModalOpen: open }),
   setVehicleModalOpen: (open) => set({ vehicleModalOpen: open }),
+  setCareerModalOpen: (open) => set({ careerModalOpen: open }),
   setFoundryModalOpen: (open) => set({ foundryModalOpen: open }),
 
   updateSettings: (partial) => {
