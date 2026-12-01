@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore, type InteractTarget } from '../sim/store';
+import { VEHICLE_CALL_POST_POS } from '../sim/yardLayout';
 import {
   DISMANTLING_BAY_POS,
   FLUID_STATION_POS,
@@ -541,7 +542,7 @@ export function VehicleDismantlingStation() {
 
   return (
     <group name="vehicle_dismantling_phase3a">
-      {/* 1. VEHICLE INTAKE PAD (South-Center-East) */}
+      {/* 1. VEHICLE INTAKE PAD (front-East, beside the ELV storage row) */}
       <group position={VEHICLE_INTAKE_POS}>
         <mesh position={[0, 0.018, 0]} receiveShadow userData={{ dropSurface: true }}>
           <boxGeometry args={[2.5, 0.036, 4.1]} />
@@ -560,7 +561,7 @@ export function VehicleDismantlingStation() {
       </group>
 
       {/* Vehicle Intake Call Bell Post */}
-      <group position={[3.85, 0, 5.2]}>
+      <group position={VEHICLE_CALL_POST_POS}>
         <mesh position={[0, 0.65, 0]} castShadow>
           <boxGeometry args={[0.14, 1.3, 0.14]} />
           <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.45} />
@@ -666,7 +667,7 @@ export function VehicleDismantlingStation() {
         </group>
       )}
 
-      {/* 3. VEHICLE DISMANTLING BAY (North-Center) */}
+      {/* 3. VEHICLE DEPOLLUTION / DISMANTLING BAY (East ELV zone) */}
       <group position={DISMANTLING_BAY_POS}>
         {/* Concrete Work Slab */}
         <mesh position={[0, 0.02, 0]} receiveShadow userData={{ dropSurface: true }}>

@@ -4,6 +4,7 @@ import {
   type MetalGradeId,
   type WireCondition,
 } from './materials';
+import { VEHICLE_INTAKE_POS, PARTS_RACK_POS } from './yardLayout';
 
 export type VehicleSellerPersonality =
   | 'regular_owner'
@@ -160,12 +161,14 @@ export interface VehicleTransactionRecord {
   shellRecoveredKg?: number;
 }
 
-export const VEHICLE_INTAKE_POS: [number, number, number] = [14, 0, 11];
-export const VEHICLE_SELLER_POS: [number, number, number] = [16.4, 0, 11.7];
-export const DISMANTLING_BAY_POS: [number, number, number] = [-3, 0, -14];
-export const PARTS_RACK_POS: [number, number, number] = [2.6, 0, -14];
-export const FLUID_STATION_POS: [number, number, number] = [2.6, 0, -9.4];
-export const SHELL_STAGING_POS: [number, number, number] = [-9, 0, -14];
+export {
+  VEHICLE_INTAKE_POS,
+  VEHICLE_SELLER_POS,
+  DISMANTLING_BAY_POS,
+  PARTS_RACK_POS,
+  FLUID_STATION_POS,
+  SHELL_STAGING_POS,
+} from './yardLayout';
 
 export const VEHICLE_ECONOMY = {
   oilDrainDisposalFee: 8,

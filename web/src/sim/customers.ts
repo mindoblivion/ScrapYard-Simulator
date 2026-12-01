@@ -8,6 +8,7 @@ import {
 } from './materials';
 import { WIRE_CONDITION_SPECS } from './wireStripper';
 import type { ScrapItemState } from './saveSystem';
+import { RECEIVING_PAD_CENTER, CUSTOMER_SPAWN_POS } from './yardLayout';
 
 export type CustomerPersonality =
   | 'regular'
@@ -77,9 +78,8 @@ export interface PurchaseRecord {
   outcome: 'purchased' | 'rejected';
 }
 
-export const RECEIVING_PAD_CENTER: [number, number, number] = [2, 0, 14];
-export const CUSTOMER_WAIT_POS: [number, number, number] = [1.05, 0, 14.5];
-export const CUSTOMER_SPAWN_POS: [number, number, number] = [6, 0, 24];
+// Positions come from the zoned yard layout (single source of truth).
+export { RECEIVING_PAD_CENTER, CUSTOMER_WAIT_POS, CUSTOMER_SPAWN_POS } from './yardLayout';
 
 const PERSONALITY_META: Record<
   CustomerPersonality,

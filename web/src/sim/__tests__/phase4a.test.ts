@@ -14,6 +14,7 @@ import {
   createInitialHydraulicBalerState,
 } from '../hydraulicBaler';
 import {
+  SCALE_ZONE,
   YARD_BOUNDS,
   useGameStore,
 } from '../store';
@@ -422,7 +423,8 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
         forklift: {
           ...createInitialForkliftState(),
           isMounted: true,
-          position: [0, 0, -0.2],
+          // fork tips 2.4 m ahead land on the scale deck (same offset as the original layout)
+          position: [SCALE_ZONE.center[0], 0, SCALE_ZONE.center[2] + 3.3],
           rotationY: 0,
           forkHeight: 0.24,
           carriedLoad: {

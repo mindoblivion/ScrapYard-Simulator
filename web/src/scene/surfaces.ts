@@ -1,3 +1,16 @@
+import {
+  BALE_STORAGE_POS,
+  CRUSHER_OUTPUT_POS,
+  CRUSHER_POS,
+  DISMANTLING_BAY_POS,
+  FLUID_STATION_POS,
+  FORKLIFT_PARK_POS,
+  FOUNDRY_CHARGE_PAD_POS,
+  INBOUND_LANE_X,
+  OUTBOUND_LANE_X,
+  SHELL_STAGING_POS,
+  VEHICLE_INTAKE_POS,
+} from '../sim/yardLayout';
 import * as THREE from 'three';
 import type { PBRSet } from './pbr';
 import { texSize, type SkyPreset } from './quality';
@@ -877,6 +890,29 @@ let yardOverlay: YardOverlay | null = null;
  * the forklift / vehicle routes between stations, oil pools sit where machines
  * park, and broad tonal variation hides tiling of the ground set.
  */
+const LAYOUT_FOR_TRACKS = {
+  inX: INBOUND_LANE_X,
+  outX: OUTBOUND_LANE_X,
+  parkX: FORKLIFT_PARK_POS[0],
+  parkZ: FORKLIFT_PARK_POS[2],
+  baleX: BALE_STORAGE_POS[0],
+  baleZ: BALE_STORAGE_POS[2],
+  crushX: CRUSHER_POS[0],
+  crushZ: CRUSHER_POS[2],
+  crushOutX: CRUSHER_OUTPUT_POS[0],
+  crushOutZ: CRUSHER_OUTPUT_POS[2],
+  chargeX: FOUNDRY_CHARGE_PAD_POS[0],
+  chargeZ: FOUNDRY_CHARGE_PAD_POS[2],
+  intakeX: VEHICLE_INTAKE_POS[0],
+  intakeZ: VEHICLE_INTAKE_POS[2],
+  bayX: DISMANTLING_BAY_POS[0],
+  bayZ: DISMANTLING_BAY_POS[2],
+  fluidX: FLUID_STATION_POS[0],
+  fluidZ: FLUID_STATION_POS[2],
+  stageX: SHELL_STAGING_POS[0],
+  stageZ: SHELL_STAGING_POS[2],
+};
+
 export function getYardOverlayTextures(): YardOverlay {
   if (yardOverlay) return yardOverlay;
   const size = texSize(1024) >= 1024 ? 1024 : 512;
@@ -980,19 +1016,25 @@ export function getYardOverlayTextures(): YardOverlay {
     dctx.setLineDash([]);
   };
 
-  // gate -> forklift park, gate -> vehicle intake -> crusher
-  curve([[2, 21], [2.4, 16], [0.5, 12], [-4, 9]], 1.0, 0.24, 0.42);
-  curve([[3.5, 21], [6, 16], [11, 12.5], [14, 11]], 1.6, 0.3, 0.38);
-  curve([[14, 11], [18, 9.5], [20, 7.5], [19, 5.4]], 1.6, 0.3, 0.34);
-  // crusher output -> foundry charge pad
-  curve([[18.4, 4], [14.6, 0], [14.8, -8], [18.4, -12.6]], 1.0, 0.24, 0.32);
-  // forklift park -> dismantling bay -> shell staging
-  curve([[-4, 9], [-6.5, 2], [-5, -8], [-3, -13]], 1.0, 0.24, 0.32);
-  curve([[-3, -13], [-6, -15.5], [-9, -14]], 1.0, 0.24, 0.3);
-  // forklift park -> baler storage
-  curve([[-4, 9], [-11, 4], [-17, -2], [-21, -6]], 1.0, 0.24, 0.28);
-  // a faint second car path
-  curve([[0.6, 21], [-1, 15], [-2, 10.5]], 1.6, 0.28, 0.18);
+  // Tyre tracks follow the zoned layout (sim/yardLayout.ts):
+  // inbound lane over the weighbridge -> clockwise loop -> spurs into each zone
+  const L = LAYOUT_FOR_TRACKS;
+  curve([[L.inX, 21], [L.inX, 15], [L.inX - 0.4, 10.2], [L.inX - 3, 7.6], [-2, 7.4]], 1.6, 0.3, 0.42);
+  curve([[2, 7.4], [L.outX + 0.4, 10.4], [L.outX, 15], [L.outX, 21]], 1.6, 0.3, 0.36);
+  // the loop itself (westbound south leg, northbound west leg, eastbound north leg, southbound east leg)
+  curve([[11, 7.5], [0, 7.7], [-10.5, 7.4], [-12.2, 4], [-12, -4], [-11.6, -8.6], [-6, -9.2], [4, -8.8], [10.6, -9], [11.2, -4], [11, 4], [10.4, 7.4]], 1.6, 0.3, 0.34);
+  // forklift lanes from its bay: sorting floor, baler, stockpiles, crusher output, foundry
+  curve([[L.parkX, L.parkZ], [L.parkX, -5.2], [-8, -8.6], [-15.6, -8.2], [L.baleX + 1.5, L.baleZ]], 1.0, 0.24, 0.3);
+  curve([[-10, -9.6], [-9.5, -13.2]], 1.0, 0.24, 0.26);
+  curve([[3, -9.4], [3, -13.4]], 1.0, 0.24, 0.26);
+  curve([[11, -6], [14.6, -5], [L.crushOutX - 1.5, L.crushOutZ]], 1.0, 0.24, 0.3);
+  curve([[11.4, -9.4], [14.2, -13.5], [L.chargeX - 2.2, L.chargeZ]], 1.0, 0.24, 0.3);
+  // ELV chain: loop -> intake pad -> dismantling bay -> shell staging -> crusher
+  curve([[11, 7.6], [14, 9.6], [L.intakeX, L.intakeZ - 1.8]], 1.6, 0.3, 0.34);
+  curve([[L.intakeX + 0.5, L.intakeZ - 2], [19.5, 8.6], [L.bayX - 1, L.bayZ + 1.2]], 1.6, 0.3, 0.3);
+  curve([[L.bayX - 2, L.bayZ], [L.stageX + 0.4, L.stageZ + 2.2], [L.stageX, L.stageZ - 0.6], [L.crushX - 2.2, L.crushZ]], 1.6, 0.28, 0.28);
+  // staff parking access (faint)
+  curve([[-15, 9], [-19, 10.6], [-21.5, 13.4]], 1.6, 0.28, 0.16);
 
   // oil pools where machines and vehicles park / drip
   const oil = (wx: number, wz: number, r: number, a = 0.6) => {
@@ -1021,22 +1063,23 @@ export function getYardOverlayTextures(): YardOverlay {
       wctx.globalCompositeOperation = 'source-over';
     }
   };
-  oil(-4, 9, 1.1);
-  oil(-3.4, 8.2, 0.6, 0.45);
-  oil(19.6, 5.2, 1.2);
-  oil(-3, -14, 1.3);
-  oil(2.6, -9.4, 0.9, 0.7);
-  oil(14, 11, 0.9);
-  oil(18.4, -13, 0.7, 0.4);
-  oil(-21, -6.4, 0.6, 0.35);
+  oil(L.parkX, L.parkZ, 1.1);
+  oil(L.parkX + 0.6, L.parkZ - 0.8, 0.6, 0.45);
+  oil(L.crushOutX, L.crushOutZ, 1.2);
+  oil(L.bayX, L.bayZ, 1.3);
+  oil(L.fluidX, L.fluidZ, 0.9, 0.7);
+  oil(L.intakeX, L.intakeZ, 0.9);
+  oil(L.chargeX, L.chargeZ, 0.7, 0.4);
+  oil(L.baleX, L.baleZ, 0.6, 0.35);
+  oil(L.inX, 14.7, 0.8, 0.3);
 
   // damp rims around the existing puddles (positions mirror YardProps)
   const puddles: Array<[number, number, number]> = [
-    [-16.2, 5.4, 1.6],
-    [-18.4, -12.8, 1.4],
-    [7.6, 3.4, 1.3],
-    [24.0, -11.6, 1.6],
-    [-9.6, 15.6, 1.2],
+    [-12.3, -2.0, 1.6],
+    [2.0, -9.4, 1.4],
+    [11.2, 1.4, 1.3],
+    [-1.5, 7.8, 1.6],
+    [-22.6, 15.8, 1.2],
   ];
   for (const [x, z, r] of puddles) {
     const cx = toX(x);

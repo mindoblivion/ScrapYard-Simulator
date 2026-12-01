@@ -1,3 +1,12 @@
+import {
+  BALER_POS,
+  FOUNDRY_CHARGE_PAD_POS,
+  GATE_BELL_POS,
+  SCALE_CENTER,
+  SORTING_BINS_X,
+  SORTING_BIN_ZS,
+  WIRE_STRIPPER_POS,
+} from './yardLayout';
 import { MATERIAL_LIST, MATERIAL_REGISTRY, type MetalGradeId } from './materials';
 import type { ScrapItemState } from './saveSystem';
 
@@ -423,42 +432,42 @@ export function computeShiftChecklist(params: {
       label: 'Sort 1 scrap piece into a color bin (+15%)',
       hint: 'Carry copper/aluminum/steel to the matching East Sorting Bin',
       done: hasSorted,
-      waypoint: [16, 0.2, -2.2],
+      waypoint: [SORTING_BINS_X, 0.2, SORTING_BIN_ZS[1]],
     },
     {
       id: 'sell_scale',
       label: 'Weigh & sell scrap on Platform Scale',
       hint: 'Drop scrap on scale deck and press green WEIGH & SELL button',
       done: hasSold,
-      waypoint: [0, 0.25, -3.5],
+      waypoint: [SCALE_CENTER[0], 0.25, SCALE_CENTER[2]],
     },
     {
       id: 'customer_buy',
       label: 'Ring Gate Bell & buy a delivery lot',
       hint: 'Ring amber Gate Bell at South Gate, test with Magnet, negotiate deal',
       done: hasCustomerBuy,
-      waypoint: [2.4, 0.4, 17.9],
+      waypoint: [GATE_BELL_POS[0], 0.4, GATE_BELL_POS[2] - 0.4],
     },
     {
       id: 'strip_wire',
       label: 'Strip insulated copper wire in M-200',
       hint: 'Carry insulated wire to West Benchtop Wire Stripper',
       done: hasStripped,
-      waypoint: [-24, 0.5, -4],
+      waypoint: [WIRE_STRIPPER_POS[0], 0.5, WIRE_STRIPPER_POS[2]],
     },
     {
       id: 'bale_or_car',
       label: 'Compress a Bale or Dismantle a Junk Car',
       hint: 'Feed aluminum into Baler HB-40 or summon a car at Intake Post',
       done: hasBaledOrCar,
-      waypoint: [-21, 0.5, -10],
+      waypoint: [BALER_POS[0], 0.5, BALER_POS[2]],
     },
     {
       id: 'foundry_ingot',
       label: 'Smelt & pour pure ingots in Foundry F-900',
       hint: 'Charge Bare Copper or Aluminum into East Foundry Furnace',
       done: hasIngot,
-      waypoint: [18.4, 0.3, -13],
+      waypoint: [FOUNDRY_CHARGE_PAD_POS[0], 0.3, FOUNDRY_CHARGE_PAD_POS[2]],
     },
   ];
 }

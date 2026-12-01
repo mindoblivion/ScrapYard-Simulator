@@ -4,6 +4,7 @@ import {
   type MetalGradeId,
 } from './materials';
 import type { VehicleShellComposition, VehicleState } from './vehicles';
+import { CRUSHER_POS, CRUSHER_OUTPUT_POS } from './yardLayout';
 
 export type CrusherProgram =
   | 'standard_cube'
@@ -88,9 +89,7 @@ export interface VehicleCrusherState {
   totalDisposalCostPaid: number;
 }
 
-export const CRUSHER_POS: [number, number, number] = [22, 0, 5];
-export const CRUSHER_LOAD_POS: [number, number, number] = [22, 0.34, 5];
-export const CRUSHER_OUTPUT_POS: [number, number, number] = [18.5, 0, 5.35];
+export { CRUSHER_POS, CRUSHER_LOAD_POS, CRUSHER_OUTPUT_POS } from './yardLayout';
 
 export const CRUSHER_CONFIG = {
   maxSafeWeightKg: 820,

@@ -1,4 +1,5 @@
 import type { ContaminationType, MetalGradeId, WireCondition } from './materials';
+import { WIRE_STRIPPER_POS } from './yardLayout';
 
 export type WireStripperStatus = 'idle' | 'running' | 'jammed' | 'estop';
 
@@ -38,7 +39,7 @@ export interface WireConditionSpec {
   jamSusceptibility: number;
 }
 
-export const WIRE_STRIPPER_POS: [number, number, number] = [-24, 0, -4];
+export { WIRE_STRIPPER_POS } from './yardLayout';
 
 export const WIRE_CONDITION_SPECS: Record<WireCondition, WireConditionSpec> = {
   clean_wire: {

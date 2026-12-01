@@ -1,36 +1,10 @@
-export interface YardAabbObstacle {
-  id: string;
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
-}
+import { YARD_OBSTACLES, type YardAabbObstacle } from './yardLayout';
 
-// Solid equipment & shed walls for the expanded yard.
-// Positions mirror the sim zone constants: shed (-12,15), stripper (-24,-4),
-// baler (-21,-10), crusher (22,5), foundry furnace (22,-13), parts rack (2.6,-14).
-export const YARD_OBSTACLES: YardAabbObstacle[] = [
-  // Yard Office Shed at (-12, 15) - back/left/right walls + front flanks around doorway
-  { id: 'shed_back', minX: -14.4, maxX: -9.6, minZ: 12.75, maxZ: 13.05 },
-  { id: 'shed_left', minX: -14.45, maxX: -14.15, minZ: 12.75, maxZ: 17.25 },
-  { id: 'shed_right', minX: -9.85, maxX: -9.55, minZ: 12.75, maxZ: 17.25 },
-  { id: 'shed_front_l', minX: -14.35, maxX: -12.7, minZ: 16.92, maxZ: 17.12 },
-  { id: 'shed_front_r', minX: -11.3, maxX: -9.65, minZ: 16.92, maxZ: 17.12 },
-  // Wire Stripper Bench (-24, -4) - rotated 90deg => 2.0 deep in X, 2.8 wide in Z
-  { id: 'wire_stripper', minX: -25.15, maxX: -22.85, minZ: -5.55, maxZ: -2.45 },
-  // Hydraulic Baler Frame (-21, -10) - leaves bale storage at z=-6.4 clear
-  { id: 'hydraulic_baler', minX: -22.15, maxX: -19.85, minZ: -11.5, maxZ: -8.5 },
-  // Vehicle Crusher Main Frame (22, 5) - leaves output bench at x=18.5 clear
-  { id: 'vehicle_crusher', minX: 20.35, maxX: 23.65, minZ: 2.55, maxZ: 7.45 },
-  // Foundry Furnace Main Housing (22, -13) - leaves charge pad x=18.4 & cooling rack z=-8.6 clear
-  { id: 'foundry_furnace', minX: 20.8, maxX: 23.2, minZ: -14.2, maxZ: -11.8 },
-  // Two-tier Parts Rack (2.6, -14)
-  { id: 'parts_rack', minX: 1.7, maxX: 3.5, minZ: -15.2, maxZ: -12.8 },
-  // Fluid recovery caddy (2.6, -9.4)
-  { id: 'fluid_station', minX: 1.9, maxX: 3.3, minZ: -9.9, maxZ: -8.9 },
-  // Sorting Bins Back Stop Wall (open front toward -X so scrap can be placed in bins)
-  { id: 'sorting_bins_back', minX: 17.35, maxX: 17.75, minZ: -7.75, maxZ: 7.75 },
-];
+// Solid equipment, shed walls, stockpiles, containers, barriers and bollards are
+// all generated from the zoned yard layout (sim/yardLayout.ts) so collision
+// always matches what is rendered.
+export { YARD_OBSTACLES };
+export type { YardAabbObstacle };
 
 export function resolveYardCircleCollision(
   x: number,

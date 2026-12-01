@@ -471,7 +471,7 @@ export function VehicleCrusherStation() {
         </group>
       </group>
 
-      {/* Output Separation & Collection Bench at CRUSHER_OUTPUT_POS [4.65, 0, 8.35] */}
+      {/* Output Separation & Collection Bench at CRUSHER_OUTPUT_POS (yardLayout) */}
       <group
         position={CRUSHER_OUTPUT_POS}
         userData={{ interact: { kind: 'crusher_separator_bench' } }}
