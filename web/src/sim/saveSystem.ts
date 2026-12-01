@@ -230,6 +230,9 @@ export interface SaveDataV9 extends SaveDataV8 {
   dailyStats: ShiftDailyStats;
   marketForecast: MarketForecastItem[];
   shiftGuideDismissed: boolean;
+  /** Guide steps whose one-time reward was paid. Optional: absent in saves
+   *  written before guide rewards existed (backfilled on load, no lump sum). */
+  guideRewardsClaimed?: string[];
 }
 
 export interface SavePayload {

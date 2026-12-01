@@ -167,7 +167,7 @@ export function VehicleCrusherStation() {
           <meshStandardMaterial
             map={concrete.map}
             normalMap={concrete.normalMap}
-            roughnessMap={concrete.roughnessMap}
+            roughnessMap={concrete.roughnessMap} metalnessMap={concrete.metalnessMap} aoMap={concrete.aoMap}
             roughness={1}
             metalness={0.04}
           />
@@ -183,7 +183,7 @@ export function VehicleCrusherStation() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#3b444e"
             metalness={0.78}
             roughness={0.5}
@@ -202,7 +202,7 @@ export function VehicleCrusherStation() {
             <meshStandardMaterial
               map={painted.map}
               normalMap={painted.normalMap}
-              roughnessMap={painted.roughnessMap}
+              roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
               color="#c9760f"
               metalness={0.65}
               roughness={0.5}
@@ -216,7 +216,7 @@ export function VehicleCrusherStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#a75a10"
             metalness={0.55}
             roughness={0.5}
@@ -250,7 +250,7 @@ export function VehicleCrusherStation() {
             <meshStandardMaterial
               map={steel.map}
               normalMap={steel.normalMap}
-              roughnessMap={steel.roughnessMap}
+              roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
               color="#4b5563"
               metalness={0.82}
               roughness={0.4}
@@ -277,7 +277,7 @@ export function VehicleCrusherStation() {
             <meshStandardMaterial
               map={steel.map}
               normalMap={steel.normalMap}
-              roughnessMap={steel.roughnessMap}
+              roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
               color="#66707c"
               metalness={0.7}
               roughness={0.5}
@@ -471,7 +471,7 @@ export function VehicleCrusherStation() {
         </group>
       </group>
 
-      {/* Output Separation & Collection Bench at CRUSHER_OUTPUT_POS [4.65, 0, 8.35] */}
+      {/* Output Separation & Collection Bench at CRUSHER_OUTPUT_POS (yardLayout) */}
       <group
         position={CRUSHER_OUTPUT_POS}
         userData={{ interact: { kind: 'crusher_separator_bench' } }}

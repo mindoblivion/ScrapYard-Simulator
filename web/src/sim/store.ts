@@ -111,6 +111,16 @@ import {
 import { emitParticles } from './particleEvents';
 import { resolveYardCircleCollision } from './yardCollision';
 import {
+  FORKLIFT_PARK_POS,
+  PLAYER_SPAWN,
+  SCALE_CENTER,
+  SCALE_FORK_DROP_POS,
+  SORTING_BINS_X,
+  SORTING_BIN_ZS,
+  YARD_EXTENTS,
+} from './yardLayout';
+import { relayoutSavedState } from './layoutMigration';
+import {
   SHIFT_DURATION_SECONDS,
   UPGRADE_SPECS,
   applyForecastToMultipliers,
@@ -126,6 +136,9 @@ import {
   type ShiftDailyStats,
   type UpgradeId,
   type UpgradeLevels,
+  backfillGuideRewardsClaimed,
+  computeGuideRewardPayout,
+  computeShiftChecklist,
 } from './simulatorSystems';
 
 
@@ -189,15 +202,10 @@ export interface InspectionFeedbackToast {
   message: string;
 }
 
-export const YARD_BOUNDS = {
-  minX: -29.5,
-  maxX: 29.5,
-  minZ: -21.5,
-  maxZ: 19.5,
-};
+export const YARD_BOUNDS = { ...YARD_EXTENTS };
 
 export const SCALE_ZONE = {
-  center: [0, 0.24, -3.5] as [number, number, number],
+  center: [...SCALE_CENTER] as [number, number, number],
   halfW: 1.15,
   halfD: 0.95,
 };
@@ -207,10 +215,10 @@ export const SORTING_BINS: Array<{
   center: [number, number, number];
   label: string;
 }> = [
-  { grade: 'aluminum_can', center: [16, 0.16, -6.6], label: 'ALUMINUM BIN' },
-  { grade: 'copper_pipe', center: [16, 0.16, -2.2], label: 'COPPER BIN' },
-  { grade: 'brass_valve', center: [16, 0.16, 2.2], label: 'BRASS BIN' },
-  { grade: 'ferrous_steel', center: [16, 0.16, 6.6], label: 'STEEL BIN' },
+  { grade: 'aluminum_can', center: [SORTING_BINS_X, 0.16, SORTING_BIN_ZS[0]], label: 'ALUMINUM BIN' },
+  { grade: 'copper_pipe', center: [SORTING_BINS_X, 0.16, SORTING_BIN_ZS[1]], label: 'COPPER BIN' },
+  { grade: 'brass_valve', center: [SORTING_BINS_X, 0.16, SORTING_BIN_ZS[2]], label: 'BRASS BIN' },
+  { grade: 'ferrous_steel', center: [SORTING_BINS_X, 0.16, SORTING_BIN_ZS[3]], label: 'STEEL BIN' },
 ];
 
 function randomWeight(grade: MetalGradeId): number {
@@ -231,34 +239,34 @@ function createStarterItems(): ScrapItemState[] {
     pos: [number, number, number];
     wireCondition?: WireCondition;
   }> = [
-    // Scattered spawn-area litter (South-West near the worker start)
-    { grade: 'aluminum_can', pos: [-8.5, 0.15, 10.0] },
-    { grade: 'aluminum_can', pos: [-7.8, 0.15, 11.2] },
-    { grade: 'aluminum_can', pos: [-9.6, 0.15, 12.4] },
-    { grade: 'copper_pipe', pos: [-10.2, 0.15, 8.4] },
-    { grade: 'copper_pipe', pos: [-9.1, 0.15, 9.2] },
-    // Brass near the office / weigh apron
-    { grade: 'brass_valve', pos: [-6.4, 0.15, 6.2] },
-    { grade: 'brass_valve', pos: [-5.5, 0.15, 4.8] },
-    // Heavy steel chunks around the yard (scattered far apart)
-    { grade: 'ferrous_steel', pos: [-12.5, 0.18, 5.2] },
-    { grade: 'ferrous_steel', pos: [7.4, 0.18, 12.2] },
-    { grade: 'copper_pipe', pos: [-16.8, 0.15, -0.8] },
-    { grade: 'aluminum_can', pos: [6.2, 0.15, -8.4] },
-    { grade: 'ferrous_steel', pos: [-14.2, 0.18, -3.4] },
-    // Aluminum sheet stacks near the baler bay
+    // Walk-in drop-off litter on the scale-house apron (by the worker start)
+    { grade: 'aluminum_can', pos: [-9.3, 0.15, 11.1] },
+    { grade: 'aluminum_can', pos: [-8.7, 0.15, 12.7] },
+    { grade: 'aluminum_can', pos: [-6.2, 0.15, 11.0] },
+    { grade: 'copper_pipe', pos: [-9.8, 0.15, 12.3] },
+    { grade: 'copper_pipe', pos: [-6.4, 0.15, 12.9] },
+    // Brass by the office / scale house
+    { grade: 'brass_valve', pos: [-11.6, 0.15, 12.2] },
+    { grade: 'brass_valve', pos: [-12.5, 0.15, 11.7] },
+    // Heavy steel chunks in front of the ferrous stockpiles / on the sorting floor
+    { grade: 'ferrous_steel', pos: [-8.5, 0.18, -14.0] },
+    { grade: 'ferrous_steel', pos: [2.0, 0.18, -14.0] },
+    { grade: 'copper_pipe', pos: [-19.4, 0.15, 6.6] },
+    { grade: 'aluminum_can', pos: [3.6, 0.15, -3.0] },
+    { grade: 'ferrous_steel', pos: [-1.8, 0.18, -3.2] },
+    // Aluminum sheet stacks in the baler zone
     { grade: 'aluminum_sheet', pos: [-17.6, 0.16, -9.2] },
     { grade: 'aluminum_sheet', pos: [-17.0, 0.16, -8.1] },
-    { grade: 'aluminum_sheet', pos: [4.5, 0.16, 6.8] },
-    // Insulated wire spools staged by the West stripper bench
+    { grade: 'aluminum_sheet', pos: [-18.0, 0.16, -11.2] },
+    // Insulated wire spools staged by the stripper bench in the non-ferrous shed
     {
       grade: 'insulated_copper_wire',
-      pos: [-20.8, 0.16, -2.2],
+      pos: [WIRE_STRIPPER_POS[0] + 3.2, 0.16, WIRE_STRIPPER_POS[2] + 1.8],
       wireCondition: 'clean_wire',
     },
     {
       grade: 'insulated_copper_wire',
-      pos: [-21.6, 0.16, -3.4],
+      pos: [WIRE_STRIPPER_POS[0] + 2.4, 0.16, WIRE_STRIPPER_POS[2] + 0.6],
       wireCondition: 'heavy_insulated',
     },
   ];
@@ -354,6 +362,7 @@ export interface GameState {
   dailyStats: ShiftDailyStats;
   marketForecast: MarketForecastItem[];
   shiftGuideDismissed: boolean;
+  guideRewardsClaimed: string[];
   endOfDayModalOpen: boolean;
   endOfDaySummary: EndOfDaySummary | null;
 
@@ -364,6 +373,7 @@ export interface GameState {
   purchaseUpgrade: (upgradeId: UpgradeId) => boolean;
   refreshContracts: () => void;
   dismissShiftGuide: () => void;
+  claimGuideRewards: () => void;
   resetForkliftPosition: () => void;
 
   hydrateFromSave: () => Promise<void>;
@@ -590,6 +600,7 @@ export function calculateScaleSummary(
             compressionQualityPct: item.baleMeta?.compressionQualityPct,
             partConditionPct: item.partMeta?.conditionPct,
             ingotPurityPct: item.ingotMeta?.purityPct,
+            wireCondition: item.wireCondition,
           }
         );
       }
@@ -644,6 +655,27 @@ function buildPurchaseRecord(
   };
 }
 
+/** Shift-guide checklist from live state or a save's data (same fields). */
+export function guideStepsFromState(s: {
+  totalSalesCount: number;
+  items: ScrapItemState[];
+  purchaseHistory: unknown[];
+  wireStripper: { totalProcessedKg: number };
+  hydraulicBaler: { totalBalesProduced: number };
+  vehicleHistory: unknown[];
+  foundry: { totalBatchesCompleted: number };
+}) {
+  return computeShiftChecklist({
+    totalSalesCount: s.totalSalesCount,
+    items: s.items,
+    purchaseHistoryCount: s.purchaseHistory?.length ?? 0,
+    wireStripperStrippedKg: s.wireStripper?.totalProcessedKg ?? 0,
+    hydraulicBalerTotalBales: s.hydraulicBaler?.totalBalesProduced ?? 0,
+    vehicleHistoryCount: s.vehicleHistory?.length ?? 0,
+    foundryIngotsProduced: s.foundry?.totalBatchesCompleted ?? 0,
+  });
+}
+
 export const useGameStore = create<GameState>((set, get) => ({
   initialized: false,
   cash: 1200,
@@ -652,7 +684,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   dayNumber: 1,
   totalKgSold: 0,
   totalSalesCount: 0,
-  playerPosition: [-3.5, 0, 11.5],
+  playerPosition: [...PLAYER_SPAWN],
   playerYaw: 0,
   playerPitch: -0.08,
   cameraMode: 'fps',
@@ -691,6 +723,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   dailyStats: createEmptyDailyStats(),
   marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
   shiftGuideDismissed: false,
+  guideRewardsClaimed: [],
   endOfDayModalOpen: false,
   endOfDaySummary: null,
 
@@ -701,13 +734,30 @@ export const useGameStore = create<GameState>((set, get) => ({
     scheduleAutosave(get);
   },
 
+  claimGuideRewards: () => {
+    const s = get();
+    if (!s.initialized) return;
+    const payout = computeGuideRewardPayout(guideStepsFromState(s), s.guideRewardsClaimed);
+    if (payout.newlyClaimed.length === 0) return;
+    set({
+      cash: Math.round((s.cash + payout.cash) * 100) / 100,
+      xp: s.xp + payout.xp,
+      guideRewardsClaimed: [...s.guideRewardsClaimed, ...payout.newlyClaimed],
+    });
+    scheduleAutosave(get);
+    // Let the action's own toast (sale receipt, deal, etc.) read first
+    setTimeout(() => {
+      get().showToast(`Guide milestone! +$${payout.cash} · +${payout.xp} XP`);
+    }, 1800);
+  },
+
   resetForkliftPosition: () => {
     const state = get();
     set({
       forklift: {
         ...state.forklift,
         isMounted: false,
-        position: [-1.8, 0, 1.2],
+        position: [...FORKLIFT_PARK_POS],
         rotationY: 0,
         speed: 0,
         steerAngle: 0,
@@ -883,7 +933,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   hydrateFromSave: async () => {
     const saved = await loadLatestSave();
     if (saved) {
-      const d = saved.data;
+      // Re-anchor positions from saves made before the zoned yard layout
+      const d = relayoutSavedState(saved.data);
       audioEngine.setEnabled(d.settings.soundEnabled);
       set({
         initialized: true,
@@ -918,6 +969,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         dailyStats: d.dailyStats ?? createEmptyDailyStats(),
         marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
         shiftGuideDismissed: d.shiftGuideDismissed ?? false,
+        guideRewardsClaimed: backfillGuideRewardsClaimed(
+          d.guideRewardsClaimed,
+          guideStepsFromState(d)
+        ),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
       });
       get().showToast('Yard progress restored');
@@ -961,6 +1016,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyStats: s.dailyStats,
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
+      guideRewardsClaimed: s.guideRewardsClaimed,
       settings: s.settings,
     });
     await saveToStorage(payload);
@@ -1000,6 +1056,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyStats: s.dailyStats,
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
+      guideRewardsClaimed: s.guideRewardsClaimed,
       settings: s.settings,
     });
     const ok = await getPlatformBridge().exportSaveJson(
@@ -1056,6 +1113,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         dailyStats: d.dailyStats ?? createEmptyDailyStats(),
         marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
         shiftGuideDismissed: d.shiftGuideDismissed ?? false,
+        guideRewardsClaimed: backfillGuideRewardsClaimed(
+          d.guideRewardsClaimed,
+          guideStepsFromState(d)
+        ),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
         pauseMenuOpen: false,
       });
@@ -1076,7 +1137,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dayNumber: 1,
       totalKgSold: 0,
       totalSalesCount: 0,
-      playerPosition: [0, 0, 5.5],
+      playerPosition: [...PLAYER_SPAWN],
       playerYaw: 0,
       playerPitch: -0.08,
       cameraMode: 'fps',
@@ -1102,6 +1163,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyStats: createEmptyDailyStats(),
       marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
       shiftGuideDismissed: false,
+      guideRewardsClaimed: [],
       endOfDayModalOpen: false,
       endOfDaySummary: null,
       lastSaleReceipt: null,
@@ -1390,6 +1452,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             contaminationRate: soldItem.contaminationRate ?? 0,
             contaminationType: soldItem.contaminationType ?? 'none',
             partConditionPct: soldItem.partMeta.conditionPct,
+            wireCondition: soldItem.wireCondition,
           }
         );
         partRevenueByVehicle[soldItem.partMeta.vehicleId] =
@@ -1956,7 +2019,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: ws.loadedWire.itemId,
       grade: 'insulated_copper_wire',
       weightKg: ws.loadedWire.weightKg,
-      position: [-22.1, 0.16, -4.0],
+      position: [WIRE_STRIPPER_POS[0] + 1.9, 0.16, WIRE_STRIPPER_POS[2]],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2222,7 +2285,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: nextItemId('bare_cu'),
       grade: 'bare_bright_copper',
       weightKg,
-      position: [-22.1, 0.25, -3.7],
+      position: [WIRE_STRIPPER_POS[0] + 1.9, 0.25, WIRE_STRIPPER_POS[2] + 0.3],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2265,7 +2328,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: nextItemId('pvc_waste'),
       grade: 'insulation_waste',
       weightKg,
-      position: [-22.1, 0.2, -4.3],
+      position: [WIRE_STRIPPER_POS[0] + 1.9, 0.2, WIRE_STRIPPER_POS[2] - 0.3],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2516,7 +2579,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: popped.itemId,
       grade: popped.grade,
       weightKg: popped.weightKg,
-      position: [-19.6, 0.16, -10.0],
+      position: [BALER_POS[0] + 1.4, 0.16, BALER_POS[2]],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -2747,7 +2810,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: baleMeta.baleId,
       grade: 'aluminum_bale',
       weightKg: baleMeta.totalWeightKg,
-      position: [-19.5, 0.24, -9.7],
+      position: [BALER_POS[0] + 1.5, 0.24, BALER_POS[2] + 0.3],
       rotationY: 0,
       zone: 'yard',
       sortedBonus: false,
@@ -4523,7 +4586,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     if (onScale) {
       targetZone = 'scale';
-      targetPos = [0, 0.36, -2.5];
+      targetPos = [...SCALE_FORK_DROP_POS];
       audioEngine.playScaleBeep();
       state.showToast(`Deposited ${load.label} onto Platform Scale deck!`);
     } else if (onFoundryCharge) {
@@ -5559,3 +5622,23 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 }));
+
+// Pay one-time guide milestone rewards whenever a guide step becomes done.
+// Runs after every state change but only does work when progress fields move.
+useGameStore.subscribe((state, prev) => {
+  if (!state.initialized) return;
+  if (
+    state.totalSalesCount === prev.totalSalesCount &&
+    state.items === prev.items &&
+    state.purchaseHistory === prev.purchaseHistory &&
+    state.wireStripper.totalProcessedKg === prev.wireStripper.totalProcessedKg &&
+    state.hydraulicBaler.totalBalesProduced === prev.hydraulicBaler.totalBalesProduced &&
+    state.vehicleHistory === prev.vehicleHistory &&
+    state.foundry.totalBatchesCompleted === prev.foundry.totalBatchesCompleted &&
+    state.guideRewardsClaimed === prev.guideRewardsClaimed &&
+    state.initialized === prev.initialized
+  ) {
+    return;
+  }
+  state.claimGuideRewards();
+});

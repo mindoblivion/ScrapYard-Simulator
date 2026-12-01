@@ -4,6 +4,7 @@ import {
   type MetalGradeId,
 } from './materials';
 import type { ScrapItemState } from './saveSystem';
+import { FOUNDRY_CHARGE_PAD_POS, FOUNDRY_COOLING_RACK_POS } from './yardLayout';
 
 export type FoundryStream = 'copper' | 'aluminum';
 
@@ -121,10 +122,12 @@ export interface FoundryState {
   totalOperatingCostPaid: number;
 }
 
-export const FOUNDRY_POS: [number, number, number] = [22, 0, -13];
-export const FOUNDRY_CHARGE_PAD_POS: [number, number, number] = [18.4, 0, -13];
-export const FOUNDRY_COOLING_RACK_POS: [number, number, number] = [22, 0, -8.6];
-export const FOUNDRY_RESIDUE_POS: [number, number, number] = [22, 0, -16.4];
+export {
+  FOUNDRY_POS,
+  FOUNDRY_CHARGE_PAD_POS,
+  FOUNDRY_COOLING_RACK_POS,
+  FOUNDRY_RESIDUE_POS,
+} from './yardLayout';
 
 export const FOUNDRY_CONFIG = {
   ambientTempC: 28,

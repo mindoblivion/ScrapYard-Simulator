@@ -20,6 +20,7 @@ import { createInitialVehicleCrusherState } from '../vehicleCrusher';
 import { createInitialForkliftState } from '../forklift';
 import { createInitialFoundryState } from '../foundry';
 import { resolveYardCircleCollision } from '../yardCollision';
+import { WIRE_STRIPPER_POS, officeLocalToWorld } from '../yardLayout';
 
 describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 Save)', () => {
   beforeEach(async () => {
@@ -150,14 +151,16 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     expect(ox).toBeCloseTo(0, 4);
     expect(oz).toBeCloseTo(0, 4);
 
-    // Yard office shed front doorway (center x=-12, front wall z~17.1) remains open
-    const [dx, dz] = resolveYardCircleCollision(-12, 17.1, 0.42, YARD_BOUNDS);
-    expect(dx).toBeCloseTo(-12, 2);
-    expect(dz).toBeCloseTo(17.1, 2);
+    // Yard office shed front doorway (shed-local z~2.1 on the door wall) remains open
+    const [doorX, doorZ] = officeLocalToWorld(0, 2.1);
+    const [dx, dz] = resolveYardCircleCollision(doorX, doorZ, 0.42, YARD_BOUNDS);
+    expect(dx).toBeCloseTo(doorX, 2);
+    expect(dz).toBeCloseTo(doorZ, 2);
 
-    // Wire stripper solid bench (-24, -4) pushes player out
-    const [wx, wz] = resolveYardCircleCollision(-24, -4, 0.42, YARD_BOUNDS);
-    const outsideStripper = wx < -25.15 || wx > -22.85 || wz < -5.55 || wz > -2.45;
+    // Wire stripper solid bench pushes player out
+    const [sx, , sz] = WIRE_STRIPPER_POS;
+    const [wx, wz] = resolveYardCircleCollision(sx, sz, 0.42, YARD_BOUNDS);
+    const outsideStripper = wx < sx - 1.15 || wx > sx + 1.15 || wz < sz - 1.55 || wz > sz + 1.55;
     expect(outsideStripper).toBe(true);
 
     // Clamps inside yard bounds

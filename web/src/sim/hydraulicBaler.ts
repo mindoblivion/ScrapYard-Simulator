@@ -1,4 +1,5 @@
 import type { ContaminationType, MetalGradeId } from './materials';
+import { BALER_POS, BALE_STORAGE_POS } from './yardLayout';
 
 export type BalerDoorState = 'open' | 'closed';
 export type BalerRamPhase = 'retracted' | 'extending' | 'compressed' | 'retracting';
@@ -54,8 +55,7 @@ export interface HydraulicBalerState {
   totalPowerCostPaid: number;
 }
 
-export const BALER_POS: [number, number, number] = [-21, 0, -10];
-export const BALE_STORAGE_POS: [number, number, number] = [-21, 0, -6.4];
+export { BALER_POS, BALE_STORAGE_POS } from './yardLayout';
 
 export const BALER_CONFIG = {
   maxCapacityKg: 18.0,

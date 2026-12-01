@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../sim/store';
@@ -21,6 +21,21 @@ export function IndustrialForklift() {
   const corrugatedTex = useMemo(() => getCorrugatedTexture(), []);
   const painted = useMemo(() => getPaintedMetalSet(2, 2), []);
   const steel = useMemo(() => getBrushedSteelSet(1, 1), []);
+  const hoseGeos = useMemo(
+    () =>
+      [-0.2, 0.2].map((x) => {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(x * 1.2, 0.02, 0.16),
+          new THREE.Vector3(x, 0.35, 0.07),
+          new THREE.Vector3(x * 0.98, 1.3, 0.085),
+          new THREE.Vector3(x, 2.25, 0.07),
+          new THREE.Vector3(x, 2.5, 0.05),
+        ]);
+        return new THREE.TubeGeometry(curve, 48, 0.016, 6, false);
+      }),
+    []
+  );
+  useEffect(() => () => hoseGeos.forEach((g) => g.dispose()), [hoseGeos]);
   const tire = useMemo(() => getTireSet(3, 1), []);
 
   const seatHovered = hoveredTarget?.kind === 'forklift_seat';
@@ -67,7 +82,7 @@ export function IndustrialForklift() {
   });
 
   return (
-    <group ref={forkliftGroupRef} name="industrial_forklift">
+    <group ref={forkliftGroupRef} name="industrial_forklift" userData={{ keepShadows: true }}>
       {/* ============================================================ */}
       {/* 1. MAIN CHASSIS & COUNTERWEIGHT                             */}
       {/* ============================================================ */}
@@ -77,7 +92,7 @@ export function IndustrialForklift() {
         <meshStandardMaterial
           map={painted.map}
           normalMap={painted.normalMap}
-          roughnessMap={painted.roughnessMap}
+          roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
           color="#c9760f"
           roughness={0.48}
           metalness={0.65}
@@ -101,7 +116,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#333c46"
             roughness={0.8}
             metalness={0.7}
@@ -113,7 +128,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#252c34"
             roughness={0.85}
             metalness={0.75}
@@ -149,7 +164,7 @@ export function IndustrialForklift() {
         <meshStandardMaterial
           map={painted.map}
           normalMap={painted.normalMap}
-          roughnessMap={painted.roughnessMap}
+          roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
           color="#a75a10"
           roughness={0.55}
           metalness={0.6}
@@ -196,7 +211,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             map={tire.map}
             normalMap={tire.normalMap}
-            roughnessMap={tire.roughnessMap}
+            roughnessMap={tire.roughnessMap} metalnessMap={tire.metalnessMap} aoMap={tire.aoMap}
             color="#c2c2c4"
             roughness={0.95}
             metalness={0.05}
@@ -208,7 +223,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#9CA3AF"
             metalness={0.7}
             roughness={0.45}
@@ -228,7 +243,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             map={tire.map}
             normalMap={tire.normalMap}
-            roughnessMap={tire.roughnessMap}
+            roughnessMap={tire.roughnessMap} metalnessMap={tire.metalnessMap} aoMap={tire.aoMap}
             color="#c2c2c4"
             roughness={0.95}
             metalness={0.05}
@@ -240,7 +255,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             map={steel.map}
             normalMap={steel.normalMap}
-            roughnessMap={steel.roughnessMap}
+            roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
             color="#9CA3AF"
             metalness={0.7}
             roughness={0.45}
@@ -262,7 +277,7 @@ export function IndustrialForklift() {
             <meshStandardMaterial
               map={tire.map}
               normalMap={tire.normalMap}
-              roughnessMap={tire.roughnessMap}
+              roughnessMap={tire.roughnessMap} metalnessMap={tire.metalnessMap} aoMap={tire.aoMap}
               color="#c2c2c4"
               roughness={0.95}
               metalness={0.05}
@@ -273,7 +288,7 @@ export function IndustrialForklift() {
             <meshStandardMaterial
               map={steel.map}
               normalMap={steel.normalMap}
-              roughnessMap={steel.roughnessMap}
+              roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
               color="#9CA3AF"
               metalness={0.7}
               roughness={0.45}
@@ -290,7 +305,7 @@ export function IndustrialForklift() {
             <meshStandardMaterial
               map={tire.map}
               normalMap={tire.normalMap}
-              roughnessMap={tire.roughnessMap}
+              roughnessMap={tire.roughnessMap} metalnessMap={tire.metalnessMap} aoMap={tire.aoMap}
               color="#c2c2c4"
               roughness={0.95}
               metalness={0.05}
@@ -301,7 +316,7 @@ export function IndustrialForklift() {
             <meshStandardMaterial
               map={steel.map}
               normalMap={steel.normalMap}
-              roughnessMap={steel.roughnessMap}
+              roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
               color="#9CA3AF"
               metalness={0.7}
               roughness={0.45}
@@ -487,11 +502,29 @@ export function IndustrialForklift() {
         {/* Dual outer vertical I-beam steel rails */}
         <mesh position={[-0.42, 1.35, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.09, 2.7, 0.12]} />
-          <meshStandardMaterial color="#1F2937" metalness={0.7} roughness={0.4} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            metalnessMap={painted.metalnessMap}
+            aoMap={painted.aoMap}
+            color="#3a4048"
+            metalness={1}
+            roughness={0.9}
+          />
         </mesh>
         <mesh position={[0.42, 1.35, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.09, 2.7, 0.12]} />
-          <meshStandardMaterial color="#1F2937" metalness={0.7} roughness={0.4} />
+          <meshStandardMaterial
+            map={painted.map}
+            normalMap={painted.normalMap}
+            roughnessMap={painted.roughnessMap}
+            metalnessMap={painted.metalnessMap}
+            aoMap={painted.aoMap}
+            color="#3a4048"
+            metalness={1}
+            roughness={0.9}
+          />
         </mesh>
         {/* Mast top cross member */}
         <mesh position={[0, 2.68, 0]} castShadow>
@@ -503,6 +536,19 @@ export function IndustrialForklift() {
           <cylinderGeometry args={[0.045, 0.045, 2.3, 16]} />
           <meshStandardMaterial color="#D1D5DB" metalness={0.95} roughness={0.15} />
         </mesh>
+
+        {/* Hydraulic hoses running up the mast (decorative, never raycast) */}
+        {hoseGeos.map((g, i) => (
+          <mesh key={`hose${i}`} geometry={g} castShadow raycast={() => null}>
+            <meshStandardMaterial color="#121314" roughness={0.55} metalness={0} />
+          </mesh>
+        ))}
+        {[-0.2, 0.2].map((x) => (
+          <mesh key={`fit${x}`} position={[x, 2.52, 0.05]} raycast={() => null}>
+            <cylinderGeometry args={[0.022, 0.022, 0.05, 8]} />
+            <meshStandardMaterial color="#b8a25a" metalness={0.9} roughness={0.35} />
+          </mesh>
+        ))}
 
         {/* Dual LED Work Headlights on mast uprights */}
         <group position={[-0.45, 1.85, -0.09]}>

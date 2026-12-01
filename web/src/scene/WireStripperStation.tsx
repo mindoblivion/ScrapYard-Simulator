@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { audioEngine } from '../sim/audio';
 import { useGameStore } from '../sim/store';
 import { drawStripperDisplay, getHazardStripeTexture } from './textures';
-import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
+import { getBrushedSteelSet, getConcreteSet, getDirtyGlassSet, getPaintedMetalSet } from './pbr';
 
 export function WireStripperStation() {
   const ws = useGameStore((s) => s.wireStripper);
@@ -13,6 +13,7 @@ export function WireStripperStation() {
   const steel = useMemo(() => getBrushedSteelSet(2, 1), []);
   const concrete = useMemo(() => getConcreteSet(2, 2), []);
   const painted = useMemo(() => getPaintedMetalSet(1, 1), []);
+  const glass = useMemo(() => getDirtyGlassSet(1, 1), []);
 
   const rollerTopRef = useRef<THREE.Mesh>(null);
   const rollerBotRef = useRef<THREE.Mesh>(null);
@@ -142,7 +143,7 @@ export function WireStripperStation() {
         <meshStandardMaterial
           map={concrete.map}
           normalMap={concrete.normalMap}
-          roughnessMap={concrete.roughnessMap}
+          roughnessMap={concrete.roughnessMap} metalnessMap={concrete.metalnessMap} aoMap={concrete.aoMap}
           roughness={1}
           metalness={0.04}
         />
@@ -160,7 +161,7 @@ export function WireStripperStation() {
             <meshStandardMaterial
               map={steel.map}
               normalMap={steel.normalMap}
-              roughnessMap={steel.roughnessMap}
+              roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
               color="#3a434c"
               metalness={0.72}
               roughness={0.5}
@@ -197,7 +198,7 @@ export function WireStripperStation() {
         <meshStandardMaterial
           map={steel.map}
           normalMap={steel.normalMap}
-          roughnessMap={steel.roughnessMap}
+          roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
           color="#8b9299"
           metalness={0.78}
           roughness={0.4}
@@ -215,7 +216,7 @@ export function WireStripperStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#2c56c9"
             metalness={0.62}
             roughness={0.48}
@@ -298,12 +299,16 @@ export function WireStripperStation() {
         {/* Transparent Polycarbonate Safety Shield over Blade Nip */}
         <mesh position={[-0.02, 0.04, 0.225]}>
           <boxGeometry args={[0.38, 0.26, 0.015]} />
+          {/* scuffed, grimy polycarbonate */}
           <meshStandardMaterial
+            map={glass.map}
+            roughnessMap={glass.roughnessMap}
             color="#FBBF24"
             transparent
-            opacity={0.36}
-            roughness={0.2}
-            metalness={0.1}
+            opacity={0.62}
+            roughness={1}
+            metalness={0}
+            depthWrite={false}
           />
         </mesh>
       </group>

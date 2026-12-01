@@ -21,6 +21,7 @@ import { audioEngine } from '../sim/audio';
 import {
   MATERIAL_REGISTRY,
   computeEffectiveItemResaleValue,
+  icwGradeLabel,
 } from '../sim/materials';
 import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
@@ -28,6 +29,7 @@ import { FOUNDRY_CONFIG } from '../sim/foundry';
 import { computeShiftChecklist } from '../sim/simulatorSystems';
 import { calculateScaleSummary, useGameStore } from '../sim/store';
 import { ForkliftHud } from './ForkliftHud';
+import { GuideWaypointMeter } from './GuideWaypointMeter';
 
 export function TouchHud({
   dropPointRef,
@@ -647,12 +649,13 @@ export function TouchHud({
             compressionQualityPct: targetItem.baleMeta?.compressionQualityPct,
             partConditionPct: targetItem.partMeta?.conditionPct,
             ingotPurityPct: targetItem.ingotMeta?.purityPct,
+            wireCondition: targetItem.wireCondition,
           }
         );
         targetTitle = `${targetItem.partMeta ? targetItem.partMeta.label : def.name}${targetItem.sortedBonus ? ' [SORTED +15%]' : ''}`;
         const wireHint =
           targetItem.grade === 'insulated_copper_wire' && targetItem.wireCondition
-            ? ` · ${WIRE_CONDITION_SPECS[targetItem.wireCondition].label}`
+            ? ` · ${icwGradeLabel(targetItem.wireCondition)}`
             : '';
         const baleHint =
           targetItem.grade === 'aluminum_bale' && targetItem.baleMeta
@@ -1174,6 +1177,10 @@ export function TouchHud({
           </div>
           <div className="shift-guide-title">{activeShiftStep.label}</div>
           <div className="shift-guide-hint">{activeShiftStep.hint}</div>
+          <GuideWaypointMeter
+            stepId={activeShiftStep.id}
+            waypoint={activeShiftStep.waypoint}
+          />
         </div>
       )}
 

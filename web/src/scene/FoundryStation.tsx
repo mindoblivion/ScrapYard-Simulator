@@ -192,7 +192,7 @@ export function FoundryStation() {
     <group name="foundry_station_root">
       {/* Concrete Slab Apron under Foundry Corridor */}
       <mesh
-        position={[20.2, 0.02, -12.4]}
+        position={[FOUNDRY_POS[0] - 1.8, 0.02, FOUNDRY_POS[2] + 0.6]}
         receiveShadow
         userData={{ dropSurface: true }}
       >
@@ -200,7 +200,7 @@ export function FoundryStation() {
         <meshStandardMaterial
           map={concrete.map}
           normalMap={concrete.normalMap}
-          roughnessMap={concrete.roughnessMap}
+          roughnessMap={concrete.roughnessMap} metalnessMap={concrete.metalnessMap} aoMap={concrete.aoMap}
           roughness={1}
           metalness={0.04}
         />
@@ -261,7 +261,7 @@ export function FoundryStation() {
           <meshStandardMaterial
             map={painted.map}
             normalMap={painted.normalMap}
-            roughnessMap={painted.roughnessMap}
+            roughnessMap={painted.roughnessMap} metalnessMap={painted.metalnessMap} aoMap={painted.aoMap}
             color="#2b3037"
             metalness={0.7}
             roughness={0.6}
@@ -274,7 +274,7 @@ export function FoundryStation() {
           <meshStandardMaterial
             map={heat.map}
             normalMap={heat.normalMap}
-            roughnessMap={heat.roughnessMap}
+            roughnessMap={heat.roughnessMap} metalnessMap={heat.metalnessMap} aoMap={heat.aoMap}
             metalness={0.72}
             roughness={0.55}
           />
@@ -326,7 +326,7 @@ export function FoundryStation() {
             <meshStandardMaterial
               map={steel.map}
               normalMap={steel.normalMap}
-              roughnessMap={steel.roughnessMap}
+              roughnessMap={steel.roughnessMap} metalnessMap={steel.metalnessMap} aoMap={steel.aoMap}
               color="#6d6a66"
               metalness={0.75}
               roughness={0.55}
@@ -426,7 +426,7 @@ export function FoundryStation() {
           <meshStandardMaterial
             map={heat.map}
             normalMap={heat.normalMap}
-            roughnessMap={heat.roughnessMap}
+            roughnessMap={heat.roughnessMap} metalnessMap={heat.metalnessMap} aoMap={heat.aoMap}
             color="#8b8b8d"
             metalness={0.65}
             roughness={0.6}
@@ -437,7 +437,7 @@ export function FoundryStation() {
           <meshStandardMaterial
             map={heat.map}
             normalMap={heat.normalMap}
-            roughnessMap={heat.roughnessMap}
+            roughnessMap={heat.roughnessMap} metalnessMap={heat.metalnessMap} aoMap={heat.aoMap}
             color="#7e7f81"
             metalness={0.7}
             roughness={0.55}

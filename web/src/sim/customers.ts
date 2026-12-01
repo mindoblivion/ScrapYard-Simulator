@@ -1,6 +1,7 @@
 import {
   MATERIAL_REGISTRY,
   computeEffectiveItemResaleValue,
+  icwGradeLabel,
   isItemMagnetic,
   type ContaminationType,
   type MetalGradeId,
@@ -8,6 +9,7 @@ import {
 } from './materials';
 import { WIRE_CONDITION_SPECS } from './wireStripper';
 import type { ScrapItemState } from './saveSystem';
+import { RECEIVING_PAD_CENTER, CUSTOMER_SPAWN_POS } from './yardLayout';
 
 export type CustomerPersonality =
   | 'regular'
@@ -77,9 +79,8 @@ export interface PurchaseRecord {
   outcome: 'purchased' | 'rejected';
 }
 
-export const RECEIVING_PAD_CENTER: [number, number, number] = [2, 0, 14];
-export const CUSTOMER_WAIT_POS: [number, number, number] = [1.05, 0, 14.5];
-export const CUSTOMER_SPAWN_POS: [number, number, number] = [6, 0, 24];
+// Positions come from the zoned yard layout (single source of truth).
+export { RECEIVING_PAD_CENTER, CUSTOMER_WAIT_POS, CUSTOMER_SPAWN_POS } from './yardLayout';
 
 const PERSONALITY_META: Record<
   CustomerPersonality,
@@ -164,7 +165,7 @@ export function buildVisualFinding(spec: {
     const wSpec = WIRE_CONDITION_SPECS[spec.wireCondition];
     const extraPct = Math.round(spec.contaminationRate * 100);
     const grimeNote = extraPct > 0 ? ` (+~${extraPct}% dirt/oil)` : '';
-    return `${wSpec.label} (${spec.weightKg.toFixed(1)} kg)${grimeNote} — ${wSpec.shortHint}.`;
+    return `${wSpec.label} — ${icwGradeLabel(spec.wireCondition)} (${spec.weightKg.toFixed(1)} kg)${grimeNote} — ${wSpec.shortHint}.`;
   }
   if (spec.contaminationType === 'insulation_coat') {
     const pct = Math.round(spec.contaminationRate * 100);
@@ -295,7 +296,7 @@ export function generateCustomerDelivery(
       trueGrade,
       weightKg,
       marketMultipliers,
-      { contaminationRate, contaminationType }
+      { contaminationRate, contaminationType, wireCondition }
     );
 
     claimedTotalResale += claimedItemVal;

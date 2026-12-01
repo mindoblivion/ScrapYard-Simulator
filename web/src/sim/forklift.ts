@@ -1,6 +1,7 @@
 import { BALE_STORAGE_POS } from './hydraulicBaler';
 import { FOUNDRY_CHARGE_PAD_POS, FOUNDRY_COOLING_RACK_POS } from './foundry';
 import type { ScrapItemState } from './saveSystem';
+import { FORKLIFT_PARK_POS } from './yardLayout';
 
 export type ForkliftCameraView = 'fps' | 'tps' | 'forks' | 'overview';
 
@@ -71,7 +72,7 @@ export const FORKLIFT_CONFIG = {
   forkLengthM: 1.15,
 };
 
-export const FORKLIFT_PARK_POS: [number, number, number] = [-4, 0, 9];
+export { FORKLIFT_PARK_POS } from './yardLayout';
 
 export function createInitialForkliftState(): ForkliftState {
   return {
