@@ -8,6 +8,15 @@ import { YARD_BOUNDS, useGameStore, type InteractTarget } from '../sim/store';
 import { computeForkTipsPosition } from '../sim/forklift';
 import { resolveYardCircleCollision } from '../sim/yardCollision';
 import { findInteractTag } from './interactPick';
+import { HumanModel, type HumanAnimState } from './humans/HumanModel';
+import { preloadHumanKits } from './humans/humanKit';
+import { locomotionTimeScale, selectPlayerClip } from '../sim/characterAppearance';
+
+/** Seat offset of the skinned driver inside the worker group (forklift frame). */
+const SEAT_OFFSET = {
+  male: [0, -0.244, 0.16] as [number, number, number],
+  female: [0, -0.352, 0.178] as [number, number, number],
+};
 
 function clampYardPosition(x: number, z: number): [number, number] {
   return resolveYardCircleCollision(x, z, 0.42, YARD_BOUNDS);
@@ -20,6 +29,11 @@ export function PlayerRig({
 }) {
   const { camera, scene } = useThree();
   const cameraMode = useGameStore((s) => s.cameraMode);
+  const appearance = useGameStore((s) => s.playerAppearance);
+  const mounted = useGameStore((s) => s.forklift.isMounted);
+  const animRef = useRef<HumanAnimState>({ clip: 'Idle', timeScale: 1 });
+  const lastPosRef = useRef<[number, number] | null>(null);
+  const speedRef = useRef(0);
   const workerRef = useRef<THREE.Group>(null);
   const raycaster = useRef(new THREE.Raycaster());
   const screenCenter = useRef(new THREE.Vector2(0, 0));
@@ -33,6 +47,8 @@ export function PlayerRig({
   const syncTimerRef = useRef(0);
   const shiftTickRef = useRef(0);
   const strideDistRef = useRef(0);
+
+  useEffect(() => preloadHumanKits(), []);
 
   // Sync local refs when store resets or loads a save
   useEffect(() => {
@@ -55,6 +71,7 @@ export function PlayerRig({
     // Pause movement while modal is open
     if (
       state.pauseMenuOpen ||
+      state.customizerOpen ||
       state.ledgerModalOpen ||
       state.endOfDayModalOpen ||
       state.negotiationModalOpen ||
@@ -213,6 +230,25 @@ export function PlayerRig({
       }
     }
 
+    // Avatar animation (visual only): clip from mount / speed / carrying
+    {
+      const fl = useGameStore.getState().forklift;
+      const px = posRef.current[0];
+      const pz = posRef.current[2];
+      const last = lastPosRef.current;
+      const inst = last && dt > 0 ? Math.hypot(px - last[0], pz - last[1]) / dt : 0;
+      lastPosRef.current = [px, pz];
+      speedRef.current += (Math.min(inst, 8) - speedRef.current) * Math.min(1, dt * 10);
+      const clip = selectPlayerClip({
+        mounted: fl.isMounted,
+        speed: speedRef.current,
+        sprinting: inputState.sprint,
+        carrying: Boolean(state.heldItemId),
+      });
+      animRef.current.clip = clip;
+      animRef.current.timeScale = locomotionTimeScale(clip, speedRef.current);
+    }
+
     // 4. Center-screen raycast for interaction & placement
     raycaster.current.setFromCamera(screenCenter.current, camera);
     raycaster.current.far = cameraMode === 'overview' ? 46 : 4.2;
@@ -258,6 +294,48 @@ export function PlayerRig({
     }
   });
 
+  const boxFigure = (
+    <>
+      {/* Boots */}
+        <mesh position={[-0.14, 0.1, 0]} castShadow>
+          <boxGeometry args={[0.16, 0.2, 0.24]} />
+          <meshStandardMaterial color="#27221E" roughness={0.9} />
+        </mesh>
+        <mesh position={[0.14, 0.1, 0]} castShadow>
+          <boxGeometry args={[0.16, 0.2, 0.24]} />
+          <meshStandardMaterial color="#27221E" roughness={0.9} />
+        </mesh>
+        {/* Work Jeans */}
+        <mesh position={[-0.14, 0.5, 0]} castShadow>
+          <boxGeometry args={[0.18, 0.65, 0.2]} />
+          <meshStandardMaterial color="#2E4761" roughness={0.85} />
+        </mesh>
+        <mesh position={[0.14, 0.5, 0]} castShadow>
+          <boxGeometry args={[0.18, 0.65, 0.2]} />
+          <meshStandardMaterial color="#2E4761" roughness={0.85} />
+        </mesh>
+        {/* Hi-Vis Safety Vest Torso */}
+        <mesh position={[0, 1.12, 0]} castShadow>
+          <boxGeometry args={[0.5, 0.62, 0.28]} />
+          <meshStandardMaterial color="#E5A91A" roughness={0.6} />
+        </mesh>
+        {/* Reflective Stripe */}
+        <mesh position={[0, 1.12, 0]}>
+          <boxGeometry args={[0.52, 0.1, 0.3]} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.3} roughness={0.3} />
+        </mesh>
+        {/* Head + Hard Hat */}
+        <mesh position={[0, 1.58, 0]} castShadow>
+          <sphereGeometry args={[0.16, 12, 12]} />
+          <meshStandardMaterial color="#D4A373" roughness={0.75} />
+        </mesh>
+        <mesh position={[0, 1.72, 0]} castShadow>
+          <sphereGeometry args={[0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#FACC15" roughness={0.35} />
+        </mesh>
+    </>
+  );
+
   return (
     <group
       ref={workerRef}
@@ -265,43 +343,17 @@ export function PlayerRig({
       name="player_worker_avatar"
       userData={{ keepShadows: true }}
     >
-      {/* Boots */}
-      <mesh position={[-0.14, 0.1, 0]} castShadow>
-        <boxGeometry args={[0.16, 0.2, 0.24]} />
-        <meshStandardMaterial color="#27221E" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.14, 0.1, 0]} castShadow>
-        <boxGeometry args={[0.16, 0.2, 0.24]} />
-        <meshStandardMaterial color="#27221E" roughness={0.9} />
-      </mesh>
-      {/* Work Jeans */}
-      <mesh position={[-0.14, 0.5, 0]} castShadow>
-        <boxGeometry args={[0.18, 0.65, 0.2]} />
-        <meshStandardMaterial color="#2E4761" roughness={0.85} />
-      </mesh>
-      <mesh position={[0.14, 0.5, 0]} castShadow>
-        <boxGeometry args={[0.18, 0.65, 0.2]} />
-        <meshStandardMaterial color="#2E4761" roughness={0.85} />
-      </mesh>
-      {/* Hi-Vis Safety Vest Torso */}
-      <mesh position={[0, 1.12, 0]} castShadow>
-        <boxGeometry args={[0.5, 0.62, 0.28]} />
-        <meshStandardMaterial color="#E5A91A" roughness={0.6} />
-      </mesh>
-      {/* Reflective Stripe */}
-      <mesh position={[0, 1.12, 0]}>
-        <boxGeometry args={[0.52, 0.1, 0.3]} />
-        <meshStandardMaterial color="#E2E8F0" metalness={0.3} roughness={0.3} />
-      </mesh>
-      {/* Head + Hard Hat */}
-      <mesh position={[0, 1.58, 0]} castShadow>
-        <sphereGeometry args={[0.16, 12, 12]} />
-        <meshStandardMaterial color="#D4A373" roughness={0.75} />
-      </mesh>
-      <mesh position={[0, 1.72, 0]} castShadow>
-        <sphereGeometry args={[0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#FACC15" roughness={0.35} />
-      </mesh>
+      {/* the kit faces +Z, the player looks down -Z: turn it round */}
+      <group
+        rotation={[0, Math.PI, 0]}
+        position={mounted ? SEAT_OFFSET[appearance.body] : [0, 0, 0]}
+      >
+        <HumanModel
+          appearance={appearance}
+          animRef={animRef}
+          fallback={<group rotation={[0, Math.PI, 0]}>{boxFigure}</group>}
+        />
+      </group>
     </group>
   );
 }

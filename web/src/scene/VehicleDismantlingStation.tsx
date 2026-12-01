@@ -16,6 +16,8 @@ import {
 } from '../sim/vehicles';
 import { getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
+import { HumanModel } from './humans/HumanModel';
+import { appearanceForNpc } from '../sim/characterAppearance';
 
 function CrestlineSedanMesh({
   vehicle,
@@ -523,6 +525,7 @@ export function VehicleDismantlingStation() {
   const stagedShells = useGameStore((s) => s.stagedShells);
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
+  const vehicleModalOpen = useGameStore((s) => s.vehicleModalOpen);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
   const concrete = useMemo(() => getConcreteSet(3, 3), []);
   const steel = useMemo(() => getBrushedSteelSet(1, 1), []);
@@ -593,78 +596,15 @@ export function VehicleDismantlingStation() {
         </mesh>
       </group>
 
-      {/* 2. VEHICLE SELLER NPC */}
+      {/* 2. VEHICLE SELLER NPC (skinned human, invisible box hitboxes keep the tags) */}
       {activeVehicle?.owner === 'seller_offer' && (
-        <group
-          position={VEHICLE_SELLER_POS}
-          rotation={[0, -Math.PI / 2, 0]}
-          userData={{
-            interact: { kind: 'vehicle_seller', vehicleId: activeVehicle.id },
-          }}
-        >
-          <mesh
-            position={[-0.12, 0.44, 0]}
-            castShadow
-            userData={{
-              interact: { kind: 'vehicle_seller', vehicleId: activeVehicle.id },
-            }}
-          >
-            <boxGeometry args={[0.17, 0.86, 0.2]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.85} />
-          </mesh>
-          <mesh
-            position={[0.12, 0.44, 0]}
-            castShadow
-            userData={{
-              interact: { kind: 'vehicle_seller', vehicleId: activeVehicle.id },
-            }}
-          >
-            <boxGeometry args={[0.17, 0.86, 0.2]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.85} />
-          </mesh>
-          <mesh
-            position={[0, 1.15, 0]}
-            castShadow
-            userData={{
-              interact: { kind: 'vehicle_seller', vehicleId: activeVehicle.id },
-            }}
-          >
-            <boxGeometry args={[0.5, 0.62, 0.28]} />
-            <meshStandardMaterial
-              color={activeVehicle.seller.jacketColor}
-              roughness={0.62}
-              emissive={sellerHovered ? '#F59E0B' : '#000000'}
-              emissiveIntensity={sellerHovered ? 0.55 : 0}
-            />
-          </mesh>
-          {/* Clipboard Title Release in Seller Hand */}
-          <mesh
-            position={[0.3, 1.08, 0.18]}
-            rotation={[0.4, 0, 0]}
-            castShadow
-            userData={{
-              interact: { kind: 'vehicle_seller', vehicleId: activeVehicle.id },
-            }}
-          >
-            <boxGeometry args={[0.2, 0.02, 0.28]} />
-            <meshStandardMaterial color="#F8FAFC" roughness={0.7} />
-          </mesh>
-          <mesh
-            position={[0, 1.62, 0]}
-            castShadow
-            userData={{
-              interact: { kind: 'vehicle_seller', vehicleId: activeVehicle.id },
-            }}
-          >
-            <sphereGeometry args={[0.16, 12, 12]} />
-            <meshStandardMaterial
-              color="#D9A97E"
-              roughness={0.75}
-              emissive={sellerHovered ? '#F59E0B' : '#000000'}
-              emissiveIntensity={sellerHovered ? 0.4 : 0}
-            />
-          </mesh>
-        </group>
+        <VehicleSellerNpc
+          vehicleId={activeVehicle.id}
+          sellerName={activeVehicle.seller.name}
+          jacketColor={activeVehicle.seller.jacketColor}
+          hovered={sellerHovered}
+          talking={vehicleModalOpen}
+        />
       )}
 
       {/* 3. VEHICLE DEPOLLUTION / DISMANTLING BAY (East ELV zone) */}
@@ -890,6 +830,109 @@ export function VehicleDismantlingStation() {
           activeComponentId={null}
         />
       ))}
+    </group>
+  );
+}
+
+const SELLER_HITBOX_MAT = new THREE.MeshBasicMaterial({ visible: false });
+
+function VehicleSellerNpc({
+  vehicleId,
+  sellerName,
+  jacketColor,
+  hovered,
+  talking,
+}: {
+  vehicleId: string;
+  sellerName: string;
+  jacketColor: string;
+  hovered: boolean;
+  talking: boolean;
+}) {
+  const appearance = useMemo(() => appearanceForNpc(`seller:${vehicleId}:${sellerName}`, jacketColor), [vehicleId, sellerName, jacketColor]);
+  const tag = { interact: { kind: 'vehicle_seller', vehicleId } };
+  const sellerHovered = hovered;
+  const activeVehicle = { id: vehicleId, seller: { jacketColor } };
+  const boxFigure = (
+    <group>
+          <mesh
+            position={[-0.12, 0.44, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.17, 0.86, 0.2]} />
+            <meshStandardMaterial color="#1E293B" roughness={0.85} />
+          </mesh>
+          <mesh
+            position={[0.12, 0.44, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.17, 0.86, 0.2]} />
+            <meshStandardMaterial color="#1E293B" roughness={0.85} />
+          </mesh>
+          <mesh
+            position={[0, 1.15, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.5, 0.62, 0.28]} />
+            <meshStandardMaterial
+              color={activeVehicle.seller.jacketColor}
+              roughness={0.62}
+              emissive={sellerHovered ? '#F59E0B' : '#000000'}
+              emissiveIntensity={sellerHovered ? 0.55 : 0}
+            />
+          </mesh>
+          {/* Clipboard Title Release in Seller Hand */}
+          <mesh
+            position={[0.3, 1.08, 0.18]}
+            rotation={[0.4, 0, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.2, 0.02, 0.28]} />
+            <meshStandardMaterial color="#F8FAFC" roughness={0.7} />
+          </mesh>
+          <mesh
+            position={[0, 1.62, 0]}
+            castShadow
+          >
+            <sphereGeometry args={[0.16, 12, 12]} />
+            <meshStandardMaterial
+              color="#D9A97E"
+              roughness={0.75}
+              emissive={sellerHovered ? '#F59E0B' : '#000000'}
+              emissiveIntensity={sellerHovered ? 0.4 : 0}
+            />
+          </mesh>
+    </group>
+  );
+  return (
+    <group position={VEHICLE_SELLER_POS} rotation={[0, -Math.PI / 2, 0]} userData={tag}>
+      <mesh position={[-0.12, 0.44, 0]} material={SELLER_HITBOX_MAT} userData={tag}>
+        <boxGeometry args={[0.17, 0.86, 0.2]} />
+      </mesh>
+      <mesh position={[0.12, 0.44, 0]} material={SELLER_HITBOX_MAT} userData={tag}>
+        <boxGeometry args={[0.17, 0.86, 0.2]} />
+      </mesh>
+      <mesh position={[0, 1.15, 0]} material={SELLER_HITBOX_MAT} userData={tag}>
+        <boxGeometry args={[0.5, 0.62, 0.28]} />
+      </mesh>
+      <mesh position={[0.3, 1.08, 0.18]} rotation={[0.4, 0, 0]} material={SELLER_HITBOX_MAT} userData={tag}>
+        <boxGeometry args={[0.2, 0.02, 0.28]} />
+      </mesh>
+      <mesh position={[0, 1.62, 0]} material={SELLER_HITBOX_MAT} userData={tag}>
+        <sphereGeometry args={[0.16, 12, 12]} />
+      </mesh>
+      <HumanModel
+        appearance={appearance}
+        clip={talking ? 'Talk' : 'Idle'}
+        highlight={hovered}
+        handProp={
+          <mesh position={[0.02, 0.1, 0.05]} rotation={[0.2, 0, 0.1]} castShadow>
+            <boxGeometry args={[0.02, 0.26, 0.19]} />
+            <meshStandardMaterial color="#F8FAFC" roughness={0.7} />
+          </mesh>
+        }
+        fallback={boxFigure}
+      />
     </group>
   );
 }

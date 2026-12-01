@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { GameCanvas } from './scene/GameCanvas';
 import { TouchHud } from './ui/TouchHud';
+import { CharacterCustomizer } from './ui/CharacterCustomizer';
 import { YardModals } from './ui/YardModals';
 import { CustomerNegotiationSheet } from './ui/CustomerNegotiationSheet';
 import { WireStripperSheet } from './ui/WireStripperSheet';
@@ -25,6 +26,10 @@ export function App() {
       const s = useGameStore.getState();
       if (s.forklift.isMounted) {
         s.dismountForklift();
+        return;
+      }
+      if (s.customizerOpen) {
+        s.setCustomizerOpen(false);
         return;
       }
       if (s.foundryModalOpen) {
@@ -94,6 +99,7 @@ export function App() {
       <FoundrySheet />
       <CareerSheet />
       <YardModals />
+      <CharacterCustomizer />
     </main>
   );
 }

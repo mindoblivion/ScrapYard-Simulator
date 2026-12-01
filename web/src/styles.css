@@ -2339,4 +2339,170 @@ body,
   font-size: 11px;
   line-height: 1.5;
   color: var(--text-muted);
+/* ---------------------------------------------------------------------- */
+/* Character customizer (pause menu -> Customize Worker)                   */
+/* ---------------------------------------------------------------------- */
+.customizer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(6, 8, 10, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+}
+.customizer-card {
+  width: min(980px, 100%);
+  height: min(560px, 100%);
+  display: flex;
+  background: #181e25;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+.customizer-preview {
+  position: relative;
+  flex: 0 0 40%;
+  min-width: 200px;
+  touch-action: none;
+  cursor: grab;
+}
+.customizer-preview canvas {
+  display: block;
+}
+.customizer-preview-hint {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.customizer-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+}
+.customizer-header {
+  margin-bottom: 6px;
+}
+.customizer-header h2 {
+  font-size: 16px;
+}
+.cz-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cz-tab {
+  flex: 1;
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 12px;
+}
+.cz-tab.active {
+  color: #111;
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.cz-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.cz-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.cz-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--amber);
+}
+.cz-toggle {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.cz-toggle input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--amber);
+}
+.cz-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.02em;
+}
+.cz-note {
+  margin: -4px 0 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.cz-chips,
+.cz-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cz-chip {
+  padding: 6px 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  font-size: 12px;
+}
+.cz-chip.active {
+  border-color: var(--amber);
+  background: rgba(245, 158, 11, 0.22);
+  color: var(--amber-bright);
+}
+.cz-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  padding: 0;
+}
+.cz-swatch.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--amber);
+}
+.cz-text {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text-main);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cz-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 10px;
+}
+@media (max-height: 460px) {
+  .customizer-card {
+    height: 100%;
+  }
+  .cz-row {
+    margin-bottom: 8px;
+  }
 }
