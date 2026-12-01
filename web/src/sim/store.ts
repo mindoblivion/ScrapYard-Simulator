@@ -140,6 +140,7 @@ import {
   computeGuideRewardPayout,
   computeShiftChecklist,
 } from './simulatorSystems';
+import { detectPromotion, getCareerProgress } from './career';
 
 
 export type InteractTarget =
@@ -1495,10 +1496,17 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.marketMultipliers,
       marketingLv
     );
-    const totalPayout =
-      Math.round((summary.estimatedValue + contractEval.bonusCash) * 100) / 100;
+    const basePayout = summary.estimatedValue + contractEval.bonusCash;
+    // Career rank bonus: every level earned so far adds a small, capped uplift
+    // so the XP the yard has accumulated actually pays dividends.
+    const careerBonusPct = getCareerProgress(state.xp).payoutBonusPct;
+    const careerBonus = basePayout * careerBonusPct;
+    const totalPayout = Math.round((basePayout + careerBonus) * 100) / 100;
     const finalRepGain =
       Math.round(repGain * (1 + marketingLv * 0.25)) + contractEval.bonusRep;
+
+    const nextXp = state.xp + xpEarned + contractEval.completedTitles.length * 40;
+    const promotion = detectPromotion(state.xp, nextXp);
 
     if (contractEval.completedTitles.length > 0) {
       audioEngine.playContractComplete();
@@ -1507,7 +1515,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       cash: Math.round((state.cash + totalPayout) * 100) / 100,
-      xp: state.xp + xpEarned + contractEval.completedTitles.length * 40,
+      xp: nextXp,
       reputation: state.reputation + finalRepGain,
       totalKgSold: Math.round((state.totalKgSold + summary.totalWeightKg) * 10) / 10,
       totalSalesCount: nextSalesCount,
@@ -1533,11 +1541,25 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
 
     get().tickMarketPrices();
-    get().showToast(
-      contractEval.completedTitles.length > 0
-        ? `Sold + Contract Complete! +$${totalPayout.toFixed(2)}`
-        : `Sold ${summary.playerCount} item(s) for +$${summary.estimatedValue.toFixed(2)}`
-    );
+    if (promotion.rankedUp) {
+      get().showToast(
+        `PROMOTED — ${promotion.progress.rank.title}! +$${totalPayout.toFixed(2)}`
+      );
+    } else if (promotion.leveledUp) {
+      get().showToast(
+        `Career Level ${promotion.progress.level}! Sale paid +$${totalPayout.toFixed(2)}`
+      );
+    } else if (contractEval.completedTitles.length > 0) {
+      get().showToast(`Sold + Contract Complete! +$${totalPayout.toFixed(2)}`);
+    } else if (careerBonus > 0.01) {
+      get().showToast(
+        `Sold ${summary.playerCount} item(s) for +$${totalPayout.toFixed(2)} (incl. +$${careerBonus.toFixed(2)} career bonus)`
+      );
+    } else {
+      get().showToast(
+        `Sold ${summary.playerCount} item(s) for +$${totalPayout.toFixed(2)}`
+      );
+    }
     scheduleAutosave(get);
   },
 

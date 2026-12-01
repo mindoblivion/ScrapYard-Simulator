@@ -116,6 +116,94 @@ body,
   color: var(--text-muted);
 }
 
+/* ---- Career ladder pill (rank badge + level track) ---- */
+
+.career-pill {
+  gap: 7px;
+  padding-left: 6px;
+  border-color: rgba(245, 158, 11, 0.38);
+  background: linear-gradient(
+    135deg,
+    rgba(245, 158, 11, 0.14) 0%,
+    var(--panel-bg) 62%
+  );
+}
+
+.career-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: linear-gradient(160deg, var(--amber-bright), #b45309);
+  color: #1c1206;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.career-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.career-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.career-rank-name {
+  overflow: hidden;
+  max-width: 110px;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--amber-bright);
+}
+
+.career-track {
+  display: block;
+  width: 74px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.career-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--amber), var(--amber-bright));
+  transition: width 0.25s ease-out;
+}
+
+@media (max-width: 460px) {
+  .career-rank-name {
+    display: none;
+  }
+
+  .career-track {
+    width: 52px;
+  }
+}
+
 .accent-icon {
   color: var(--amber);
 }

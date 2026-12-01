@@ -28,6 +28,7 @@ import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
 import { computeShiftChecklist } from '../sim/simulatorSystems';
 import { calculateScaleSummary, useGameStore } from '../sim/store';
+import { getCareerProgress } from '../sim/career';
 import { ForkliftHud } from './ForkliftHud';
 import { GuideWaypointMeter } from './GuideWaypointMeter';
 
@@ -39,6 +40,8 @@ export function TouchHud({
   const cash = useGameStore((s) => s.cash);
   const reputation = useGameStore((s) => s.reputation);
   const dayNumber = useGameStore((s) => s.dayNumber);
+  const xp = useGameStore((s) => s.xp);
+  const career = useMemo(() => getCareerProgress(xp), [xp]);
   const cameraMode = useGameStore((s) => s.cameraMode);
   const equippedTool = useGameStore((s) => s.equippedTool);
   const heldItemId = useGameStore((s) => s.heldItemId);
@@ -1078,6 +1081,28 @@ export function TouchHud({
           <div className="stat-pill">
             <Star size={14} className="accent-icon" />
             <span className="stat-value tabular">REP {reputation}</span>
+          </div>
+          <div
+            className="stat-pill career-pill"
+            title={`${career.rank.title} — ${career.rank.blurb}${
+              career.payoutBonusPct > 0
+                ? ` (+${(career.payoutBonusPct * 100).toFixed(0)}% sale bonus)`
+                : ''
+            }`}
+          >
+            <span className="career-badge">{career.rank.glyph}</span>
+            <span className="career-stack">
+              <span className="career-title">
+                LV {career.level}
+                <span className="career-rank-name"> · {career.rank.title}</span>
+              </span>
+              <span className="career-track">
+                <span
+                  className="career-fill"
+                  style={{ width: `${Math.round(career.levelProgressPct * 100)}%` }}
+                />
+              </span>
+            </span>
           </div>
           <div className="stat-pill">
             <Clock size={14} className={shiftTimeRemainingSec <= 30 ? 'accent-icon' : ''} />
