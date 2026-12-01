@@ -9,6 +9,7 @@ import {
   Sun,
   TrendingUp,
   Upload,
+  UserRound,
   Wrench,
   X,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ export function YardModals() {
   const endOfDaySummary = useGameStore((s) => s.endOfDaySummary);
 
   const setPauseMenuOpen = useGameStore((s) => s.setPauseMenuOpen);
+  const setCustomizerOpen = useGameStore((s) => s.setCustomizerOpen);
   const setLedgerModalOpen = useGameStore((s) => s.setLedgerModalOpen);
   const setEndOfDayModalOpen = useGameStore((s) => s.setEndOfDayModalOpen);
 
@@ -554,6 +556,14 @@ export function YardModals() {
               >
                 <FileCheck2 size={18} />
                 <span>Contracts & Upgrades</span>
+              </button>
+              <button
+                type="button"
+                className="menu-btn"
+                onClick={() => setCustomizerOpen(true)}
+              >
+                <UserRound size={18} />
+                <span>Customize Worker</span>
               </button>
               <button
                 type="button"

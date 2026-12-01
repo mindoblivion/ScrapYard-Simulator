@@ -473,6 +473,8 @@ export function TouchHud({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const s = useGameStore.getState();
+      // The customizer has a text field (name patch): no game hotkeys behind it
+      if (s.customizerOpen && e.code !== 'Escape') return;
       if (e.code === 'KeyW' || e.code === 'ArrowUp') inputState.keyForward = true;
       if (e.code === 'KeyS' || e.code === 'ArrowDown') inputState.keyBackward = true;
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') inputState.keyLeft = true;
@@ -512,7 +514,9 @@ export function TouchHud({
       }
       if (e.code === 'KeyC') s.cycleCameraMode();
       if (e.code === 'Escape') {
-        if (s.foundryModalOpen) {
+        if (s.customizerOpen) {
+          s.setCustomizerOpen(false);
+        } else if (s.foundryModalOpen) {
           s.setFoundryModalOpen(false);
         } else if (s.vehicleCrusherModalOpen) {
           s.setVehicleCrusherModalOpen(false);

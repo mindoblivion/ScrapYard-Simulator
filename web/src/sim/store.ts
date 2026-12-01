@@ -121,6 +121,11 @@ import {
 } from './yardLayout';
 import { relayoutSavedState } from './layoutMigration';
 import {
+  DEFAULT_PLAYER_APPEARANCE,
+  normalizeAppearance,
+  type CharacterAppearance,
+} from './characterAppearance';
+import {
   SHIFT_DURATION_SECONDS,
   UPGRADE_SPECS,
   applyForecastToMultipliers,
@@ -349,6 +354,10 @@ export interface GameState {
   magnetPulseAt: number;
   toastMessage: string | null;
   pauseMenuOpen: boolean;
+  /** Character customizer screen (opened from the pause menu). Pauses input. */
+  customizerOpen: boolean;
+  /** Cosmetic only. */
+  playerAppearance: CharacterAppearance;
   ledgerModalOpen: boolean;
   negotiationModalOpen: boolean;
   stripperModalOpen: boolean;
@@ -388,6 +397,8 @@ export interface GameState {
   setEquippedTool: (tool: EquippedTool) => void;
   setHoveredTarget: (target: InteractTarget | null) => void;
   setPauseMenuOpen: (open: boolean) => void;
+  setCustomizerOpen: (open: boolean) => void;
+  setPlayerAppearance: (appearance: CharacterAppearance) => void;
   setLedgerModalOpen: (open: boolean) => void;
   setNegotiationModalOpen: (open: boolean) => void;
   setStripperModalOpen: (open: boolean) => void;
@@ -707,6 +718,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   magnetPulseAt: 0,
   toastMessage: null,
   pauseMenuOpen: false,
+  customizerOpen: false,
+  playerAppearance: { ...DEFAULT_PLAYER_APPEARANCE },
   ledgerModalOpen: false,
   negotiationModalOpen: false,
   stripperModalOpen: false,
@@ -775,6 +788,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (
       s.endOfDayModalOpen ||
       s.pauseMenuOpen ||
+      s.customizerOpen ||
       s.ledgerModalOpen ||
       s.negotiationModalOpen ||
       s.stripperModalOpen ||
@@ -973,6 +987,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           d.guideRewardsClaimed,
           guideStepsFromState(d)
         ),
+        playerAppearance: normalizeAppearance(d.playerAppearance),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
       });
       get().showToast('Yard progress restored');
@@ -1017,6 +1032,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
       guideRewardsClaimed: s.guideRewardsClaimed,
+      playerAppearance: s.playerAppearance,
       settings: s.settings,
     });
     await saveToStorage(payload);
@@ -1057,6 +1073,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
       guideRewardsClaimed: s.guideRewardsClaimed,
+      playerAppearance: s.playerAppearance,
       settings: s.settings,
     });
     const ok = await getPlatformBridge().exportSaveJson(
@@ -1117,6 +1134,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           d.guideRewardsClaimed,
           guideStepsFromState(d)
         ),
+        playerAppearance: normalizeAppearance(d.playerAppearance),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
         pauseMenuOpen: false,
       });
@@ -1166,6 +1184,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       guideRewardsClaimed: [],
       endOfDayModalOpen: false,
       endOfDaySummary: null,
+      customizerOpen: false,
       lastSaleReceipt: null,
       lastInspection: null,
       pauseMenuOpen: false,
@@ -1209,6 +1228,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setHoveredTarget: (target) => set({ hoveredTarget: target }),
   setPauseMenuOpen: (open) => set({ pauseMenuOpen: open }),
+  setCustomizerOpen: (open) =>
+    set(open ? { customizerOpen: true, pauseMenuOpen: false } : { customizerOpen: false }),
+  setPlayerAppearance: (appearance) => {
+    set({ playerAppearance: normalizeAppearance(appearance) });
+    scheduleAutosave(get);
+  },
   setLedgerModalOpen: (open) => set({ ledgerModalOpen: open }),
   setNegotiationModalOpen: (open) => set({ negotiationModalOpen: open }),
   setStripperModalOpen: (open) => set({ stripperModalOpen: open }),

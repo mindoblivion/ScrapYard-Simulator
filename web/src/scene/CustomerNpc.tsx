@@ -1,8 +1,12 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RECEIVING_PAD_CENTER } from '../sim/customers';
 import { useGameStore } from '../sim/store';
+import { HumanModel } from './humans/HumanModel';
+import { appearanceForNpc, selectCustomerClip } from '../sim/characterAppearance';
+
+const HITBOX_MAT = new THREE.MeshBasicMaterial({ visible: false });
 
 export function CustomerNpc() {
   const activeCustomer = useGameStore((s) => s.activeCustomer);
@@ -13,6 +17,23 @@ export function CustomerNpc() {
   const leftLegRef = useRef<THREE.Mesh>(null);
   const rightLegRef = useRef<THREE.Mesh>(null);
   const walkPhaseRef = useRef(0);
+  const negotiationOpen = useGameStore((s) => s.negotiationModalOpen);
+  const status = activeCustomer?.status;
+  const customerId = activeCustomer?.id;
+  const jacket = activeCustomer?.jacketColor;
+  const appearance = useMemo(
+    () => (customerId ? appearanceForNpc(customerId, jacket) : null),
+    [customerId, jacket]
+  );
+  // Wave once when the customer reaches the pad
+  const [wave, setWave] = useState<{ clip: 'Wave'; key: number } | null>(null);
+  const prevStatus = useRef(status);
+  useEffect(() => {
+    if (prevStatus.current === 'arriving' && status === 'waiting') {
+      setWave({ clip: 'Wave', key: Date.now() });
+    }
+    prevStatus.current = status;
+  }, [status]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -72,21 +93,74 @@ export function CustomerNpc() {
             keepShadows: true,
           }}
         >
+          {/* Invisible hitboxes: same tags and shapes as the old box figure */}
+          <mesh position={[-0.14, 0.42, 0]} material={HITBOX_MAT} userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}>
+            <boxGeometry args={[0.17, 0.78, 0.2]} />
+          </mesh>
+          <mesh position={[0.14, 0.42, 0]} material={HITBOX_MAT} userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}>
+            <boxGeometry args={[0.17, 0.78, 0.2]} />
+          </mesh>
+          <mesh position={[0, 1.12, 0]} material={HITBOX_MAT} userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}>
+            <boxGeometry args={[0.5, 0.64, 0.28]} />
+          </mesh>
+          <mesh position={[0, 1.6, 0]} material={HITBOX_MAT} userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}>
+            <sphereGeometry args={[0.16, 12, 12]} />
+          </mesh>
+
+          {appearance && (
+            <HumanModel
+              appearance={appearance}
+              clip={selectCustomerClip(activeCustomer.status, negotiationOpen && activeCustomer.status === 'waiting')}
+              oneShot={wave}
+              highlight={isHovered}
+              handProp={
+                <mesh position={[0.02, 0.12, 0.06]} rotation={[0.2, 0, 0.1]} castShadow>
+                  <boxGeometry args={[0.03, 0.26, 0.2]} />
+                  <meshStandardMaterial color="#92400E" roughness={0.8} />
+                </mesh>
+              }
+              fallback={<CustomerBoxFigure jacketColor={activeCustomer.jacketColor} isHovered={isHovered} legRefs={[leftLegRef, rightLegRef]} />}
+            />
+          )}
+
+          {/* Floating Status Beacon when waiting */}
+          {activeCustomer.status === 'waiting' && (
+            <mesh position={[0, 2.08, 0]}>
+              <octahedronGeometry args={[0.1, 0]} />
+              <meshBasicMaterial color={isHovered ? '#4ADE80' : '#F59E0B'} />
+            </mesh>
+          )}
+        </group>
+      )}
+    </group>
+  );
+}
+
+/** The original box figure, kept as the loading / no-WebGL-asset fallback. */
+function CustomerBoxFigure({
+  jacketColor,
+  isHovered,
+  legRefs,
+}: {
+  jacketColor: string;
+  isHovered: boolean;
+  legRefs: [React.RefObject<THREE.Mesh>, React.RefObject<THREE.Mesh>];
+}) {
+  return (
+    <group>
           {/* Legs */}
           <mesh
-            ref={leftLegRef}
+            ref={legRefs[0]}
             position={[-0.14, 0.42, 0]}
             castShadow
-            userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}
           >
             <boxGeometry args={[0.17, 0.78, 0.2]} />
             <meshStandardMaterial color="#1E293B" roughness={0.9} />
           </mesh>
           <mesh
-            ref={rightLegRef}
+            ref={legRefs[1]}
             position={[0.14, 0.42, 0]}
             castShadow
-            userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}
           >
             <boxGeometry args={[0.17, 0.78, 0.2]} />
             <meshStandardMaterial color="#1E293B" roughness={0.9} />
@@ -96,11 +170,10 @@ export function CustomerNpc() {
           <mesh
             position={[0, 1.12, 0]}
             castShadow
-            userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}
           >
             <boxGeometry args={[0.5, 0.64, 0.28]} />
             <meshStandardMaterial
-              color={activeCustomer.jacketColor}
+              color={jacketColor}
               roughness={0.7}
               emissive={isHovered ? '#F59E0B' : '#000000'}
               emissiveIntensity={isHovered ? 0.35 : 0}
@@ -117,7 +190,6 @@ export function CustomerNpc() {
           <mesh
             position={[0, 1.6, 0]}
             castShadow
-            userData={{ interact: { kind: 'customer', customerId: activeCustomer.id } }}
           >
             <sphereGeometry args={[0.16, 12, 12]} />
             <meshStandardMaterial color="#D6A984" roughness={0.75} />
@@ -127,15 +199,6 @@ export function CustomerNpc() {
             <meshStandardMaterial color="#334155" roughness={0.7} />
           </mesh>
 
-          {/* Floating Status Beacon when waiting */}
-          {activeCustomer.status === 'waiting' && (
-            <mesh position={[0, 2.08, 0]}>
-              <octahedronGeometry args={[0.1, 0]} />
-              <meshBasicMaterial color={isHovered ? '#4ADE80' : '#F59E0B'} />
-            </mesh>
-          )}
-        </group>
-      )}
     </group>
   );
 }
