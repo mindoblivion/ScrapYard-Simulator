@@ -87,6 +87,7 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.webkit)
   implementation(libs.play.billing)
+  implementation(libs.androidx.fragment.ktx)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
   testImplementation(libs.junit)
