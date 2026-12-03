@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -12,11 +12,13 @@ import {
   Power,
   Volume2,
   Wrench,
+  CircleHelp,
 } from 'lucide-react';
 import { inputState } from '../input/inputState';
 import {
   FORKLIFT_CONFIG,
   computeForkTipsPosition,
+  forkliftNextActionHint,
   scanForkliftPickupCandidates,
 } from '../sim/forklift';
 import {
@@ -25,9 +27,33 @@ import {
 } from '../sim/foundry';
 import { isPointInsideScale, useGameStore } from '../sim/store';
 
+/**
+ * Read a store value at most every `ms` milliseconds. The forklift object and
+ * the carried items change every frame while driving; re-rendering this whole
+ * panel at frame rate cost low-end phones several ms a frame.
+ */
+function useThrottledStore<T>(select: (s: ReturnType<typeof useGameStore.getState>) => T, ms = 100): T {
+  const [value, setValue] = useState(() => select(useGameStore.getState()));
+  const selectRef = useRef(select);
+  selectRef.current = select;
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const next = selectRef.current(useGameStore.getState());
+      setValue((prev: T) => (Object.is(prev, next) ? prev : next));
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [ms]);
+  return value;
+}
+
 export function ForkliftHud() {
-  const forklift = useGameStore((s) => s.forklift);
-  const items = useGameStore((s) => s.items);
+  const throttled = useThrottledStore((s) => s.forklift);
+  const engineRunning = useGameStore((s) => s.forklift.engineRunning);
+  const parkingBrake = useGameStore((s) => s.forklift.parkingBrake);
+  const carriedLoad = useGameStore((s) => s.forklift.carriedLoad);
+  const isMounted = useGameStore((s) => s.forklift.isMounted);
+  const forklift = { ...throttled, engineRunning, parkingBrake, carriedLoad, isMounted };
+  const items = useThrottledStore((s) => s.items);
   const cameraMode = useGameStore((s) => s.cameraMode);
 
   const toggleForkliftEngine = useGameStore((s) => s.toggleForkliftEngine);
@@ -39,6 +65,7 @@ export function ForkliftHud() {
   const serviceForklift = useGameStore((s) => s.serviceForklift);
   const cycleForkliftCamera = useGameStore((s) => s.cycleForkliftCamera);
   const dismountForklift = useGameStore((s) => s.dismountForklift);
+  const setHelpOpen = useGameStore((s) => s.setHelpOpen);
 
   if (!forklift.isMounted) return null;
 
@@ -46,7 +73,7 @@ export function ForkliftHud() {
   const candidates = useMemo(() => {
     if (forklift.carriedLoad) return [];
     return scanForkliftPickupCandidates(forklift, items);
-  }, [forklift, items]);
+  }, [throttled, carriedLoad, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bestCandidate = candidates.length > 0 ? candidates[0] : null;
 
@@ -186,6 +213,15 @@ export function ForkliftHud() {
           <button
             type="button"
             className="forklift-btn-pill"
+            onClick={() => setHelpOpen(true)}
+            aria-label="Open controls and help"
+          >
+            <CircleHelp size={15} />
+            <span>HELP</span>
+          </button>
+          <button
+            type="button"
+            className="forklift-btn-pill"
             onClick={cycleForkliftCamera}
             title="Cycle Camera View"
           >
@@ -275,8 +311,8 @@ export function ForkliftHud() {
           </div>
         ) : (
           <div className="forklift-load-status idle-load">
-            <span className="idle-hint">
-              Forks Empty — Pull up in front of an Aluminum Bale Pallet, Crushed Vehicle Cube, Foundry Ingot Pallet, or Charge Container to load.
+            <span className="idle-hint" data-testid="forklift-next-hint">
+              {forkliftNextActionHint(forklift)}
             </span>
           </div>
         )}
@@ -361,20 +397,20 @@ export function ForkliftHud() {
           <div className="center-buttons-row">
             <button
               type="button"
-              className={`forklift-sys-btn ${forklift.engineRunning ? 'engine-active' : ''}`}
+              className={`forklift-sys-btn ${forklift.engineRunning ? 'engine-active' : 'cta-pulse'}`}
               onClick={toggleForkliftEngine}
             >
               <Power size={18} />
-              <span>{forklift.engineRunning ? 'STOP ENGINE' : 'START ENGINE'}</span>
+              <span>{forklift.engineRunning ? 'STOP ENGINE [I]' : 'START ENGINE [I]'}</span>
             </button>
 
             <button
               type="button"
-              className={`forklift-sys-btn ${forklift.parkingBrake ? 'brake-engaged' : ''}`}
+              className={`forklift-sys-btn ${forklift.parkingBrake ? `brake-engaged${forklift.engineRunning ? ' cta-pulse' : ''}` : ''}`}
               onClick={toggleForkliftParkingBrake}
             >
               <Disc size={18} />
-              <span>{forklift.parkingBrake ? 'RELEASE BRAKE' : 'SET BRAKE [P]'}</span>
+              <span>{forklift.parkingBrake ? 'RELEASE BRAKE [P]' : 'SET BRAKE [P]'}</span>
             </button>
 
             <button

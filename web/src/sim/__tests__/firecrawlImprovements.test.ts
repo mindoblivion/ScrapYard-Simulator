@@ -134,7 +134,8 @@ describe('shift guide milestone rewards', () => {
 
   it('total guide payout stays modest (about one early upgrade)', () => {
     const all = computeGuideRewardPayout(steps(Object.keys(GUIDE_STEP_REWARDS)), []);
-    expect(all.cash).toBe(350);
+    // 350 for the original six steps + 50 for the onboarding basics (walk, grab, forklift)
+    expect(all.cash).toBe(400);
   });
 
   it('backfills old saves as already claimed (no retroactive lump sum)', () => {

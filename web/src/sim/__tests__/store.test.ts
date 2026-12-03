@@ -67,7 +67,7 @@ describe('Scrap Yard Simulator Headless Core', () => {
     useGameStore.getState().spawnGateDropoff();
     expect(useGameStore.getState().items.length).toBeGreaterThanOrEqual(initialCount + 3);
     expect(useGameStore.getState().activeCustomer).not.toBeNull();
-    expect(useGameStore.getState().dayNumber).toBe(2);
+    expect(useGameStore.getState().dayNumber).toBe(1); // calling a customer no longer advances the day (was a bug)
 
     const s = useGameStore.getState();
     const payload = createSavePayload({

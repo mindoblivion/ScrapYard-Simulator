@@ -496,3 +496,8 @@ export const STATION_ACCESS: StationAccess[] = [
   { id: 'forklift', stand: [FORKLIFT_PARK_POS[0] + 1.9, 0, FORKLIFT_PARK_POS[2] + 0.1], target: [FORKLIFT_PARK_POS[0], 0.92, FORKLIFT_PARK_POS[2] + 0.06] },
   { id: 'office_desk', stand: officePoint(0, 1.3, 0), target: officePoint(0, -1.1, 0.85) },
 ];
+
+/** Drop point used when the player, carrying scrap, aims at the scale controls: the deck centre. */
+export function scaleDeckDropPoint(): Vec3 {
+  return [SCALE_CENTER[0], 0.3, SCALE_CENTER[2]];
+}

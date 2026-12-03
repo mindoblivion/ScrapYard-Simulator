@@ -234,6 +234,8 @@ export interface SaveDataV9 extends SaveDataV8 {
   /** Guide steps whose one-time reward was paid. Optional: absent in saves
    *  written before guide rewards existed (backfilled on load, no lump sum). */
   guideRewardsClaimed?: string[];
+  /** Onboarding events the guide watches (added Dec 2026; optional, backfilled on load). */
+  guideFlags?: string[];
   /** Cosmetic player look. Optional: absent in saves written before the
    *  customizer existed, and older looks (v1 fields) are migrated on load
    *  by normalizeAppearance(). */

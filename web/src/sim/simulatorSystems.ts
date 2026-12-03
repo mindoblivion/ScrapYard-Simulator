@@ -1,5 +1,6 @@
 import {
   BALER_POS,
+  FORKLIFT_PARK_POS,
   FOUNDRY_CHARGE_PAD_POS,
   GATE_BELL_POS,
   SCALE_CENTER,
@@ -404,9 +405,73 @@ export function applySaleToContracts(
 export interface ShiftChecklistStep {
   id: string;
   label: string;
+  /** Legacy single hint (touch wording), kept for older callers. */
   hint: string;
+  /** How to do it on a touch screen (Android first). */
+  hintTouch: string;
+  /** How to do it with keyboard + mouse. */
+  hintKeys: string;
   done: boolean;
-  waypoint: [number, number, number];
+  /** World point the beacon + arrow point at; null for menu-only steps. */
+  waypoint: [number, number, number] | null;
+}
+
+/**
+ * One-off things the guide watches that no other save field records
+ * (first walk, first grab, first forklift drive, first upgrade, first shift end).
+ */
+export type GuideFlag =
+  | 'moved'
+  | 'grabbed'
+  | 'magnet_tested'
+  | 'forklift_drove'
+  | 'upgrade_bought'
+  | 'shift_ended';
+
+export const GUIDE_FLAGS: readonly GuideFlag[] = [
+  'moved',
+  'grabbed',
+  'magnet_tested',
+  'forklift_drove',
+  'upgrade_bought',
+  'shift_ended',
+];
+
+export function isGuideFlag(v: unknown): v is GuideFlag {
+  return typeof v === 'string' && (GUIDE_FLAGS as readonly string[]).includes(v);
+}
+
+/**
+ * Save migration for guide flags. Saves written before flags existed get the
+ * flags their progress already proves (a sale means they walked and grabbed,
+ * a later day means they ended a shift), so an old save never re-teaches basics.
+ */
+export function backfillGuideFlags(
+  flags: unknown,
+  progress: {
+    totalSalesCount: number;
+    purchaseHistoryCount: number;
+    dayNumber: number;
+    upgradeLevels: number;
+    forkliftHours: number;
+  }
+): GuideFlag[] {
+  if (Array.isArray(flags)) return Array.from(new Set(flags.filter(isGuideFlag)));
+  const out: GuideFlag[] = [];
+  const played =
+    progress.totalSalesCount > 0 || progress.purchaseHistoryCount > 0 || progress.dayNumber > 1;
+  if (played) out.push('moved', 'grabbed');
+  if (progress.purchaseHistoryCount > 0) out.push('magnet_tested');
+  if (progress.forkliftHours > 0.01) out.push('forklift_drove');
+  if (progress.upgradeLevels > 0) out.push('upgrade_bought');
+  if (progress.dayNumber > 1 && progress.totalSalesCount > 0) out.push('shift_ended');
+  return out;
+}
+
+/** Where the "grab scrap" step points: the nearest loose yard scrap the player owns. */
+function firstGrabbableWaypoint(items: ScrapItemState[]): [number, number, number] {
+  const it = items.find((i) => i.owner !== 'customer_offer' && i.zone === 'yard');
+  return it ? [it.position[0], 0.3, it.position[2]] : [SCALE_CENTER[0] + 2.5, 0.3, SCALE_CENTER[2] - 2];
 }
 
 export function computeShiftChecklist(params: {
@@ -417,58 +482,123 @@ export function computeShiftChecklist(params: {
   hydraulicBalerTotalBales: number;
   vehicleHistoryCount: number;
   foundryIngotsProduced: number;
+  guideFlags?: readonly string[];
+  /** Live forklift position, so the beacon follows it once it has been moved. */
+  forkliftPosition?: readonly [number, number, number];
 }): ShiftChecklistStep[] {
-  const hasSorted = params.items.some((i) => i.sortedBonus) || params.totalSalesCount > 0;
+  const flags = new Set(params.guideFlags ?? []);
   const hasSold = params.totalSalesCount > 0;
+  const hasSorted = params.items.some((i) => i.sortedBonus) || hasSold;
   const hasCustomerBuy = params.purchaseHistoryCount > 0;
   const hasStripped = params.wireStripperStrippedKg > 0;
   const hasBaledOrCar =
     params.hydraulicBalerTotalBales > 0 || params.vehicleHistoryCount > 0;
   const hasIngot = params.foundryIngotsProduced > 0;
+  // Later progress proves the basics, so a skipped basic never blocks the list.
+  const anyProgress = hasSorted || hasCustomerBuy || hasStripped || hasBaledOrCar || hasIngot;
+  const hasMoved = flags.has('moved') || flags.has('grabbed') || anyProgress;
+  const hasGrabbed = flags.has('grabbed') || anyProgress;
+
+  const step = (
+    id: string,
+    label: string,
+    hintTouch: string,
+    hintKeys: string,
+    done: boolean,
+    waypoint: [number, number, number] | null
+  ): ShiftChecklistStep => ({ id, label, hint: hintTouch, hintTouch, hintKeys, done, waypoint });
 
   return [
-    {
-      id: 'sort_bin',
-      label: 'Sort 1 scrap piece into a color bin (+15%)',
-      hint: 'Carry copper/aluminum/steel to the matching East Sorting Bin',
-      done: hasSorted,
-      waypoint: [SORTING_BINS_X, 0.2, SORTING_BIN_ZS[1]],
-    },
-    {
-      id: 'sell_scale',
-      label: 'Weigh & sell scrap on Platform Scale',
-      hint: 'Drop scrap on scale deck and press green WEIGH & SELL button',
-      done: hasSold,
-      waypoint: [SCALE_CENTER[0], 0.25, SCALE_CENTER[2]],
-    },
-    {
-      id: 'customer_buy',
-      label: 'Ring Gate Bell & buy a delivery lot',
-      hint: 'Ring amber Gate Bell at South Gate, test with Magnet, negotiate deal',
-      done: hasCustomerBuy,
-      waypoint: [GATE_BELL_POS[0], 0.4, GATE_BELL_POS[2] - 0.4],
-    },
-    {
-      id: 'strip_wire',
-      label: 'Strip insulated copper wire in M-200',
-      hint: 'Carry insulated wire to West Benchtop Wire Stripper',
-      done: hasStripped,
-      waypoint: [WIRE_STRIPPER_POS[0], 0.5, WIRE_STRIPPER_POS[2]],
-    },
-    {
-      id: 'bale_or_car',
-      label: 'Compress a Bale or Dismantle a Junk Car',
-      hint: 'Feed aluminum into Baler HB-40 or summon a car at Intake Post',
-      done: hasBaledOrCar,
-      waypoint: [BALER_POS[0], 0.5, BALER_POS[2]],
-    },
-    {
-      id: 'foundry_ingot',
-      label: 'Smelt & pour pure ingots in Foundry F-900',
-      hint: 'Charge Bare Copper or Aluminum into East Foundry Furnace',
-      done: hasIngot,
-      waypoint: [FOUNDRY_CHARGE_PAD_POS[0], 0.3, FOUNDRY_CHARGE_PAD_POS[2]],
-    },
+    step(
+      'move_look',
+      'Walk over to the yard apron',
+      'Drag the left stick to walk (push to the edge to run). Drag anywhere on the right side to look around.',
+      'W A S D to walk, Shift to run. Hold the mouse button and drag on the view to look around.',
+      hasMoved,
+      [SCALE_CENTER[0] + 2.5, 0.2, SCALE_CENTER[2] - 2]
+    ),
+    step(
+      'grab',
+      'Pick up a piece of scrap',
+      'Point the centre dot at scrap until GRAB lights up, then tap GRAB. Tap DROP to set it down.',
+      'Point the centre dot at scrap and press E to grab. F drops it, E places it where you aim.',
+      hasGrabbed,
+      firstGrabbableWaypoint(params.items)
+    ),
+    step(
+      'sort_bin',
+      'Sort a piece into its colour bin (+15%)',
+      'Carry copper, aluminum or steel to the matching East Sorting Bin, aim at the bin and tap PLACE.',
+      'Carry copper, aluminum or steel to the matching East Sorting Bin, aim at it and press E.',
+      hasSorted,
+      [SORTING_BINS_X, 0.2, SORTING_BIN_ZS[1]]
+    ),
+    step(
+      'sell_scale',
+      'Weigh & sell scrap on the Platform Scale',
+      'Place scrap on the scale deck, aim at the green panel and tap SELL.',
+      'Place scrap on the scale deck, aim at the green panel and press E to SELL.',
+      hasSold,
+      [SCALE_CENTER[0], 0.25, SCALE_CENTER[2]]
+    ),
+    step(
+      'customer_buy',
+      'Ring the Gate Bell & buy a delivery',
+      'Tap CALL at the amber bell. Switch to MAGNET and TEST the delivery for hidden steel, then aim at the customer and tap DEAL.',
+      'Press E at the amber bell. Press 2 for the magnet, E to TEST the delivery, 1 for hands, then E on the customer to DEAL.',
+      hasCustomerBuy,
+      [GATE_BELL_POS[0], 0.4, GATE_BELL_POS[2] - 0.4]
+    ),
+    step(
+      'forklift_drive',
+      'Take the forklift for a drive',
+      'Aim at the yellow forklift seat and tap DRIVE. Tap START ENGINE, RELEASE BRAKE, then hold FWD and steer. EXIT CAB when done.',
+      'Press E at the forklift seat. Press E to start, P for the brake, W/S to drive, A/D to steer, R/F forks. Q exits.',
+      flags.has('forklift_drove'),
+      params.forkliftPosition
+        ? [params.forkliftPosition[0], 0.9, params.forkliftPosition[2]]
+        : [FORKLIFT_PARK_POS[0], 0.9, FORKLIFT_PARK_POS[2]]
+    ),
+    step(
+      'strip_wire',
+      'Strip insulated copper wire in the M-200',
+      'Carry insulated wire to the West Wire Stripper and tap FEED at the chute, then PANEL to run it.',
+      'Carry insulated wire to the West Wire Stripper, press E at the chute to feed, then E on the panel.',
+      hasStripped,
+      [WIRE_STRIPPER_POS[0], 0.5, WIRE_STRIPPER_POS[2]]
+    ),
+    step(
+      'bale_or_car',
+      'Make a bale or dismantle a junk car',
+      'Load aluminum cans or sheet into Baler HB-40 and compress from its panel, or tap CALL CAR at the Intake Post.',
+      'Load aluminum cans or sheet into Baler HB-40 and compress from its panel, or press E at the Intake Post.',
+      hasBaledOrCar,
+      [BALER_POS[0], 0.5, BALER_POS[2]]
+    ),
+    step(
+      'foundry_ingot',
+      'Smelt & pour ingots in Foundry F-900',
+      'Carry bare copper or aluminum to the furnace charging pad and tap CHARGE, then run the Foundry Panel.',
+      'Carry bare copper or aluminum to the furnace charging pad, press E to CHARGE, then use the Foundry Panel.',
+      hasIngot,
+      [FOUNDRY_CHARGE_PAD_POS[0], 0.3, FOUNDRY_CHARGE_PAD_POS[2]]
+    ),
+    step(
+      'upgrade',
+      'Buy your first upgrade',
+      'Tap LEDGER at the top, open Upgrades and buy one you can afford.',
+      'Click LEDGER at the top (or Pause → Contracts & Upgrades), open Upgrades and buy one.',
+      flags.has('upgrade_bought'),
+      null
+    ),
+    step(
+      'end_shift',
+      'End the shift & bank the day',
+      'Tap END SHIFT at the top to see your day report. The game autosaves; Pause → Save Now saves any time.',
+      'Click END SHIFT at the top to see your day report. The game autosaves; Esc → Save Now saves any time.',
+      flags.has('shift_ended'),
+      null
+    ),
   ];
 }
 
@@ -489,12 +619,17 @@ export interface GuideStepReward {
 }
 
 export const GUIDE_STEP_REWARDS: Record<string, GuideStepReward> = {
+  move_look: { cash: 5, xp: 5 },
+  grab: { cash: 10, xp: 5 },
   sort_bin: { cash: 25, xp: 10 },
   sell_scale: { cash: 40, xp: 15 },
   customer_buy: { cash: 50, xp: 20 },
   strip_wire: { cash: 60, xp: 25 },
   bale_or_car: { cash: 75, xp: 30 },
   foundry_ingot: { cash: 100, xp: 40 },
+  forklift_drive: { cash: 35, xp: 15 },
+  upgrade: { cash: 0, xp: 20 },
+  end_shift: { cash: 0, xp: 20 },
 };
 
 export interface GuideRewardPayout {
@@ -557,4 +692,22 @@ export function computeWaypointBearing(
   rel = Math.atan2(Math.sin(rel), Math.cos(rel));
   if (rel === -Math.PI) rel = Math.PI;
   return { distanceM, relativeRad: rel };
+}
+
+/** How long the END SHIFT pill stays armed after the first tap. */
+export const END_SHIFT_CONFIRM_MS = 3000;
+
+/**
+ * END SHIFT with time still on the clock needs a second tap within
+ * END_SHIFT_CONFIRM_MS, so a stray tap can't end the day. Once the clock has
+ * run out, one tap ends it.
+ */
+export function endShiftTapDecision(
+  armedAtMs: number | null,
+  nowMs: number,
+  shiftTimeRemainingSec: number
+): 'end' | 'arm' {
+  if (shiftTimeRemainingSec <= 0) return 'end';
+  if (armedAtMs !== null && nowMs - armedAtMs <= END_SHIFT_CONFIRM_MS) return 'end';
+  return 'arm';
 }

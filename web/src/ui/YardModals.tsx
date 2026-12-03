@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowUpCircle,
+  CircleHelp,
   Download,
+  Home,
+  ListChecks,
   FileCheck2,
   RefreshCw,
   RotateCcw,
@@ -63,6 +66,14 @@ export function YardModals() {
   const refreshContracts = useGameStore((s) => s.refreshContracts);
   const startNextShift = useGameStore((s) => s.startNextShift);
   const resetForkliftPosition = useGameStore((s) => s.resetForkliftPosition);
+  const setHelpOpen = useGameStore((s) => s.setHelpOpen);
+  const dismissShiftGuide = useGameStore((s) => s.dismissShiftGuide);
+  const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
+  const returnToOffice = useGameStore((s) => s.returnToOffice);
+  const [confirmNewYard, setConfirmNewYard] = useState(false);
+  useEffect(() => {
+    if (!pauseMenuOpen) setConfirmNewYard(false);
+  }, [pauseMenuOpen]);
 
   const motionInitial = prefersReducedMotion
     ? { opacity: 0 }
@@ -567,12 +578,56 @@ export function YardModals() {
               </button>
               <button
                 type="button"
-                className="menu-btn danger"
-                onClick={() => void resetNewGame()}
+                className="menu-btn primary"
+                onClick={() => setHelpOpen(true)}
               >
-                <RotateCcw size={18} />
-                <span>New Yard</span>
+                <CircleHelp size={18} />
+                <span>Controls & Help</span>
               </button>
+              <button
+                type="button"
+                className="menu-btn"
+                onClick={() => dismissShiftGuide()}
+              >
+                <ListChecks size={18} />
+                <span>{shiftGuideDismissed ? 'Show Shift Guide' : 'Hide Shift Guide'}</span>
+              </button>
+              <button
+                type="button"
+                className="menu-btn"
+                onClick={returnToOffice}
+              >
+                <Home size={18} />
+                <span>Stuck? Return to Office</span>
+              </button>
+              {confirmNewYard ? (
+                <div className="confirm-row" role="alert">
+                  <span>Erase this yard and start over? This cannot be undone.</span>
+                  <button
+                    type="button"
+                    className="menu-btn danger"
+                    onClick={() => {
+                      setConfirmNewYard(false);
+                      void resetNewGame();
+                    }}
+                  >
+                    <RotateCcw size={18} />
+                    <span>Yes, erase</span>
+                  </button>
+                  <button type="button" className="menu-btn" onClick={() => setConfirmNewYard(false)}>
+                    <span>Keep playing</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="menu-btn danger"
+                  onClick={() => setConfirmNewYard(true)}
+                >
+                  <RotateCcw size={18} />
+                  <span>New Yard</span>
+                </button>
+              )}
             </div>
 
             <div className="settings-section">

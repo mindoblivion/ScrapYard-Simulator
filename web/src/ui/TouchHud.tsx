@@ -3,6 +3,9 @@ import {
   Camera,
   Car,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  CircleHelp,
   ClipboardList,
   Clock,
   Eye,
@@ -26,11 +29,14 @@ import {
 import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
-import { computeShiftChecklist } from '../sim/simulatorSystems';
-import { calculateScaleSummary, useGameStore } from '../sim/store';
+import { calculateScaleSummary, isGameplayBlocked, useGameStore } from '../sim/store';
+import { useShiftGuide } from './useShiftGuide';
+import { useInputMode } from './inputMode';
 import { getCareerProgress } from '../sim/career';
 import { ForkliftHud } from './ForkliftHud';
 import { GuideWaypointMeter } from './GuideWaypointMeter';
+import { scaleDeckDropPoint } from '../sim/yardLayout';
+import { END_SHIFT_CONFIRM_MS, endShiftTapDecision } from '../sim/simulatorSystems';
 
 export function TouchHud({
   dropPointRef,
@@ -57,10 +63,6 @@ export function TouchHud({
   const toastMessage = useGameStore((s) => s.toastMessage);
   const shiftTimeRemainingSec = useGameStore((s) => s.shiftTimeRemainingSec);
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
-  const totalSalesCount = useGameStore((s) => s.totalSalesCount);
-  const purchaseHistoryCount = useGameStore((s) => s.purchaseHistory.length);
-  const vehicleHistoryCount = useGameStore((s) => s.vehicleHistory.length);
-  const foundryBatches = useGameStore((s) => s.foundry.totalBatchesCompleted);
   const leftHandedHud = useGameStore((s) => Boolean(s.settings.leftHandedHud));
 
   const cycleCameraMode = useGameStore((s) => s.cycleCameraMode);
@@ -105,7 +107,12 @@ export function TouchHud({
   const separateCrushedShellOutput = useGameStore((s) => s.separateCrushedShellOutput);
   const triggerCrusherEStop = useGameStore((s) => s.triggerCrusherEStop);
   const resetCrusherEStop = useGameStore((s) => s.resetCrusherEStop);
-  const forklift = useGameStore((s) => s.forklift);
+  // Narrow forklift reads: the full object changes every frame while driving,
+  // which re-rendered this whole HUD at frame rate on low-end phones.
+  const forkliftMounted = useGameStore((s) => s.forklift.isMounted);
+  const forkliftFuelTenths = useGameStore((s) => Math.round(s.forklift.fuelLiters * 10) / 10);
+  const forkliftCondPct = useGameStore((s) => Math.round(s.forklift.conditionPct));
+  const forklift = { isMounted: forkliftMounted, fuelLiters: forkliftFuelTenths, conditionPct: forkliftCondPct };
   const mountForklift = useGameStore((s) => s.mountForklift);
   const refuelForklift = useGameStore((s) => s.refuelForklift);
   const foundry = useGameStore((s) => s.foundry);
@@ -124,30 +131,51 @@ export function TouchHud({
     [items, marketMultipliers]
   );
 
-  const shiftSteps = useMemo(
-    () =>
-      computeShiftChecklist({
-        totalSalesCount,
-        items,
-        purchaseHistoryCount,
-        wireStripperStrippedKg: wireStripper.totalProcessedKg,
-        hydraulicBalerTotalBales: hydraulicBaler.totalBalesProduced,
-        vehicleHistoryCount,
-        foundryIngotsProduced: foundryBatches,
-      }),
-    [
-      totalSalesCount,
-      items,
-      purchaseHistoryCount,
-      wireStripper.totalProcessedKg,
-      hydraulicBaler.totalBalesProduced,
-      vehicleHistoryCount,
-      foundryBatches,
-    ]
-  );
-  const activeStepIndex = shiftSteps.findIndex((st) => !st.done);
-  const activeShiftStep = activeStepIndex >= 0 ? shiftSteps[activeStepIndex] : null;
-  const completedStepsCount = shiftSteps.filter((st) => st.done).length;
+  const guide = useShiftGuide();
+  const shiftSteps = guide.steps;
+  const activeShiftStep = guide.active;
+  const completedStepsCount = guide.doneCount;
+  const inputMode = useInputMode();
+  const hasMoved = useGameStore((s) => s.guideFlags.includes('moved'));
+  const [guideExpanded, setGuideExpanded] = useState(false);
+  // The top bar wraps to a second row on narrow phones (or when a customer pill
+  // appears). Publish its height so the guide card and banners sit below it.
+  const topBarRef = useRef<HTMLElement | null>(null);
+  const forkliftMountedForLayout = useGameStore((st) => st.forklift.isMounted);
+  useEffect(() => {
+    const el = topBarRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = el.parentElement;
+    const apply = () => root?.style.setProperty('--hud-top-h', `${Math.round(el.offsetHeight)}px`);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [forkliftMountedForLayout]);
+  const endShiftArmedAt = useRef<number | null>(null);
+  const [endShiftArmed, setEndShiftArmed] = useState(false);
+  useEffect(() => {
+    if (!endShiftArmed) return;
+    const t = window.setTimeout(() => {
+      endShiftArmedAt.current = null;
+      setEndShiftArmed(false);
+    }, END_SHIFT_CONFIRM_MS);
+    return () => window.clearTimeout(t);
+  }, [endShiftArmed]);
+  const onEndShiftTap = () => {
+    const now = performance.now();
+    if (
+      endShiftTapDecision(endShiftArmedAt.current, now, useGameStore.getState().shiftTimeRemainingSec) === 'end'
+    ) {
+      endShiftArmedAt.current = null;
+      setEndShiftArmed(false);
+      endCurrentShift();
+    } else {
+      endShiftArmedAt.current = now;
+      setEndShiftArmed(true);
+    }
+  };
+  const setHelpOpen = useGameStore((s) => s.setHelpOpen);
 
   const shiftMins = Math.floor(shiftTimeRemainingSec / 60);
   const shiftSecs = Math.floor(shiftTimeRemainingSec % 60);
@@ -169,6 +197,13 @@ export function TouchHud({
       if (hoveredTarget.kind === 'customer') {
         setNegotiationModalOpen(true);
         return;
+      }
+      if (hoveredTarget.kind === 'scale_sell' || hoveredTarget.kind === 'scale_clear') {
+        if (heldItemId) {
+          // Holding scrap at the scale: put it on the deck instead of selling an empty scale.
+          placeHeldScrap(scaleDeckDropPoint());
+          return;
+        }
       }
       if (hoveredTarget.kind === 'scale_sell') {
         sellScaleLoad();
@@ -477,8 +512,9 @@ export function TouchHud({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const s = useGameStore.getState();
-      // The customizer has a text field (name patch): no game hotkeys behind it
-      if (s.customizerOpen && e.code !== 'Escape') return;
+      // No game hotkeys behind a menu or sheet (E would act on whatever was
+      // under the crosshair). The customizer also has a text field.
+      if (isGameplayBlocked(s) && e.code !== 'Escape') return;
       if (e.code === 'KeyW' || e.code === 'ArrowUp') inputState.keyForward = true;
       if (e.code === 'KeyS' || e.code === 'ArrowDown') inputState.keyBackward = true;
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') inputState.keyLeft = true;
@@ -493,6 +529,7 @@ export function TouchHud({
         if (e.code === 'KeyG') inputState.mastTiltFwd = true;
         if (e.code === 'Space') inputState.brake = true;
         if (e.code === 'KeyH') s.honkForkliftHorn();
+        if (e.code === 'KeyI') s.toggleForkliftEngine();
         if (e.code === 'KeyP') s.toggleForkliftParkingBrake();
         if (e.code === 'KeyQ') s.dismountForklift();
         if (e.code === 'KeyE') {
@@ -503,7 +540,10 @@ export function TouchHud({
           }
         }
         if (e.code === 'KeyC') s.cycleForkliftCamera();
-        if (e.code === 'Escape') s.dismountForklift();
+        if (e.code === 'Escape') {
+          if (s.helpOpen) s.setHelpOpen(false);
+          else s.dismountForklift();
+        }
         return;
       }
 
@@ -520,6 +560,12 @@ export function TouchHud({
       if (e.code === 'Escape') {
         if (s.customizerOpen) {
           s.setCustomizerOpen(false);
+        } else if (s.helpOpen) {
+          s.setHelpOpen(false);
+        } else if (s.careerModalOpen) {
+          s.setCareerModalOpen(false);
+        } else if (s.endOfDayModalOpen) {
+          s.startNextShift();
         } else if (s.foundryModalOpen) {
           s.setFoundryModalOpen(false);
         } else if (s.vehicleCrusherModalOpen) {
@@ -685,6 +731,14 @@ export function TouchHud({
         primaryBtnActive = true;
       }
     }
+  } else if (
+    heldItem &&
+    (hoveredTarget?.kind === 'scale_sell' || hoveredTarget?.kind === 'scale_clear')
+  ) {
+    targetTitle = 'PLATFORM SCALE';
+    targetSubtitle = 'Put what you are carrying on the deck, then tap SELL';
+    primaryBtnLabel = 'PLACE';
+    primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'scale_sell') {
     targetTitle = 'PLATFORM SCALE: WEIGH & SELL';
     targetSubtitle =
@@ -1077,7 +1131,7 @@ export function TouchHud({
         onPointerCancel={onLookPointerUp}
       />
 
-      <header className="hud-top-bar">
+      <header className="hud-top-bar" ref={topBarRef}>
         <div className="telemetry-group">
           <div className="stat-pill cash-pill">
             <span className="stat-label">CASH</span>
@@ -1120,11 +1174,12 @@ export function TouchHud({
           </div>
           <button
             type="button"
-            className={`stat-pill end-shift-pill ${shiftTimeRemainingSec <= 0 ? 'urgent' : ''}`}
-            onClick={endCurrentShift}
+            className={`stat-pill end-shift-pill ${shiftTimeRemainingSec <= 0 || endShiftArmed ? 'urgent' : ''}`}
+            onClick={onEndShiftTap}
+            aria-label={endShiftArmed ? 'Tap again to end the shift' : 'End shift'}
           >
             <Sunset size={14} />
-            <span>END SHIFT</span>
+            <span>{endShiftArmed ? 'TAP AGAIN TO END' : 'END SHIFT'}</span>
           </button>
           <div className="stat-pill scale-pill">
             <Scale size={14} className="green-icon" />
@@ -1194,27 +1249,66 @@ export function TouchHud({
       </header>
 
       {!shiftGuideDismissed && activeShiftStep && (
-        <div className="shift-guide-card">
+        <div className="shift-guide-card" data-testid="shift-guide">
           <div className="shift-guide-head">
             <span className="shift-guide-badge tabular">
-              <CheckCircle2 size={13} /> SHIFT GUIDE ({completedStepsCount}/{shiftSteps.length})
+              <CheckCircle2 size={13} /> STEP {guide.activeIndex + 1} OF {shiftSteps.length}
             </span>
-            <button
-              type="button"
-              className="shift-guide-close"
-              onClick={dismissShiftGuide}
-              aria-label="Dismiss shift guide"
-            >
-              <X size={14} />
-            </button>
+            <span className="shift-guide-tools">
+              <button
+                type="button"
+                className="shift-guide-icon"
+                onClick={() => setGuideExpanded((v) => !v)}
+                aria-label={guideExpanded ? 'Hide all guide steps' : 'Show all guide steps'}
+              >
+                {guideExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+              <button
+                type="button"
+                className="shift-guide-icon"
+                onClick={() => setHelpOpen(true)}
+                aria-label="Open controls and help"
+              >
+                <CircleHelp size={14} />
+              </button>
+              <button
+                type="button"
+                className="shift-guide-icon"
+                onClick={dismissShiftGuide}
+                aria-label="Dismiss shift guide"
+              >
+                <X size={14} />
+              </button>
+            </span>
           </div>
           <div className="shift-guide-title">{activeShiftStep.label}</div>
-          <div className="shift-guide-hint">{activeShiftStep.hint}</div>
-          <GuideWaypointMeter
-            stepId={activeShiftStep.id}
-            waypoint={activeShiftStep.waypoint}
-          />
+          <div className="shift-guide-hint">
+            {inputMode === 'touch' ? activeShiftStep.hintTouch : activeShiftStep.hintKeys}
+          </div>
+          <GuideWaypointMeter stepId={activeShiftStep.id} waypoint={activeShiftStep.waypoint} />
+          {guideExpanded && (
+            <ol className="shift-guide-list">
+              {shiftSteps.map((st, i) => (
+                <li
+                  key={st.id}
+                  className={st.done ? 'done' : i === guide.activeIndex ? 'active' : ''}
+                >
+                  {st.done ? '✓' : `${i + 1}.`} {st.label}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
+      )}
+      {shiftGuideDismissed && activeShiftStep && (
+        <button
+          type="button"
+          className="shift-guide-pill tabular"
+          onClick={dismissShiftGuide}
+          aria-label="Show shift guide"
+        >
+          <CheckCircle2 size={13} /> GUIDE {completedStepsCount}/{shiftSteps.length}
+        </button>
       )}
 
       {heldItem && (
@@ -1271,6 +1365,7 @@ export function TouchHud({
         >
           <Hand size={16} />
           <span>HANDS</span>
+          {inputMode === 'keys' && <span className="key-chip">1</span>}
         </button>
         <button
           type="button"
@@ -1279,6 +1374,7 @@ export function TouchHud({
         >
           <Magnet size={16} />
           <span>MAGNET</span>
+          {inputMode === 'keys' && <span className="key-chip">2</span>}
         </button>
       </div>
 
@@ -1306,6 +1402,7 @@ export function TouchHud({
             onClick={() => placeHeldScrap(dropPointRef.current ?? undefined)}
           >
             DROP
+            {inputMode === 'keys' && <span className="key-chip">F</span>}
           </button>
         )}
         {showInspectBtn && (
@@ -1316,6 +1413,7 @@ export function TouchHud({
           >
             <Eye size={16} />
             <span>INSPECT</span>
+            {inputMode === 'keys' && <span className="key-chip">V</span>}
           </button>
         )}
         <button
@@ -1326,8 +1424,17 @@ export function TouchHud({
         >
           {equippedTool === 'magnet' && !heldItem ? <Magnet size={22} /> : <Hand size={22} />}
           <span>{primaryBtnLabel}</span>
+          {inputMode === 'keys' && <span className="key-chip">E</span>}
         </button>
       </div>
+      {!hasMoved && (
+        <>
+          {inputMode === 'touch' && <div className="control-ghost move">MOVE</div>}
+          <div className="control-ghost look">
+            {inputMode === 'touch' ? '← DRAG TO LOOK →' : 'W A S D TO WALK · DRAG MOUSE TO LOOK'}
+          </div>
+        </>
+      )}
     </div>
   );
 }

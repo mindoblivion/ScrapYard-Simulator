@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { inputState } from '../input/inputState';
 import { audioEngine } from '../sim/audio';
 import { MATERIAL_REGISTRY } from '../sim/materials';
-import { YARD_BOUNDS, useGameStore, type InteractTarget } from '../sim/store';
+import { YARD_BOUNDS, isGameplayBlocked, useGameStore, type InteractTarget } from '../sim/store';
 import { computeForkTipsPosition } from '../sim/forklift';
 import { resolveYardCircleCollision } from '../sim/yardCollision';
 import { findInteractTag } from './interactPick';
@@ -47,6 +47,7 @@ export function PlayerRig({
   const syncTimerRef = useRef(0);
   const shiftTickRef = useRef(0);
   const strideDistRef = useRef(0);
+  const walkedRef = useRef(0);
 
   useEffect(() => preloadHumanKits(), []);
 
@@ -55,6 +56,7 @@ export function PlayerRig({
     return useGameStore.subscribe((state, prev) => {
       if (
         state.initialized !== prev.initialized ||
+        state.playerTeleportSeq !== prev.playerTeleportSeq ||
         (state.totalSalesCount === 0 && prev.totalSalesCount > 0)
       ) {
         posRef.current = [...state.playerPosition];
@@ -69,18 +71,7 @@ export function PlayerRig({
     const state = useGameStore.getState();
 
     // Pause movement while modal is open
-    if (
-      state.pauseMenuOpen ||
-      state.customizerOpen ||
-      state.ledgerModalOpen ||
-      state.endOfDayModalOpen ||
-      state.negotiationModalOpen ||
-      state.stripperModalOpen ||
-      state.balerModalOpen ||
-      state.vehicleModalOpen ||
-      state.vehicleCrusherModalOpen ||
-      state.foundryModalOpen
-    ) {
+    if (isGameplayBlocked(state)) {
       return;
     }
 
@@ -194,6 +185,10 @@ export function PlayerRig({
         );
         const stepMoved = Math.hypot(nx - posRef.current[0], nz - posRef.current[2]);
         strideDistRef.current += stepMoved;
+        walkedRef.current += stepMoved;
+        if (walkedRef.current > 3 && !state.guideFlags.includes('moved')) {
+          state.markGuideFlag('moved');
+        }
         if (strideDistRef.current >= (inputState.sprint ? 1.55 : 1.25)) {
           strideDistRef.current = 0;
           audioEngine.playFootstep(inputState.sprint);

@@ -141,8 +141,10 @@ import {
   type ShiftDailyStats,
   type UpgradeId,
   type UpgradeLevels,
+  backfillGuideFlags,
   backfillGuideRewardsClaimed,
   computeGuideRewardPayout,
+  type GuideFlag,
   computeShiftChecklist,
 } from './simulatorSystems';
 import { detectPromotion, getCareerProgress } from './career';
@@ -374,6 +376,17 @@ export interface GameState {
   marketForecast: MarketForecastItem[];
   shiftGuideDismissed: boolean;
   guideRewardsClaimed: string[];
+  /** One-off onboarding events (first walk, grab, forklift drive...). */
+  guideFlags: GuideFlag[];
+  markGuideFlag: (flag: GuideFlag) => void;
+  /** Controls & help sheet (from the pause menu or the guide card). */
+  helpOpen: boolean;
+  setHelpOpen: (open: boolean) => void;
+  /** Bumped whenever the player is moved by code (load, import, reset, unstuck). */
+  playerTeleportSeq: number;
+  teleportPlayer: (pos: [number, number, number], yaw?: number, pitch?: number) => void;
+  /** Walk the player back to the office door if they get stuck. */
+  returnToOffice: () => void;
   endOfDayModalOpen: boolean;
   endOfDaySummary: EndOfDaySummary | null;
 
@@ -678,8 +691,12 @@ export function guideStepsFromState(s: {
   hydraulicBaler: { totalBalesProduced: number };
   vehicleHistory: unknown[];
   foundry: { totalBatchesCompleted: number };
+  guideFlags?: readonly string[];
+  forklift?: { position: [number, number, number] };
 }) {
   return computeShiftChecklist({
+    guideFlags: s.guideFlags ?? [],
+    forkliftPosition: s.forklift?.position,
     totalSalesCount: s.totalSalesCount,
     items: s.items,
     purchaseHistoryCount: s.purchaseHistory?.length ?? 0,
@@ -688,6 +705,65 @@ export function guideStepsFromState(s: {
     vehicleHistoryCount: s.vehicleHistory?.length ?? 0,
     foundryIngotsProduced: s.foundry?.totalBatchesCompleted ?? 0,
   });
+}
+
+/**
+ * Guide flags + claimed rewards for a loaded save. A save written before guide
+ * flags existed gets the flags its progress proves, and every step that is
+ * already done is marked claimed, so loading never pays a retroactive lump sum.
+ */
+export function guideProgressFromSave(d: Parameters<typeof guideStepsFromState>[0] & {
+  guideFlags?: unknown;
+  guideRewardsClaimed?: string[];
+  dayNumber?: number;
+  upgrades?: Record<string, number>;
+  forklift?: { position: [number, number, number]; operatingHours?: number };
+}): { guideFlags: GuideFlag[]; guideRewardsClaimed: string[] } {
+  const hadFlags = Array.isArray(d.guideFlags);
+  const guideFlags = backfillGuideFlags(d.guideFlags, {
+    totalSalesCount: d.totalSalesCount ?? 0,
+    purchaseHistoryCount: d.purchaseHistory?.length ?? 0,
+    dayNumber: d.dayNumber ?? 1,
+    upgradeLevels: Object.values(d.upgrades ?? {}).reduce((a, b) => a + (Number(b) || 0), 0),
+    forkliftHours: d.forklift?.operatingHours ?? 0,
+  });
+  const steps = guideStepsFromState({ ...d, guideFlags });
+  let claimed = backfillGuideRewardsClaimed(d.guideRewardsClaimed, steps);
+  if (!hadFlags) {
+    claimed = Array.from(new Set([...claimed, ...steps.filter((st) => st.done).map((st) => st.id)]));
+  }
+  return { guideFlags, guideRewardsClaimed: claimed };
+}
+
+/** True while a sheet, menu or modal owns the screen (no walking, no clock, no hotkeys). */
+export function isGameplayBlocked(s: {
+  pauseMenuOpen: boolean;
+  customizerOpen: boolean;
+  helpOpen: boolean;
+  ledgerModalOpen: boolean;
+  endOfDayModalOpen: boolean;
+  negotiationModalOpen: boolean;
+  stripperModalOpen: boolean;
+  balerModalOpen: boolean;
+  vehicleModalOpen: boolean;
+  vehicleCrusherModalOpen: boolean;
+  foundryModalOpen: boolean;
+  careerModalOpen: boolean;
+}): boolean {
+  return (
+    s.pauseMenuOpen ||
+    s.customizerOpen ||
+    s.helpOpen ||
+    s.ledgerModalOpen ||
+    s.endOfDayModalOpen ||
+    s.negotiationModalOpen ||
+    s.stripperModalOpen ||
+    s.balerModalOpen ||
+    s.vehicleModalOpen ||
+    s.vehicleCrusherModalOpen ||
+    s.foundryModalOpen ||
+    s.careerModalOpen
+  );
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -741,8 +817,39 @@ export const useGameStore = create<GameState>((set, get) => ({
   marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
   shiftGuideDismissed: false,
   guideRewardsClaimed: [],
+  guideFlags: [],
+  helpOpen: false,
+  playerTeleportSeq: 0,
   endOfDayModalOpen: false,
   endOfDaySummary: null,
+
+  markGuideFlag: (flag) => {
+    const s = get();
+    if (s.guideFlags.includes(flag)) return;
+    set({ guideFlags: [...s.guideFlags, flag] });
+    scheduleAutosave(get);
+  },
+
+  setHelpOpen: (open) =>
+    set(open ? { helpOpen: true, pauseMenuOpen: false } : { helpOpen: false }),
+
+  teleportPlayer: (pos, yaw, pitch) => {
+    const s = get();
+    set({
+      playerPosition: [pos[0], 0, pos[2]],
+      playerYaw: yaw ?? s.playerYaw,
+      playerPitch: pitch ?? s.playerPitch,
+      playerTeleportSeq: s.playerTeleportSeq + 1,
+    });
+  },
+
+  returnToOffice: () => {
+    const s = get();
+    if (s.forklift.isMounted) s.dismountForklift();
+    get().teleportPlayer([...PLAYER_SPAWN], 0, -0.08);
+    set({ pauseMenuOpen: false });
+    get().showToast('Back at the yard office');
+  },
 
   setEndOfDayModalOpen: (open) => set({ endOfDayModalOpen: open }),
 
@@ -764,7 +871,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     scheduleAutosave(get);
     // Let the action's own toast (sale receipt, deal, etc.) read first
     setTimeout(() => {
-      get().showToast(`Guide milestone! +$${payout.cash} · +${payout.xp} XP`);
+      get().showToast(
+        payout.cash > 0
+          ? `Guide milestone! +$${payout.cash} · +${payout.xp} XP`
+          : `Guide milestone! +${payout.xp} XP`
+      );
     }, 1800);
   },
 
@@ -793,6 +904,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.endOfDayModalOpen ||
       s.pauseMenuOpen ||
       s.customizerOpen ||
+      s.helpOpen ||
       s.ledgerModalOpen ||
       s.negotiationModalOpen ||
       s.stripperModalOpen ||
@@ -856,6 +968,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       pauseMenuOpen: false,
       ledgerModalOpen: false,
     });
+    get().markGuideFlag('shift_ended');
     scheduleAutosave(get);
   },
 
@@ -923,6 +1036,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
     });
     s.showToast(`Installed ${spec.name} Lv.${currentLv + 1}!`);
+    get().markGuideFlag('upgrade_bought');
     scheduleAutosave(get);
     return true;
   },
@@ -988,10 +1102,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         dailyStats: d.dailyStats ?? createEmptyDailyStats(),
         marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
         shiftGuideDismissed: d.shiftGuideDismissed ?? false,
-        guideRewardsClaimed: backfillGuideRewardsClaimed(
-          d.guideRewardsClaimed,
-          guideStepsFromState(d)
-        ),
+        ...guideProgressFromSave(d),
         playerAppearance: normalizeAppearance(d.playerAppearance),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
       });
@@ -1037,6 +1148,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
       guideRewardsClaimed: s.guideRewardsClaimed,
+      guideFlags: s.guideFlags,
       playerAppearance: s.playerAppearance,
       settings: s.settings,
     });
@@ -1078,6 +1190,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
       guideRewardsClaimed: s.guideRewardsClaimed,
+      guideFlags: s.guideFlags,
       playerAppearance: s.playerAppearance,
       settings: s.settings,
     });
@@ -1135,13 +1248,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         dailyStats: d.dailyStats ?? createEmptyDailyStats(),
         marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
         shiftGuideDismissed: d.shiftGuideDismissed ?? false,
-        guideRewardsClaimed: backfillGuideRewardsClaimed(
-          d.guideRewardsClaimed,
-          guideStepsFromState(d)
-        ),
+        ...guideProgressFromSave(d),
         playerAppearance: normalizeAppearance(d.playerAppearance),
         settings: { ...DEFAULT_SETTINGS, ...d.settings },
         pauseMenuOpen: false,
+        playerTeleportSeq: get().playerTeleportSeq + 1,
       });
       await get().persistNow();
       get().showToast('Save imported successfully');
@@ -1187,7 +1298,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
       shiftGuideDismissed: false,
       guideRewardsClaimed: [],
+      guideFlags: [],
+      helpOpen: false,
       endOfDayModalOpen: false,
+      playerTeleportSeq: get().playerTeleportSeq + 1,
       endOfDaySummary: null,
       customizerOpen: false,
       lastSaleReceipt: null,
@@ -1279,6 +1393,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
 
     set({ heldItemId: itemId });
+    state.markGuideFlag('grabbed');
     scheduleAutosave(get);
   },
 
@@ -1634,7 +1749,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     const { customer, worldItems } = generateCustomerDelivery(
-      state.dayNumber + 1,
+      state.dayNumber,
       state.reputation,
       state.marketMultipliers,
       forcedPersonality
@@ -1643,8 +1758,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playGateBell();
     if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
 
+    // Calling a customer must not advance the calendar: only END SHIFT does.
     set({
-      dayNumber: state.dayNumber + 1,
       activeCustomer: customer,
       items: [...state.items, ...worldItems],
     });
@@ -1717,6 +1832,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     let message = '';
 
     if (customerSpec) {
+      state.markGuideFlag('magnet_tested');
       const fb = getMagnetInspectionFeedback(customerSpec);
       magnetic = fb.magnetic;
       message = fb.label;
@@ -4801,6 +4917,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       forklift: updated,
       items: updatedItems,
     });
+    if (Math.abs(updated.speed) > 0.6 && !state.guideFlags.includes('forklift_drove')) {
+      get().markGuideFlag('forklift_drove');
+    }
   },
 
   toggleFoundryHatch: () => {
@@ -5688,6 +5807,7 @@ useGameStore.subscribe((state, prev) => {
     state.vehicleHistory === prev.vehicleHistory &&
     state.foundry.totalBatchesCompleted === prev.foundry.totalBatchesCompleted &&
     state.guideRewardsClaimed === prev.guideRewardsClaimed &&
+    state.guideFlags === prev.guideFlags &&
     state.initialized === prev.initialized
   ) {
     return;
