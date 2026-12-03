@@ -7,7 +7,7 @@
 
 # Keep WebView JS bridge methods so R8 minification preserves native callbacks
 -keepattributes JavascriptInterface,Annotation
--keepclassmembers class com.example.MainActivity$AndroidPlatformBridge {
+-keepclassmembers class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge {
     @android.webkit.JavascriptInterface <methods>;
     public *;
 }

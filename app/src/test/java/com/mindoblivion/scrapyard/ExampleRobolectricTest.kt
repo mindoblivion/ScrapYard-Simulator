@@ -1,4 +1,4 @@
-package com.example
+package com.mindoblivion.scrapyard
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -24,5 +24,14 @@ class ExampleRobolectricTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("web/index.html").bufferedReader().use { it.readText() }
     org.junit.Assert.assertTrue(html.contains("Scrap Yard Simulator"))
+  }
+
+  @Test
+  fun `billing state json carries pass ownership for the web game`() {
+    val json = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99"))
+    assertEquals("yard_owner_pass", json.getString("productId"))
+    org.junit.Assert.assertTrue(json.getBoolean("owned"))
+    org.junit.Assert.assertFalse(json.getBoolean("pending"))
+    assertEquals("$4.99", json.getString("price"))
   }
 }

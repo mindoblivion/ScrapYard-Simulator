@@ -1,0 +1,233 @@
+package com.mindoblivion.scrapyard
+
+import android.app.Activity
+import android.content.Context
+import com.android.billingclient.api.AcknowledgePurchaseParams
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.PurchasesUpdatedListener
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
+import org.json.JSONObject
+
+/**
+ * Google Play Billing for the one-time, non-consumable "Yard Owner Pass".
+ *
+ * The game (a WebView) never talks to Play directly. It asks through the JS
+ * bridge (MainActivity.AndroidPlatformBridge) and receives every state change
+ * as one JSON object through `window.__onBillingUpdate(json)`. The Play
+ * purchase query is the source of truth: on every connect and every resume we
+ * re-query owned purchases and report them, so a refund or a purchase made on
+ * another device is reflected the next time the app comes to the front.
+ *
+ * Rules followed here:
+ *  - Grant only when purchaseState == PURCHASED (never while PENDING).
+ *  - Acknowledge every PURCHASED, unacknowledged pass (Play refunds after 3 days
+ *    without acknowledgement).
+ *  - Pending purchases (cash / delayed payment) are reported as `pending` so the
+ *    game can say "waiting for payment" without unlocking anything.
+ */
+class BillingManager(
+    context: Context,
+    private val emit: (String) -> Unit,
+) : PurchasesUpdatedListener {
+
+  companion object {
+    const val PASS_PRODUCT_ID = "yard_owner_pass"
+
+    /** Pure mapping used by the bridge and unit tests. */
+    fun stateJson(
+        event: String,
+        owned: Boolean,
+        pending: Boolean,
+        available: Boolean,
+        price: String?,
+        message: String? = null,
+    ): String {
+      val o = JSONObject()
+      o.put("event", event)
+      o.put("productId", PASS_PRODUCT_ID)
+      o.put("owned", owned)
+      o.put("pending", pending)
+      o.put("available", available)
+      if (price != null) o.put("price", price)
+      if (message != null) o.put("message", message)
+      return o.toString()
+    }
+  }
+
+  private val client: BillingClient =
+      BillingClient.newBuilder(context.applicationContext)
+          .setListener(this)
+          .enablePendingPurchases(
+              PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()
+          )
+          .enableAutoServiceReconnection()
+          .build()
+
+  @Volatile private var passDetails: ProductDetails? = null
+  @Volatile private var owned = false
+  @Volatile private var pending = false
+  @Volatile private var connecting = false
+
+  private fun price(): String? = passDetails?.oneTimePurchaseOfferDetails?.formattedPrice
+
+  private fun report(event: String, message: String? = null) {
+    emit(stateJson(event, owned, pending, client.isReady, price(), message))
+  }
+
+  fun start() {
+    if (client.isReady) {
+      refresh()
+      return
+    }
+    if (connecting) return
+    connecting = true
+    client.startConnection(
+        object : BillingClientStateListener {
+          override fun onBillingSetupFinished(result: BillingResult) {
+            connecting = false
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+              queryProduct()
+              queryOwned("restore")
+            } else {
+              report("unavailable", result.debugMessage)
+            }
+          }
+
+          override fun onBillingServiceDisconnected() {
+            connecting = false
+            // enableAutoServiceReconnection() reconnects on the next call.
+          }
+        }
+    )
+  }
+
+  /** Re-query product + owned purchases (called on resume and on "Restore"). */
+  fun refresh(event: String = "restore") {
+    if (!client.isReady) {
+      start()
+      return
+    }
+    if (passDetails == null) queryProduct()
+    queryOwned(event)
+  }
+
+  private fun queryProduct() {
+    val params =
+        QueryProductDetailsParams.newBuilder()
+            .setProductList(
+                listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(PASS_PRODUCT_ID)
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()
+                )
+            )
+            .build()
+    client.queryProductDetailsAsync(params) { result, detailsResult ->
+      if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+        passDetails =
+            detailsResult.productDetailsList.firstOrNull { it.productId == PASS_PRODUCT_ID }
+        report("product")
+      } else {
+        report("product_error", result.debugMessage)
+      }
+    }
+  }
+
+  private fun queryOwned(event: String) {
+    val params =
+        QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
+    client.queryPurchasesAsync(params) { result, purchases ->
+      if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+        applyPurchases(purchases, event, authoritative = true)
+      } else {
+        report("restore_error", result.debugMessage)
+      }
+    }
+  }
+
+  fun launchPurchase(activity: Activity) {
+    val details = passDetails
+    if (!client.isReady || details == null) {
+      report("purchase_error", "Store not ready. Check your connection and try again.")
+      refresh()
+      return
+    }
+    if (owned) {
+      report("owned")
+      return
+    }
+    val flow =
+        BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(
+                listOf(
+                    BillingFlowParams.ProductDetailsParams.newBuilder()
+                        .setProductDetails(details)
+                        .build()
+                )
+            )
+            .build()
+    val result = client.launchBillingFlow(activity, flow)
+    if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+      report("purchase_error", result.debugMessage)
+    }
+  }
+
+  override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
+    when (result.responseCode) {
+      BillingClient.BillingResponseCode.OK ->
+          applyPurchases(purchases ?: emptyList(), "purchase", authoritative = false)
+      BillingClient.BillingResponseCode.USER_CANCELED -> report("cancelled")
+      BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> queryOwned("restore")
+      else -> report("purchase_error", result.debugMessage)
+    }
+  }
+
+  /**
+   * @param authoritative true for a full owned-purchases query: absence of the
+   *   pass then means "not owned" (e.g. refunded). Purchase-flow updates only
+   *   ever add.
+   */
+  private fun applyPurchases(purchases: List<Purchase>, event: String, authoritative: Boolean) {
+    var nowOwned = if (authoritative) false else owned
+    var nowPending = if (authoritative) false else pending
+    for (p in purchases) {
+      if (!p.products.contains(PASS_PRODUCT_ID)) continue
+      when (p.purchaseState) {
+        Purchase.PurchaseState.PURCHASED -> {
+          nowOwned = true
+          nowPending = false
+          if (!p.isAcknowledged) acknowledge(p)
+        }
+        Purchase.PurchaseState.PENDING -> if (!nowOwned) nowPending = true
+        else -> Unit
+      }
+    }
+    owned = nowOwned
+    pending = nowPending
+    report(event)
+  }
+
+  private fun acknowledge(p: Purchase) {
+    val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()
+    client.acknowledgePurchase(params) { result ->
+      if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+        // Will be retried on the next resume / restore query (still unacknowledged).
+        report("ack_error", result.debugMessage)
+      }
+    }
+  }
+
+  fun currentStateJson(): String = stateJson("state", owned, pending, client.isReady, price())
+
+  fun end() {
+    if (client.isReady) client.endConnection()
+  }
+}

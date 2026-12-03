@@ -1,4 +1,4 @@
-package com.example
+package com.mindoblivion.scrapyard
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
 
   private var gameWebView: WebView? = null
   private var pendingExportJson: String? = null
+  private var billing: BillingManager? = null
 
   private val createDocumentLauncher =
       registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
@@ -95,6 +96,14 @@ class MainActivity : ComponentActivity() {
       hide(WindowInsetsCompat.Type.navigationBars())
     }
 
+    billing =
+        BillingManager(this) { json ->
+          dispatchToWeb(
+              "window.__onBillingUpdate && window.__onBillingUpdate(${JSONObject.quote(json)})"
+          )
+        }
+    billing?.start()
+
     setContent {
       BackHandler {
         dispatchToWeb("window.__onHostBackPressed && window.__onHostBackPressed()")
@@ -116,9 +125,14 @@ class MainActivity : ComponentActivity() {
     super.onResume()
     gameWebView?.onResume()
     dispatchToWeb("window.__onHostResume && window.__onHostResume()")
+    // Play is the source of truth for the pass: re-check owned purchases on every resume
+    // (catches refunds, pending payments that completed, purchases on another device).
+    billing?.refresh("restore")
   }
 
   override fun onDestroy() {
+    billing?.end()
+    billing = null
     gameWebView?.let { webView ->
       (webView.parent as? ViewGroup)?.removeView(webView)
       webView.destroy()
@@ -176,6 +190,23 @@ class MainActivity : ComponentActivity() {
     @JavascriptInterface
     fun requestImportSaveJson() {
       runOnUiThread { openDocumentLauncher.launch(arrayOf("application/json", "text/plain")) }
+    }
+
+    /** Returns the last known pass state immediately; fresh state follows via __onBillingUpdate. */
+    @JavascriptInterface
+    fun billingState(): String {
+      runOnUiThread { billing?.refresh("restore") }
+      return billing?.currentStateJson() ?: BillingManager.stateJson("state", false, false, false, null)
+    }
+
+    @JavascriptInterface
+    fun billingPurchase() {
+      runOnUiThread { billing?.launchPurchase(this@MainActivity) }
+    }
+
+    @JavascriptInterface
+    fun billingRestore() {
+      runOnUiThread { billing?.refresh("restore") }
     }
 
     @JavascriptInterface
