@@ -1749,7 +1749,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     const { customer, worldItems } = generateCustomerDelivery(
-      state.dayNumber + 1,
+      state.dayNumber,
       state.reputation,
       state.marketMultipliers,
       forcedPersonality
@@ -1758,8 +1758,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playGateBell();
     if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
 
+    // Calling a customer must not advance the calendar: only END SHIFT does.
     set({
-      dayNumber: state.dayNumber + 1,
       activeCustomer: customer,
       items: [...state.items, ...worldItems],
     });

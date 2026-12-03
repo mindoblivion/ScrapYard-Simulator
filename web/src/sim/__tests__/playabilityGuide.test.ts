@@ -306,3 +306,21 @@ describe('END SHIFT two-tap confirm', () => {
     expect(endShiftTapDecision(null, 0, 0)).toBe('end');
   });
 });
+
+describe('calendar only moves on END SHIFT', () => {
+  beforeEach(async () => {
+    await useGameStore.getState().resetNewGame();
+  });
+  it('calling a customer at the gate keeps the same day', () => {
+    const day = useGameStore.getState().dayNumber;
+    useGameStore.getState().spawnGateDropoff('regular');
+    expect(useGameStore.getState().activeCustomer).not.toBeNull();
+    expect(useGameStore.getState().dayNumber).toBe(day);
+  });
+  it('ending the shift and starting the next advances exactly one day', () => {
+    const day = useGameStore.getState().dayNumber;
+    useGameStore.getState().endCurrentShift();
+    useGameStore.getState().startNextShift();
+    expect(useGameStore.getState().dayNumber).toBe(day + 1);
+  });
+});
