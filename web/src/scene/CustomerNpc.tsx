@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RECEIVING_PAD_CENTER } from '../sim/customers';
-import { useGameStore } from '../sim/store';
+import { useGameStore, simSpeed } from '../sim/store';
 import { HumanModel } from './humans/HumanModel';
 import { appearanceForNpc, selectCustomerClip } from '../sim/characterAppearance';
 
@@ -43,7 +43,7 @@ export function CustomerNpc() {
     const current = useGameStore.getState().activeCustomer;
     if (!current) return;
 
-    tickCustomerWalk(dt);
+    tickCustomerWalk(dt * simSpeed());
 
     const updated = useGameStore.getState().activeCustomer;
     if (!updated || !npcGroupRef.current) return;

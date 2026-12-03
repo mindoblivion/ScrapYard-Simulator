@@ -30,6 +30,7 @@ import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
 import { calculateScaleSummary, isGameplayBlocked, useGameStore } from '../sim/store';
+import { useEntitlements } from '../sim/entitlements';
 import { useShiftGuide } from './useShiftGuide';
 import { useInputMode } from './inputMode';
 import { getCareerProgress } from '../sim/career';
@@ -64,6 +65,9 @@ export function TouchHud({
   const shiftTimeRemainingSec = useGameStore((s) => s.shiftTimeRemainingSec);
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
   const leftHandedHud = useGameStore((s) => Boolean(s.settings.leftHandedHud));
+  const ownsPass = useEntitlements((s) => s.ownsPass);
+  const handlerMode = useGameStore((s) => s.handlerMode);
+  const autoSortOn = useGameStore((s) => Boolean(s.settings.autoSort));
 
   const cycleCameraMode = useGameStore((s) => s.cycleCameraMode);
   const setEquippedTool = useGameStore((s) => s.setEquippedTool);
@@ -215,6 +219,20 @@ export function TouchHud({
       }
       if (hoveredTarget.kind === 'gate_bell') {
         spawnGateDropoff();
+        return;
+      }
+      if (hoveredTarget.kind === 'material_handler') {
+        useGameStore.getState().operateMaterialHandler();
+        return;
+      }
+      if (hoveredTarget.kind === 'auto_sort') {
+        const st = useGameStore.getState();
+        if (!useEntitlements.getState().ownsPass) {
+          st.setPassStoreOpen(true, 'handler');
+        } else {
+          st.updateSettings({ autoSort: !st.settings.autoSort });
+          st.showToast(st.settings.autoSort ? 'Auto-sort conveyor OFF' : 'Auto-sort conveyor ON: loose clean scrap goes to its bin');
+        }
         return;
       }
       if (hoveredTarget.kind === 'stripper_feed') {
@@ -1095,6 +1113,29 @@ export function TouchHud({
     primaryBtnActive =
       foundry.cyclePhase === 'ingots_ready' ||
       hoveredTarget.kind === 'foundry_moulds';
+  } else if (hoveredTarget?.kind === 'material_handler') {
+    targetTitle = 'MATERIAL HANDLER MH-22 (YARD OWNER PASS)';
+    if (!ownsPass) {
+      targetSubtitle = "Owner's equipment: grapple-feed the baler, magnet steel to the scale";
+      primaryBtnLabel = 'VIEW PASS';
+      primaryBtnActive = true;
+    } else {
+      targetSubtitle =
+        handlerMode === 'grapple'
+          ? 'GRAPPLE: loads loose aluminum into the open baler'
+          : 'MAGNET: lifts loose steel within reach onto the scale';
+      primaryBtnLabel = handlerMode === 'grapple' ? 'GRAPPLE' : 'MAGNET';
+      primaryBtnActive = true;
+    }
+  } else if (hoveredTarget?.kind === 'auto_sort') {
+    targetTitle = 'AUTO-SORT CONVEYOR (YARD OWNER PASS)';
+    targetSubtitle = !ownsPass
+      ? "Owner's equipment: sorts loose clean scrap into the bins"
+      : autoSortOn
+        ? 'Running: one loose clean piece every few seconds'
+        : 'Stopped: tap to start sorting loose scrap';
+    primaryBtnLabel = !ownsPass ? 'VIEW PASS' : autoSortOn ? 'STOP' : 'START';
+    primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'foundry_collect_residue') {
     targetTitle = 'FOUNDRY SLAG & DROSS DRUM';
     targetSubtitle =
@@ -1403,6 +1444,18 @@ export function TouchHud({
           >
             DROP
             {inputMode === 'keys' && <span className="key-chip">F</span>}
+          </button>
+        )}
+        {hoveredTarget?.kind === 'material_handler' && ownsPass && (
+          <button
+            type="button"
+            className="secondary-action-btn"
+            data-testid="handler-mode-btn"
+            onClick={() =>
+              useGameStore.getState().setHandlerMode(handlerMode === 'grapple' ? 'magnet' : 'grapple')
+            }
+          >
+            <span>{handlerMode === 'grapple' ? 'USE MAGNET' : 'USE GRAPPLE'}</span>
           </button>
         )}
         {showInspectBtn && (

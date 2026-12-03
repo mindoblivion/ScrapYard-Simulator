@@ -8,7 +8,7 @@ import {
   FOUNDRY_POS,
   FOUNDRY_RESIDUE_POS,
 } from '../sim/foundry';
-import { useGameStore } from '../sim/store';
+import { useGameStore, simSpeed } from '../sim/store';
 import { drawFoundryDisplay, getHazardStripeTexture } from './textures';
 import {
   getBrushedSteelSet,
@@ -84,7 +84,7 @@ export function FoundryStation() {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    useGameStore.getState().tickFoundry(dt);
+    useGameStore.getState().tickFoundry(dt * simSpeed());
     const cur = useGameStore.getState().foundry;
 
     if (hatchRef.current) {

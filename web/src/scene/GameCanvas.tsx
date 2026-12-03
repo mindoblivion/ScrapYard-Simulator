@@ -197,29 +197,16 @@ export function GameCanvas({
   const [hostPaused, setHostPaused] = useState(false);
   const [contextLost, setContextLost] = useState(false);
 
+  // The host lifecycle (autosave, pause menu, audio) is owned by App; the canvas
+  // only stops rendering while the app is in the background.
   useEffect(() => {
-    const onPause = () => {
-      setHostPaused(true);
-      void useGameStore.getState().persistNow();
-    };
-    const onResume = () => {
-      setHostPaused(false);
-    };
-    const onVisibility = () => {
-      if (document.hidden) {
-        onPause();
-      } else {
-        onResume();
-      }
-    };
-
-    window.__onHostPause = onPause;
-    window.__onHostResume = onResume;
-    document.addEventListener('visibilitychange', onVisibility);
+    const onPause = () => setHostPaused(true);
+    const onResume = () => setHostPaused(false);
+    window.addEventListener('scrapyard:hostpause', onPause);
+    window.addEventListener('scrapyard:hostresume', onResume);
     return () => {
-      window.__onHostPause = undefined;
-      window.__onHostResume = undefined;
-      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scrapyard:hostpause', onPause);
+      window.removeEventListener('scrapyard:hostresume', onResume);
     };
   }, []);
 

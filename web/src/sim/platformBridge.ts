@@ -12,6 +12,10 @@ interface AndroidBridgeNative {
   exportSaveJson?: (filename: string, json: string) => void;
   requestImportSaveJson?: () => void;
   exitApp?: () => void;
+  /** Play Billing (Yard Owner Pass). State JSON comes back via __onBillingUpdate. */
+  billingState?: () => string;
+  billingPurchase?: () => void;
+  billingRestore?: () => void;
 }
 
 declare global {
@@ -22,6 +26,7 @@ declare global {
     __onHostPause?: () => void;
     __onHostResume?: () => void;
     __onHostBackPressed?: () => void;
+    __onBillingUpdate?: (json: string) => void;
   }
 }
 

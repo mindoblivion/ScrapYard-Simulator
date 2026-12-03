@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Check, Dices, RotateCcw, X } from 'lucide-react';
+import { Check, Crown, Dices, Lock, RotateCcw, X } from 'lucide-react';
 import {
   BOOT_COLORS,
   CLOTH_COLORS,
@@ -31,8 +31,14 @@ import {
   type GrimeLevel,
   type HumanClip,
   type StyleOption,
+  PREMIUM_COVERALL_COLORS,
+  PREMIUM_GLOVE_COLORS,
+  PREMIUM_HEADWEAR_COLORS,
+  PREMIUM_VEST_COLORS,
+  applyOwnerSet,
 } from '../sim/characterAppearance';
 import { useGameStore } from '../sim/store';
+import { useEntitlements } from '../sim/entitlements';
 import { HumanModel } from '../scene/humans/HumanModel';
 
 type Tab = 'body' | 'hair' | 'clothes' | 'gear';
@@ -113,7 +119,21 @@ function Preview({ appearance, focus, clip }: { appearance: CharacterAppearance;
   );
 }
 
-function Swatches({ colors, value, onPick, label }: { colors: readonly string[]; value: string; onPick: (c: string) => void; label: string }) {
+function Swatches({
+  colors,
+  value,
+  onPick,
+  label,
+  premium,
+}: {
+  colors: readonly string[];
+  value: string;
+  onPick: (c: string) => void;
+  label: string;
+  /** Yard Owner Pass colours: shown with a gold ring, locked without the pass. */
+  premium?: readonly string[];
+}) {
+  const owns = useEntitlements((s) => s.ownsPass);
   return (
     <div className="cz-row">
       <span className="cz-label">{label}</span>
@@ -129,6 +149,20 @@ function Swatches({ colors, value, onPick, label }: { colors: readonly string[];
             style={{ background: c }}
             onClick={() => onPick(c)}
           />
+        ))}
+        {premium?.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={value === c}
+            aria-label={owns ? `${c} (owner)` : `${c} (Yard Owner Pass)`}
+            className={`cz-swatch owner${value === c ? ' active' : ''}${owns ? '' : ' locked'}`}
+            style={{ background: c }}
+            onClick={() => (owns ? onPick(c) : useGameStore.getState().setPassStoreOpen(true, 'customizer'))}
+          >
+            {!owns && <Lock size={10} />}
+          </button>
         ))}
       </div>
     </div>
@@ -179,6 +213,7 @@ export function CharacterCustomizer() {
   const [draft, setDraft] = useState<CharacterAppearance>(saved);
   const [tab, setTab] = useState<Tab>('body');
   const [clip, setClip] = useState<HumanClip>('Idle');
+  const ownsPass = useEntitlements((s) => s.ownsPass);
 
   useEffect(() => {
     if (open) {
@@ -293,7 +328,7 @@ export function CharacterCustomizer() {
               <>
                 <Toggle label="Coveralls (one-piece)" value={draft.coveralls} onChange={(v) => set('coveralls', v)} />
                 {draft.coveralls ? (
-                  <Swatches label="Coverall colour" colors={COVERALL_COLORS} value={draft.coverallColor} onPick={(c) => set('coverallColor', c)} />
+                  <Swatches label="Coverall colour" colors={COVERALL_COLORS} premium={PREMIUM_COVERALL_COLORS} value={draft.coverallColor} onPick={(c) => set('coverallColor', c)} />
                 ) : (
                   <>
                     <Chips label="Top" options={opts.top} value={draft.top} onPick={(v) => set('top', v)} />
@@ -323,9 +358,23 @@ export function CharacterCustomizer() {
 
             {tab === 'gear' && (
               <>
+                <button
+                  type="button"
+                  className="menu-btn owner-set-btn"
+                  data-testid="owner-set"
+                  onClick={() =>
+                    useEntitlements.getState().ownsPass
+                      ? setDraft((d) => applyOwnerSet(d))
+                      : useGameStore.getState().setPassStoreOpen(true, 'customizer')
+                  }
+                >
+                  <Crown size={16} />
+                  <span>Owner&apos;s set: gold hard hat, owner&apos;s vest, gold gloves</span>
+                  {!ownsPass && <Lock size={13} />}
+                </button>
                 <Chips label="Headwear" options={HEADWEAR_STYLES} value={draft.headwear} onPick={(v) => set('headwear', v)} />
                 {draft.headwear !== 'none' && (
-                  <Swatches label="Headwear colour" colors={HEADWEAR_COLORS} value={draft.headwearColor} onPick={(c) => set('headwearColor', c)} />
+                  <Swatches label="Headwear colour" colors={HEADWEAR_COLORS} premium={PREMIUM_HEADWEAR_COLORS} value={draft.headwearColor} onPick={(c) => set('headwearColor', c)} />
                 )}
                 <Chips label="Eyewear" options={EYEWEAR_STYLES} value={draft.eyewear} onPick={(v) => set('eyewear', v)} />
                 {draft.eyewear === 'safety_glasses' && (
@@ -334,9 +383,9 @@ export function CharacterCustomizer() {
                 <Toggle label="Ear muffs" value={draft.earmuffs} onChange={(v) => set('earmuffs', v)} />
                 {draft.earmuffs && <Swatches label="Ear muff colour" colors={EARMUFF_COLORS} value={draft.earmuffColor} onPick={(c) => set('earmuffColor', c)} />}
                 <Toggle label="Hi-vis vest" value={draft.vest} onChange={(v) => set('vest', v)} />
-                {draft.vest && <Swatches label="Vest colour" colors={VEST_COLORS} value={draft.vestColor} onPick={(c) => set('vestColor', c)} />}
+                {draft.vest && <Swatches label="Vest colour" colors={VEST_COLORS} premium={PREMIUM_VEST_COLORS} value={draft.vestColor} onPick={(c) => set('vestColor', c)} />}
                 <Toggle label="Work gloves" value={draft.gloves} onChange={(v) => set('gloves', v)} />
-                {draft.gloves && <Swatches label="Glove colour" colors={GLOVE_COLORS} value={draft.gloveColor} onPick={(c) => set('gloveColor', c)} />}
+                {draft.gloves && <Swatches label="Glove colour" colors={GLOVE_COLORS} premium={PREMIUM_GLOVE_COLORS} value={draft.gloveColor} onPick={(c) => set('gloveColor', c)} />}
                 <Toggle label="Tool belt" value={draft.toolBelt} onChange={(v) => set('toolBelt', v)} />
               </>
             )}

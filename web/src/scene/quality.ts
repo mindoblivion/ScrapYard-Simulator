@@ -64,13 +64,33 @@ export function getDeviceTier(): GfxTier {
   return deviceTier;
 }
 
-/** Effective tier: the device tier, clamped to low when the player picked 30 fps. */
+/**
+ * Graphics setting from the settings screen ('auto' = device heuristic).
+ * Pure so it can be unit-tested: URL override > explicit setting > 30 fps
+ * battery mode (low) > device heuristic.
+ */
+export function resolveGfxTier(opts: {
+  forced: string | null;
+  setting: 'auto' | GfxTier | undefined;
+  fpsCap: 30 | 60;
+  device: GfxTier;
+}): GfxTier {
+  if (opts.forced === 'low' || opts.forced === 'medium' || opts.forced === 'high') return opts.forced;
+  if (opts.setting && opts.setting !== 'auto') return opts.setting;
+  return opts.fpsCap === 30 ? 'low' : opts.device;
+}
+
+/** Effective tier for the renderer (shadows, post FX, DPR). Live: follows the setting. */
 export function useGfxTier(): GfxTier {
   const fpsCap = useGameStore((s) => s.settings.fpsCap);
-  const forced = urlParam('gfx');
-  const base = getDeviceTier();
-  if (forced) return base;
-  return fpsCap === 30 ? 'low' : base;
+  const setting = useGameStore((s) => s.settings.gfxTier);
+  return resolveGfxTier({ forced: urlParam('gfx'), setting, fpsCap, device: getDeviceTier() });
+}
+
+/** Tier used when procedural textures are baked (read at bake time; cached afterwards). */
+function textureTier(): GfxTier {
+  const st = useGameStore.getState().settings;
+  return resolveGfxTier({ forced: urlParam('gfx'), setting: st.gfxTier, fpsCap: 60, device: getDeviceTier() });
 }
 
 export function getSkyPreset(): SkyPreset {
@@ -81,7 +101,7 @@ export function getSkyPreset(): SkyPreset {
 
 /** Texture edge length for a procedural map, capped per device tier. */
 export function texSize(base: number): number {
-  const tier = getDeviceTier();
+  const tier = textureTier();
   if (tier === 'low') return Math.max(128, base >> 1);
   if (tier === 'high') return Math.min(1024, base * 2);
   return base;

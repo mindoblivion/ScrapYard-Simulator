@@ -8,7 +8,8 @@
  * clothes (top / legs / feet) follow each body's own catalogue, matched by
  * index so switching body keeps the same "slot" of outfit.
  *
- * Nothing here affects gameplay and nothing is locked.
+ * Nothing here affects gameplay. The only locked items are the Yard Owner
+ * Pass "owner's wardrobe" colours below (pure cosmetics).
  */
 
 export type BodyType = 'male' | 'female';
@@ -180,6 +181,53 @@ export const LENS_COLORS = ['#c9dbe6', '#e0a530', '#4a5560', '#3a7bd5'];
 export const EARMUFF_COLORS = ['#dc2626', '#facc15', '#f97316', '#3b82f6', '#16a34a', '#1f2329'];
 export const GLOVE_COLORS = ['#c2a067', '#3f3f3f', '#e8ff3a', '#f97316', '#1f2937', '#dc2626', '#f8fafc'];
 export const BOOT_COLORS = ['#3d3f42', '#1f2329', '#6b4423', '#a67b4d', '#7a2f2a', '#c2a067'];
+
+/* ---- Yard Owner Pass cosmetics (owner's wardrobe) ---- */
+export const OWNER_GOLD = '#d4a72c';
+export const OWNER_VEST_BLACK = '#20242b';
+export const OWNER_GLOVE_GOLD = '#c99a2e';
+export const OWNER_COVERALL_OXBLOOD = '#5b1f2a';
+export const PREMIUM_HEADWEAR_COLORS = [OWNER_GOLD];
+export const PREMIUM_VEST_COLORS = [OWNER_VEST_BLACK];
+export const PREMIUM_GLOVE_COLORS = [OWNER_GLOVE_GOLD];
+export const PREMIUM_COVERALL_COLORS = [OWNER_COVERALL_OXBLOOD];
+
+/** One tap "Owner's set": gold hard hat, black owner's vest, gold-trim gloves, name patch. */
+export function applyOwnerSet(a: CharacterAppearance): CharacterAppearance {
+  return {
+    ...a,
+    headwear: 'hard_hat',
+    headwearColor: OWNER_GOLD,
+    vest: true,
+    vestColor: OWNER_VEST_BLACK,
+    gloves: true,
+    gloveColor: OWNER_GLOVE_GOLD,
+    namePatch: true,
+    nameText: a.nameText || 'OWNER',
+  };
+}
+
+export function usesPremiumCosmetics(a: CharacterAppearance): boolean {
+  return (
+    PREMIUM_HEADWEAR_COLORS.includes(a.headwearColor) ||
+    PREMIUM_VEST_COLORS.includes(a.vestColor) ||
+    PREMIUM_GLOVE_COLORS.includes(a.gloveColor) ||
+    PREMIUM_COVERALL_COLORS.includes(a.coverallColor)
+  );
+}
+
+/** Without the pass, owner colours fall back to the defaults (e.g. after a refund). */
+export function stripPremiumCosmetics(a: CharacterAppearance): CharacterAppearance {
+  if (!usesPremiumCosmetics(a)) return a;
+  const d = DEFAULT_PLAYER_APPEARANCE;
+  return {
+    ...a,
+    headwearColor: PREMIUM_HEADWEAR_COLORS.includes(a.headwearColor) ? d.headwearColor : a.headwearColor,
+    vestColor: PREMIUM_VEST_COLORS.includes(a.vestColor) ? d.vestColor : a.vestColor,
+    gloveColor: PREMIUM_GLOVE_COLORS.includes(a.gloveColor) ? d.gloveColor : a.gloveColor,
+    coverallColor: PREMIUM_COVERALL_COLORS.includes(a.coverallColor) ? d.coverallColor : a.coverallColor,
+  };
+}
 
 export const NAME_MAX = 10;
 

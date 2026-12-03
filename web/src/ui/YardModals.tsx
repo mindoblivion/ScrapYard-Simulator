@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   ArrowUpCircle,
   CircleHelp,
+  Crown,
+  LogOut,
+  Settings,
+  Trophy,
   Download,
   Home,
   ListChecks,
@@ -27,6 +31,7 @@ import {
   getUpgradeCost,
 } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
+import { useEntitlements } from '../sim/entitlements';
 
 export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
@@ -54,13 +59,12 @@ export function YardModals() {
   const marketForecast = useGameStore((s) => s.marketForecast);
   const contracts = useGameStore((s) => s.contracts);
   const upgrades = useGameStore((s) => s.upgrades);
-  const settings = useGameStore((s) => s.settings);
+  const saveSlot = useGameStore((s) => s.saveSlot);
 
   const persistNow = useGameStore((s) => s.persistNow);
   const exportSave = useGameStore((s) => s.exportSave);
   const importSave = useGameStore((s) => s.importSave);
   const resetNewGame = useGameStore((s) => s.resetNewGame);
-  const updateSettings = useGameStore((s) => s.updateSettings);
   const showToast = useGameStore((s) => s.showToast);
   const purchaseUpgrade = useGameStore((s) => s.purchaseUpgrade);
   const refreshContracts = useGameStore((s) => s.refreshContracts);
@@ -70,6 +74,11 @@ export function YardModals() {
   const dismissShiftGuide = useGameStore((s) => s.dismissShiftGuide);
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
   const returnToOffice = useGameStore((s) => s.returnToOffice);
+  const returnToTitle = useGameStore((s) => s.returnToTitle);
+  const setAchievementsOpen = useGameStore((s) => s.setAchievementsOpen);
+  const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
+  const setPassStoreOpen = useGameStore((s) => s.setPassStoreOpen);
+  const ownsPass = useEntitlements((s) => s.ownsPass);
   const [confirmNewYard, setConfirmNewYard] = useState(false);
   useEffect(() => {
     if (!pauseMenuOpen) setConfirmNewYard(false);
@@ -587,6 +596,36 @@ export function YardModals() {
               <button
                 type="button"
                 className="menu-btn"
+                data-testid="pause-achievements"
+                onClick={() => {
+                  setPauseMenuOpen(false);
+                  setAchievementsOpen(true);
+                }}
+              >
+                <Trophy size={18} />
+                <span>Jobs & Achievements</span>
+              </button>
+              <button
+                type="button"
+                className="menu-btn"
+                data-testid="pause-settings"
+                onClick={() => setSettingsOpen(true)}
+              >
+                <Settings size={18} />
+                <span>Settings</span>
+              </button>
+              <button
+                type="button"
+                className="menu-btn pass-menu-btn"
+                data-testid="pause-pass"
+                onClick={() => setPassStoreOpen(true, 'pause')}
+              >
+                <Crown size={18} />
+                <span>{ownsPass ? 'Owner Pass (active)' : 'Yard Owner Pass'}</span>
+              </button>
+              <button
+                type="button"
+                className="menu-btn"
                 onClick={() => dismissShiftGuide()}
               >
                 <ListChecks size={18} />
@@ -599,6 +638,15 @@ export function YardModals() {
               >
                 <Home size={18} />
                 <span>Stuck? Return to Office</span>
+              </button>
+              <button
+                type="button"
+                className="menu-btn"
+                data-testid="pause-main-menu"
+                onClick={() => void returnToTitle()}
+              >
+                <LogOut size={18} />
+                <span>Save & Main Menu</span>
               </button>
               {confirmNewYard ? (
                 <div className="confirm-row" role="alert">
@@ -630,77 +678,8 @@ export function YardModals() {
               )}
             </div>
 
-            <div className="settings-section">
-              <h3>DEVICE & CONTROLS</h3>
-
-              <label className="setting-row">
-                <span>Frame Rate Cap</span>
-                <select
-                  value={settings.fpsCap}
-                  onChange={(e) =>
-                    updateSettings({ fpsCap: Number(e.target.value) as 30 | 60 })
-                  }
-                >
-                  <option value={60}>60 FPS (Smooth)</option>
-                  <option value={30}>30 FPS (Battery Saver)</option>
-                </select>
-              </label>
-
-              <label className="setting-row">
-                <span>Look Sensitivity ({settings.lookSensitivity.toFixed(1)}x)</span>
-                <input
-                  type="range"
-                  min={0.5}
-                  max={2.0}
-                  step={0.1}
-                  value={settings.lookSensitivity}
-                  onChange={(e) =>
-                    updateSettings({ lookSensitivity: Number(e.target.value) })
-                  }
-                />
-              </label>
-
-              <label className="setting-row">
-                <span>Invert Look Y-Axis</span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(settings.invertY)}
-                  onChange={(e) => updateSettings({ invertY: e.target.checked })}
-                />
-              </label>
-
-              <label className="setting-row">
-                <span>Left-Handed Controls</span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(settings.leftHandedHud)}
-                  onChange={(e) => updateSettings({ leftHandedHud: e.target.checked })}
-                />
-              </label>
-
-              <label className="setting-row">
-                <span>Industrial Sound FX</span>
-                <input
-                  type="checkbox"
-                  checked={settings.soundEnabled}
-                  onChange={(e) => updateSettings({ soundEnabled: e.target.checked })}
-                />
-              </label>
-
-              <label className="setting-row">
-                <span>Touch Haptics</span>
-                <input
-                  type="checkbox"
-                  checked={settings.hapticsEnabled}
-                  onChange={(e) =>
-                    updateSettings({ hapticsEnabled: e.target.checked })
-                  }
-                />
-              </label>
-            </div>
-
             <div className="controls-hint">
-              Touch: Left Stick Move · Drag Right Look · Tap Action · Forklift: Pedals + Lever
+              Touch: Left Stick Move · Drag Right Look · Tap Action · Forklift: Pedals + Lever · Yard {saveSlot}
             </div>
           </motion.div>
         </motion.div>

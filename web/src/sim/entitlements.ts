@@ -1,0 +1,275 @@
+/**
+ * Yard Owner Pass entitlement (one-time, non-consumable Play product
+ * `yard_owner_pass`).
+ *
+ * Source of truth:
+ *  - Android: Google Play. The native BillingManager reports every change via
+ *    `window.__onBillingUpdate(json)`; a successful owned-purchases query
+ *    ("restore" event while the store is available) decides ownership, so a
+ *    refund removes the pass on the next resume.
+ *  - The last Play answer is cached in localStorage so the pass still works
+ *    offline / before Play has answered. The cache never overrides a fresh
+ *    Play answer.
+ *  - Browser / dev: no store. `?premium=1` mocks ownership, `?premium=0`
+ *    forces it off, `?premium=store` mocks a working store (Buy grants it) for
+ *    screenshots and automated tests.
+ *
+ * What the pass unlocks (all gated through the helpers below):
+ *  1. Material Handler crane (grapple -> baler, magnet -> scale deck)
+ *  2. Owner cosmetics in the customizer
+ *  3. Second save slot
+ *  4. QoL: auto-sort conveyor + 2x shift speed toggle
+ * The free game stays fully completable; nothing here gates progression.
+ */
+import { create } from 'zustand';
+
+export const PASS_PRODUCT_ID = 'yard_owner_pass';
+export const PASS_FALLBACK_PRICE = '$4.99';
+const CACHE_KEY = 'scrapyard_entitlement_v1';
+
+export type EntitlementSource = 'play' | 'cache' | 'mock' | 'none';
+export type MockMode = 'owned' | 'not_owned' | 'store' | null;
+
+export interface BillingUpdate {
+  event: string;
+  productId?: string;
+  owned: boolean;
+  pending: boolean;
+  available: boolean;
+  price?: string;
+  message?: string;
+}
+
+export interface EntitlementState {
+  ownsPass: boolean;
+  pending: boolean;
+  storeAvailable: boolean;
+  price: string | null;
+  source: EntitlementSource;
+  platform: 'android' | 'web';
+  mock: MockMode;
+  busy: boolean;
+  /** Short player-facing status line for the store card ("Purchase cancelled"...). */
+  message: string | null;
+}
+
+export const PASS_FEATURES: Array<{ id: string; title: string; detail: string }> = [
+  {
+    id: 'handler',
+    title: 'Material Handler crane',
+    detail: 'A tracked grapple crane in the baler zone. Grapple mode loads loose aluminum straight into the baler; magnet mode lifts steel onto the scale.',
+  },
+  {
+    id: 'cosmetics',
+    title: "Owner's wardrobe",
+    detail: "Gold hard hat, owner's vest and gold-trim gloves for your worker.",
+  },
+  {
+    id: 'slot2',
+    title: 'Second save slot',
+    detail: 'Run a second yard side by side.',
+  },
+  {
+    id: 'qol',
+    title: 'Yard helpers',
+    detail: 'Auto-sort conveyor for loose scrap and a 2x shift-speed toggle for machines and the clock.',
+  },
+];
+
+function readCache(): boolean {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return false;
+    const v = JSON.parse(raw) as { ownsPass?: boolean };
+    return v.ownsPass === true;
+  } catch {
+    return false;
+  }
+}
+
+function writeCache(ownsPass: boolean) {
+  try {
+    if (ownsPass) localStorage.setItem(CACHE_KEY, JSON.stringify({ ownsPass: true, at: Date.now() }));
+    else localStorage.removeItem(CACHE_KEY);
+  } catch {
+    // ignore quota / privacy mode
+  }
+}
+
+export function parseMockMode(search: string): MockMode {
+  try {
+    const v = new URLSearchParams(search).get('premium');
+    if (v === '1' || v === 'true' || v === 'owned') return 'owned';
+    if (v === '0' || v === 'false') return 'not_owned';
+    if (v === 'store' || v === 'mock') return 'store';
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+/** Pure reducer for a native billing update (exported for tests). */
+export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): EntitlementState {
+  const next: EntitlementState = {
+    ...prev,
+    storeAvailable: u.available,
+    price: u.price ?? prev.price,
+    pending: u.pending,
+    busy: false,
+  };
+  const authoritative = u.available && (u.event === 'restore' || u.event === 'purchase' || u.event === 'owned');
+  if (authoritative) {
+    next.ownsPass = u.owned;
+    next.source = u.owned ? 'play' : 'none';
+  } else if (u.owned) {
+    // A non-authoritative event can still only ever ADD ownership.
+    next.ownsPass = true;
+    next.source = 'play';
+  }
+  switch (u.event) {
+    case 'purchase':
+      next.message = u.owned
+        ? 'Thanks for supporting the yard! The Yard Owner Pass is active.'
+        : u.pending
+          ? 'Payment pending. The pass unlocks as soon as Google Play confirms it.'
+          : null;
+      break;
+    case 'restore':
+      if (prev.busy) {
+        next.message = u.owned
+          ? 'Purchase restored. The Yard Owner Pass is active.'
+          : u.pending
+            ? 'Payment still pending with Google Play.'
+            : 'No Yard Owner Pass found on this Google account.';
+      }
+      break;
+    case 'cancelled':
+      next.message = 'Purchase cancelled.';
+      break;
+    case 'unavailable':
+      next.message = prev.busy ? 'Google Play is not available right now.' : prev.message;
+      break;
+    case 'purchase_error':
+    case 'restore_error':
+      next.message = u.message ? `Store error: ${u.message}` : 'Store error. Please try again.';
+      break;
+    default:
+      break;
+  }
+  return next;
+}
+
+/* ---- Gates (pure) ---- */
+
+export function canUseSaveSlot(slot: 1 | 2, ownsPass: boolean): boolean {
+  return slot === 1 || ownsPass;
+}
+
+export function effectiveSimSpeed(settings: { doubleSpeed?: boolean }, ownsPass: boolean): 1 | 2 {
+  return ownsPass && settings.doubleSpeed ? 2 : 1;
+}
+
+export function autoSortActive(settings: { autoSort?: boolean }, ownsPass: boolean): boolean {
+  return ownsPass && Boolean(settings.autoSort);
+}
+
+/* ---- Store ---- */
+
+function initialState(): EntitlementState {
+  const isAndroid =
+    typeof window !== 'undefined' &&
+    Boolean(window.AndroidBridge && window.AndroidBridge.getPlatform?.() === 'android');
+  const mock = typeof window !== 'undefined' && !isAndroid ? parseMockMode(window.location.search) : null;
+  const cached = mock === 'not_owned' ? false : readCache();
+  const ownsPass = mock === 'owned' ? true : cached;
+  return {
+    ownsPass,
+    pending: false,
+    storeAvailable: mock === 'store' || mock === 'owned',
+    price: isAndroid ? null : PASS_FALLBACK_PRICE,
+    source: mock === 'owned' ? 'mock' : ownsPass ? 'cache' : 'none',
+    platform: isAndroid ? 'android' : 'web',
+    mock,
+    busy: false,
+    message: null,
+  };
+}
+
+export const useEntitlements = create<EntitlementState>(() => initialState());
+
+export function hasYardOwnerPass(): boolean {
+  return useEntitlements.getState().ownsPass;
+}
+
+let installed = false;
+
+/** Wire the native callback and ask Play for the current state. Safe to call twice. */
+export function initEntitlements(): void {
+  if (installed || typeof window === 'undefined') return;
+  installed = true;
+  const s = useEntitlements.getState();
+  if (s.mock === 'not_owned') writeCache(false);
+  if (s.platform !== 'android') return;
+
+  window.__onBillingUpdate = (json: string) => {
+    try {
+      const u = JSON.parse(json) as BillingUpdate;
+      const prev = useEntitlements.getState();
+      const next = applyBillingUpdate(prev, u);
+      useEntitlements.setState(next);
+      if (next.source === 'play' || (u.available && u.event === 'restore')) writeCache(next.ownsPass);
+    } catch {
+      // ignore malformed payloads
+    }
+  };
+  try {
+    const raw = window.AndroidBridge?.billingState?.();
+    if (raw) window.__onBillingUpdate(raw);
+  } catch {
+    // bridge missing on old builds
+  }
+}
+
+export function purchaseYardOwnerPass(): void {
+  const s = useEntitlements.getState();
+  if (s.ownsPass) return;
+  if (s.platform === 'android') {
+    useEntitlements.setState({ busy: true, message: null });
+    window.AndroidBridge?.billingPurchase?.();
+    // Safety net: never leave the button spinning if Play never answers.
+    window.setTimeout(() => {
+      if (useEntitlements.getState().busy) useEntitlements.setState({ busy: false });
+    }, 20000);
+    return;
+  }
+  if (s.mock === 'store' || import.meta.env.DEV) {
+    writeCache(true);
+    useEntitlements.setState({
+      ownsPass: true,
+      source: 'mock',
+      message: 'Test purchase complete (browser mock). The Yard Owner Pass is active.',
+    });
+    return;
+  }
+  useEntitlements.setState({
+    message: 'The Yard Owner Pass is sold through Google Play in the Android app.',
+  });
+}
+
+export function restoreYardOwnerPass(): void {
+  const s = useEntitlements.getState();
+  if (s.platform === 'android') {
+    useEntitlements.setState({ busy: true, message: null });
+    window.AndroidBridge?.billingRestore?.();
+    window.setTimeout(() => {
+      if (useEntitlements.getState().busy) useEntitlements.setState({ busy: false });
+    }, 20000);
+    return;
+  }
+  const owns = s.mock === 'owned' || readCache();
+  useEntitlements.setState({
+    ownsPass: owns,
+    source: owns ? (s.mock === 'owned' ? 'mock' : 'cache') : 'none',
+    message: owns ? 'Purchase restored. The Yard Owner Pass is active.' : 'No Yard Owner Pass found.',
+  });
+}

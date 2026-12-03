@@ -40,16 +40,40 @@ import {
   BALE_STORAGE_POS,
 } from './hydraulicBaler';
 import {
+  clearSaveSlot,
   createSavePayload,
+  getActiveSaveSlot,
   loadLatestSave,
   saveToStorage,
+  setActiveSaveSlot,
   validateSavePayload,
   type CameraMode,
   type EquippedTool,
   type GameSettings,
+  type SaveDataV10,
   type SavePayload,
+  type SaveSlot,
   type ScrapItemState,
 } from './saveSystem';
+import {
+  addSoldKg,
+  bumpLifetime,
+  computeMetrics,
+  createInitialLifetimeStats,
+  generateDailyJobs,
+  normalizeLifetimeStats,
+  normalizeProgression,
+  syncProgression as computeProgressionSync,
+  type LifetimeStats,
+  type ProgressionState,
+} from './progression';
+import {
+  autoSortActive,
+  canUseSaveSlot,
+  effectiveSimSpeed,
+  hasYardOwnerPass,
+} from './entitlements';
+import { MATERIAL_HANDLER_POS, MATERIAL_HANDLER_REACH } from './yardLayout';
 import { audioEngine } from './audio';
 import { getPlatformBridge } from './platformBridge';
 import {
@@ -123,6 +147,7 @@ import { relayoutSavedState } from './layoutMigration';
 import {
   DEFAULT_PLAYER_APPEARANCE,
   normalizeAppearance,
+  stripPremiumCosmetics,
   type CharacterAppearance,
 } from './characterAppearance';
 import {
@@ -193,7 +218,9 @@ export type InteractTarget =
   | { kind: 'foundry_moulds' }
   | { kind: 'foundry_collect_ingots' }
   | { kind: 'foundry_collect_residue' }
-  | { kind: 'bin'; binGrade: MetalGradeId };
+  | { kind: 'bin'; binGrade: MetalGradeId }
+  | { kind: 'material_handler' }
+  | { kind: 'auto_sort' };
 
 export interface SaleReceipt {
   id: number;
@@ -317,14 +344,37 @@ const DEFAULT_MULTIPLIERS: Record<MetalGradeId, number> = {
   foundry_slag: 1.0,
 };
 
-const DEFAULT_SETTINGS: GameSettings = {
+export const DEFAULT_SETTINGS: GameSettings = {
   fpsCap: 60,
   soundEnabled: true,
   hapticsEnabled: true,
   lookSensitivity: 1.0,
   invertY: false,
   leftHandedHud: false,
+  musicVolume: 0.45,
+  sfxVolume: 0.85,
+  gfxTier: 'auto',
+  doubleSpeed: false,
+  autoSort: false,
 };
+
+/** Settings from a save, with every newer field defaulted and ranges clamped. */
+export function normalizeSettings(raw: Partial<GameSettings> | undefined): GameSettings {
+  const merged = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
+  const vol = (v: unknown, fb: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fb;
+  return {
+    ...merged,
+    musicVolume: vol(merged.musicVolume, DEFAULT_SETTINGS.musicVolume!),
+    sfxVolume: vol(merged.sfxVolume, DEFAULT_SETTINGS.sfxVolume!),
+    gfxTier: ['auto', 'low', 'medium', 'high'].includes(String(merged.gfxTier))
+      ? merged.gfxTier
+      : 'auto',
+  };
+}
+
+/** Which full-screen menu is on top of the game (title, settings, achievements, pass). */
+export type MenuSource = 'pause' | 'career' | 'title' | 'handler' | 'customizer' | 'slot';
 
 export interface GameState {
   initialized: boolean;
@@ -390,6 +440,46 @@ export interface GameState {
   endOfDayModalOpen: boolean;
   endOfDaySummary: EndOfDaySummary | null;
 
+  /* ---- Release: title/settings/achievements/pass, progression, premium ---- */
+  /** Title / continue screen (shown at launch and from "Main Menu"). */
+  titleScreenOpen: boolean;
+  settingsOpen: boolean;
+  achievementsOpen: boolean;
+  passStoreOpen: boolean;
+  /** Where the pass card was opened from (analytics-free, used for copy). */
+  passStoreSource: MenuSource | null;
+  /** The career sheet shows its one-time pass card at most once per install. */
+  careerPassCardSeen: boolean;
+  /** "Exit the game?" confirm after back is pressed on the pause menu. */
+  exitConfirmOpen: boolean;
+  saveSlot: SaveSlot;
+  lifetimeStats: LifetimeStats;
+  progression: ProgressionState;
+  /** Material Handler crane (Yard Owner Pass): wall-clock ms of the last cycle, for animation. */
+  handlerCycleAt: number;
+  handlerMode: 'grapple' | 'magnet';
+  handlerBusy: boolean;
+  /** Auto-sort conveyor: wall-clock ms of the last sorted item, for animation. */
+  autoSortAt: number;
+
+  setTitleScreenOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
+  setAchievementsOpen: (open: boolean) => void;
+  setPassStoreOpen: (open: boolean, source?: MenuSource) => void;
+  markCareerPassCardSeen: () => void;
+  setExitConfirmOpen: (open: boolean) => void;
+  /** Persist, then go back to the title screen. */
+  returnToTitle: () => Promise<void>;
+  /** Title screen: continue (or start) the yard in a slot. */
+  startFromTitle: (slot: SaveSlot, fresh: boolean) => Promise<boolean>;
+  /** Daily jobs + achievements: diff metrics, pay rewards, toast. Called ~1/s. */
+  syncProgression: () => void;
+  setHandlerMode: (mode: 'grapple' | 'magnet') => void;
+  /** Run one Material Handler cycle (premium). Returns pieces moved. */
+  operateMaterialHandler: () => number;
+  /** Auto-sort conveyor tick (premium + setting). */
+  tickAutoSort: (dt: number) => void;
+
   setEndOfDayModalOpen: (open: boolean) => void;
   tickShiftClock: (dt: number) => void;
   endCurrentShift: () => void;
@@ -400,7 +490,7 @@ export interface GameState {
   claimGuideRewards: () => void;
   resetForkliftPosition: () => void;
 
-  hydrateFromSave: () => Promise<void>;
+  hydrateFromSave: (slot?: SaveSlot) => Promise<void>;
   persistNow: () => Promise<void>;
   exportSave: () => Promise<boolean>;
   importSave: () => Promise<boolean>;
@@ -556,7 +646,118 @@ export interface GameState {
   tickFoundry: (dt: number) => void;
 }
 
+/** Everything that goes into a save, from live state (one place for persist + export). */
+export function buildSaveData(s: GameState): SaveDataV10 {
+  return {
+    cash: s.cash,
+    reputation: s.reputation,
+    xp: s.xp,
+    dayNumber: s.dayNumber,
+    totalKgSold: s.totalKgSold,
+    totalSalesCount: s.totalSalesCount,
+    playerPosition: s.playerPosition,
+    playerYaw: s.playerYaw,
+    playerPitch: s.playerPitch,
+    cameraMode: s.cameraMode,
+    equippedTool: s.equippedTool,
+    heldItemId: s.heldItemId,
+    marketMultipliers: s.marketMultipliers,
+    items: s.items,
+    activeCustomer: s.activeCustomer,
+    purchaseHistory: s.purchaseHistory,
+    wireStripper: s.wireStripper,
+    hydraulicBaler: s.hydraulicBaler,
+    activeVehicle: s.activeVehicle,
+    dismantlingJob: s.dismantlingJob,
+    stagedShells: s.stagedShells,
+    vehicleHistory: s.vehicleHistory,
+    vehicleCrusher: s.vehicleCrusher,
+    forklift: s.forklift,
+    foundry: s.foundry,
+    upgrades: s.upgrades,
+    contracts: s.contracts,
+    shiftTimeRemainingSec: s.shiftTimeRemainingSec,
+    dailyStats: s.dailyStats,
+    marketForecast: s.marketForecast,
+    shiftGuideDismissed: s.shiftGuideDismissed,
+    guideRewardsClaimed: s.guideRewardsClaimed,
+    guideFlags: s.guideFlags,
+    playerAppearance: s.playerAppearance,
+    settings: s.settings,
+    lifetimeStats: s.lifetimeStats,
+    progression: s.progression,
+  };
+}
+
+/** Live-state fields for a loaded save (hydrate + import share this). */
+export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
+  // Re-anchor positions from saves made before the zoned yard layout
+  const d = relayoutSavedState(raw);
+  const lifetimeStats = normalizeLifetimeStats(d.lifetimeStats);
+  const upgrades = d.upgrades ?? createInitialUpgrades();
+  const metrics = computeMetrics({
+    totalKgSold: d.totalKgSold,
+    totalSalesCount: d.totalSalesCount,
+    dayNumber: d.dayNumber,
+    cash: d.cash,
+    xp: d.xp,
+    wireStripper: d.wireStripper ?? createInitialWireStripperState(),
+    hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
+    vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
+    foundry: d.foundry ?? createInitialFoundryState(),
+    upgrades: upgrades as unknown as Record<string, number>,
+    lifetimeStats,
+  });
+  const appearance = normalizeAppearance(d.playerAppearance);
+  return {
+    cash: d.cash,
+    reputation: d.reputation,
+    xp: d.xp,
+    dayNumber: d.dayNumber,
+    totalKgSold: d.totalKgSold,
+    totalSalesCount: d.totalSalesCount,
+    playerPosition: d.playerPosition,
+    playerYaw: d.playerYaw,
+    playerPitch: d.playerPitch,
+    cameraMode: d.cameraMode,
+    equippedTool: d.equippedTool ?? 'hands',
+    heldItemId: d.heldItemId,
+    marketMultipliers: d.marketMultipliers,
+    items: d.items,
+    activeCustomer: d.activeCustomer ?? null,
+    purchaseHistory: d.purchaseHistory ?? [],
+    wireStripper: d.wireStripper ?? createInitialWireStripperState(),
+    hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
+    activeVehicle: d.activeVehicle ?? null,
+    dismantlingJob: d.dismantlingJob ?? null,
+    stagedShells: d.stagedShells ?? [],
+    vehicleHistory: d.vehicleHistory ?? [],
+    vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
+    forklift: d.forklift ?? createInitialForkliftState(),
+    foundry: d.foundry ?? createInitialFoundryState(),
+    upgrades,
+    contracts: d.contracts ?? generateContractsForDay(d.dayNumber, d.reputation),
+    shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
+    dailyStats: d.dailyStats ?? createEmptyDailyStats(),
+    marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
+    shiftGuideDismissed: d.shiftGuideDismissed ?? false,
+    ...guideProgressFromSave(d),
+    playerAppearance: hasYardOwnerPass() ? appearance : stripPremiumCosmetics(appearance),
+    settings: normalizeSettings(d.settings),
+    lifetimeStats,
+    progression: normalizeProgression(d.progression, metrics),
+  };
+}
+
+/** Yard Owner Pass 2x toggle: multiplier for machine ticks, customer walk and the shift clock. */
+export function simSpeed(): 1 | 2 {
+  return effectiveSimSpeed(useGameStore.getState().settings, hasYardOwnerPass());
+}
+
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+let autoSortAccum = 0;
+/** Seconds between items the auto-sort conveyor drops into a bin. */
+export const AUTO_SORT_INTERVAL_SEC = 4;
 let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleAutosave(getState: () => GameState) {
@@ -749,8 +950,18 @@ export function isGameplayBlocked(s: {
   vehicleCrusherModalOpen: boolean;
   foundryModalOpen: boolean;
   careerModalOpen: boolean;
+  titleScreenOpen?: boolean;
+  settingsOpen?: boolean;
+  achievementsOpen?: boolean;
+  passStoreOpen?: boolean;
+  exitConfirmOpen?: boolean;
 }): boolean {
   return (
+    Boolean(s.titleScreenOpen) ||
+    Boolean(s.settingsOpen) ||
+    Boolean(s.achievementsOpen) ||
+    Boolean(s.passStoreOpen) ||
+    Boolean(s.exitConfirmOpen) ||
     s.pauseMenuOpen ||
     s.customizerOpen ||
     s.helpOpen ||
@@ -822,6 +1033,219 @@ export const useGameStore = create<GameState>((set, get) => ({
   playerTeleportSeq: 0,
   endOfDayModalOpen: false,
   endOfDaySummary: null,
+  titleScreenOpen: true,
+  settingsOpen: false,
+  achievementsOpen: false,
+  passStoreOpen: false,
+  passStoreSource: null,
+  careerPassCardSeen: (() => {
+    try {
+      return localStorage.getItem('scrapyard_career_pass_seen') === '1';
+    } catch {
+      return false;
+    }
+  })(),
+  exitConfirmOpen: false,
+  saveSlot: 1,
+  lifetimeStats: createInitialLifetimeStats(),
+  progression: { dailyJobs: { day: 0, jobs: [] }, achievements: [] },
+  handlerCycleAt: 0,
+  handlerMode: 'grapple',
+  handlerBusy: false,
+  autoSortAt: 0,
+
+  setTitleScreenOpen: (open) => set({ titleScreenOpen: open }),
+  setSettingsOpen: (open) => set(open ? { settingsOpen: true } : { settingsOpen: false }),
+  setAchievementsOpen: (open) => set({ achievementsOpen: open }),
+  setPassStoreOpen: (open, source) =>
+    set(open ? { passStoreOpen: true, passStoreSource: source ?? null } : { passStoreOpen: false }),
+  markCareerPassCardSeen: () => {
+    try {
+      localStorage.setItem('scrapyard_career_pass_seen', '1');
+    } catch {
+      // ignore
+    }
+    set({ careerPassCardSeen: true });
+  },
+  setExitConfirmOpen: (open) => set({ exitConfirmOpen: open }),
+
+  returnToTitle: async () => {
+    const s = get();
+    if (s.forklift.isMounted) s.dismountForklift();
+    if (s.initialized) await get().persistNow();
+    set({
+      initialized: false,
+      titleScreenOpen: true,
+      pauseMenuOpen: false,
+      exitConfirmOpen: false,
+      settingsOpen: false,
+      achievementsOpen: false,
+      passStoreOpen: false,
+      customizerOpen: false,
+      helpOpen: false,
+    });
+  },
+
+  startFromTitle: async (slot, fresh) => {
+    if (!canUseSaveSlot(slot, hasYardOwnerPass())) {
+      get().setPassStoreOpen(true, 'slot');
+      return false;
+    }
+    setActiveSaveSlot(slot);
+    set({ saveSlot: slot });
+    if (fresh) {
+      await clearSaveSlot(slot);
+      await get().resetNewGame();
+      set({ initialized: true, titleScreenOpen: false });
+    } else {
+      await get().hydrateFromSave(slot);
+      set({ titleScreenOpen: false });
+    }
+    return true;
+  },
+
+  syncProgression: () => {
+    const s = get();
+    if (!s.initialized || s.titleScreenOpen) return;
+    const metrics = computeMetrics(s as unknown as Parameters<typeof computeMetrics>[0]);
+    const r = computeProgressionSync(s.progression, metrics);
+    if (!r.changed) return;
+    const nextXp = s.xp + r.xpReward;
+    const promotion = detectPromotion(s.xp, nextXp);
+    set({
+      progression: r.progression,
+      cash: Math.round((s.cash + r.cashReward) * 100) / 100,
+      xp: nextXp,
+      lifetimeStats: r.jobsCompleted
+        ? bumpLifetime(s.lifetimeStats, { dailyJobsDone: r.jobsCompleted })
+        : s.lifetimeStats,
+    });
+    const msgs: string[] = [];
+    for (const j of r.newlyCompletedJobs) msgs.push(`Daily job done: ${j.label} · +$${j.rewardCash} +${j.rewardXp} XP`);
+    for (const a of r.newlyUnlocked) msgs.push(`Achievement: ${a.title} · +${a.rewardXp} XP`);
+    if (promotion.rankedUp) msgs.push(`PROMOTED — ${promotion.progress.rank.title}!`);
+    if (msgs.length > 0) {
+      audioEngine.playContractComplete();
+      // Let any action toast read first, then show the reward(s) one after another.
+      msgs.forEach((m, i) => setTimeout(() => get().showToast(m), 1200 + i * 2600));
+    }
+    scheduleAutosave(get);
+  },
+
+  setHandlerMode: (mode) => set({ handlerMode: mode }),
+
+  operateMaterialHandler: () => {
+    const s = get();
+    if (!hasYardOwnerPass()) {
+      s.setPassStoreOpen(true, 'handler');
+      return 0;
+    }
+    if (s.handlerBusy) return 0;
+    const inReach = (it: ScrapItemState) =>
+      Math.hypot(it.position[0] - MATERIAL_HANDLER_POS[0], it.position[2] - MATERIAL_HANDLER_POS[2]) <=
+      MATERIAL_HANDLER_REACH;
+    const loose = (it: ScrapItemState) =>
+      (it.zone === 'yard' || it.zone === 'bin') &&
+      it.owner !== 'customer_offer' &&
+      it.id !== s.heldItemId;
+
+    if (s.handlerMode === 'grapple') {
+      const hb = s.hydraulicBaler;
+      if (hb.faultState === 'estop' || hb.uncollectedBale || hb.doorState !== 'open' || hb.doorLocked || hb.ramPosition > 0.05) {
+        s.showToast('Crane: open & unlock the baler door (ram retracted, bale collected) first');
+        return 0;
+      }
+      // Aluminum anywhere in the yard or in the sorting bins: the grapple reaches the whole apron.
+      const candidates = s.items
+        .filter((it) => loose(it) && isValidBalerInput(it.grade, it.contaminationType).valid)
+        .sort((a, b) => b.weightKg - a.weightKg);
+      let loaded = 0;
+      set({ handlerBusy: true, handlerCycleAt: Date.now() });
+      for (const it of candidates) {
+        const cur = getBalerLoadSummary(get().hydraulicBaler.loadedItems);
+        if (cur.itemCount >= BALER_CONFIG.maxItemCount) break;
+        if (cur.totalWeightKg + it.weightKg > BALER_CONFIG.maxCapacityKg) continue;
+        const before = get().hydraulicBaler.loadedItems.length;
+        get().loadScrapIntoBaler(it.id);
+        if (get().hydraulicBaler.loadedItems.length > before) loaded += 1;
+      }
+      setTimeout(() => set({ handlerBusy: false }), 2600);
+      if (loaded === 0) {
+        get().showToast('Crane: no loose aluminum cans or sheet to grapple');
+        return 0;
+      }
+      set({ lifetimeStats: bumpLifetime(get().lifetimeStats, { handlerCycles: 1 }) });
+      get().showToast(`Crane grappled ${loaded} piece(s) of aluminum into the baler`);
+      scheduleAutosave(get);
+      return loaded;
+    }
+
+    // Magnet: lift loose steel within reach onto the scale deck, ready to sell.
+    const steel = s.items.filter((it) => loose(it) && isItemMagnetic(it.grade) && inReach(it));
+    if (steel.length === 0) {
+      s.showToast('Crane magnet: no loose steel within reach of the crane');
+      return 0;
+    }
+    audioEngine.playMagnetSnap();
+    const picked = steel.slice(0, 6);
+    const ids = new Set(picked.map((p) => p.id));
+    let k = 0;
+    set({
+      handlerBusy: true,
+      handlerCycleAt: Date.now(),
+      items: s.items.map((it) => {
+        if (!ids.has(it.id)) return it;
+        const ox = ((k % 3) - 1) * 0.55;
+        const oz = (Math.floor(k / 3) - 0.5) * 0.6;
+        k += 1;
+        return {
+          ...it,
+          zone: 'scale' as const,
+          position: [SCALE_ZONE.center[0] + ox, 0.3, SCALE_ZONE.center[2] + oz] as [number, number, number],
+        };
+      }),
+      lifetimeStats: bumpLifetime(s.lifetimeStats, { handlerCycles: 1 }),
+    });
+    setTimeout(() => set({ handlerBusy: false }), 2600);
+    s.showToast(`Crane magnet set ${picked.length} piece(s) of steel on the scale deck`);
+    scheduleAutosave(get);
+    return picked.length;
+  },
+
+  tickAutoSort: (dt) => {
+    const s = get();
+    if (!s.initialized || !autoSortActive(s.settings, hasYardOwnerPass())) return;
+    autoSortAccum += dt;
+    if (autoSortAccum < AUTO_SORT_INTERVAL_SEC) return;
+    autoSortAccum = 0;
+    const item = s.items.find(
+      (it) =>
+        it.zone === 'yard' &&
+        it.owner !== 'customer_offer' &&
+        it.id !== s.heldItemId &&
+        !it.sortedBonus &&
+        MATERIAL_REGISTRY[it.grade].canEarnSortBonus &&
+        (it.contaminationRate ?? 0) < 0.05 &&
+        SORTING_BINS.some((b) => doesItemMatchBin(it.grade, b.grade))
+    );
+    if (!item) return;
+    const bin = SORTING_BINS.find((b) => doesItemMatchBin(item.grade, b.grade))!;
+    const jitter = (Math.random() - 0.5) * 0.8;
+    set({
+      autoSortAt: Date.now(),
+      items: s.items.map((it) =>
+        it.id === item.id
+          ? {
+              ...it,
+              zone: 'bin',
+              sortedBonus: true,
+              position: [bin.center[0] + jitter * 0.5, 0.32, bin.center[2] + jitter] as [number, number, number],
+            }
+          : it
+      ),
+    });
+    scheduleAutosave(get);
+  },
 
   markGuideFlag: (flag) => {
     const s = get();
@@ -900,20 +1324,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   tickShiftClock: (dt) => {
     const s = get();
-    if (
-      s.endOfDayModalOpen ||
-      s.pauseMenuOpen ||
-      s.customizerOpen ||
-      s.helpOpen ||
-      s.ledgerModalOpen ||
-      s.negotiationModalOpen ||
-      s.stripperModalOpen ||
-      s.balerModalOpen ||
-      s.vehicleModalOpen ||
-      s.vehicleCrusherModalOpen ||
-      s.foundryModalOpen ||
-      s.careerModalOpen
-    ) {
+    if (isGameplayBlocked(s)) {
       return;
     }
     if (s.shiftTimeRemainingSec <= 0) return;
@@ -1063,137 +1474,33 @@ export const useGameStore = create<GameState>((set, get) => ({
     scheduleAutosave(get);
   },
 
-  hydrateFromSave: async () => {
-    const saved = await loadLatestSave();
+  hydrateFromSave: async (slot) => {
+    if (slot) {
+      setActiveSaveSlot(slot);
+      set({ saveSlot: slot });
+    }
+    const saved = await loadLatestSave(getActiveSaveSlot());
     if (saved) {
-      // Re-anchor positions from saves made before the zoned yard layout
-      const d = relayoutSavedState(saved.data);
-      audioEngine.setEnabled(d.settings.soundEnabled);
-      set({
-        initialized: true,
-        cash: d.cash,
-        reputation: d.reputation,
-        xp: d.xp,
-        dayNumber: d.dayNumber,
-        totalKgSold: d.totalKgSold,
-        totalSalesCount: d.totalSalesCount,
-        playerPosition: d.playerPosition,
-        playerYaw: d.playerYaw,
-        playerPitch: d.playerPitch,
-        cameraMode: d.cameraMode,
-        equippedTool: d.equippedTool ?? 'hands',
-        heldItemId: d.heldItemId,
-        marketMultipliers: d.marketMultipliers,
-        items: d.items,
-        activeCustomer: d.activeCustomer ?? null,
-        purchaseHistory: d.purchaseHistory ?? [],
-        wireStripper: d.wireStripper ?? createInitialWireStripperState(),
-        hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
-        activeVehicle: d.activeVehicle ?? null,
-        dismantlingJob: d.dismantlingJob ?? null,
-        stagedShells: d.stagedShells ?? [],
-        vehicleHistory: d.vehicleHistory ?? [],
-        vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
-        forklift: d.forklift ?? createInitialForkliftState(),
-        foundry: d.foundry ?? createInitialFoundryState(),
-        upgrades: d.upgrades ?? createInitialUpgrades(),
-        contracts: d.contracts ?? generateContractsForDay(d.dayNumber, d.reputation),
-        shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
-        dailyStats: d.dailyStats ?? createEmptyDailyStats(),
-        marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
-        shiftGuideDismissed: d.shiftGuideDismissed ?? false,
-        ...guideProgressFromSave(d),
-        playerAppearance: normalizeAppearance(d.playerAppearance),
-        settings: { ...DEFAULT_SETTINGS, ...d.settings },
-      });
+      const next = stateFromSaveData(saved.data);
+      audioEngine.setEnabled(next.settings!.soundEnabled);
+      audioEngine.applySettings(next.settings!);
+      set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
       get().showToast('Yard progress restored');
     } else {
+      await get().resetNewGame();
       set({ initialized: true });
-      await get().persistNow();
     }
   },
 
   persistNow: async () => {
     const s = get();
-    const payload = createSavePayload({
-      cash: s.cash,
-      reputation: s.reputation,
-      xp: s.xp,
-      dayNumber: s.dayNumber,
-      totalKgSold: s.totalKgSold,
-      totalSalesCount: s.totalSalesCount,
-      playerPosition: s.playerPosition,
-      playerYaw: s.playerYaw,
-      playerPitch: s.playerPitch,
-      cameraMode: s.cameraMode,
-      equippedTool: s.equippedTool,
-      heldItemId: s.heldItemId,
-      marketMultipliers: s.marketMultipliers,
-      items: s.items,
-      activeCustomer: s.activeCustomer,
-      purchaseHistory: s.purchaseHistory,
-      wireStripper: s.wireStripper,
-      hydraulicBaler: s.hydraulicBaler,
-      activeVehicle: s.activeVehicle,
-      dismantlingJob: s.dismantlingJob,
-      stagedShells: s.stagedShells,
-      vehicleHistory: s.vehicleHistory,
-      vehicleCrusher: s.vehicleCrusher,
-      forklift: s.forklift,
-      foundry: s.foundry,
-      upgrades: s.upgrades,
-      contracts: s.contracts,
-      shiftTimeRemainingSec: s.shiftTimeRemainingSec,
-      dailyStats: s.dailyStats,
-      marketForecast: s.marketForecast,
-      shiftGuideDismissed: s.shiftGuideDismissed,
-      guideRewardsClaimed: s.guideRewardsClaimed,
-      guideFlags: s.guideFlags,
-      playerAppearance: s.playerAppearance,
-      settings: s.settings,
-    });
-    await saveToStorage(payload);
+    if (!s.initialized) return;
+    await saveToStorage(createSavePayload(buildSaveData(s)), s.saveSlot);
   },
 
   exportSave: async () => {
     const s = get();
-    const payload: SavePayload = createSavePayload({
-      cash: s.cash,
-      reputation: s.reputation,
-      xp: s.xp,
-      dayNumber: s.dayNumber,
-      totalKgSold: s.totalKgSold,
-      totalSalesCount: s.totalSalesCount,
-      playerPosition: s.playerPosition,
-      playerYaw: s.playerYaw,
-      playerPitch: s.playerPitch,
-      cameraMode: s.cameraMode,
-      equippedTool: s.equippedTool,
-      heldItemId: s.heldItemId,
-      marketMultipliers: s.marketMultipliers,
-      items: s.items,
-      activeCustomer: s.activeCustomer,
-      purchaseHistory: s.purchaseHistory,
-      wireStripper: s.wireStripper,
-      hydraulicBaler: s.hydraulicBaler,
-      activeVehicle: s.activeVehicle,
-      dismantlingJob: s.dismantlingJob,
-      stagedShells: s.stagedShells,
-      vehicleHistory: s.vehicleHistory,
-      vehicleCrusher: s.vehicleCrusher,
-      forklift: s.forklift,
-      foundry: s.foundry,
-      upgrades: s.upgrades,
-      contracts: s.contracts,
-      shiftTimeRemainingSec: s.shiftTimeRemainingSec,
-      dailyStats: s.dailyStats,
-      marketForecast: s.marketForecast,
-      shiftGuideDismissed: s.shiftGuideDismissed,
-      guideRewardsClaimed: s.guideRewardsClaimed,
-      guideFlags: s.guideFlags,
-      playerAppearance: s.playerAppearance,
-      settings: s.settings,
-    });
+    const payload: SavePayload = createSavePayload(buildSaveData(s));
     const ok = await getPlatformBridge().exportSaveJson(
       `scrapyard_day${s.dayNumber}.json`,
       JSON.stringify(payload, null, 2)
@@ -1214,43 +1521,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         get().showToast('Invalid or corrupted save file');
         return false;
       }
-      const d = parsed.data;
-      audioEngine.setEnabled(d.settings.soundEnabled);
+      const next = stateFromSaveData(parsed.data);
+      audioEngine.setEnabled(next.settings!.soundEnabled);
+      audioEngine.applySettings(next.settings!);
       set({
-        cash: d.cash,
-        reputation: d.reputation,
-        xp: d.xp,
-        dayNumber: d.dayNumber,
-        totalKgSold: d.totalKgSold,
-        totalSalesCount: d.totalSalesCount,
-        playerPosition: d.playerPosition,
-        playerYaw: d.playerYaw,
-        playerPitch: d.playerPitch,
-        cameraMode: d.cameraMode,
-        equippedTool: d.equippedTool,
-        heldItemId: d.heldItemId,
-        marketMultipliers: d.marketMultipliers,
-        items: d.items,
-        activeCustomer: d.activeCustomer,
-        purchaseHistory: d.purchaseHistory,
-        wireStripper: d.wireStripper,
-        hydraulicBaler: d.hydraulicBaler,
-        activeVehicle: d.activeVehicle,
-        dismantlingJob: d.dismantlingJob,
-        stagedShells: d.stagedShells,
-        vehicleHistory: d.vehicleHistory,
-        vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
-        forklift: d.forklift ?? createInitialForkliftState(),
-        foundry: d.foundry ?? createInitialFoundryState(),
-        upgrades: d.upgrades ?? createInitialUpgrades(),
-        contracts: d.contracts ?? generateContractsForDay(d.dayNumber, d.reputation),
-        shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
-        dailyStats: d.dailyStats ?? createEmptyDailyStats(),
-        marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
-        shiftGuideDismissed: d.shiftGuideDismissed ?? false,
-        ...guideProgressFromSave(d),
-        playerAppearance: normalizeAppearance(d.playerAppearance),
-        settings: { ...DEFAULT_SETTINGS, ...d.settings },
+        ...next,
         pauseMenuOpen: false,
         playerTeleportSeq: get().playerTeleportSeq + 1,
       });
@@ -1314,8 +1589,29 @@ export const useGameStore = create<GameState>((set, get) => ({
       vehicleModalOpen: false,
       vehicleCrusherModalOpen: false,
       foundryModalOpen: false,
+      lifetimeStats: createInitialLifetimeStats(),
+      progression: {
+        dailyJobs: generateDailyJobs(1, computeMetrics({
+          totalKgSold: 0,
+          totalSalesCount: 0,
+          dayNumber: 1,
+          cash: 1200,
+          xp: 0,
+          wireStripper: { totalProcessedKg: 0 },
+          hydraulicBaler: { totalBalesProduced: 0 },
+          vehicleCrusher: { totalShellsCrushed: 0 },
+          foundry: { totalBatchesCompleted: 0 },
+          upgrades: {},
+          lifetimeStats: createInitialLifetimeStats(),
+        })),
+        achievements: [],
+      },
+      settings: { ...normalizeSettings(get().settings), doubleSpeed: false },
     });
+    const wasInit = get().initialized;
+    set({ initialized: true });
     await get().persistNow();
+    if (!wasInit) set({ initialized: false });
     get().showToast('Started fresh Stage 1 yard');
   },
 
@@ -1363,7 +1659,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   updateSettings: (partial) => {
     const next = { ...get().settings, ...partial };
-    audioEngine.setEnabled(next.soundEnabled);
+    audioEngine.applySettings(next);
     set({ settings: next });
     scheduleAutosave(get);
   },
@@ -1664,6 +1960,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       reputation: state.reputation + finalRepGain,
       totalKgSold: Math.round((state.totalKgSold + summary.totalWeightKg) * 10) / 10,
       totalSalesCount: nextSalesCount,
+      lifetimeStats: bumpLifetime(addSoldKg(state.lifetimeStats, playerItemsOnScale), {
+        millContractsDone: contractEval.completedTitles.length,
+      }),
       items: remaining,
       activeVehicle: updatedActiveVehicle,
       vehicleHistory: updatedVehicleHistory,
@@ -2011,6 +2310,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           dialogue: evalResult.dialogue,
         },
         purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+        lifetimeStats: bumpLifetime(state.lifetimeStats, { lotsBought: 1 }),
         dailyStats: {
           ...state.dailyStats,
           scrapPurchases:
@@ -3429,6 +3729,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           },
         },
         vehicleHistory: [tx, ...state.vehicleHistory].slice(0, 30),
+        lifetimeStats: bumpLifetime(state.lifetimeStats, { carsBought: 1 }),
         dailyStats: {
           ...state.dailyStats,
           vehiclePurchases:
@@ -3871,6 +4172,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       items: [...state.items, newItem],
       activeVehicle: nextVehicle,
       dismantlingJob: null,
+      lifetimeStats: bumpLifetime(state.lifetimeStats, { partsPulled: 1 }),
       vehicleHistory: state.vehicleHistory.map((rec) =>
         rec.vehicleId === v.id
           ? {
