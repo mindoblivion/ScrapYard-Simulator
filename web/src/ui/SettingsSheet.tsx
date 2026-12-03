@@ -34,6 +34,7 @@ export function SettingsSheet() {
             </button>
           </div>
 
+          <div className="settings-grid">
           <div className="settings-section">
             <h3>AUDIO</h3>
             <label className="setting-row">
@@ -162,6 +163,8 @@ export function SettingsSheet() {
               </button>
             </div>
           )}
+
+          </div>
 
           <div className="settings-section about-section">
             <h3>ABOUT & PRIVACY</h3>

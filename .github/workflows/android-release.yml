@@ -122,9 +122,17 @@ jobs:
             -PVERSION_CODE=${{ steps.version.outputs.code }} \
             ${{ steps.version.outputs.name != '' && format('-PVERSION_NAME={0}', steps.version.outputs.name) || '' }}
 
-      - name: No upload key configured
+      - name: No upload key configured - verify the release build with a throwaway key
+        # Proves R8/minify + bundling work before the real key exists. The bundle is NOT uploaded.
         if: env.HAS_KEYSTORE != 'true'
-        run: echo "::notice::KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD not set - built the debug APK only. Add the secrets to get a signed release AAB."
+        run: |
+          echo "::notice::KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD not set - debug APK only. Add the secrets to get a signed release AAB."
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias upload \
+            -keypass throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI throwaway"
+          KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
+            ./gradlew --stacktrace bundleRelease -PVERSION_CODE=${{ steps.version.outputs.code }}
+          ls -la app/build/outputs/bundle/release/
+          rm -f "$RUNNER_TEMP/throwaway.jks" app/build/outputs/bundle/release/*.aab
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v5

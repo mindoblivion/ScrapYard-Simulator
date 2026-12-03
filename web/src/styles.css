@@ -3132,3 +3132,23 @@ body,
     transform: rotate(360deg);
   }
 }
+
+/* Landscape phones: keep the pass card and jobs sheet short enough to read without scrolling */
+.pass-sheet,
+.settings-sheet,
+.achievements-sheet {
+  width: min(760px, 100%);
+  max-height: 92vh;
+}
+@media (min-width: 640px) {
+  .pass-features {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+  }
+  .settings-sheet .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+}
