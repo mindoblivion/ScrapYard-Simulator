@@ -138,6 +138,20 @@ export function TouchHud({
   const inputMode = useInputMode();
   const hasMoved = useGameStore((s) => s.guideFlags.includes('moved'));
   const [guideExpanded, setGuideExpanded] = useState(false);
+  // The top bar wraps to a second row on narrow phones (or when a customer pill
+  // appears). Publish its height so the guide card and banners sit below it.
+  const topBarRef = useRef<HTMLElement | null>(null);
+  const forkliftMountedForLayout = useGameStore((st) => st.forklift.isMounted);
+  useEffect(() => {
+    const el = topBarRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = el.parentElement;
+    const apply = () => root?.style.setProperty('--hud-top-h', `${Math.round(el.offsetHeight)}px`);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [forkliftMountedForLayout]);
   const endShiftArmedAt = useRef<number | null>(null);
   const [endShiftArmed, setEndShiftArmed] = useState(false);
   useEffect(() => {
@@ -1117,7 +1131,7 @@ export function TouchHud({
         onPointerCancel={onLookPointerUp}
       />
 
-      <header className="hud-top-bar">
+      <header className="hud-top-bar" ref={topBarRef}>
         <div className="telemetry-group">
           <div className="stat-pill cash-pill">
             <span className="stat-label">CASH</span>
