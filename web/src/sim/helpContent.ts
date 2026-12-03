@@ -1,0 +1,153 @@
+/**
+ * Controls & help sheet content. Pure data so it can be tested: every row
+ * says how to do it on touch AND with keys, and every station names where it
+ * is, what it takes and what it gives.
+ */
+
+export interface ControlRow {
+  action: string;
+  touch: string;
+  keys: string;
+}
+
+export interface ControlSection {
+  id: 'basics' | 'tools' | 'forklift' | 'menus';
+  title: string;
+  rows: ControlRow[];
+}
+
+export const CONTROL_SECTIONS: ControlSection[] = [
+  {
+    id: 'basics',
+    title: 'Moving around',
+    rows: [
+      { action: 'Walk', touch: 'Drag the left stick', keys: 'W A S D or arrow keys' },
+      { action: 'Run', touch: 'Push the stick to its edge', keys: 'Hold Shift' },
+      { action: 'Look around', touch: 'Drag anywhere on the right half', keys: 'Drag the mouse' },
+      { action: 'Switch camera', touch: 'Tap the camera button (FPS / TPS / overview)', keys: 'C' },
+      { action: 'Aim', touch: 'Put the centre dot on a thing; its name and the button word change', keys: 'Same: the centre dot picks the target' },
+    ],
+  },
+  {
+    id: 'tools',
+    title: 'Hands, magnet & the action button',
+    rows: [
+      { action: 'Use what you aim at', touch: 'Tap the big action button (GRAB, SELL, FEED, DEAL…)', keys: 'E' },
+      { action: 'Put down what you carry', touch: 'Tap PLACE (where you aim) or DROP (at your feet)', keys: 'E places, F drops' },
+      { action: 'Look closely at scrap', touch: 'Tap INSPECT', keys: 'V' },
+      { action: 'Hands', touch: 'Tap HANDS', keys: '1' },
+      { action: 'Magnet (finds hidden steel)', touch: 'Tap MAGNET, aim at scrap, tap TEST', keys: '2 or M, then E' },
+    ],
+  },
+  {
+    id: 'forklift',
+    title: 'Forklift',
+    rows: [
+      { action: 'Get in', touch: 'Aim at the seat, tap DRIVE', keys: 'E at the seat' },
+      { action: 'Start the engine', touch: 'START ENGINE', keys: 'I' },
+      { action: 'Parking brake', touch: 'RELEASE BRAKE / SET BRAKE', keys: 'P' },
+      { action: 'Drive & steer', touch: 'Hold FWD / REV, LEFT / RIGHT', keys: 'W / S, A / D' },
+      { action: 'Brake', touch: 'Hold BRAKE', keys: 'Space' },
+      { action: 'Forks up / down', touch: 'RAISE / LOWER', keys: 'R / F' },
+      { action: 'Tilt mast', touch: 'BACK / FWD', keys: 'T / G' },
+      { action: 'Lift or set down a load', touch: 'Tap the PICK UP / DEPOSIT bar', keys: 'E' },
+      { action: 'Horn', touch: 'HORN', keys: 'H' },
+      { action: 'Get out', touch: 'EXIT CAB (or the phone Back button)', keys: 'Q or Esc' },
+    ],
+  },
+  {
+    id: 'menus',
+    title: 'Menus & saving',
+    rows: [
+      { action: 'Pause, save, settings', touch: 'Pause button, top right', keys: 'Esc' },
+      { action: 'Prices, contracts, upgrades', touch: 'LEDGER, top right', keys: 'Click LEDGER' },
+      { action: 'Career ladder', touch: 'Tap the LV pill', keys: 'Click the LV pill' },
+      { action: 'End the day', touch: 'END SHIFT', keys: 'Click END SHIFT' },
+      { action: 'Close a sheet', touch: 'X or the phone Back button', keys: 'Esc' },
+      { action: 'Stuck somewhere?', touch: 'Pause → Return to Office', keys: 'Esc → Return to Office' },
+    ],
+  },
+];
+
+export interface StationHelp {
+  id: string;
+  name: string;
+  where: string;
+  takes: string;
+  gives: string;
+}
+
+export const STATION_HELP: StationHelp[] = [
+  {
+    id: 'scale',
+    name: 'Platform Scale',
+    where: 'Next to the office, west side',
+    takes: 'Anything you own',
+    gives: 'Cash. Place scrap on the deck, then SELL at the green panel.',
+  },
+  {
+    id: 'bins',
+    name: 'Sorting Bins',
+    where: 'East side, four colour bins',
+    takes: 'Clean copper, aluminum, brass or steel',
+    gives: '+15% on that piece when sold. The wrong bin or dirty scrap gets no bonus.',
+  },
+  {
+    id: 'gate',
+    name: 'Gate Bell & customers',
+    where: 'South gate, amber bell',
+    takes: 'Your offer',
+    gives: 'A delivery lot to resell. Test it with the magnet first: sellers lie about grades.',
+  },
+  {
+    id: 'stripper',
+    name: 'Wire Stripper M-200',
+    where: 'West workshop',
+    takes: 'Insulated copper wire',
+    gives: 'Bare bright copper (top price) and PVC waste',
+  },
+  {
+    id: 'baler',
+    name: 'Hydraulic Baler HB-40',
+    where: 'North-west',
+    takes: 'Aluminum cans and sheet',
+    gives: 'Aluminum bales: dense, sell well, forklift-ready',
+  },
+  {
+    id: 'vehicles',
+    name: 'Vehicle intake & dismantling bay',
+    where: 'East, intake post by the road',
+    takes: 'A junk car you buy from a seller',
+    gives: 'Parts, fluids and a shell for the crusher',
+  },
+  {
+    id: 'crusher',
+    name: 'Vehicle Crusher',
+    where: 'East, behind the dismantling bay',
+    takes: 'Stripped car shells',
+    gives: 'Crushed cubes to sell or separate into metals',
+  },
+  {
+    id: 'foundry',
+    name: 'Foundry F-900',
+    where: 'North-east',
+    takes: 'Bare copper, copper pipe or aluminum',
+    gives: 'Ingots: the best price per kilo in the yard',
+  },
+  {
+    id: 'forklift',
+    name: 'Forklift',
+    where: 'Parked by the diesel tank, centre of the yard',
+    takes: 'Diesel (refuel at the tank)',
+    gives: 'Moves bale pallets, car cubes and ingot pallets',
+  },
+];
+
+export const QUICK_TIPS: string[] = [
+  'The orange beacon and the arrow on the guide card always point at your next step.',
+  'Sorted, clean metal sells for 15% more. Contaminated scrap never earns the bonus.',
+  'Customers over-claim: one magnet TEST can save you from paying copper prices for steel.',
+  'Turn wire into bare copper and cans into bales before selling. Processed metal pays more.',
+  'The day ends when you tap END SHIFT. Upkeep is paid then, and prices move overnight.',
+  'The game autosaves after every sale and deal. Pause → Save Now saves on demand.',
+];

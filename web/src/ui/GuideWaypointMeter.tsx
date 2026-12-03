@@ -13,7 +13,7 @@ export function GuideWaypointMeter({
   waypoint,
 }: {
   stepId: string;
-  waypoint: [number, number, number];
+  waypoint: [number, number, number] | null;
 }) {
   const pos = useGameStore((s) => s.playerPosition);
   const yaw = useGameStore((s) => s.playerYaw);
@@ -21,12 +21,13 @@ export function GuideWaypointMeter({
   const claimed = useGameStore((s) => s.guideRewardsClaimed.includes(stepId));
   const reward = GUIDE_STEP_REWARDS[stepId];
 
-  const { distanceM, relativeRad } = computeWaypointBearing(pos, yaw, waypoint);
-  const near = distanceM < 2.5;
+  const bearing = waypoint ? computeWaypointBearing(pos, yaw, waypoint) : null;
+  const near = bearing ? bearing.distanceM < 2.5 : false;
+  if (!bearing && (!reward || claimed)) return null;
 
   return (
     <div className="shift-guide-meter tabular">
-      {!mounted && (
+      {!mounted && bearing && (
         <span className={`guide-bearing${near ? ' near' : ''}`} aria-label="Waypoint direction">
           {near ? (
             'HERE'
@@ -34,10 +35,10 @@ export function GuideWaypointMeter({
             <>
               <ArrowUp
                 size={12}
-                style={{ transform: `rotate(${relativeRad}rad)` }}
+                style={{ transform: `rotate(${bearing.relativeRad}rad)` }}
                 aria-hidden
               />
-              {Math.round(distanceM)} m
+              {Math.round(bearing.distanceM)} m
             </>
           )}
         </span>

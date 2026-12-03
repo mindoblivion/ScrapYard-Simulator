@@ -6,7 +6,14 @@ import { getCorrugatedTexture, getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getPaintedMetalSet, getTireSet } from './pbr';
 
 export function IndustrialForklift() {
-  const forklift = useGameStore((s) => s.forklift);
+  // Render-time reads are the few fields the JSX needs; per-frame motion is read
+  // from the store inside useFrame, so driving does not re-render this tree.
+  const engineRunning = useGameStore((s) => s.forklift.engineRunning);
+  const strobeOn = useGameStore((s) => s.forklift.strobeOn);
+  const headlightsOn = useGameStore((s) => s.forklift.headlightsOn);
+  const carriedLoad = useGameStore((s) => s.forklift.carriedLoad);
+  const brakeLightsOn = useGameStore((s) => s.forklift.speed < 0 || s.forklift.parkingBrake);
+  const forklift = { engineRunning, strobeOn, headlightsOn, carriedLoad };
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
 
   const forkliftGroupRef = useRef<THREE.Group>(null);
@@ -42,6 +49,7 @@ export function IndustrialForklift() {
   const fuelHovered = hoveredTarget?.kind === 'forklift_fuel';
 
   useFrame((state, delta) => {
+    const forklift = useGameStore.getState().forklift;
     // 1. Position and rotate main forklift body
     if (forkliftGroupRef.current) {
       forkliftGroupRef.current.position.set(
@@ -145,7 +153,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             color="#DC2626"
             emissive="#DC2626"
-            emissiveIntensity={forklift.speed < 0 || forklift.parkingBrake ? 0.9 : 0.25}
+            emissiveIntensity={brakeLightsOn ? 0.9 : 0.25}
           />
         </mesh>
         <mesh position={[0.45, 0.16, 0.24]}>
@@ -153,7 +161,7 @@ export function IndustrialForklift() {
           <meshStandardMaterial
             color="#DC2626"
             emissive="#DC2626"
-            emissiveIntensity={forklift.speed < 0 || forklift.parkingBrake ? 0.9 : 0.25}
+            emissiveIntensity={brakeLightsOn ? 0.9 : 0.25}
           />
         </mesh>
       </group>

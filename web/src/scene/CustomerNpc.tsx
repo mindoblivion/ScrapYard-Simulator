@@ -36,7 +36,10 @@ export function CustomerNpc() {
   }, [status]);
 
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
+    // Walking is a straight line clamped to its target, so a large step is
+    // safe. A 0.05 s cap made customers crawl (and smoke tests time out) at
+    // low frame rates; 0.25 s keeps them on time down to 4 fps.
+    const dt = Math.min(delta, 0.25);
     const current = useGameStore.getState().activeCustomer;
     if (!current) return;
 

@@ -570,3 +570,15 @@ export function updateForkliftKinematics(
     isTippedWarning,
   };
 }
+
+/** The one thing to do next in the cab, so a new driver is never stuck. */
+export function forkliftNextActionHint(f: {
+  engineRunning: boolean;
+  parkingBrake: boolean;
+  fuelLiters: number;
+}): string {
+  if (f.fuelLiters <= 0.05) return 'Out of diesel: tap REFUEL (costs cash), or EXIT CAB [Q] and walk.';
+  if (!f.engineRunning) return 'Step 1: tap START ENGINE [I].';
+  if (f.parkingBrake) return 'Step 2: tap RELEASE BRAKE [P].';
+  return 'Hold FWD/REV [W/S] to drive and LEFT/RIGHT [A/D] to steer. Drive up to a bale pallet, car cube or ingot pallet to lift it. EXIT CAB [Q] when done.';
+}

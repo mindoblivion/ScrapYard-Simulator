@@ -7,7 +7,7 @@ import {
   calculateScaleSummary,
   useGameStore,
 } from '../sim/store';
-import { computeShiftChecklist } from '../sim/simulatorSystems';
+import { useShiftGuide } from '../ui/useShiftGuide';
 import { MATERIAL_REGISTRY } from '../sim/materials';
 import {
   drawScaleDisplay,
@@ -178,38 +178,9 @@ function InstancedYardAtmosphereProps() {
 
 function ObjectiveBeacon() {
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
-  const totalSalesCount = useGameStore((s) => s.totalSalesCount);
-  const items = useGameStore((s) => s.items);
-  const purchaseHistoryCount = useGameStore((s) => s.purchaseHistory.length);
-  const wireStripperStrippedKg = useGameStore((s) => s.wireStripper.totalProcessedKg);
-  const hydraulicBalerTotalBales = useGameStore((s) => s.hydraulicBaler.totalBalesProduced);
-  const vehicleHistoryCount = useGameStore((s) => s.vehicleHistory.length);
-  const foundryIngotsProduced = useGameStore((s) => s.foundry.totalBatchesCompleted);
-
+  const { active } = useShiftGuide();
   const ringRef = useRef<THREE.Mesh>(null);
-
-  const nextStep = useMemo(() => {
-    if (shiftGuideDismissed) return null;
-    const steps = computeShiftChecklist({
-      totalSalesCount,
-      items,
-      purchaseHistoryCount,
-      wireStripperStrippedKg,
-      hydraulicBalerTotalBales,
-      vehicleHistoryCount,
-      foundryIngotsProduced,
-    });
-    return steps.find((st) => !st.done) ?? null;
-  }, [
-    shiftGuideDismissed,
-    totalSalesCount,
-    items,
-    purchaseHistoryCount,
-    wireStripperStrippedKg,
-    hydraulicBalerTotalBales,
-    vehicleHistoryCount,
-    foundryIngotsProduced,
-  ]);
+  const nextStep = !shiftGuideDismissed && active?.waypoint ? { ...active, waypoint: active.waypoint } : null;
 
   useFrame(({ clock }) => {
     if (!ringRef.current || !nextStep) return;

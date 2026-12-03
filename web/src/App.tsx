@@ -10,6 +10,7 @@ import { VehicleSheet } from './ui/VehicleSheet';
 import { VehicleCrusherSheet } from './ui/VehicleCrusherSheet';
 import { FoundrySheet } from './ui/FoundrySheet';
 import { CareerSheet } from './ui/CareerSheet';
+import { HelpSheet } from './ui/HelpSheet';
 import { useGameStore } from './sim/store';
 
 export function App() {
@@ -24,6 +25,10 @@ export function App() {
   useEffect(() => {
     window.__onHostBackPressed = () => {
       const s = useGameStore.getState();
+      if (s.helpOpen) {
+        s.setHelpOpen(false);
+        return;
+      }
       if (s.forklift.isMounted) {
         s.dismountForklift();
         return;
@@ -61,7 +66,7 @@ export function App() {
         return;
       }
       if (s.endOfDayModalOpen) {
-        s.setEndOfDayModalOpen(false);
+        s.startNextShift();
         return;
       }
       if (s.ledgerModalOpen) {
@@ -98,6 +103,7 @@ export function App() {
       <VehicleCrusherSheet />
       <FoundrySheet />
       <CareerSheet />
+      <HelpSheet />
       <YardModals />
       <CharacterCustomizer />
     </main>
