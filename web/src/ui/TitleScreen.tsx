@@ -165,6 +165,7 @@ export function TitleScreen() {
             <button
               type="button"
               className="menu-btn"
+              data-testid="title-pass"
               onClick={() => useGameStore.getState().setPassStoreOpen(true, 'title')}
             >
               {ownsPass ? <Trophy size={16} /> : <Crown size={16} />}
