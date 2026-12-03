@@ -1215,6 +1215,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   tickAutoSort: (dt) => {
     const s = get();
     if (!s.initialized || !autoSortActive(s.settings, hasYardOwnerPass())) return;
+    // The conveyor is part of the sim: it stops while the game is paused or a sheet is open.
+    if (isGameplayBlocked(s)) return;
     autoSortAccum += dt;
     if (autoSortAccum < AUTO_SORT_INTERVAL_SEC) return;
     autoSortAccum = 0;

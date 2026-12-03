@@ -274,6 +274,17 @@ describe('store integration', () => {
     expect(inBin[0].sortedBonus).toBe(true);
   });
 
+  it('auto-sort conveyor stops while the game is paused', () => {
+    useEntitlements.setState({ ownsPass: true });
+    useGameStore.getState().updateSettings({ autoSort: true });
+    useGameStore.getState().setPauseMenuOpen(true);
+    useGameStore.getState().tickAutoSort(10);
+    expect(useGameStore.getState().items.some((i) => i.zone === 'bin')).toBe(false);
+    useGameStore.getState().setPauseMenuOpen(false);
+    useGameStore.getState().tickAutoSort(10);
+    expect(useGameStore.getState().items.filter((i) => i.zone === 'bin')).toHaveLength(1);
+  });
+
   it('crane sits on the baler pad, clear of the baler', () => {
     expect(Math.hypot(MATERIAL_HANDLER_POS[0] - BALER_POS[0], MATERIAL_HANDLER_POS[2] - BALER_POS[2])).toBeGreaterThan(3);
   });
