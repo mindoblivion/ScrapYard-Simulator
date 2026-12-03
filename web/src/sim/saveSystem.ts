@@ -153,7 +153,48 @@ export interface GameSettings {
   doubleSpeed?: boolean;
   /** Yard Owner Pass: auto-sort conveyor feeds loose scrap into the matching bins. */
   autoSort?: boolean;
+  /* ---- v1.0 settings menu (all optional; defaulted + clamped by normalizeSettings) ---- */
+  /** 0..1 master gain over every bus. */
+  masterVolume?: number;
+  /** 0..1 yard ambience bed (drone + machine hum), separate from the music plucks. */
+  ambientVolume?: number;
+  /** Silence all audio while the app is in the background. */
+  muteInBackground?: boolean;
+  /** 0.5..1 multiplier on the tier's device pixel ratio. */
+  renderScale?: number;
+  shadowsEnabled?: boolean;
+  viewDistance?: ViewDistance;
+  showFps?: boolean;
+  /** 0.7..1.4 multiplier on tone-mapping exposure. */
+  brightness?: number;
+  /** Vertical look multiplier (lookSensitivity is horizontal). */
+  lookSensitivityY?: number;
+  /** 0.8..1.3 scale of the touch move stick. */
+  joystickSize?: number;
+  /** 0.3..1 opacity of the touch move stick. */
+  joystickOpacity?: number;
+  /** 0.25..1.5 multiplier on vibration length. */
+  hapticStrength?: number;
+  /** Shift guide card and on-screen control hints. */
+  showHints?: boolean;
+  headBob?: boolean;
+  /** Vertical field of view in degrees (55..85). */
+  fov?: number;
+  units?: WeightUnit;
+  /** Seconds between periodic autosaves (0 = only after actions). */
+  autosaveIntervalSec?: number;
+  /** 0.85..1.4 UI text scale. */
+  textScale?: number;
+  /** Text labels / icons next to colour-coded cues. */
+  colorblindCues?: boolean;
+  reduceMotion?: boolean;
+  highContrastHud?: boolean;
+  language?: LanguageCode;
 }
+
+export type ViewDistance = 'near' | 'medium' | 'far';
+export type WeightUnit = 'kg' | 'lb';
+export type LanguageCode = 'en' | 'es';
 
 export interface SaveDataV1 {
   cash: number;

@@ -19,6 +19,7 @@ import {
   type VehicleInspectionZoneId,
 } from '../sim/vehicles';
 import { AnimatedSheet } from './AnimatedSheet';
+import { fmtKg } from './units';
 
 const ZONE_ORDER: VehicleInspectionZoneId[] = [
   'exterior',
@@ -490,7 +491,7 @@ export function VehicleSheet() {
                       <strong>{comp.label}</strong>
                       <small className="tabular">
                         {comp.present
-                          ? `${comp.weightKg.toFixed(1)} kg · Cond ${comp.conditionPct}% · Est. $${estVal.toFixed(2)}${comp.dismantleExpense > 0 ? ` · Cost $${comp.dismantleExpense}` : ''}`
+                          ? `${fmtKg(comp.weightKg, 1)} · Cond ${comp.conditionPct}% · Est. $${estVal.toFixed(2)}${comp.dismantleExpense > 0 ? ` · Cost $${comp.dismantleExpense}` : ''}`
                           : 'Missing from vehicle'}
                       </small>
                     </div>
@@ -521,32 +522,32 @@ export function VehicleSheet() {
                   REMAINING VEHICLE SHELL
                 </span>
                 <strong className="tabular">
-                  {vehicle.shellRemainingWeightKg.toFixed(1)} kg
+                  {fmtKg(vehicle.shellRemainingWeightKg, 1)}
                 </strong>
               </div>
               <div className="yield-preview-grid" style={{ marginBottom: 8 }}>
                 <div className="yield-box">
                   <span>STEEL</span>
                   <strong className="tabular">
-                    {vehicle.shellComposition.steelKg.toFixed(1)} kg
+                    {fmtKg(vehicle.shellComposition.steelKg, 1)}
                   </strong>
                 </div>
                 <div className="yield-box">
                   <span>ALUMINUM</span>
                   <strong className="tabular">
-                    {vehicle.shellComposition.aluminumKg.toFixed(1)} kg
+                    {fmtKg(vehicle.shellComposition.aluminumKg, 1)}
                   </strong>
                 </div>
                 <div className="yield-box">
                   <span>COPPER</span>
                   <strong className="tabular">
-                    {vehicle.shellComposition.copperKg.toFixed(1)} kg
+                    {fmtKg(vehicle.shellComposition.copperKg, 1)}
                   </strong>
                 </div>
                 <div className="yield-box">
                   <span>NON-METAL</span>
                   <strong className="tabular">
-                    {vehicle.shellComposition.nonMetallicKg.toFixed(1)} kg
+                    {fmtKg(vehicle.shellComposition.nonMetallicKg, 1)}
                   </strong>
                 </div>
               </div>

@@ -32,6 +32,7 @@ import {
 } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
+import { fmtKg } from './units';
 
 export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
@@ -160,7 +161,7 @@ export function YardModals() {
             <div className="kpi-row">
               <div className="kpi-box">
                 <span>WEIGHT SOLD</span>
-                <strong className="tabular">{endOfDaySummary.kgSold.toFixed(1)} kg</strong>
+                <strong className="tabular">{fmtKg(endOfDaySummary.kgSold, 1)}</strong>
               </div>
               <div className="kpi-box">
                 <span>CONTRACTS</span>
@@ -234,7 +235,7 @@ export function YardModals() {
               </div>
               <div className="kpi-box">
                 <span>WEIGHT SOLD</span>
-                <strong className="tabular">{totalKgSold.toFixed(1)} kg</strong>
+                <strong className="tabular">{fmtKg(totalKgSold, 1)}</strong>
               </div>
               <div className="kpi-box">
                 <span>YARD PIECES</span>
@@ -366,7 +367,7 @@ export function YardModals() {
                       <div className="contract-meta tabular">
                         <span>{MATERIAL_REGISTRY[c.targetGrade].name}</span>
                         <span>
-                          {c.deliveredKg.toFixed(1)} / {c.targetKg} kg ({pct}%)
+                          {fmtKg(c.deliveredKg, 1)} / {fmtKg(c.targetKg, 0)} ({pct}%)
                         </span>
                       </div>
                       <div className="contract-bar">
@@ -424,7 +425,7 @@ export function YardModals() {
                         </strong>
                         <small>
                           {MATERIAL_REGISTRY[rec.primaryGrade].shortLabel} ·{' '}
-                          {rec.totalWeightKg.toFixed(1)} kg · {rec.avgContaminationPct}% contam
+                          {fmtKg(rec.totalWeightKg, 1)} · {rec.avgContaminationPct}% contam
                         </small>
                         <small>
                           Ask ${rec.askingPrice.toFixed(2)} →{' '}

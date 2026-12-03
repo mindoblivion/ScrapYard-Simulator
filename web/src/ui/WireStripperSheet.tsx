@@ -18,6 +18,7 @@ import {
 } from '../sim/wireStripper';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
+import { fmtKg } from './units';
 
 const BLADE_OPTIONS: Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }> = [
   { value: 1, label: '1 · Ultra Tight' },
@@ -91,7 +92,7 @@ export function WireStripperSheet() {
                 Condition {Math.round(ws.conditionPct)}%
               </span>
               <span className="patience-pill tabular">
-                Processed {ws.totalProcessedKg.toFixed(1)} kg
+                Processed {fmtKg(ws.totalProcessedKg, 1)}
               </span>
             </div>
             <h2>BENCHTOP WIRE STRIPPER M-200</h2>
@@ -153,7 +154,7 @@ export function WireStripperSheet() {
             <span>INTAKE FEED CHUTE</span>
             {loaded && (
               <span className="tabular" style={{ color: '#fbbf24' }}>
-                {loaded.weightKg.toFixed(1)} kg · {Math.round(ws.progress * 100)}%
+                {fmtKg(loaded.weightKg, 1)} · {Math.round(ws.progress * 100)}%
               </span>
             )}
           </div>
@@ -187,7 +188,7 @@ export function WireStripperSheet() {
             <div className="empty-chute-row">
               <span>
                 {heldItem
-                  ? `Holding ${heldItem.weightKg.toFixed(1)} kg item — load into chute if insulated copper wire.`
+                  ? `Holding ${fmtKg(heldItem.weightKg, 1)} item — load into chute if insulated copper wire.`
                   : 'Chute empty. Carry insulated copper wire to the intake chute.'}
               </span>
               {heldItem && (
@@ -267,15 +268,15 @@ export function WireStripperSheet() {
           <div className="yield-preview-grid tabular">
             <div className="yield-box">
               <span>BARE COPPER</span>
-              <strong style={{ color: '#fb923c' }}>{preview.copperKg.toFixed(2)} kg</strong>
+              <strong style={{ color: '#fb923c' }}>{fmtKg(preview.copperKg, 2)}</strong>
             </div>
             <div className="yield-box">
               <span>PVC WASTE</span>
-              <strong>{preview.insulationKg.toFixed(2)} kg</strong>
+              <strong>{fmtKg(preview.insulationKg, 2)}</strong>
             </div>
             <div className="yield-box">
               <span>SCRAP LOSS</span>
-              <strong className="clue-muted">{preview.lossKg.toFixed(2)} kg</strong>
+              <strong className="clue-muted">{fmtKg(preview.lossKg, 2)}</strong>
             </div>
             <div className="yield-box">
               <span>POWER COST</span>
@@ -325,7 +326,7 @@ export function WireStripperSheet() {
             <div className="catch-header">
               <span>BARE COPPER TRAY</span>
               <strong className="tabular" style={{ color: '#fb923c' }}>
-                {ws.uncollectedCopperKg.toFixed(2)} kg
+                {fmtKg(ws.uncollectedCopperKg, 2)}
               </strong>
             </div>
             <button
@@ -345,7 +346,7 @@ export function WireStripperSheet() {
           <div className="catch-card">
             <div className="catch-header">
               <span>PVC INSULATION BIN</span>
-              <strong className="tabular">{ws.uncollectedInsulationKg.toFixed(2)} kg</strong>
+              <strong className="tabular">{fmtKg(ws.uncollectedInsulationKg, 2)}</strong>
             </div>
             <button
               type="button"

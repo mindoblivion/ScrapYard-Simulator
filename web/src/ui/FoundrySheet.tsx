@@ -30,6 +30,7 @@ import {
 } from '../sim/materials';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
+import { fmtKg } from './units';
 
 export function FoundrySheet() {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -342,7 +343,7 @@ export function FoundrySheet() {
               <div>
                 <strong>
                   {foundry.loadedItems.length} lot(s) charged ·{' '}
-                  {loadedKg.toFixed(1)} kg ({foundry.stream?.toUpperCase()})
+                  {fmtKg(loadedKg, 1)} ({foundry.stream?.toUpperCase()})
                 </strong>
                 <small>
                   {foundry.loadedItems
@@ -405,7 +406,7 @@ export function FoundrySheet() {
                         <div>
                           <strong>
                             {MATERIAL_REGISTRY[item.grade].shortLabel} ·{' '}
-                            {item.weightKg.toFixed(1)} kg
+                            {fmtKg(item.weightKg, 1)}
                           </strong>
                           <small>
                             {itemStream === 'copper' ? 'Cu Stream' : 'Al Stream'}
@@ -665,7 +666,7 @@ export function FoundrySheet() {
               <Trash2 size={17} />
               <span>
                 {foundry.uncollectedResidueKg >= 0.05
-                  ? `COLLECT SLAG (${foundry.uncollectedResidueKg.toFixed(2)} kg)`
+                  ? `COLLECT SLAG (${fmtKg(foundry.uncollectedResidueKg, 2)})`
                   : 'SLAG DRUM EMPTY'}
               </span>
             </button>

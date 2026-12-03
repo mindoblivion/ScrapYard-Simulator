@@ -9,6 +9,7 @@ import {
 } from '../sim/career';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
+import { fmtKg } from './units';
 
 /**
  * Full career ladder screen. The HUD pill shows where you are; this sheet shows
@@ -122,7 +123,7 @@ export function CareerSheet() {
             </div>
             <div className="kpi-box">
               <span>METAL SOLD</span>
-              <strong className="tabular">{totalKgSold.toFixed(0)} kg</strong>
+              <strong className="tabular">{fmtKg(totalKgSold, 0)}</strong>
             </div>
           </div>
 

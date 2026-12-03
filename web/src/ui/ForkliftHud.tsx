@@ -26,6 +26,7 @@ import {
   isPointInsideFoundryCoolingRack,
 } from '../sim/foundry';
 import { isPointInsideScale, useGameStore } from '../sim/store';
+import { fmtKg } from './units';
 
 /**
  * Read a store value at most every `ms` milliseconds. The forklift object and
@@ -164,7 +165,7 @@ export function ForkliftHud() {
             <Package size={16} className="forklift-gauge-icon" />
             <div className="forklift-gauge-body">
               <div className="forklift-gauge-val">
-                {loadKg > 0 ? `${loadKg.toFixed(0)} kg` : 'EMPTY'}
+                {loadKg > 0 ? `${fmtKg(loadKg, 0)}` : 'EMPTY'}
               </div>
               <div className="forklift-gauge-sub">
                 {loadPct}% of 1,600 kg rated
@@ -251,7 +252,7 @@ export function ForkliftHud() {
               <div className="load-title-box">
                 <span className="load-title">{forklift.carriedLoad.label}</span>
                 <span className="load-details">
-                  Total Weight: {forklift.carriedLoad.totalWeightKg.toFixed(0)} kg
+                  Total Weight: {fmtKg(forklift.carriedLoad.totalWeightKg, 0)}
                   {isOverScale
                     ? ' · ON PLATFORM SCALE DECK!'
                     : isOverFoundryCharge

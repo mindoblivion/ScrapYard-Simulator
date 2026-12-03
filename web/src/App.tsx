@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { FpsCounter } from './ui/FpsCounter';
 import { GameCanvas } from './scene/GameCanvas';
 import { TouchHud } from './ui/TouchHud';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
@@ -141,10 +143,41 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
+  // Periodic autosave on top of the save-after-every-action debounce (Settings > Gameplay).
+  const autosaveSec = useGameStore((s) => s.settings.autosaveIntervalSec ?? 60);
+  useEffect(() => {
+    if (!autosaveSec) return undefined;
+    const id = window.setInterval(() => {
+      const s = useGameStore.getState();
+      if (s.initialized && !s.titleScreenOpen) void s.persistNow();
+    }, autosaveSec * 1000);
+    return () => window.clearInterval(id);
+  }, [autosaveSec]);
+
+  const textScale = useGameStore((s) => s.settings.textScale ?? 1);
+  const highContrast = useGameStore((s) => Boolean(s.settings.highContrastHud));
+  const reduceMotion = useGameStore((s) => Boolean(s.settings.reduceMotion));
+  const colorblind = useGameStore((s) => s.settings.colorblindCues !== false);
+  const showFps = useGameStore((s) => Boolean(s.settings.showFps));
+  const language = useGameStore((s) => s.settings.language ?? 'en');
+  useEffect(() => {
+    document.documentElement.style.setProperty('--text-scale', String(textScale));
+    document.documentElement.lang = language;
+  }, [textScale, language]);
+
   const inGame = initialized && !titleScreenOpen;
+  const shellClass = [
+    'app-shell',
+    highContrast ? 'high-contrast' : '',
+    reduceMotion ? 'reduce-motion' : '',
+    colorblind ? 'colorblind-cues' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <main className="app-shell">
+    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
+    <main className={shellClass}>
       {inGame ? (
         <>
           <GameCanvas dropPointRef={dropPointRef} />
@@ -167,7 +200,9 @@ export function App() {
       <SettingsSheet />
       <PassStoreSheet />
       <ExitConfirm />
+      {showFps && inGame && <FpsCounter />}
     </main>
+    </MotionConfig>
   );
 }
 export default App;

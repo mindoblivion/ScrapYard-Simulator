@@ -12,6 +12,8 @@ import { SHIFT_DURATION_SECONDS } from '../sim/simulatorSystems';
 import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
 import { SKY_PALETTES } from './surfaces';
 import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
+import { viewDistanceParams } from '../sim/settingsModel';
+import { renderStats } from './renderStats';
 
 function DropPreviewMarker({
   dropPointRef,
@@ -67,6 +69,10 @@ function ShiftAtmosphere() {
   const sunIntensity = overcast ? 1.1 : dusk ? 2.6 : 3.3;
   const hemiIntensity = overcast ? 0.85 : dusk ? 0.5 : 0.6;
   const shadowSize = tier === 'high' ? 2048 : 1024;
+  const viewDistance = useGameStore((s) => s.settings.viewDistance);
+  const shadowsOn = useGameStore((s) => s.settings.shadowsEnabled !== false);
+  const vd = viewDistanceParams(viewDistance);
+  const fogScale = vd.fogFar / 185;
   const dist = 70;
 
   useEffect(() => {
@@ -78,7 +84,7 @@ function ShiftAtmosphere() {
 
   return (
     <>
-      <fog attach="fog" args={[hazeColor, overcast ? 26 : 34, overcast ? 150 : 185]} />
+      <fog attach="fog" args={[hazeColor, (overcast ? 26 : 34) * fogScale, (overcast ? 150 : 185) * fogScale]} />
       <hemisphereLight
         args={[overcast ? '#D7DCE0' : '#D6DCE4', overcast ? '#5B5852' : '#7A6450', hemiIntensity]}
       />
@@ -88,7 +94,7 @@ function ShiftAtmosphere() {
         position={[sun[0] * dist, sun[1] * dist - 1, sun[2] * dist - 1]}
         intensity={sunIntensity}
         color={sunColor}
-        castShadow
+        castShadow={shadowsOn}
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-bias={-0.00035}
         shadow-normalBias={0.025}
@@ -141,6 +147,7 @@ function FrameLimiter({ fps }: { fps: number }) {
  * their shadows. Re-scans every 1.5 s so newly spawned scrap is covered, and
  * restores everything if the tier leaves 'low'.
  */
+const DEBUG_HOOKS = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
 const SHADOW_PRUNE_RADIUS_M = SHADOW_PRUNE_RADIUS;
 function LowTierShadowPruner({ enabled }: { enabled: boolean }) {
   const scene = useThree((s) => s.scene);
@@ -171,19 +178,53 @@ function LowTierShadowPruner({ enabled }: { enabled: boolean }) {
   return null;
 }
 
+/** Counts rendered frames for the optional FPS overlay. */
+function FrameCount() {
+  useFrame(() => {
+    renderStats.frames += 1;
+  });
+  return null;
+}
+
+/** Live field-of-view setting (the Canvas camera prop only applies on mount). */
+function CameraFov({ fov }: { fov: number }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  useEffect(() => {
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, fov]);
+  return null;
+}
+
 /** Applies tier-dependent renderer settings (exposure, shadow filter). */
 function RendererTuning() {
-  const { gl } = useThree();
+  const { gl, camera } = useThree();
   const tier = useGfxTier();
   const preset = useMemo(() => getSkyPreset(), []);
+  const brightness = useGameStore((s) => s.settings.brightness ?? 1);
+  const shadowsOn = useGameStore((s) => s.settings.shadowsEnabled !== false);
+  const viewDistance = useGameStore((s) => s.settings.viewDistance);
   useEffect(() => {
-    gl.toneMappingExposure = preset === 'overcast' ? 1.12 : 1.0;
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.far = viewDistanceParams(viewDistance).far;
+    cam.updateProjectionMatrix();
+  }, [camera, viewDistance]);
+  useEffect(() => {
+    if (gl.shadowMap.enabled !== shadowsOn) {
+      gl.shadowMap.enabled = shadowsOn;
+      gl.shadowMap.needsUpdate = true;
+    }
+  }, [gl, shadowsOn]);
+  useEffect(() => {
+    gl.toneMappingExposure = (preset === 'overcast' ? 1.12 : 1.0) * brightness;
     const nextType = tier === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     if (gl.shadowMap.type !== nextType) {
       gl.shadowMap.type = nextType;
       gl.shadowMap.needsUpdate = true;
     }
-  }, [gl, tier, preset]);
+  }, [gl, tier, preset, brightness]);
   return null;
 }
 
@@ -194,8 +235,14 @@ export function GameCanvas({
 }) {
   const tier = useGfxTier();
   const fpsCap = useGameStore((s) => s.settings.fpsCap);
+  const renderScale = useGameStore((s) => s.settings.renderScale ?? 1);
+  const fov = useGameStore((s) => s.settings.fov ?? 64);
   const [hostPaused, setHostPaused] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+  // Bumped to remount <Canvas> with a fresh WebGL context when the old one is
+  // lost and the browser does not hand it back on its own.
+  const [canvasKey, setCanvasKey] = useState(0);
+  const restoreTimer = useRef<number | null>(null);
 
   // The host lifecycle (autosave, pause menu, audio) is owned by App; the canvas
   // only stops rendering while the app is in the background.
@@ -207,37 +254,52 @@ export function GameCanvas({
     return () => {
       window.removeEventListener('scrapyard:hostpause', onPause);
       window.removeEventListener('scrapyard:hostresume', onResume);
+      if (restoreTimer.current) window.clearTimeout(restoreTimer.current);
     };
   }, []);
 
-  if (contextLost) {
-    return (
-      <div className="context-lost-banner">
-        Restoring 3D Scrapyard Graphics...
-      </div>
-    );
-  }
+  const maxDpr = (tier === 'low' ? 1 : tier === 'medium' ? 1.25 : 1.5) * renderScale;
+  const dpr: [number, number] = [Math.min(1, maxDpr), maxDpr];
 
   return (
+    <>
     <Canvas
+      key={canvasKey}
       shadows
-      dpr={tier === 'low' ? [1, 1] : tier === 'medium' ? [1, 1.25] : [1, 1.5]}
+      dpr={dpr}
       frameloop={hostPaused ? 'never' : fpsCap === 30 ? 'demand' : 'always'}
-      camera={{ fov: 64, near: 0.1, far: 220, position: [-3.5, 1.65, 13] }}
+      camera={{ fov, near: 0.1, far: 220, position: [-3.5, 1.65, 13] }}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.0,
       }}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, scene }) => {
         const canvas = gl.domElement;
+        if (DEBUG_HOOKS) {
+          // `?debug` only: lets the perf harness read renderer.info and walk the scene.
+          const w = window as unknown as { __scrapyardGl?: THREE.WebGLRenderer; __scrapyardScene?: THREE.Scene };
+          w.__scrapyardGl = gl;
+          w.__scrapyardScene = scene;
+        }
         const handleLost = (e: Event) => {
+          // preventDefault tells the browser we can restore; save first so nothing is lost.
           e.preventDefault();
           setContextLost(true);
           void useGameStore.getState().persistNow();
+          // If the GPU does not give the context back within a few seconds,
+          // rebuild the canvas (fresh context; textures and meshes re-upload).
+          if (restoreTimer.current) window.clearTimeout(restoreTimer.current);
+          restoreTimer.current = window.setTimeout(() => {
+            restoreTimer.current = null;
+            setCanvasKey((k) => k + 1);
+            setContextLost(false);
+          }, 2500);
         };
         const handleRestored = () => {
+          if (restoreTimer.current) window.clearTimeout(restoreTimer.current);
+          restoreTimer.current = null;
           setContextLost(false);
         };
         canvas.addEventListener('webglcontextlost', handleLost, false);
@@ -255,6 +317,15 @@ export function GameCanvas({
       <PlayerRig dropPointRef={dropPointRef} />
       <DropPreviewMarker dropPointRef={dropPointRef} />
       {tier !== 'low' && <PostFX tier={tier} />}
+      <CameraFov fov={fov} />
+      <FrameCount />
     </Canvas>
+    {contextLost && (
+      <div className="context-lost-banner" role="status" data-testid="context-lost">
+        <strong>Graphics paused</strong>
+        <span>Your phone reset the 3D view. Your yard is saved; restoring now…</span>
+      </div>
+    )}
+    </>
   );
 }
