@@ -3,11 +3,9 @@
 Status of each item as of the `play-release` merge (Dec 3, 2026). ✅ = done in the repo, 🧑 = Walter
 must do it in a console or on his machine.
 
-## 1. Decide the package name (once, before the first upload) 🧑
-- Current `APP_ID=com.aistudio.scrapyard.vkmqrx` in `gradle.properties` (AI Studio's generated id).
-- The package name is permanent on Play. If you want `com.mindoblivion.scrapyard`, change that one line
-  **before** creating the app in Play Console / uploading the first bundle. The Kotlin namespace is already
-  `com.mindoblivion.scrapyard` ✅.
+## 1. Package name ✅
+- `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
+  first bundle is uploaded to Play Console; matches the Kotlin namespace.
 
 ## 2. Upload key + Play App Signing 🧑
 1. Create an upload key (alias must be `upload`, it is fixed in `app/build.gradle.kts`):
