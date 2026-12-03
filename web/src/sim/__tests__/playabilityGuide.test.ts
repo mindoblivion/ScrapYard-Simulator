@@ -148,7 +148,7 @@ describe('guide flag migration for old saves', () => {
 describe('store: onboarding hooks, help, teleport', () => {
   beforeEach(async () => {
     await useGameStore.getState().resetNewGame();
-    useGameStore.setState({ initialized: true });
+    useGameStore.setState({ initialized: true, titleScreenOpen: false });
   });
 
   it('a new game starts with no guide flags and the help sheet closed', () => {

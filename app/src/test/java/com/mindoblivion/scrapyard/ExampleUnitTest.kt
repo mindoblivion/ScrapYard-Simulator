@@ -1,4 +1,4 @@
-package com.example
+package com.mindoblivion.scrapyard
 
 import org.junit.Assert.*
 import org.junit.Test

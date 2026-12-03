@@ -1,0 +1,69 @@
+/**
+ * Android hardware back: close the top-most sheet; with nothing open, open the
+ * pause menu; on the pause menu (or the title screen), ask before exiting.
+ * Pure so the order is unit-tested.
+ */
+export type BackAction =
+  | 'close_exit_confirm'
+  | 'close_pass_store'
+  | 'close_settings'
+  | 'close_achievements'
+  | 'close_help'
+  | 'dismount_forklift'
+  | 'close_customizer'
+  | 'close_foundry'
+  | 'close_career'
+  | 'close_crusher'
+  | 'close_vehicle'
+  | 'close_baler'
+  | 'close_stripper'
+  | 'close_negotiation'
+  | 'start_next_shift'
+  | 'close_ledger'
+  | 'ask_exit'
+  | 'open_pause';
+
+export interface BackNavState {
+  exitConfirmOpen: boolean;
+  passStoreOpen: boolean;
+  settingsOpen: boolean;
+  achievementsOpen: boolean;
+  helpOpen: boolean;
+  titleScreenOpen: boolean;
+  initialized: boolean;
+  forklift: { isMounted: boolean };
+  customizerOpen: boolean;
+  foundryModalOpen: boolean;
+  careerModalOpen: boolean;
+  vehicleCrusherModalOpen: boolean;
+  vehicleModalOpen: boolean;
+  balerModalOpen: boolean;
+  stripperModalOpen: boolean;
+  negotiationModalOpen: boolean;
+  endOfDayModalOpen: boolean;
+  ledgerModalOpen: boolean;
+  pauseMenuOpen: boolean;
+}
+
+export function resolveBackAction(s: BackNavState): BackAction {
+  if (s.exitConfirmOpen) return 'close_exit_confirm';
+  // Overlays that can sit on top of the title screen or the pause menu
+  if (s.passStoreOpen) return 'close_pass_store';
+  if (s.settingsOpen) return 'close_settings';
+  if (s.achievementsOpen) return 'close_achievements';
+  if (s.helpOpen) return 'close_help';
+  if (s.titleScreenOpen || !s.initialized) return 'ask_exit';
+  if (s.customizerOpen) return 'close_customizer';
+  if (s.foundryModalOpen) return 'close_foundry';
+  if (s.careerModalOpen) return 'close_career';
+  if (s.vehicleCrusherModalOpen) return 'close_crusher';
+  if (s.vehicleModalOpen) return 'close_vehicle';
+  if (s.balerModalOpen) return 'close_baler';
+  if (s.stripperModalOpen) return 'close_stripper';
+  if (s.negotiationModalOpen) return 'close_negotiation';
+  if (s.endOfDayModalOpen) return 'start_next_shift';
+  if (s.ledgerModalOpen) return 'close_ledger';
+  if (s.pauseMenuOpen) return 'ask_exit';
+  if (s.forklift.isMounted) return 'dismount_forklift';
+  return 'open_pause';
+}

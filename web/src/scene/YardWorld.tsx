@@ -27,6 +27,7 @@ import { OfficeInterior } from './OfficeInterior';
 import { CustomerNpc } from './CustomerNpc';
 import { WireStripperStation } from './WireStripperStation';
 import { HydraulicBalerStation } from './HydraulicBalerStation';
+import { MaterialHandlerStation } from './MaterialHandlerStation';
 import { VehicleDismantlingStation } from './VehicleDismantlingStation';
 import { VehicleCrusherStation } from './VehicleCrusherStation';
 import { IndustrialForklift } from './IndustrialForklift';
@@ -542,6 +543,7 @@ export function YardWorld() {
 
       {/* Industrial Hydraulic Scrap Baler & Storage Pallet */}
       <HydraulicBalerStation />
+      <MaterialHandlerStation />
 
       {/* Automotive Intake, Dismantling Bay, Fluid Recovery & Parts Rack (Phase 3A) */}
       <VehicleDismantlingStation />

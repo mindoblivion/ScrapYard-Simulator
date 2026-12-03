@@ -1,0 +1,180 @@
+import { useEffect, useState } from 'react';
+import { Crown, Lock, Play, Plus, Settings, Trophy } from 'lucide-react';
+import { useGameStore } from '../sim/store';
+import { useEntitlements, canUseSaveSlot } from '../sim/entitlements';
+import {
+  getLastUsedSaveSlot,
+  readSaveSlotSummary,
+  type SaveSlot,
+  type SaveSlotSummary,
+} from '../sim/saveSystem';
+import { getCareerProgress } from '../sim/career';
+import { audioEngine } from '../sim/audio';
+
+const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
+
+/**
+ * Title / continue screen: shown at launch and from Pause -> Main Menu.
+ * Continue picks up the last slot; each slot can also be started fresh (with a
+ * confirm when it holds a yard). Slot 2 is part of the Yard Owner Pass.
+ */
+export function TitleScreen() {
+  const ownsPass = useEntitlements((s) => s.ownsPass);
+  const startFromTitle = useGameStore((s) => s.startFromTitle);
+  const [slots, setSlots] = useState<SaveSlotSummary[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmSlot, setConfirmSlot] = useState<SaveSlot | null>(null);
+  const lastSlot = getLastUsedSaveSlot();
+
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([readSaveSlotSummary(1), readSaveSlotSummary(2)]).then((r) => {
+      if (alive) setSlots(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const go = async (slot: SaveSlot, fresh: boolean) => {
+    if (busy) return;
+    audioEngine.unlock();
+    setBusy(true);
+    const ok = await startFromTitle(slot, fresh);
+    if (!ok) setBusy(false);
+  };
+
+  const continueSlot =
+    slots?.find((s) => s.slot === lastSlot && s.exists && canUseSaveSlot(s.slot, ownsPass)) ??
+    slots?.find((s) => s.exists && canUseSaveSlot(s.slot, ownsPass));
+
+  return (
+    <div className="title-screen" data-testid="title-screen">
+      <div className="title-backdrop" />
+      <div className="title-content">
+        <div className="title-logo">
+          <img src="./title_badge.png" alt="" className="title-badge" />
+          <div>
+            <h1>SCRAP YARD</h1>
+            <div className="title-sub">SIMULATOR</div>
+          </div>
+        </div>
+        <p className="title-tagline">Buy it, sort it, bale it, crush it, melt it, sell it.</p>
+
+        <div className="title-actions">
+          {slots === null ? (
+            <div className="title-loading">Opening the gate…</div>
+          ) : continueSlot ? (
+            <button
+              type="button"
+              className="menu-btn primary title-continue"
+              data-testid="title-continue"
+              disabled={busy}
+              onClick={() => void go(continueSlot.slot, false)}
+            >
+              <Play size={20} />
+              <span>
+                {busy ? 'Loading yard…' : `Continue · Day ${continueSlot.dayNumber} · Yard ${continueSlot.slot}`}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="menu-btn primary title-continue"
+              data-testid="title-new"
+              disabled={busy}
+              onClick={() => void go(1, true)}
+            >
+              <Play size={20} />
+              <span>{busy ? 'Opening the yard…' : 'Start your yard'}</span>
+            </button>
+          )}
+
+          {slots && (
+            <div className="title-slots">
+              {slots.map((s) => {
+                const locked = !canUseSaveSlot(s.slot, ownsPass);
+                const level = s.exists ? getCareerProgress(s.xp ?? 0).level : 0;
+                return (
+                  <div key={s.slot} className={`title-slot ${locked ? 'locked' : ''}`} data-testid={`title-slot-${s.slot}`}>
+                    <div className="title-slot-head">
+                      <strong>Yard {s.slot}</strong>
+                      {locked && (
+                        <span className="locked-chip">
+                          <Lock size={11} /> Owner Pass
+                        </span>
+                      )}
+                    </div>
+                    <small>
+                      {s.exists
+                        ? `Day ${s.dayNumber} · $${Math.round(s.cash ?? 0).toLocaleString()} · Lv ${level}`
+                        : 'Empty'}
+                    </small>
+                    {confirmSlot === s.slot ? (
+                      <div className="title-slot-actions">
+                        <button type="button" className="menu-btn danger" onClick={() => void go(s.slot, true)}>
+                          Erase & start
+                        </button>
+                        <button type="button" className="menu-btn" onClick={() => setConfirmSlot(null)}>
+                          Keep
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="title-slot-actions">
+                        {s.exists && (
+                          <button
+                            type="button"
+                            className="menu-btn"
+                            disabled={busy}
+                            onClick={() => void go(s.slot, false)}
+                          >
+                            {locked ? <Lock size={14} /> : <Play size={14} />} Load
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="menu-btn"
+                          disabled={busy}
+                          data-testid={`title-new-${s.slot}`}
+                          onClick={() => {
+                            if (locked) void go(s.slot, true);
+                            else if (s.exists) setConfirmSlot(s.slot);
+                            else void go(s.slot, true);
+                          }}
+                        >
+                          {locked ? <Lock size={14} /> : <Plus size={14} />} New
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="title-row">
+            <button
+              type="button"
+              className="menu-btn"
+              data-testid="title-settings"
+              onClick={() => useGameStore.getState().setSettingsOpen(true)}
+            >
+              <Settings size={16} />
+              <span>Settings</span>
+            </button>
+            <button
+              type="button"
+              className="menu-btn"
+              data-testid="title-pass"
+              onClick={() => useGameStore.getState().setPassStoreOpen(true, 'title')}
+            >
+              {ownsPass ? <Trophy size={16} /> : <Crown size={16} />}
+              <span>{ownsPass ? 'Owner Pass active' : 'Yard Owner Pass'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="title-version">v{APP_VERSION} · Saves stay on this device</div>
+    </div>
+  );
+}

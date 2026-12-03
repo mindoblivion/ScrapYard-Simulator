@@ -5,12 +5,25 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# Keep WebView JS bridge methods so R8 minification preserves native callbacks
--keepattributes JavascriptInterface,Annotation
--keepclassmembers class com.example.MainActivity$AndroidPlatformBridge {
+# Keep WebView JS bridge methods so R8 minification preserves native callbacks.
+# The web game calls these by name through window.AndroidBridge; a renamed method silently
+# becomes undefined in JS (no crash, the feature just stops working).
+-keepattributes JavascriptInterface,*Annotation*,InnerClasses,EnclosingMethod
+-keep class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge
+-keepclassmembers class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge {
     @android.webkit.JavascriptInterface <methods>;
     public *;
 }
+# Any other class that exposes @JavascriptInterface methods.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Google Play Billing. The library ships consumer rules, but the Yard Owner Pass is the only
+# revenue path, so keep its API surface explicitly rather than rely on them.
+-keep class com.android.billingclient.api.** { *; }
+-keep class com.android.vending.billing.** { *; }
+-dontwarn com.android.billingclient.**
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.

@@ -122,6 +122,19 @@ export const BALER_POS: Vec3 = [-21, 0, -10];
 export const BALE_STORAGE_POS: Vec3 = [-21, 0, -6.4];
 export const BALER_PAD = rect(-27, -16, -15, -5);
 
+/**
+ * Yard Owner Pass: tracked material-handler crane parked on the baler pad,
+ * west of the baler. Upper works slew toward the baler door to feed it.
+ */
+export const MATERIAL_HANDLER_POS: Vec3 = [-24.9, 0, -12.7];
+/** Magnet mode lifts loose steel within this radius (m) onto the scale deck. */
+export const MATERIAL_HANDLER_REACH = 18;
+/** Remote control pedestal the worker uses (beside the crane, facing the baler). */
+export const MATERIAL_HANDLER_CONSOLE_POS: Vec3 = [-22.9, 0, -13.9];
+
+/** Yard Owner Pass: auto-sort conveyor at the north end of the sorting bins. */
+export const AUTO_SORT_CONVEYOR_POS: Vec3 = [5.6, 0, -7.0];
+
 export const HEAVY_MELT_PILE = rect(-15.6, -3.3, -21.5, -15.2);
 export const LIGHT_IRON_PILE = rect(-3.3, 9.2, -21.5, -15.2);
 
@@ -381,6 +394,9 @@ function buildObstacles(): YardAabbObstacle[] {
   // Station machinery
   add('wire_stripper', around(WIRE_STRIPPER_POS[0], WIRE_STRIPPER_POS[2], 1.15, 1.55));
   add('hydraulic_baler', around(BALER_POS[0], BALER_POS[2], 1.15, 1.5));
+  add('material_handler', around(MATERIAL_HANDLER_POS[0], MATERIAL_HANDLER_POS[2], 1.25, 1.65));
+  add('material_handler_console', around(MATERIAL_HANDLER_CONSOLE_POS[0], MATERIAL_HANDLER_CONSOLE_POS[2], 0.25, 0.25));
+  add('auto_sort_conveyor', around(AUTO_SORT_CONVEYOR_POS[0], AUTO_SORT_CONVEYOR_POS[2], 0.45, 1.3));
   add('vehicle_crusher', around(CRUSHER_POS[0], CRUSHER_POS[2], 1.65, 2.45));
   add('foundry_furnace', around(FOUNDRY_POS[0], FOUNDRY_POS[2], 1.2, 1.2));
   add('parts_rack', around(PARTS_RACK_POS[0], PARTS_RACK_POS[2], 0.9, 1.2));
@@ -494,6 +510,7 @@ export const STATION_ACCESS: StationAccess[] = [
   { id: 'sorting_bins', stand: [SORTING_BINS_X - 2.0, 0, SORTING_BIN_ZS[1]], target: [SORTING_BINS_X, 0.3, SORTING_BIN_ZS[1]] },
   { id: 'bale_storage', stand: [BALE_STORAGE_POS[0] + 2.0, 0, BALE_STORAGE_POS[2]], target: [BALE_STORAGE_POS[0], 0.25, BALE_STORAGE_POS[2]] },
   { id: 'forklift', stand: [FORKLIFT_PARK_POS[0] + 1.9, 0, FORKLIFT_PARK_POS[2] + 0.1], target: [FORKLIFT_PARK_POS[0], 0.92, FORKLIFT_PARK_POS[2] + 0.06] },
+  { id: 'material_handler', stand: [MATERIAL_HANDLER_CONSOLE_POS[0] + 1.3, 0, MATERIAL_HANDLER_CONSOLE_POS[2] + 0.4], target: [MATERIAL_HANDLER_CONSOLE_POS[0], 1.05, MATERIAL_HANDLER_CONSOLE_POS[2]] },
   { id: 'office_desk', stand: officePoint(0, 1.3, 0), target: officePoint(0, -1.1, 0.85) },
 ];
 

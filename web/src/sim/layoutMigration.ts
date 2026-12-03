@@ -126,8 +126,8 @@ export function relayoutItem(item: ScrapItemState): ScrapItemState {
   return item;
 }
 
-export function relayoutSavedState(d: SaveDataV9): SaveDataV9 {
-  const out: SaveDataV9 = { ...d };
+export function relayoutSavedState<T extends SaveDataV9>(d: T): T {
+  const out: T = { ...d };
 
   // Fixed station positions always follow the layout
   if (d.wireStripper) out.wireStripper = { ...d.wireStripper, position: [...WIRE_STRIPPER_POS] };

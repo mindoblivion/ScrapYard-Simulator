@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Fails the build if R8 renamed or removed the JS bridge methods or the Play Billing API.
+set -euo pipefail
+MAP="${1:-app/build/outputs/mapping/release/mapping.txt}"
+[ -f "$MAP" ] || { echo "::error::R8 mapping not found at $MAP (was minify on?)"; exit 1; }
+fail=0
+BRIDGE='com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge'
+if ! grep -qF "$BRIDGE -> $BRIDGE:" "$MAP"; then echo "::error::bridge class renamed/removed"; fail=1; fi
+# Methods of the bridge class block (indented lines until the next class line)
+block=$(awk -v c="$BRIDGE -> " 'index($0,c)==1{f=1;next} f&&/^[^ #]/{f=0} f' "$MAP")
+for m in getPlatform vibrate exportSaveJson requestImportSaveJson billingState billingPurchase billingRestore exitApp; do
+  # R8 lines look like "    1:3:void vibrate(long):154:156 -> vibrate" (line ranges optional)
+  line=$(echo "$block" | grep -E "[ .]$m\([^)]*\)(:[0-9:]+)? -> " | head -n1 || true)
+  if [ -n "$line" ] && echo "$line" | grep -Eq " -> $m$"; then echo "ok   bridge.$m"; else echo "::error::bridge method $m renamed/removed: ${line:-<not in mapping>}"; fail=1; fi
+done
+for c in com.android.billingclient.api.BillingClient com.android.billingclient.api.Purchase com.android.billingclient.api.ProductDetails com.android.billingclient.api.BillingFlowParams; do
+  if grep -qF "$c -> $c:" "$MAP"; then echo "ok   $c"; else echo "::error::$c renamed/removed"; fail=1; fi
+done
+if [ $fail -ne 0 ]; then echo "--- bridge block in mapping ---"; echo "$block" | head -n 60; fi
+exit $fail

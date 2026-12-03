@@ -1,9 +1,106 @@
+/** Linear 0..1 slider -> perceptual gain. */
+export function sliderToGain(v: number): number {
+  const c = Math.max(0, Math.min(1, v));
+  return c * c;
+}
+
 class IndustrialAudioEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
+  private sfxVolume = 0.85;
+  private musicVolume = 0.45;
+  private sfxBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private musicStarted = false;
+  private suspendedByHost = false;
 
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
+    this.updateBuses();
+  }
+
+  /** Master switch + the two volume sliders from settings. */
+  applySettings(s: { soundEnabled: boolean; sfxVolume?: number; musicVolume?: number }) {
+    this.enabled = s.soundEnabled;
+    if (typeof s.sfxVolume === 'number') this.sfxVolume = s.sfxVolume;
+    if (typeof s.musicVolume === 'number') this.musicVolume = s.musicVolume;
+    this.updateBuses();
+  }
+
+  private updateBuses() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.sfxBus?.gain.setTargetAtTime(this.enabled ? sliderToGain(this.sfxVolume) : 0, now, 0.05);
+    this.musicBus?.gain.setTargetAtTime(this.enabled ? sliderToGain(this.musicVolume) * 0.5 : 0, now, 0.4);
+    if (this.enabled && this.musicVolume > 0) this.startMusic();
+  }
+
+  /** Host (Android) went to background: silence everything until resume. */
+  hostPause() {
+    this.suspendedByHost = true;
+    this.ctx?.suspend().catch(() => undefined);
+  }
+
+  hostResume() {
+    this.suspendedByHost = false;
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => undefined);
+  }
+
+  /**
+   * Procedural yard ambience: a low, slowly breathing two-oscillator drone
+   * under sparse, soft pentatonic plucks. Synthesised (no audio files), so the
+   * APK stays small and nothing is licensed.
+   */
+  private startMusic() {
+    if (this.musicStarted || !this.ctx || !this.musicBus) return;
+    this.musicStarted = true;
+    const ctx = this.ctx;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 420;
+    lp.connect(this.musicBus);
+    const droneGain = ctx.createGain();
+    droneGain.gain.value = 0.11;
+    droneGain.connect(lp);
+    [55, 82.41, 110.3].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      o.type = i === 2 ? 'triangle' : 'sine';
+      o.frequency.value = f;
+      o.detune.value = (i - 1) * 6;
+      const g = ctx.createGain();
+      g.gain.value = i === 2 ? 0.25 : 0.6;
+      o.connect(g);
+      g.connect(droneGain);
+      o.start();
+    });
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.07;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 0.05;
+    lfo.connect(lfoGain);
+    lfoGain.connect(droneGain.gain);
+    lfo.start();
+
+    const scale = [220, 246.94, 293.66, 329.63, 392, 440];
+    let step = 0;
+    setInterval(() => {
+      if (!this.ctx || !this.musicBus || this.suspendedByHost || !this.enabled) return;
+      step += 1;
+      if (step % 3 === 0) return; // breathing room
+      const now = this.ctx.currentTime;
+      const f = scale[Math.floor(Math.random() * scale.length)] / (Math.random() < 0.5 ? 2 : 1);
+      const o = this.ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.06, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+      o.connect(g);
+      g.connect(this.musicBus);
+      o.start(now);
+      o.stop(now + 2.5);
+    }, 2300);
   }
 
   unlock() {
@@ -15,9 +112,15 @@ class IndustrialAudioEngine {
           .webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.sfxBus = this.ctx.createGain();
+        this.sfxBus.connect(this.ctx.destination);
+        this.musicBus = this.ctx.createGain();
+        this.musicBus.gain.value = 0;
+        this.musicBus.connect(this.ctx.destination);
+        this.updateBuses();
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state === 'suspended' && !this.suspendedByHost) {
       this.ctx.resume().catch(() => undefined);
     }
   }
@@ -48,7 +151,7 @@ class IndustrialAudioEngine {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.sfxBus ?? this.ctx.destination);
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
   }

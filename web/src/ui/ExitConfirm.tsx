@@ -1,0 +1,48 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { LogOut } from 'lucide-react';
+import { useGameStore } from '../sim/store';
+import { getPlatformBridge } from '../sim/platformBridge';
+
+/** "Leave the yard?" after hardware back on the pause menu / title screen. */
+export function ExitConfirm() {
+  const open = useGameStore((s) => s.exitConfirmOpen);
+  const setOpen = useGameStore((s) => s.setExitConfirmOpen);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="exit-confirm"
+          className="modal-backdrop exit-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          data-testid="exit-confirm"
+        >
+          <div className="modal-card exit-card" role="alertdialog" aria-label="Exit the game?">
+            <h2>Leave the yard?</h2>
+            <p className="modal-sub">Your progress is saved on this device.</p>
+            <div className="exit-actions">
+              <button type="button" className="menu-btn" onClick={() => setOpen(false)}>
+                Keep playing
+              </button>
+              <button
+                type="button"
+                className="menu-btn danger"
+                data-testid="exit-confirm-yes"
+                onClick={async () => {
+                  const s = useGameStore.getState();
+                  if (s.initialized) await s.persistNow();
+                  setOpen(false);
+                  getPlatformBridge().exitApp();
+                }}
+              >
+                <LogOut size={16} />
+                <span>Exit game</span>
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -41,13 +41,58 @@ import {
   type ShiftDailyStats,
   type UpgradeLevels,
 } from './simulatorSystems';
+import {
+  computeMetrics,
+  createInitialLifetimeStats,
+  createProgressionForExistingSave,
+  type LifetimeStats,
+  type ProgressionState,
+} from './progression';
 
-export const SAVE_SCHEMA_VERSION = 9;
+export const SAVE_SCHEMA_VERSION = 10;
 const DB_NAME = 'scrapyard_sim_db';
 const STORE_NAME = 'saves';
-const SLOT_KEYS = ['autosave_a', 'autosave_b'] as const;
-const ACTIVE_SLOT_META_KEY = 'scrapyard_active_slot';
-const FALLBACK_LS_KEY = 'scrapyard_sim_fallback_v1';
+
+/**
+ * Save slots. Slot 1 keeps the original storage keys so existing saves load
+ * unchanged; slot 2 (Yard Owner Pass) gets its own suffixed keys. Each slot
+ * keeps its own A/B rotation plus a localStorage fallback copy.
+ */
+export type SaveSlot = 1 | 2;
+export const SAVE_SLOTS: SaveSlot[] = [1, 2];
+const LAST_SLOT_KEY = 'scrapyard_last_slot';
+let activeSlot: SaveSlot = 1;
+
+function slotKeys(slot: SaveSlot) {
+  const sfx = slot === 1 ? '' : `_slot${slot}`;
+  return {
+    rotation: [`autosave_a${sfx}`, `autosave_b${sfx}`] as const,
+    activeMeta: `scrapyard_active_slot${sfx}`,
+    fallback: `scrapyard_sim_fallback_v1${sfx}`,
+  };
+}
+
+export function getActiveSaveSlot(): SaveSlot {
+  return activeSlot;
+}
+
+export function setActiveSaveSlot(slot: SaveSlot): void {
+  activeSlot = slot;
+  try {
+    localStorage.setItem(LAST_SLOT_KEY, String(slot));
+  } catch {
+    // ignore
+  }
+}
+
+/** Slot the player used last (for the title screen's Continue). */
+export function getLastUsedSaveSlot(): SaveSlot {
+  try {
+    return localStorage.getItem(LAST_SLOT_KEY) === '2' ? 2 : 1;
+  } catch {
+    return 1;
+  }
+}
 
 export type CameraMode = 'fps' | 'tps' | 'overview' | 'forks';
 export type EquippedTool = 'hands' | 'magnet';
@@ -89,6 +134,8 @@ export interface ScrapItemState {
   ingotMeta?: FoundryIngotMeta;
 }
 
+export type GfxSetting = 'auto' | 'low' | 'medium' | 'high';
+
 export interface GameSettings {
   fpsCap: 30 | 60;
   soundEnabled: boolean;
@@ -96,6 +143,16 @@ export interface GameSettings {
   lookSensitivity: number;
   invertY?: boolean;
   leftHandedHud?: boolean;
+  /** 0..1, procedural yard ambience bed (added v10; optional, defaulted on load). */
+  musicVolume?: number;
+  /** 0..1, machine / UI sound effects (added v10). */
+  sfxVolume?: number;
+  /** Graphics tier override; 'auto' = device heuristic (added v10). */
+  gfxTier?: GfxSetting;
+  /** Yard Owner Pass: run machines and the shift clock at 2x (ignored without the pass). */
+  doubleSpeed?: boolean;
+  /** Yard Owner Pass: auto-sort conveyor feeds loose scrap into the matching bins. */
+  autoSort?: boolean;
 }
 
 export interface SaveDataV1 {
@@ -242,11 +299,19 @@ export interface SaveDataV9 extends SaveDataV8 {
   playerAppearance?: CharacterAppearance;
 }
 
+export interface SaveDataV10 extends SaveDataV9 {
+  /** Lifetime counters the live state does not keep (capped histories etc.).
+   *  Optional only so hand-built / partial saves still load; always written. */
+  lifetimeStats?: LifetimeStats;
+  /** Daily jobs + unlocked achievements (normalized on load). */
+  progression?: ProgressionState;
+}
+
 export interface SavePayload {
   schemaVersion: number;
   savedAtIso: string;
   checksum: string;
-  data: SaveDataV9;
+  data: SaveDataV10;
 }
 
 function normalizeMultipliers(raw: Record<string, number>): Record<MetalGradeId, number> {
@@ -284,7 +349,7 @@ export function computeSaveChecksum(data: unknown): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-export function createSavePayload(data: SaveDataV9): SavePayload {
+export function createSavePayload(data: SaveDataV10): SavePayload {
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: new Date().toISOString(),
@@ -396,15 +461,48 @@ export function migrateV8ToV9(v8Data: SaveDataV8): SaveDataV9 {
   };
 }
 
+/**
+ * v9 -> v10: lifetime stats are seeded from what the save can prove (the capped
+ * purchase / vehicle ledgers), and every achievement already met is marked as
+ * earned without a payout. Today's daily jobs start from the current totals.
+ */
+export function migrateV9ToV10(v9: SaveDataV9): SaveDataV10 {
+  const lifetimeStats = createInitialLifetimeStats();
+  const purchases = (v9.purchaseHistory ?? []) as Array<{ outcome?: string }>;
+  const cars = (v9.vehicleHistory ?? []) as Array<{ outcome?: string; recoveredPartsCount?: number }>;
+  lifetimeStats.lotsBought = purchases.filter((p) => p.outcome === 'purchased').length;
+  lifetimeStats.carsBought = cars.filter((c) => c.outcome === 'purchased').length;
+  lifetimeStats.partsPulled = cars.reduce((acc, c) => acc + (c.recoveredPartsCount ?? 0), 0);
+  const metrics = computeMetrics({
+    totalKgSold: v9.totalKgSold,
+    totalSalesCount: v9.totalSalesCount,
+    dayNumber: v9.dayNumber,
+    cash: v9.cash,
+    xp: v9.xp,
+    wireStripper: v9.wireStripper ?? { totalProcessedKg: 0 },
+    hydraulicBaler: v9.hydraulicBaler ?? { totalBalesProduced: 0 },
+    vehicleCrusher: v9.vehicleCrusher ?? { totalShellsCrushed: 0 },
+    foundry: v9.foundry ?? { totalBatchesCompleted: 0 },
+    upgrades: (v9.upgrades ?? {}) as unknown as Record<string, number>,
+    lifetimeStats,
+  });
+  return {
+    ...v9,
+    lifetimeStats,
+    progression: createProgressionForExistingSave(metrics),
+  };
+}
+
 function finalizeMigratedV9(
   v9: SaveDataV9,
   savedAtIso?: string
 ): SavePayload {
+  const v10 = migrateV9ToV10(v9);
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: savedAtIso ?? new Date().toISOString(),
-    checksum: computeSaveChecksum(v9),
-    data: v9,
+    checksum: computeSaveChecksum(v10),
+    data: v10,
   };
 }
 
@@ -425,7 +523,7 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     return null;
   }
 
-  const dataObj = candidate.data as Partial<SaveDataV9>;
+  const dataObj = candidate.data as Partial<SaveDataV10>;
   if (typeof dataObj.cash !== 'number' || !Array.isArray(dataObj.items)) {
     return null;
   }
@@ -498,6 +596,10 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     );
   }
 
+  if (candidate.schemaVersion === 9) {
+    return finalizeMigratedV9(candidate.data as SaveDataV9, candidate.savedAtIso);
+  }
+
   if (candidate.schemaVersion !== SAVE_SCHEMA_VERSION) {
     return null;
   }
@@ -541,42 +643,46 @@ function idbGet(db: IDBDatabase, key: string): Promise<unknown> {
   });
 }
 
-export async function saveToStorage(payload: SavePayload): Promise<void> {
+export async function saveToStorage(
+  payload: SavePayload,
+  slot: SaveSlot = activeSlot
+): Promise<void> {
+  const keys = slotKeys(slot);
   const serialized = JSON.stringify(payload);
   try {
-    localStorage.setItem(FALLBACK_LS_KEY, serialized);
+    localStorage.setItem(keys.fallback, serialized);
   } catch {
     // Ignore localStorage quota failures
   }
 
   try {
     const db = await openSaveDb();
-    const lastIndexRaw = localStorage.getItem(ACTIVE_SLOT_META_KEY);
+    const lastIndexRaw = localStorage.getItem(keys.activeMeta);
     const nextIndex = lastIndexRaw === '0' ? 1 : 0;
-    const slotKey = SLOT_KEYS[nextIndex];
-    await idbPut(db, slotKey, payload);
-    localStorage.setItem(ACTIVE_SLOT_META_KEY, String(nextIndex));
+    await idbPut(db, keys.rotation[nextIndex], payload);
+    localStorage.setItem(keys.activeMeta, String(nextIndex));
     db.close();
   } catch {
     // localStorage fallback already persisted
   }
 }
 
-export async function loadLatestSave(): Promise<SavePayload | null> {
+export async function loadLatestSave(slot: SaveSlot = activeSlot): Promise<SavePayload | null> {
+  const keys = slotKeys(slot);
   try {
     const db = await openSaveDb();
-    const lastIndexRaw = localStorage.getItem(ACTIVE_SLOT_META_KEY);
+    const lastIndexRaw = localStorage.getItem(keys.activeMeta);
     const primaryIndex = lastIndexRaw === '1' ? 1 : 0;
     const secondaryIndex = primaryIndex === 1 ? 0 : 1;
 
-    const primaryRaw = await idbGet(db, SLOT_KEYS[primaryIndex]);
+    const primaryRaw = await idbGet(db, keys.rotation[primaryIndex]);
     const primaryValid = validateSavePayload(primaryRaw);
     if (primaryValid) {
       db.close();
       return primaryValid;
     }
 
-    const secondaryRaw = await idbGet(db, SLOT_KEYS[secondaryIndex]);
+    const secondaryRaw = await idbGet(db, keys.rotation[secondaryIndex]);
     const secondaryValid = validateSavePayload(secondaryRaw);
     db.close();
     if (secondaryValid) {
@@ -587,7 +693,7 @@ export async function loadLatestSave(): Promise<SavePayload | null> {
   }
 
   try {
-    const lsRaw = localStorage.getItem(FALLBACK_LS_KEY);
+    const lsRaw = localStorage.getItem(keys.fallback);
     if (!lsRaw) return null;
     return validateSavePayload(JSON.parse(lsRaw));
   } catch {
@@ -595,17 +701,42 @@ export async function loadLatestSave(): Promise<SavePayload | null> {
   }
 }
 
-export async function clearAllSaves(): Promise<void> {
+export interface SaveSlotSummary {
+  slot: SaveSlot;
+  exists: boolean;
+  dayNumber?: number;
+  cash?: number;
+  xp?: number;
+  savedAtIso?: string;
+}
+
+/** Lightweight summary for the title screen's slot picker. */
+export async function readSaveSlotSummary(slot: SaveSlot): Promise<SaveSlotSummary> {
+  const save = await loadLatestSave(slot);
+  if (!save) return { slot, exists: false };
+  return {
+    slot,
+    exists: true,
+    dayNumber: save.data.dayNumber,
+    cash: save.data.cash,
+    xp: save.data.xp,
+    savedAtIso: save.savedAtIso,
+  };
+}
+
+/** Erase one slot (both rotation copies and the fallback). */
+export async function clearSaveSlot(slot: SaveSlot = activeSlot): Promise<void> {
+  const keys = slotKeys(slot);
   try {
-    localStorage.removeItem(FALLBACK_LS_KEY);
-    localStorage.removeItem(ACTIVE_SLOT_META_KEY);
+    localStorage.removeItem(keys.fallback);
+    localStorage.removeItem(keys.activeMeta);
   } catch {
     // Ignore
   }
   try {
     const db = await openSaveDb();
     const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).clear();
+    keys.rotation.forEach((k) => tx.objectStore(STORE_NAME).delete(k));
     await new Promise<void>((resolve) => {
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
@@ -614,4 +745,8 @@ export async function clearAllSaves(): Promise<void> {
   } catch {
     // Ignore
   }
+}
+
+export async function clearAllSaves(): Promise<void> {
+  for (const slot of SAVE_SLOTS) await clearSaveSlot(slot);
 }

@@ -7,7 +7,7 @@ import {
   BALE_STORAGE_POS,
   getBalerLoadSummary,
 } from '../sim/hydraulicBaler';
-import { useGameStore } from '../sim/store';
+import { useGameStore, simSpeed } from '../sim/store';
 import { drawBalerDisplay, getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
 
@@ -81,7 +81,7 @@ export function HydraulicBalerStation() {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const state = useGameStore.getState();
-    state.tickHydraulicBaler(dt);
+    state.tickHydraulicBaler(dt * simSpeed());
 
     const cur = useGameStore.getState().hydraulicBaler;
 

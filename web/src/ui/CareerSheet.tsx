@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
-import { Briefcase, Lock, Star, Trophy, TrendingUp, X } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
+import { Briefcase, CalendarCheck, Crown, Lock, Star, Trophy, TrendingUp, X } from 'lucide-react';
+import { useEntitlements } from '../sim/entitlements';
 import {
   CAREER_BONUS_CAP,
   CAREER_BONUS_PER_LEVEL,
@@ -25,6 +26,21 @@ export function CareerSheet() {
   const dayNumber = useGameStore((s) => s.dayNumber);
 
   const career = useMemo(() => getCareerProgress(xp), [xp]);
+  const ownsPass = useEntitlements((st) => st.ownsPass);
+  const careerPassCardSeen = useGameStore((s) => s.careerPassCardSeen);
+  const dailyJobs = useGameStore((s) => s.progression.dailyJobs);
+  const jobs = dailyJobs.day === dayNumber ? dailyJobs.jobs : [];
+  const achievementsCount = useGameStore((s) => s.progression.achievements.length);
+  // The pass card shows on (at most) one visit to this sheet, then never again.
+  const showPassCard = !ownsPass && !careerPassCardSeen;
+  const shownRef = useRef(false);
+  useEffect(() => {
+    if (open && showPassCard) shownRef.current = true;
+    if (!open && shownRef.current) {
+      shownRef.current = false;
+      useGameStore.getState().markCareerPassCardSeen();
+    }
+  }, [open, showPassCard]);
 
   const bonusPctLabel = `${(career.payoutBonusPct * 100).toFixed(1)}%`;
   const capPctLabel = `${(CAREER_BONUS_CAP * 100).toFixed(0)}%`;
@@ -165,6 +181,44 @@ export function CareerSheet() {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            className="career-jobs-link"
+            onClick={() => {
+              setCareerModalOpen(false);
+              useGameStore.getState().setAchievementsOpen(true);
+            }}
+          >
+            <CalendarCheck size={15} />
+            <span>
+              Today&apos;s jobs {jobs.filter((j) => j.completed).length}/{jobs.length} · Achievements{' '}
+              {achievementsCount}
+            </span>
+          </button>
+
+          {showPassCard && (
+            <div className="career-pass-card" data-testid="career-pass-card">
+              <Crown size={18} />
+              <div>
+                <strong>Own the yard?</strong>
+                <span>
+                  The optional Yard Owner Pass adds a material-handler crane, owner gear, a second yard and
+                  helpers. The full career stays free.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="menu-btn"
+                onClick={() => {
+                  useGameStore.getState().markCareerPassCardSeen();
+                  useGameStore.getState().setPassStoreOpen(true, 'career');
+                }}
+              >
+                Take a look
+              </button>
+            </div>
+          )}
 
           <div className="career-footnote">
             Bonus is {(CAREER_BONUS_PER_LEVEL * 100).toFixed(1)}% per level, capped

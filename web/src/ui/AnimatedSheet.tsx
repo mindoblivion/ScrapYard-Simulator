@@ -5,12 +5,15 @@ interface AnimatedSheetProps {
   open: boolean;
   sheetClassName: string;
   renderContent: () => ReactNode;
+  /** Overlay sheets (settings, pass, jobs) sit above menus and the customizer. */
+  topLayer?: boolean;
 }
 
 export function AnimatedSheet({
   open,
   sheetClassName,
   renderContent,
+  topLayer,
 }: AnimatedSheetProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -19,7 +22,7 @@ export function AnimatedSheet({
       {open && (
         <motion.div
           key="sheet-backdrop"
-          className="sheet-backdrop"
+          className={topLayer ? 'sheet-backdrop top-layer' : 'sheet-backdrop'}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

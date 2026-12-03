@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGameStore, type InteractTarget } from '../sim/store';
+import { useGameStore, type InteractTarget, simSpeed } from '../sim/store';
 import { VEHICLE_CALL_POST_POS } from '../sim/yardLayout';
 import {
   DISMANTLING_BAY_POS,
@@ -535,7 +535,7 @@ export function VehicleDismantlingStation() {
     const dt = Math.min(delta, 0.05);
     const s = useGameStore.getState();
     if (s.dismantlingJob) {
-      s.tickDismantlingJob(dt);
+      s.tickDismantlingJob(dt * simSpeed());
     }
   });
 

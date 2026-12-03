@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { inputState } from '../input/inputState';
 import { audioEngine } from '../sim/audio';
 import { MATERIAL_REGISTRY } from '../sim/materials';
-import { YARD_BOUNDS, isGameplayBlocked, useGameStore, type InteractTarget } from '../sim/store';
+import { YARD_BOUNDS, isGameplayBlocked, useGameStore, type InteractTarget, simSpeed } from '../sim/store';
 import { computeForkTipsPosition } from '../sim/forklift';
 import { resolveYardCircleCollision } from '../sim/yardCollision';
 import { findInteractTag } from './interactPick';
@@ -77,7 +77,7 @@ export function PlayerRig({
 
     shiftTickRef.current += dt;
     if (shiftTickRef.current >= 1.0) {
-      state.tickShiftClock(shiftTickRef.current);
+      state.tickShiftClock(shiftTickRef.current * simSpeed());
       shiftTickRef.current = 0;
     }
 
