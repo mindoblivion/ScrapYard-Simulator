@@ -151,6 +151,34 @@ export interface BuiltHuman {
  * Build a character from a loaded kit. `material` is the caller's palette
  * material (shared by every part).
  */
+/**
+ * The kit's beards read oversized next to the head. Shrink them toward the
+ * point where they meet the face (top of the beard, its back plane): shorter
+ * (y), less forward bulk (z), slightly narrower (x). The jaw-line edge stays
+ * on the skin, so nothing floats.
+ */
+export const BEARD_SCALE = { x: 0.94, y: 0.84, z: 0.86 } as const;
+export function shrinkBeard(g: THREE.BufferGeometry): void {
+  g.computeBoundingBox();
+  const bb = g.boundingBox;
+  if (!bb) return;
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const cx = (bb.min.x + bb.max.x) / 2;
+  const ay = bb.max.y;
+  // the face side of the beard: the half of the box nearer the head (smaller |z| from the head origin)
+  const az = Math.abs(bb.min.z) < Math.abs(bb.max.z) ? bb.min.z : bb.max.z;
+  for (let i = 0; i < pos.count; i += 1) {
+    pos.setXYZ(
+      i,
+      cx + (pos.getX(i) - cx) * BEARD_SCALE.x,
+      ay + (pos.getY(i) - ay) * BEARD_SCALE.y,
+      az + (pos.getZ(i) - az) * BEARD_SCALE.z
+    );
+  }
+  pos.needsUpdate = true;
+  g.computeBoundingBox();
+}
+
 export function buildHuman(
   gltf: GLTF,
   a: CharacterAppearance,
@@ -201,6 +229,7 @@ export function buildHuman(
         for (const key of Object.keys(g.attributes)) {
           if (!['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].includes(key)) g.deleteAttribute(key);
         }
+        if (m.name.startsWith('Facial_')) shrinkBeard(g);
         return g;
       });
       const mergedGeo = mergeGeometries(geos, false);
