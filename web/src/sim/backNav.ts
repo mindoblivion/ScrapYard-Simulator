@@ -8,6 +8,7 @@ export type BackAction =
   | 'close_pass_store'
   | 'close_settings'
   | 'close_achievements'
+  | 'close_objectives'
   | 'close_help'
   | 'dismount_forklift'
   | 'close_customizer'
@@ -28,6 +29,7 @@ export interface BackNavState {
   passStoreOpen: boolean;
   settingsOpen: boolean;
   achievementsOpen: boolean;
+  objectivesOpen?: boolean;
   helpOpen: boolean;
   titleScreenOpen: boolean;
   initialized: boolean;
@@ -51,6 +53,7 @@ export function resolveBackAction(s: BackNavState): BackAction {
   if (s.passStoreOpen) return 'close_pass_store';
   if (s.settingsOpen) return 'close_settings';
   if (s.achievementsOpen) return 'close_achievements';
+  if (s.objectivesOpen) return 'close_objectives';
   if (s.helpOpen) return 'close_help';
   if (s.titleScreenOpen || !s.initialized) return 'ask_exit';
   if (s.customizerOpen) return 'close_customizer';

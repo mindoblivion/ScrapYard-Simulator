@@ -65,8 +65,14 @@ import {
   normalizeProgression,
   syncProgression as computeProgressionSync,
   type LifetimeStats,
+  type ProgressMetrics,
   type ProgressionState,
 } from './progression';
+import {
+  normalizeClaimedObjectives,
+  syncObjectives,
+  type ClaimedObjective,
+} from './objectives';
 import {
   autoSortActive,
   canUseSaveSlot,
@@ -455,6 +461,10 @@ export interface GameState {
   saveSlot: SaveSlot;
   lifetimeStats: LifetimeStats;
   progression: ProgressionState;
+  /** Objective spine: ids whose reward has been paid (never re-paid). */
+  claimedObjectives: ClaimedObjective[];
+  /** The full campaign sheet. */
+  objectivesOpen: boolean;
   /** Material Handler crane (Yard Owner Pass): wall-clock ms of the last cycle, for animation. */
   handlerCycleAt: number;
   handlerMode: 'grapple' | 'magnet';
@@ -465,6 +475,7 @@ export interface GameState {
   setTitleScreenOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setAchievementsOpen: (open: boolean) => void;
+  setObjectivesOpen: (open: boolean) => void;
   setPassStoreOpen: (open: boolean, source?: MenuSource) => void;
   markCareerPassCardSeen: () => void;
   setExitConfirmOpen: (open: boolean) => void;
@@ -686,6 +697,7 @@ export function buildSaveData(s: GameState): SaveDataV10 {
     settings: s.settings,
     lifetimeStats: s.lifetimeStats,
     progression: s.progression,
+    claimedObjectives: s.claimedObjectives,
   };
 }
 
@@ -746,6 +758,7 @@ export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
     settings: normalizeSettings(d.settings),
     lifetimeStats,
     progression: normalizeProgression(d.progression, metrics),
+    claimedObjectives: normalizeClaimedObjectives(d.claimedObjectives),
   };
 }
 
@@ -950,6 +963,7 @@ export function isGameplayBlocked(s: {
   vehicleCrusherModalOpen: boolean;
   foundryModalOpen: boolean;
   careerModalOpen: boolean;
+  objectivesOpen?: boolean;
   titleScreenOpen?: boolean;
   settingsOpen?: boolean;
   achievementsOpen?: boolean;
@@ -973,7 +987,8 @@ export function isGameplayBlocked(s: {
     s.vehicleModalOpen ||
     s.vehicleCrusherModalOpen ||
     s.foundryModalOpen ||
-    s.careerModalOpen
+    s.careerModalOpen ||
+    Boolean(s.objectivesOpen)
   );
 }
 
@@ -1049,6 +1064,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   saveSlot: 1,
   lifetimeStats: createInitialLifetimeStats(),
   progression: { dailyJobs: { day: 0, jobs: [] }, achievements: [] },
+  claimedObjectives: [],
+  objectivesOpen: false,
   handlerCycleAt: 0,
   handlerMode: 'grapple',
   handlerBusy: false,
@@ -1057,6 +1074,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setTitleScreenOpen: (open) => set({ titleScreenOpen: open }),
   setSettingsOpen: (open) => set(open ? { settingsOpen: true } : { settingsOpen: false }),
   setAchievementsOpen: (open) => set({ achievementsOpen: open }),
+  setObjectivesOpen: (open) => set({ objectivesOpen: open }),
   setPassStoreOpen: (open, source) =>
     set(open ? { passStoreOpen: true, passStoreSource: source ?? null } : { passStoreOpen: false }),
   markCareerPassCardSeen: () => {
@@ -1080,6 +1098,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       exitConfirmOpen: false,
       settingsOpen: false,
       achievementsOpen: false,
+      objectivesOpen: false,
       passStoreOpen: false,
       customizerOpen: false,
       helpOpen: false,
@@ -1107,20 +1126,43 @@ export const useGameStore = create<GameState>((set, get) => ({
   syncProgression: () => {
     const s = get();
     if (!s.initialized || s.titleScreenOpen) return;
-    const metrics = computeMetrics(s as unknown as Parameters<typeof computeMetrics>[0]);
-    const r = computeProgressionSync(s.progression, metrics);
-    if (!r.changed) return;
-    const nextXp = s.xp + r.xpReward;
+    const metrics: ProgressMetrics = computeMetrics(
+      s as unknown as Parameters<typeof computeMetrics>[0]
+    );
+
+    // Objective spine: pay any met objective exactly once. Runs first so an
+    // objective that pushes cash/xp over an achievement line is counted in the
+    // same pass (we recompute metrics after the payout below).
+    const obj = syncObjectives(metrics, s.claimedObjectives);
+    const objCash = obj.cashReward;
+    const objXp = obj.xpReward;
+    const cashAfterObj = Math.round((s.cash + objCash) * 100) / 100;
+    const xpAfterObj = s.xp + objXp;
+    const metricsAfterObj: ProgressMetrics = obj.changed
+      ? computeMetrics({
+          ...(s as unknown as Parameters<typeof computeMetrics>[0]),
+          cash: cashAfterObj,
+          xp: xpAfterObj,
+        })
+      : metrics;
+
+    const r = computeProgressionSync(s.progression, metricsAfterObj);
+    if (!r.changed && !obj.changed) return;
+    const nextXp = xpAfterObj + r.xpReward;
     const promotion = detectPromotion(s.xp, nextXp);
     set({
       progression: r.progression,
-      cash: Math.round((s.cash + r.cashReward) * 100) / 100,
+      claimedObjectives: obj.claimed,
+      cash: Math.round((cashAfterObj + r.cashReward) * 100) / 100,
       xp: nextXp,
       lifetimeStats: r.jobsCompleted
         ? bumpLifetime(s.lifetimeStats, { dailyJobsDone: r.jobsCompleted })
         : s.lifetimeStats,
     });
     const msgs: string[] = [];
+    for (const o of obj.newlyClaimed) {
+      msgs.push(`OBJECTIVE COMPLETE: ${o.title} · +$${o.rewardCash} +${o.rewardXp} XP`);
+    }
     for (const j of r.newlyCompletedJobs) msgs.push(`Daily job done: ${j.label} · +$${j.rewardCash} +${j.rewardXp} XP`);
     for (const a of r.newlyUnlocked) msgs.push(`Achievement: ${a.title} · +${a.rewardXp} XP`);
     if (promotion.rankedUp) msgs.push(`PROMOTED — ${promotion.progress.rank.title}!`);
@@ -1608,6 +1650,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         })),
         achievements: [],
       },
+      claimedObjectives: [],
       settings: { ...normalizeSettings(get().settings), doubleSpeed: false },
     });
     const wasInit = get().initialized;

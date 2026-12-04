@@ -14,6 +14,7 @@ import { HelpSheet } from './ui/HelpSheet';
 import { TitleScreen } from './ui/TitleScreen';
 import { SettingsSheet } from './ui/SettingsSheet';
 import { AchievementsSheet } from './ui/AchievementsSheet';
+import { ObjectivesSheet } from './ui/ObjectivesSheet';
 import { PassStoreSheet } from './ui/PassStoreSheet';
 import { ExitConfirm } from './ui/ExitConfirm';
 import { useGameStore } from './sim/store';
@@ -36,6 +37,9 @@ function handleHostBack() {
       return;
     case 'close_achievements':
       s.setAchievementsOpen(false);
+      return;
+    case 'close_objectives':
+      s.setObjectivesOpen(false);
       return;
     case 'close_help':
       s.setHelpOpen(false);
@@ -160,6 +164,7 @@ export function App() {
           <YardModals />
           <CharacterCustomizer />
           <AchievementsSheet />
+          <ObjectivesSheet />
         </>
       ) : (
         <TitleScreen />
