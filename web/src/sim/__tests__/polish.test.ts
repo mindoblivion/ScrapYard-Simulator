@@ -24,6 +24,8 @@ import { translate, STRINGS } from '../../i18n/strings';
 import { sliderToGain } from '../audio';
 import { buildStaticBatch } from '../../scene/StaticBatch';
 import { resolveBackAction, type BackNavState } from '../backNav';
+import { diffJuice, type JuiceSnapshot } from '../juice';
+import { ACHIEVEMENTS } from '../progression';
 
 function memStore() {
   const m = new Map<string, string>();
@@ -249,9 +251,6 @@ describe('static batching', () => {
     expect(merged[0].castShadow).toBe(false);
   });
 });
-
-import { diffJuice, type JuiceSnapshot } from '../juice';
-import { ACHIEVEMENTS } from '../progression';
 
 describe('juice events', () => {
   const base = (): JuiceSnapshot => ({
