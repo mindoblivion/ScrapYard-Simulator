@@ -380,7 +380,7 @@ describe('hardware back', () => {
   it('closes the top sheet, otherwise opens pause; pause then back asks before exiting', () => {
     expect(resolveBackAction(closed)).toBe('open_pause');
     expect(resolveBackAction({ ...closed, balerModalOpen: true })).toBe('close_baler');
-    expect(resolveBackAction({ ...closed, pauseMenuOpen: true })).toBe('ask_exit');
+    expect(resolveBackAction({ ...closed, pauseMenuOpen: true })).toBe('close_pause');
     expect(resolveBackAction({ ...closed, pauseMenuOpen: true, settingsOpen: true })).toBe('close_settings');
     expect(resolveBackAction({ ...closed, pauseMenuOpen: true, exitConfirmOpen: true })).toBe('close_exit_confirm');
     expect(resolveBackAction({ ...closed, titleScreenOpen: true })).toBe('ask_exit');

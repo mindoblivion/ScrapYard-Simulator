@@ -32,6 +32,7 @@ import { FOUNDRY_CONFIG } from '../sim/foundry';
 import { calculateScaleSummary, isGameplayBlocked, useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
 import { useShiftGuide } from './useShiftGuide';
+import { handleHostBack } from './hostBack';
 import { useInputMode } from './inputMode';
 import { getCareerProgress } from '../sim/career';
 import { ForkliftHud } from './ForkliftHud';
@@ -562,10 +563,7 @@ export function TouchHud({
           }
         }
         if (e.code === 'KeyC') s.cycleForkliftCamera();
-        if (e.code === 'Escape') {
-          if (s.helpOpen) s.setHelpOpen(false);
-          else s.dismountForklift();
-        }
+        if (e.code === 'Escape') handleHostBack();
         return;
       }
 
@@ -579,33 +577,7 @@ export function TouchHud({
         s.placeHeldScrap(dropPointRef.current ?? undefined);
       }
       if (e.code === 'KeyC') s.cycleCameraMode();
-      if (e.code === 'Escape') {
-        if (s.customizerOpen) {
-          s.setCustomizerOpen(false);
-        } else if (s.helpOpen) {
-          s.setHelpOpen(false);
-        } else if (s.careerModalOpen) {
-          s.setCareerModalOpen(false);
-        } else if (s.endOfDayModalOpen) {
-          s.startNextShift();
-        } else if (s.foundryModalOpen) {
-          s.setFoundryModalOpen(false);
-        } else if (s.vehicleCrusherModalOpen) {
-          s.setVehicleCrusherModalOpen(false);
-        } else if (s.vehicleModalOpen) {
-          s.setVehicleModalOpen(false);
-        } else if (s.balerModalOpen) {
-          s.setBalerModalOpen(false);
-        } else if (s.stripperModalOpen) {
-          s.setStripperModalOpen(false);
-        } else if (s.negotiationModalOpen) {
-          s.setNegotiationModalOpen(false);
-        } else if (s.ledgerModalOpen) {
-          s.setLedgerModalOpen(false);
-        } else {
-          s.setPauseMenuOpen(!s.pauseMenuOpen);
-        }
-      }
+      if (e.code === 'Escape') handleHostBack();
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === 'KeyW' || e.code === 'ArrowUp') inputState.keyForward = false;

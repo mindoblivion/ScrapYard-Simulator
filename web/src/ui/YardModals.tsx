@@ -6,7 +6,6 @@ import {
   LogOut,
   Settings,
   Trophy,
-  Download,
   Home,
   ListChecks,
   FileCheck2,
@@ -15,7 +14,7 @@ import {
   Save,
   Sun,
   TrendingUp,
-  Upload,
+  Play,
   UserRound,
   Wrench,
   X,
@@ -33,6 +32,7 @@ import {
 import { useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
 import { fmtKg } from './units';
+import { useT } from '../i18n/strings';
 
 export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
@@ -63,8 +63,6 @@ export function YardModals() {
   const saveSlot = useGameStore((s) => s.saveSlot);
 
   const persistNow = useGameStore((s) => s.persistNow);
-  const exportSave = useGameStore((s) => s.exportSave);
-  const importSave = useGameStore((s) => s.importSave);
   const resetNewGame = useGameStore((s) => s.resetNewGame);
   const showToast = useGameStore((s) => s.showToast);
   const purchaseUpgrade = useGameStore((s) => s.purchaseUpgrade);
@@ -81,6 +79,7 @@ export function YardModals() {
   const setPassStoreOpen = useGameStore((s) => s.setPassStoreOpen);
   const ownsPass = useEntitlements((s) => s.ownsPass);
   const [confirmNewYard, setConfirmNewYard] = useState(false);
+  const t = useT();
   useEffect(() => {
     if (!pauseMenuOpen) setConfirmNewYard(false);
   }, [pauseMenuOpen]);
@@ -509,7 +508,8 @@ export function YardModals() {
           exit={{ opacity: 0 }}
         >
           <motion.div
-            className="modal-card"
+            className="modal-card pause-card"
+            data-testid="pause-menu"
             initial={motionInitial}
             animate={motionAnimate}
             exit={motionExit}
@@ -517,14 +517,14 @@ export function YardModals() {
           >
             <div className="modal-header">
               <div>
-                <h2>SCRAP YARD MENU & SAVES</h2>
-                <p className="modal-sub">Scrap Yard Simulator · Industrial Edition</p>
+                <h2>{t('pause.title')}</h2>
+                <p className="modal-sub">{t('pause.sub')}</p>
               </div>
               <button
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setPauseMenuOpen(false)}
-                aria-label="Resume game"
+                aria-label={t('pause.resume')}
               >
                 <X size={20} />
               </button>
@@ -534,65 +534,29 @@ export function YardModals() {
               <button
                 type="button"
                 className="menu-btn primary"
-                onClick={async () => {
-                  await persistNow();
-                  showToast('Saved progress to device');
-                }}
+                data-testid="pause-resume"
+                onClick={() => setPauseMenuOpen(false)}
               >
-                <Save size={18} />
-                <span>Save Now</span>
+                <Play size={18} />
+                <span>{t('pause.resume')}</span>
               </button>
               <button
                 type="button"
                 className="menu-btn"
-                onClick={() => void exportSave()}
+                data-testid="pause-settings"
+                onClick={() => setSettingsOpen(true)}
               >
-                <Download size={18} />
-                <span>Export JSON</span>
+                <Settings size={18} />
+                <span>{t('pause.settings')}</span>
               </button>
               <button
                 type="button"
                 className="menu-btn"
-                onClick={() => void importSave()}
-              >
-                <Upload size={18} />
-                <span>Import JSON</span>
-              </button>
-              <button
-                type="button"
-                className="menu-btn"
-                onClick={resetForkliftPosition}
-              >
-                <Wrench size={18} />
-                <span>Reset Forklift</span>
-              </button>
-              <button
-                type="button"
-                className="menu-btn"
-                onClick={() => {
-                  setPauseMenuOpen(false);
-                  setLedgerModalOpen(true);
-                  setLedgerTab('contracts');
-                }}
-              >
-                <FileCheck2 size={18} />
-                <span>Contracts & Upgrades</span>
-              </button>
-              <button
-                type="button"
-                className="menu-btn"
-                onClick={() => setCustomizerOpen(true)}
-              >
-                <UserRound size={18} />
-                <span>Customize Worker</span>
-              </button>
-              <button
-                type="button"
-                className="menu-btn primary"
+                data-testid="pause-help"
                 onClick={() => setHelpOpen(true)}
               >
                 <CircleHelp size={18} />
-                <span>Controls & Help</span>
+                <span>{t('pause.help')}</span>
               </button>
               <button
                 type="button"
@@ -604,16 +568,16 @@ export function YardModals() {
                 }}
               >
                 <Trophy size={18} />
-                <span>Jobs & Achievements</span>
+                <span>{t('pause.achievements')}</span>
               </button>
               <button
                 type="button"
                 className="menu-btn"
-                data-testid="pause-settings"
-                onClick={() => setSettingsOpen(true)}
+                data-testid="pause-customize"
+                onClick={() => setCustomizerOpen(true)}
               >
-                <Settings size={18} />
-                <span>Settings</span>
+                <UserRound size={18} />
+                <span>{t('pause.customize')}</span>
               </button>
               <button
                 type="button"
@@ -622,23 +586,19 @@ export function YardModals() {
                 onClick={() => setPassStoreOpen(true, 'pause')}
               >
                 <Crown size={18} />
-                <span>{ownsPass ? 'Owner Pass (active)' : 'Yard Owner Pass'}</span>
+                <span>{ownsPass ? t('pause.passActive') : t('pause.pass')}</span>
               </button>
               <button
                 type="button"
                 className="menu-btn"
-                onClick={() => dismissShiftGuide()}
+                data-testid="pause-save"
+                onClick={async () => {
+                  await persistNow();
+                  showToast(t('pause.saved'));
+                }}
               >
-                <ListChecks size={18} />
-                <span>{shiftGuideDismissed ? 'Show Shift Guide' : 'Hide Shift Guide'}</span>
-              </button>
-              <button
-                type="button"
-                className="menu-btn"
-                onClick={returnToOffice}
-              >
-                <Home size={18} />
-                <span>Stuck? Return to Office</span>
+                <Save size={18} />
+                <span>{t('pause.save')}</span>
               </button>
               <button
                 type="button"
@@ -647,41 +607,73 @@ export function YardModals() {
                 onClick={() => void returnToTitle()}
               >
                 <LogOut size={18} />
-                <span>Save & Main Menu</span>
+                <span>{t('pause.mainMenu')}</span>
               </button>
               {confirmNewYard ? (
-                <div className="confirm-row" role="alert">
-                  <span>Erase this yard and start over? This cannot be undone.</span>
+                <div className="confirm-row" role="alert" data-testid="pause-new-yard-confirm">
+                  <span>{t('pause.newYardConfirm')}</span>
                   <button
                     type="button"
                     className="menu-btn danger"
+                    data-testid="pause-new-yard-yes"
                     onClick={() => {
                       setConfirmNewYard(false);
                       void resetNewGame();
                     }}
                   >
                     <RotateCcw size={18} />
-                    <span>Yes, erase</span>
+                    <span>{t('pause.erase')}</span>
                   </button>
-                  <button type="button" className="menu-btn" onClick={() => setConfirmNewYard(false)}>
-                    <span>Keep playing</span>
+                  <button
+                    type="button"
+                    className="menu-btn"
+                    data-testid="pause-new-yard-cancel"
+                    onClick={() => setConfirmNewYard(false)}
+                  >
+                    <span>{t('pause.keepPlaying')}</span>
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
                   className="menu-btn danger"
+                  data-testid="pause-new-yard"
                   onClick={() => setConfirmNewYard(true)}
                 >
                   <RotateCcw size={18} />
-                  <span>New Yard</span>
+                  <span>{t('pause.newYard')}</span>
                 </button>
               )}
             </div>
 
-            <div className="controls-hint">
-              Touch: Left Stick Move · Drag Right Look · Tap Action · Forklift: Pedals + Lever · Yard {saveSlot}
+            <div className="pause-secondary">
+              <button
+                type="button"
+                className="menu-btn small"
+                onClick={() => {
+                  setPauseMenuOpen(false);
+                  setLedgerModalOpen(true);
+                  setLedgerTab('contracts');
+                }}
+              >
+                <FileCheck2 size={15} />
+                <span>{t('pause.contracts')}</span>
+              </button>
+              <button type="button" className="menu-btn small" onClick={resetForkliftPosition}>
+                <Wrench size={15} />
+                <span>{t('pause.resetForklift')}</span>
+              </button>
+              <button type="button" className="menu-btn small" onClick={returnToOffice}>
+                <Home size={15} />
+                <span>{t('pause.stuck')}</span>
+              </button>
+              <button type="button" className="menu-btn small" onClick={() => dismissShiftGuide()}>
+                <ListChecks size={15} />
+                <span>{shiftGuideDismissed ? t('pause.guideShow') : t('pause.guideHide')}</span>
+              </button>
             </div>
+
+            <div className="controls-hint">{t('pause.hint', { slot: saveSlot })}</div>
           </motion.div>
         </motion.div>
       )}
