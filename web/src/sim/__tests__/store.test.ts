@@ -102,6 +102,9 @@ describe('Scrap Yard Simulator Headless Core', () => {
       dailyStats: s.dailyStats,
       marketForecast: s.marketForecast,
       shiftGuideDismissed: s.shiftGuideDismissed,
+      profitableStreakDays: s.profitableStreakDays,
+      dailyGoal: s.dailyGoal,
+      hotCommodity: s.hotCommodity,
       settings: s.settings,
     });
 
