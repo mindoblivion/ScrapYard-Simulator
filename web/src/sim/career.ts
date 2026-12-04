@@ -93,7 +93,9 @@ export const CAREER_BONUS_CAP = 0.24; // +24% maximum
  */
 export function xpForLevel(level: number): number {
   if (level < 1) return 0;
-  return 100 + (level - 1) * 85;
+  // Balance pass (v1.0): 70 XP per level step (was 85) so the first ten shifts
+  // of an average player land a level roughly every 1-2 shifts.
+  return 100 + (level - 1) * 70;
 }
 
 export interface CareerProgress {
