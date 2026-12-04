@@ -546,20 +546,32 @@ export function YardWorld() {
       <CustomerNpc />
 
       {/* Benchtop Wire-Stripping Workstation */}
-      <WireStripperStation />
+      <StaticBatch name="batch_stripper" rebuildKey={batchKey}>
+        <WireStripperStation />
+      </StaticBatch>
 
       {/* Industrial Hydraulic Scrap Baler & Storage Pallet */}
-      <HydraulicBalerStation />
-      <MaterialHandlerStation />
+      <StaticBatch name="batch_baler" rebuildKey={batchKey}>
+        <HydraulicBalerStation />
+      </StaticBatch>
+      <StaticBatch name="batch_handler" rebuildKey={batchKey}>
+        <MaterialHandlerStation />
+      </StaticBatch>
 
       {/* Automotive Intake, Dismantling Bay, Fluid Recovery & Parts Rack (Phase 3A) */}
-      <VehicleDismantlingStation />
+      <StaticBatch name="batch_dismantle" rebuildKey={batchKey}>
+        <VehicleDismantlingStation />
+      </StaticBatch>
 
       {/* Industrial Vehicle Shell Crusher SC-120 & Output Separation Bench (Phase 3B) */}
-      <VehicleCrusherStation />
+      <StaticBatch name="batch_crusher" rebuildKey={batchKey}>
+        <VehicleCrusherStation />
+      </StaticBatch>
 
       {/* Copper & Aluminum Foundry Facility (Phase 4B) */}
-      <FoundryStation />
+      <StaticBatch name="batch_foundry" rebuildKey={batchKey}>
+        <FoundryStation />
+      </StaticBatch>
 
       {/* Zoned yard: ground zoning, sheds, stockpiles, containers, ELV row, barriers, signage */}
       <StaticBatch name="batch_zones" rebuildKey={batchKey}>

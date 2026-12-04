@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
 
@@ -7,7 +7,7 @@ import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
  * Draw-call batching for static decor (pallets, barrels, fence posts, trees…).
  *
  * After its children mount, every plain mesh under the group is merged into a
- * few big meshes: one per (material look × shadow flags × 16 m map cell). The
+ * few big meshes: one per (material look × shadow flags × map cell, 24 m by default). The
  * merged meshes reuse the first original material of each look, so pixels are
  * the same; only the number of draw calls drops. The 16 m cells keep frustum
  * culling useful.
@@ -20,10 +20,13 @@ import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
  * material meshes, transparent or custom-shader materials, morph targets, and
  * anything under a node tagged `userData.interact` or `userData.noBatch`.
  *
- * The batch rebuilds when the set of meshes under the group changes (checked
- * every 2 s, a cheap uuid walk) or when `rebuildKey` changes.
+ * Safe on groups with some moving parts: a per-frame guard spots any batched
+ * mesh that moves, changes colour / glow, or is hidden or unmounted, tags
+ * movers `noBatch` and rebuilds, so at most one frame is stale. Newly mounted
+ * meshes are picked up by a 2 s signature check.
  */
-const CELL = 16;
+const DEFAULT_CELL = 24;
+const DEBUG = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
 
 function materialKey(m: THREE.Material): string | null {
   if ((m as THREE.ShaderMaterial).isShaderMaterial) return null;
@@ -185,39 +188,44 @@ const noRaycast = () => undefined;
 /** Pure batching pass over `root` (exported for tests). Returns the merged meshes and the hidden originals. */
 export function buildStaticBatch(
   root: THREE.Object3D,
-  opts: { pruneSmallShadows: boolean }
-): { merged: THREE.Mesh[]; hidden: THREE.Mesh[] } {
+  opts: { pruneSmallShadows: boolean; cellSize?: number }
+): { merged: THREE.Mesh[]; hidden: THREE.Mesh[]; skipped: Record<string, number> } {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const buckets = new Map<string, Bucket>();
+  const cellSize = opts.cellSize ?? DEFAULT_CELL;
+  const skipped: Record<string, number> = {};
+  const skip = (r: string) => {
+    skipped[r] = (skipped[r] ?? 0) + 1;
+  };
   const sphere = new THREE.Sphere();
   const scale = new THREE.Vector3();
   const center = new THREE.Vector3();
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || m.userData.__batched) return;
-    if ((m as THREE.InstancedMesh).isInstancedMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return;
-    if (!m.visible || Array.isArray(m.material) || !m.material) return;
+    if ((m as THREE.InstancedMesh).isInstancedMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return skip('instanced');
+    if (!m.visible || Array.isArray(m.material) || !m.material) return skip('hidden/multi');
     const g = m.geometry;
-    if (!g || !g.attributes.position || Object.keys(g.morphAttributes).length) return;
-    if ((g.attributes.position as THREE.BufferAttribute).itemSize !== 3) return;
+    if (!g || !g.attributes.position || Object.keys(g.morphAttributes).length) return skip('geometry');
+    if ((g.attributes.position as THREE.BufferAttribute).itemSize !== 3) return skip('geometry');
     // An ancestor that is hidden means the mesh is not drawn now; leave it alone.
     let a: THREE.Object3D | null = m.parent;
     while (a && a !== root) {
-      if (!a.visible) return;
+      if (!a.visible) return skip('parent hidden');
       a = a.parent;
     }
-    if (blocked(m, root)) return;
+    if (blocked(m, root)) return skip('interact');
     const mk = materialKey(m.material);
-    if (!mk) return;
+    if (!mk) return skip('material');
     const useAttr = Boolean(m.material.vertexColors && g.attributes.color && g.attributes.color.itemSize >= 3);
-    if (m.material.vertexColors && !useAttr) return;
+    if (m.material.vertexColors && !useAttr) return skip('vc');
     const base = (m.material as THREE.MeshStandardMaterial).color;
-    if (!base) return;
+    if (!base) return skip('nocolor');
     const cast = m.castShadow && !(opts.pruneSmallShadows && shouldPruneShadowCaster(m, sphere, scale, SHADOW_PRUNE_RADIUS));
     if (!g.boundingSphere) g.computeBoundingSphere();
     center.copy(g.boundingSphere!.center).applyMatrix4(m.matrixWorld);
-    const cell = `${Math.floor(center.x / CELL)},${Math.floor(center.z / CELL)}`;
+    const cell = `${Math.floor(center.x / cellSize)},${Math.floor(center.z / cellSize)}`;
     const key = `${mk}#${cast ? 1 : 0}${m.receiveShadow ? 1 : 0}@${cell}`;
     let b = buckets.get(key);
     if (!b) {
@@ -229,7 +237,10 @@ export function buildStaticBatch(
   const merged: THREE.Mesh[] = [];
   const keep: THREE.Mesh[] = [];
   for (const b of buckets.values()) {
-    if (b.parts.length < 2) continue; // nothing to gain; leave the original drawing
+    if (b.parts.length < 2) {
+      skip('unique look');
+      continue;
+    } // nothing to gain; leave the original drawing
     const mat = b.material.clone() as THREE.MeshStandardMaterial;
     mat.color.setRGB(1, 1, 1);
     mat.vertexColors = true;
@@ -243,7 +254,47 @@ export function buildStaticBatch(
     merged.push(mesh);
     for (const p of b.parts) keep.push(p.mesh);
   }
-  return { merged, hidden: keep };
+  return { merged, hidden: keep, skipped };
+}
+
+interface Watch {
+  mesh: THREE.Mesh;
+  matrix: Float64Array;
+  look: Float32Array;
+  map: THREE.Texture | null;
+}
+
+function lookOf(m: THREE.Material, out: Float32Array): void {
+  const a = m as THREE.MeshStandardMaterial;
+  out[0] = a.color?.r ?? 0;
+  out[1] = a.color?.g ?? 0;
+  out[2] = a.color?.b ?? 0;
+  out[3] = a.emissive?.r ?? 0;
+  out[4] = a.emissive?.g ?? 0;
+  out[5] = a.emissive?.b ?? 0;
+  out[6] = a.emissiveIntensity ?? 0;
+  out[7] = a.opacity ?? 1;
+}
+
+const tmpLook = new Float32Array(8);
+
+/** Why a batched original must leave the batch: it moved, changed look, or was hidden/unmounted. */
+function watchChanged(w: Watch, root: THREE.Object3D): 'moved' | 'look' | 'tree' | null {
+  const m = w.mesh;
+  if (m.visible) return 'tree'; // React turned it back on
+  let n: THREE.Object3D | null = m.parent;
+  while (n && n !== root) {
+    if (!n.visible) return 'tree';
+    n = n.parent;
+  }
+  if (n !== root) return 'tree'; // unmounted
+  const e = m.matrixWorld.elements;
+  for (let i = 0; i < 16; i += 1) if (Math.abs(e[i] - w.matrix[i]) > 1e-5) return 'moved';
+  const mat = m.material as THREE.Material;
+  lookOf(mat, tmpLook);
+  for (let i = 0; i < 8; i += 1) if (Math.abs(tmpLook[i] - w.look[i]) > 1e-4) return 'look';
+  if (((mat as THREE.MeshStandardMaterial).map ?? null) !== w.map) return 'look';
+  return null;
 }
 
 export function StaticBatch({
@@ -251,20 +302,42 @@ export function StaticBatch({
   enabled = true,
   rebuildKey,
   name,
+  cellSize,
 }: {
   children: ReactNode;
   enabled?: boolean;
   rebuildKey?: string | number;
   name?: string;
+  /** Map cell edge (m) that batches are split by, so culling still works. Larger for far backdrop. */
+  cellSize?: number;
 }) {
   const ref = useRef<THREE.Group>(null);
   const invalidate = useThree((s) => s.invalidate);
+  const watchRef = useRef<{ list: Watch[]; rebuild: (() => void) | null }>({ list: [], rebuild: null });
+
+  // Per-frame guard: a batched mesh that starts moving, changes colour/glow,
+  // or is hidden/unmounted by React leaves the batch at once (one stale frame
+  // at most). Moving / animated meshes are tagged noBatch so they stay out.
+  useFrame(() => {
+    const st = watchRef.current;
+    const root = ref.current;
+    if (!root || !st.rebuild || st.list.length === 0) return;
+    for (const w of st.list) {
+      const why = watchChanged(w, root);
+      if (!why) continue;
+      if (why !== 'tree') w.mesh.userData.noBatch = true;
+      st.rebuild();
+      return;
+    }
+  });
+
   useEffect(() => {
     const root = ref.current;
     if (!root || !enabled) return undefined;
     let merged: THREE.Mesh[] = [];
     let hidden: THREE.Mesh[] = [];
     let signature = '';
+    let buildCount = 0;
     const sig = () => {
       const ids: string[] = [];
       root.traverse((o) => {
@@ -278,25 +351,41 @@ export function StaticBatch({
         m.geometry.dispose();
         (m.material as THREE.Material).dispose();
       }
-      for (const h of hidden) h.visible = true;
+      for (const h of hidden) if (h.parent) h.visible = true;
       merged = [];
       hidden = [];
+      watchRef.current.list = [];
     };
     const build = () => {
       undo();
       signature = sig();
       const prune = rebuildKey === 'low' || (typeof rebuildKey === 'string' && rebuildKey.startsWith('low'));
-      const r = buildStaticBatch(root, { pruneSmallShadows: prune });
+      const r = buildStaticBatch(root, { pruneSmallShadows: prune, cellSize });
       merged = r.merged;
       hidden = r.hidden;
+      if (DEBUG) {
+        const w = window as unknown as { __batchStats?: Record<string, unknown> };
+        w.__batchStats = { ...(w.__batchStats ?? {}), [name ?? 'batch']: { builds: ++buildCount, merged: merged.length, hidden: hidden.length, skipped: r.skipped } };
+      }
       for (const h of hidden) h.visible = false;
       for (const m of merged) {
         root.add(m);
         m.updateMatrix();
         m.updateMatrixWorld(true);
       }
+      watchRef.current.list = hidden.map((h) => {
+        const look = new Float32Array(8);
+        lookOf(h.material as THREE.Material, look);
+        return {
+          mesh: h,
+          matrix: Float64Array.from(h.matrixWorld.elements),
+          look,
+          map: ((h.material as THREE.MeshStandardMaterial).map ?? null) as THREE.Texture | null,
+        };
+      });
       invalidate();
     };
+    watchRef.current.rebuild = build;
     // Two frames after mount so child meshes, materials and textures exist.
     let raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(build);
@@ -307,9 +396,10 @@ export function StaticBatch({
     return () => {
       cancelAnimationFrame(raf);
       window.clearInterval(id);
+      watchRef.current.rebuild = null;
       undo();
     };
-  }, [enabled, rebuildKey, invalidate]);
+  }, [enabled, rebuildKey, invalidate, name, cellSize]);
   return (
     <group ref={ref} name={name}>
       {children}

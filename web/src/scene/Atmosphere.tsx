@@ -46,7 +46,7 @@ export function Atmosphere() {
 
   return (
     <group name="atmosphere">
-      <StaticBatch name="batch_backdrop" rebuildKey={tier}>
+      <StaticBatch name="batch_backdrop" rebuildKey={tier} cellSize={90}>
         <TreeLine />
         <PowerLines />
         <DistantSheds />
