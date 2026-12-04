@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { FpsCounter } from './ui/FpsCounter';
 import { LoadingOverlay } from './ui/LoadingOverlay';
+import { JuiceLayer } from './ui/JuiceLayer';
 import { GameCanvas } from './scene/GameCanvas';
 import { TouchHud } from './ui/TouchHud';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
@@ -135,6 +136,7 @@ export function App() {
           <YardModals />
           <CharacterCustomizer />
           <AchievementsSheet />
+          <JuiceLayer />
         </>
       ) : (
         <TitleScreen />

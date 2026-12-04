@@ -3380,3 +3380,124 @@ body,
   background: linear-gradient(90deg, #d97706, #fbbf24);
   transition: width 0.2s ease;
 }
+
+/* ---------------- juice: cash pop, level up, achievement / job cards ---------------- */
+.juice-pops {
+  position: absolute;
+  top: calc(var(--safe-top) + 46px);
+  left: calc(var(--safe-left) + 24px);
+  z-index: 40;
+  pointer-events: none;
+}
+.cash-pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: #4ade80;
+  font-weight: 800;
+  font-size: calc(18px * var(--text-scale, 1));
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  animation: cash-pop 1.4s ease-out forwards;
+}
+@keyframes cash-pop {
+  0% { transform: translateY(8px) scale(0.7); opacity: 0; }
+  15% { transform: translateY(0) scale(1.15); opacity: 1; }
+  30% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(26px); opacity: 0; }
+}
+.levelup-burst {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 28px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 30%, rgba(251, 191, 36, 0.35), rgba(20, 24, 29, 0.92) 70%);
+  border: 2px solid rgba(251, 191, 36, 0.8);
+  color: #fde68a;
+  box-shadow: 0 0 40px rgba(251, 191, 36, 0.35);
+  animation: levelup-in 3.2s ease-out forwards;
+  overflow: hidden;
+}
+.levelup-rays {
+  position: absolute;
+  inset: -60%;
+  background: repeating-conic-gradient(rgba(251, 191, 36, 0.14) 0 10deg, transparent 10deg 20deg);
+  animation: levelup-spin 3.2s linear;
+  z-index: -1;
+}
+.levelup-title {
+  font-size: calc(26px * var(--text-scale, 1));
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.levelup-sub {
+  font-size: calc(13px * var(--text-scale, 1));
+  color: #fff;
+}
+@keyframes levelup-in {
+  0% { transform: translateX(-50%) scale(0.6); opacity: 0; }
+  10% { transform: translateX(-50%) scale(1.08); opacity: 1; }
+  18% { transform: translateX(-50%) scale(1); }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes levelup-spin {
+  to { transform: rotate(60deg); }
+}
+.juice-cards {
+  position: absolute;
+  top: calc(var(--safe-top) + 64px);
+  right: calc(var(--safe-right) + 12px);
+  z-index: 44;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(320px, 46vw);
+}
+.juice-card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(18, 23, 29, 0.94);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fde68a;
+  animation: card-in 0.35s ease-out;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.juice-card.job {
+  border-color: rgba(74, 222, 128, 0.6);
+  color: #86efac;
+}
+.juice-card div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.juice-card small {
+  font-size: calc(10px * var(--text-scale, 1));
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+.juice-card strong {
+  color: #fff;
+  font-size: calc(13px * var(--text-scale, 1));
+  overflow-wrap: anywhere;
+}
+.juice-card span {
+  font-size: calc(11px * var(--text-scale, 1));
+}
+@keyframes card-in {
+  from { transform: translateX(30px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}

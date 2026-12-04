@@ -1097,7 +1097,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     const r = computeProgressionSync(s.progression, metrics);
     if (!r.changed) return;
     const nextXp = s.xp + r.xpReward;
-    const promotion = detectPromotion(s.xp, nextXp);
     set({
       progression: r.progression,
       cash: Math.round((s.cash + r.cashReward) * 100) / 100,
@@ -1106,15 +1105,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         ? bumpLifetime(s.lifetimeStats, { dailyJobsDone: r.jobsCompleted })
         : s.lifetimeStats,
     });
-    const msgs: string[] = [];
-    for (const j of r.newlyCompletedJobs) msgs.push(`Daily job done: ${j.label} · +$${j.rewardCash} +${j.rewardXp} XP`);
-    for (const a of r.newlyUnlocked) msgs.push(`Achievement: ${a.title} · +${a.rewardXp} XP`);
-    if (promotion.rankedUp) msgs.push(`PROMOTED — ${promotion.progress.rank.title}!`);
-    if (msgs.length > 0) {
-      audioEngine.playContractComplete();
-      // Let any action toast read first, then show the reward(s) one after another.
-      msgs.forEach((m, i) => setTimeout(() => get().showToast(m), 1200 + i * 2600));
-    }
+    // Jobs, achievements and promotions are announced (card + sound + haptic)
+    // by the juice layer (ui/JuiceLayer.tsx), which diffs the store.
     scheduleAutosave(get);
   },
 
@@ -1147,6 +1139,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         .sort((a, b) => b.weightKg - a.weightKg);
       let loaded = 0;
       set({ handlerBusy: true, handlerCycleAt: Date.now() });
+      audioEngine.playCraneCycle();
+      haptic(30);
       for (const it of candidates) {
         const cur = getBalerLoadSummary(get().hydraulicBaler.loadedItems);
         if (cur.itemCount >= BALER_CONFIG.maxItemCount) break;
@@ -1173,6 +1167,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       return 0;
     }
     audioEngine.playMagnetSnap();
+    audioEngine.playCraneCycle();
+    haptic(30);
     const picked = steel.slice(0, 6);
     const ids = new Set(picked.map((p) => p.id));
     let k = 0;
@@ -1820,7 +1816,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         audioEngine.playMetalClank();
       }
     } else {
-      audioEngine.playMetalClank();
+      audioEngine.playDrop();
     }
 
     haptic(18);

@@ -249,3 +249,42 @@ describe('static batching', () => {
     expect(merged[0].castShadow).toBe(false);
   });
 });
+
+import { diffJuice, type JuiceSnapshot } from '../juice';
+import { ACHIEVEMENTS } from '../progression';
+
+describe('juice events', () => {
+  const base = (): JuiceSnapshot => ({
+    initialized: true,
+    titleScreenOpen: false,
+    saveSlot: 1,
+    playerTeleportSeq: 3,
+    cash: 1000,
+    xp: 0,
+    dayNumber: 1,
+    progression: { dailyJobs: { day: 1, jobs: [] }, achievements: [] },
+  });
+  it('a payout pops cash; loading a yard does not', () => {
+    expect(diffJuice(base(), { ...base(), cash: 1071.49 })).toEqual([{ kind: 'cash', amount: 71.49 }]);
+    expect(diffJuice({ ...base(), titleScreenOpen: true }, { ...base(), cash: 5000 })).toEqual([]);
+    expect(diffJuice(base(), { ...base(), cash: 5000, playerTeleportSeq: 4 })).toEqual([]);
+    expect(diffJuice(base(), { ...base(), cash: 900 })).toEqual([]);
+  });
+  it('level up, achievements and jobs fire once', () => {
+    const a = ACHIEVEMENTS[0];
+    const next: JuiceSnapshot = {
+      ...base(),
+      xp: 100000,
+      progression: {
+        dailyJobs: {
+          day: 1,
+          jobs: [{ id: 'j1', kind: 'k', metric: 'salesCount', label: 'Sell 3 loads', hint: '', target: 3, baseline: 0, rewardCash: 40, rewardXp: 20, completed: true }],
+        },
+        achievements: [{ id: a.id, day: 1 }],
+      },
+    };
+    const ev = diffJuice(base(), next);
+    expect(ev.map((e) => e.kind).sort()).toEqual(['achievement', 'job', 'levelup']);
+    expect(diffJuice(next, { ...next })).toEqual([]);
+  });
+});

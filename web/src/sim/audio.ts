@@ -411,6 +411,36 @@ class IndustrialAudioEngine {
     setTimeout(() => this.playTone(880, 870, 0.45, 'sine', 0.13), 140);
   }
 
+  /** Rising major arpeggio + shimmer: career level up. */
+  playLevelUp() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, f * 1.01, 0.16, 'triangle', 0.16), i * 85));
+    setTimeout(() => this.playTone(1568, 2093, 0.45, 'sine', 0.1), 360);
+  }
+
+  /** Bright two-note chime: achievement unlocked. */
+  playAchievement() {
+    this.playTone(988, 988, 0.1, 'sine', 0.15);
+    setTimeout(() => this.playTone(1318, 1318, 0.32, 'sine', 0.15), 110);
+  }
+
+  /** Short "ding-dong": daily job done. */
+  playJobDone() {
+    this.playTone(784, 784, 0.12, 'triangle', 0.14);
+    setTimeout(() => this.playTone(1046, 1040, 0.22, 'triangle', 0.14), 120);
+  }
+
+  /** Soft low thud: putting something down on the ground. */
+  playDrop() {
+    this.playTone(130, 60, 0.11, 'triangle', 0.16);
+  }
+
+  /** Hydraulic whir + clunk: crane / material handler cycle. */
+  playCraneCycle() {
+    this.playTone(90, 160, 0.5, 'sawtooth', 0.06);
+    setTimeout(() => this.playTone(160, 110, 0.35, 'sawtooth', 0.05), 450);
+    setTimeout(() => this.playMetalClank(), 800);
+  }
+
   playUpgradeInstalled() {
     this.playTone(280, 420, 0.1, 'square', 0.12);
     setTimeout(() => this.playTone(460, 740, 0.18, 'triangle', 0.15), 85);
