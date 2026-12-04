@@ -226,12 +226,91 @@ function ObjectiveBeacon() {
   );
 }
 
+/* Colour-blind cue: each sorting bin carries a printed plate (shape + symbol +
+   name) so the bins are told apart without relying on their rim colour. */
+const BIN_CUES: Record<string, { sym: string; word: string; shape: 'circle' | 'triangle' | 'diamond' | 'square' }> = {
+  aluminum_can: { sym: 'Al', word: 'ALUMINUM', shape: 'circle' },
+  copper_pipe: { sym: 'Cu', word: 'COPPER', shape: 'triangle' },
+  brass_valve: { sym: 'Br', word: 'BRASS', shape: 'diamond' },
+  ferrous_steel: { sym: 'Fe', word: 'STEEL', shape: 'square' },
+};
+const binPlateCache = new Map<string, THREE.CanvasTexture>();
+function binPlateTexture(grade: string, color: string): THREE.CanvasTexture {
+  const hit = binPlateCache.get(grade);
+  if (hit) return hit;
+  const cue = BIN_CUES[grade] ?? { sym: '?', word: grade.toUpperCase(), shape: 'square' as const };
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 112;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#f3f1ea';
+  ctx.fillRect(0, 0, 512, 112);
+  ctx.fillStyle = '#15191e';
+  ctx.strokeStyle = '#15191e';
+  ctx.lineWidth = 6;
+  const cx = 62;
+  const cy = 56;
+  ctx.beginPath();
+  if (cue.shape === 'circle') ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+  else if (cue.shape === 'triangle') {
+    ctx.moveTo(cx, cy - 44);
+    ctx.lineTo(cx + 46, cy + 38);
+    ctx.lineTo(cx - 46, cy + 38);
+    ctx.closePath();
+  } else if (cue.shape === 'diamond') {
+    ctx.moveTo(cx, cy - 46);
+    ctx.lineTo(cx + 46, cy);
+    ctx.lineTo(cx, cy + 46);
+    ctx.lineTo(cx - 46, cy);
+    ctx.closePath();
+  } else ctx.rect(cx - 38, cy - 38, 76, 76);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px "DejaVu Sans", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 5;
+  ctx.strokeText(cue.sym, cx, cue.shape === 'triangle' ? cy + 12 : cy + 2);
+  ctx.fillText(cue.sym, cx, cue.shape === 'triangle' ? cy + 12 : cy + 2);
+  ctx.fillStyle = '#15191e';
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 50px "DejaVu Sans", Arial, sans-serif';
+  ctx.fillText(cue.word, 128, 60);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  binPlateCache.set(grade, tex);
+  return tex;
+}
+
+function BinCuePlates({ grade, color }: { grade: string; color: string }) {
+  const tex = useMemo(() => binPlateTexture(grade, color), [grade, color]);
+  return (
+    <>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * 0.965, 0.36, 0]}
+          rotation={[0, side * (Math.PI / 2), 0]}
+          raycast={() => null}
+          name="bin_cue_plate"
+        >
+          <planeGeometry args={[1.5, 0.33]} />
+          <meshStandardMaterial map={tex} roughness={0.75} metalness={0.05} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
 export function YardWorld() {
   const items = useGameStore((s) => s.items);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
   const batchKey = useGfxTier();
-
+  const colorblindCues = useGameStore((s) => s.settings.colorblindCues !== false);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
   // Shed: corrugated rusty sheet at ~0.6 m per texture tile
   const shedWallWide = useMemo(() => getCorrugatedSet(7.7, 2), []);
@@ -374,6 +453,7 @@ export function YardWorld() {
         const def = MATERIAL_REGISTRY[bin.grade];
         return (
           <group key={bin.grade} position={[bin.center[0], 0, bin.center[2]]}>
+            {colorblindCues ? <BinCuePlates grade={bin.grade} color={def.colorHex} /> : null}
             {/* Bin Base Pad */}
             <mesh position={[0, 0.08, 0]} receiveShadow castShadow userData={{ dropSurface: true }}>
               <boxGeometry args={[1.9, 0.16, 1.9]} />

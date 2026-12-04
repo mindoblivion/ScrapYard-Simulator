@@ -27,6 +27,7 @@ import {
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
+import { StatusCue } from './StatusCue';
 
 export function VehicleCrusherSheet() {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -362,6 +363,7 @@ export function VehicleCrusherSheet() {
                 >
                   {preview.peakExpectedPsi}
                 </strong>
+                <StatusCue level={preview.peakExpectedPsi >= CRUSHER_CONFIG.overpressureTripPsi ? 'danger' : 'ok'} />
               </div>
               <div className="yield-box">
                 <span>EST VALUE</span>

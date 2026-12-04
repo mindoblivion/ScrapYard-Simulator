@@ -139,6 +139,9 @@ const en = {
   'hud.grab': 'GRAB',
   'hud.drop': 'DROP',
   'hud.menu': 'Menu',
+  'cue.ok': 'OK',
+  'cue.warn': 'HIGH',
+  'cue.danger': 'TRIP',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -262,6 +265,9 @@ const es: Partial<Record<StringKey, string>> = {
   'hud.grab': 'AGARRAR',
   'hud.drop': 'SOLTAR',
   'hud.menu': 'Menú',
+  'cue.ok': 'OK',
+  'cue.warn': 'ALTA',
+  'cue.danger': 'DISPARO',
 };
 
 export const STRINGS: Record<LanguageCode, Partial<Record<StringKey, string>>> = { en, es };

@@ -2470,8 +2470,8 @@ body,
   gap: 6px;
 }
 .cz-chip {
-  padding: 6px 10px;
-  min-height: 32px;
+  padding: 6px 12px;
+  min-height: 44px;
   border-radius: 999px;
   border: 1px solid var(--panel-border);
   background: rgba(255, 255, 255, 0.05);
@@ -2893,7 +2893,7 @@ body,
   gap: 6px;
 }
 .title-slot-actions .menu-btn {
-  min-height: 36px;
+  min-height: 44px;
   flex: 1;
   font-size: calc(12px * var(--text-scale, 1));
   padding: 0 6px;
@@ -3114,7 +3114,7 @@ body,
   color: #cbd5e1;
 }
 .career-pass-card .menu-btn {
-  min-height: 38px;
+  min-height: 44px;
   font-size: calc(12px * var(--text-scale, 1));
   padding: 0 10px;
 }
@@ -3254,7 +3254,7 @@ body,
 .setting-slider input[type='range'] {
   flex: 0 1 46%;
   min-width: 120px;
-  height: 32px;
+  height: 44px;
   accent-color: var(--amber);
 }
 .setting-row select {
@@ -3500,4 +3500,63 @@ body,
 @keyframes card-in {
   from { transform: translateX(30px); opacity: 0; }
   to { transform: none; opacity: 1; }
+}
+
+/* Touch targets (a11y pass): small round controls keep their look but get an
+   invisible hit area of at least 44 x 44 px. */
+.cz-swatch,
+.shift-guide-icon,
+.setting-row input[type='checkbox'] {
+  position: relative;
+}
+.cz-swatch::after,
+.shift-guide-icon::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.shift-guide-pill {
+  min-height: 44px;
+}
+.setting-row:has(input[type='checkbox']) {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* Colour-blind cues (glyph + word beside colour-coded values) */
+.status-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: calc(10px * var(--text-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.status-cue-ok {
+  color: #4ade80;
+}
+.status-cue-warn {
+  color: #fbbf24;
+}
+.status-cue-danger {
+  color: #f87171;
+}
+.yield-box .status-cue {
+  margin-left: 0;
+  margin-top: 2px;
+}
+/* A faulted progress bar gets diagonal hazard stripes, not just a red tint. */
+.colorblind-cues .progress-fill.danger {
+  background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.45) 0 6px,
+      transparent 6px 12px
+    ),
+    linear-gradient(90deg, #dc2626, #f59e0b);
 }

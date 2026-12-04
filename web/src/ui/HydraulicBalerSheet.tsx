@@ -24,6 +24,7 @@ import {
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
+import { StatusCue } from './StatusCue';
 
 const PRESSURE_OPTIONS: Array<{ psi: 1800 | 2400 | 3000; label: string }> = [
   { psi: 1800, label: '1800 PSI · Light' },
@@ -272,7 +273,8 @@ export function HydraulicBalerSheet() {
             <span>3. HYDRAULIC POWER & PRESSURE</span>
             <span className="tabular" style={{ color: hb.currentPressurePsi >= 2900 ? '#f87171' : '#4ade80' }}>
               <Gauge size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {Math.round(hb.currentPressurePsi)} PSI
+              {Math.round(hb.currentPressurePsi)} PSI{' '}
+              <StatusCue level={hb.currentPressurePsi >= 2900 ? 'warn' : 'ok'} />
             </span>
           </div>
 
@@ -324,6 +326,7 @@ export function HydraulicBalerSheet() {
                 >
                   {preview.peakExpectedPsi}
                 </strong>
+                <StatusCue level={preview.peakExpectedPsi >= BALER_CONFIG.overpressureTripPsi ? 'danger' : 'ok'} />
               </div>
               <div className="yield-box">
                 <span>ENERGY</span>
