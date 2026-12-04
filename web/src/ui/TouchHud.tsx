@@ -1257,8 +1257,9 @@ export function TouchHud({
           <button
             type="button"
             className="hud-icon-btn"
+            data-testid="hud-pause"
             onClick={() => setPauseMenuOpen(true)}
-            aria-label="Open menu and saves"
+            aria-label="Pause menu"
           >
             <Pause size={18} />
           </button>

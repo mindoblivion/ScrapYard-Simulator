@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { FpsCounter } from './ui/FpsCounter';
+import { LoadingOverlay } from './ui/LoadingOverlay';
 import { GameCanvas } from './scene/GameCanvas';
 import { TouchHud } from './ui/TouchHud';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
@@ -121,6 +122,7 @@ export function App() {
       {inGame ? (
         <>
           <GameCanvas dropPointRef={dropPointRef} />
+          <LoadingOverlay />
           <TouchHud dropPointRef={dropPointRef} />
           <CustomerNegotiationSheet />
           <WireStripperSheet />

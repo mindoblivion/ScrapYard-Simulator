@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { getSkyTexture } from './pbr';
 import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
+import { StaticBatch } from './StaticBatch';
 
 /**
  * Sky, image-based lighting, drifting dust and the hazy distant scenery (tree
@@ -45,9 +46,11 @@ export function Atmosphere() {
 
   return (
     <group name="atmosphere">
-      <TreeLine />
-      <PowerLines />
-      <DistantSheds />
+      <StaticBatch name="batch_backdrop" rebuildKey={tier}>
+        <TreeLine />
+        <PowerLines />
+        <DistantSheds />
+      </StaticBatch>
       {dustCount > 0 && <DustMotes count={dustCount} sunDir={sunDir} preset={preset} />}
     </group>
   );

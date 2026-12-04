@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Crown, Lock, Play, Plus, Settings, Trophy } from 'lucide-react';
 import { useGameStore } from '../sim/store';
 import { useEntitlements, canUseSaveSlot } from '../sim/entitlements';
@@ -49,6 +49,18 @@ export function TitleScreen() {
   const continueSlot =
     slots?.find((s) => s.slot === lastSlot && s.exists && canUseSaveSlot(s.slot, ownsPass)) ??
     slots?.find((s) => s.exists && canUseSaveSlot(s.slot, ownsPass));
+
+  // Android rebuilt the WebView after its renderer was killed (`?recovered=1`):
+  // drop the player straight back into their yard from the last autosave.
+  const recoveredRef = useRef(false);
+  useEffect(() => {
+    if (recoveredRef.current || !slots || !continueSlot) return;
+    if (!new URLSearchParams(window.location.search).has('recovered')) return;
+    recoveredRef.current = true;
+    void go(continueSlot.slot, false).then(() =>
+      useGameStore.getState().showToast('The game restarted to free memory. Your yard was restored from the last save.')
+    );
+  }, [slots, continueSlot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="title-screen" data-testid="title-screen">

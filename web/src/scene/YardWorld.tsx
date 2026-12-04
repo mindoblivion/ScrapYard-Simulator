@@ -45,6 +45,8 @@ import {
   VEHICLE_GATE,
   YARD_EXTENTS,
 } from '../sim/yardLayout';
+import { StaticBatch } from './StaticBatch';
+import { useGfxTier } from './quality';
 
 function YardFloorSigns() {
   const signs = FLOOR_STENCILS;
@@ -228,6 +230,7 @@ export function YardWorld() {
   const items = useGameStore((s) => s.items);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
+  const batchKey = useGfxTier();
 
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
   // Shed: corrugated rusty sheet at ~0.6 m per texture tile
@@ -527,13 +530,17 @@ export function YardWorld() {
           />
         </mesh>
         {/* Interior Office Desk (worn wood) + restyled office interior details */}
-        <OfficeInterior />
+        <StaticBatch name="batch_office" rebuildKey={batchKey}>
+          <OfficeInterior />
+        </StaticBatch>
         {/* Fluorescent tube light (was warm incandescent) */}
         <pointLight position={[0, 2.5, 0]} intensity={3.5} distance={7} color="#E8F1FF" />
       </group>
 
       {/* Perimeter Fence & Delivery Gate */}
-      <PerimeterFence bellHovered={bellHovered} hazardTex={hazardTex} />
+      <StaticBatch name="batch_fence" rebuildKey={batchKey}>
+        <PerimeterFence bellHovered={bellHovered} hazardTex={hazardTex} />
+      </StaticBatch>
 
       {/* Customer Receiving Pad & Walking NPC */}
       <CustomerNpc />
@@ -555,10 +562,14 @@ export function YardWorld() {
       <FoundryStation />
 
       {/* Zoned yard: ground zoning, sheds, stockpiles, containers, ELV row, barriers, signage */}
-      <YardZones />
+      <StaticBatch name="batch_zones" rebuildKey={batchKey}>
+        <YardZones />
+      </StaticBatch>
 
       {/* Scattered static scrap clutter, stencil decals, instanced props & beacon */}
-      <YardProps />
+      <StaticBatch name="batch_props" rebuildKey={batchKey}>
+        <YardProps />
+      </StaticBatch>
       <YardFloorSigns />
       <InstancedYardAtmosphereProps />
       <ObjectiveBeacon />

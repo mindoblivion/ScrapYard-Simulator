@@ -44,6 +44,7 @@ import {
   createSavePayload,
   getActiveSaveSlot,
   loadLatestSave,
+  lastLoadRecoveredFromBackup,
   saveToStorage,
   setActiveSaveSlot,
   validateSavePayload,
@@ -1472,7 +1473,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       audioEngine.setEnabled(next.settings!.soundEnabled);
       audioEngine.applySettings(next.settings!);
       set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
-      get().showToast('Yard progress restored');
+      get().showToast(
+        lastLoadRecoveredFromBackup()
+          ? 'Your latest save was damaged, so the previous backup was restored'
+          : 'Yard progress restored'
+      );
     } else {
       await get().resetNewGame();
       set({ initialized: true });

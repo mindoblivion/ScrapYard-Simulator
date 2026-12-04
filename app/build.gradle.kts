@@ -86,6 +86,7 @@ dependencies {
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.webkit)
+  implementation(libs.androidx.core.splashscreen)
   implementation(libs.play.billing)
   implementation(libs.androidx.fragment.ktx)
   testImplementation(libs.androidx.core)

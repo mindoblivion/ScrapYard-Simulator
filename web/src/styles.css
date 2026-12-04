@@ -3340,3 +3340,43 @@ body,
   font-weight: 500;
   color: #cbd5e1;
 }
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bg-dark);
+  transition: opacity 0.4s ease;
+  pointer-events: auto;
+}
+.loading-overlay.done {
+  opacity: 0;
+  pointer-events: none;
+}
+.loading-badge {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+}
+.loading-label {
+  color: var(--amber);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-size: calc(14px * var(--text-scale, 1));
+}
+.loading-track {
+  width: min(320px, 60vw);
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.loading-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+  transition: width 0.2s ease;
+}

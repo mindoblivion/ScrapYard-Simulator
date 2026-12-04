@@ -10,7 +10,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.ViewGroup
+import android.util.Log
 import android.webkit.ConsoleMessage
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -28,9 +30,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -43,6 +50,14 @@ class MainActivity : ComponentActivity() {
   private var gameWebView: WebView? = null
   private var pendingExportJson: String? = null
   private var billing: BillingManager? = null
+
+  /** True once the game page has finished loading; the splash screen stays up until then. */
+  @Volatile private var pageReady = false
+  private var splashStartMs = 0L
+
+  /** Bumped to rebuild the WebView after its renderer process died (OOM kill / crash). */
+  private var webViewGeneration by mutableIntStateOf(0)
+  private var recoveries = 0
 
   private val createDocumentLauncher =
       registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
@@ -86,6 +101,12 @@ class MainActivity : ComponentActivity() {
       }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    // Android 12+ splash (back-ported): held until the page loads, at most ~5 s.
+    val splash = installSplashScreen()
+    splashStartMs = System.currentTimeMillis()
+    splash.setKeepOnScreenCondition {
+      !pageReady && System.currentTimeMillis() - splashStartMs < 5000L
+    }
     super.onCreate(savedInstanceState)
     enableEdgeToEdge(
         statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -108,10 +129,16 @@ class MainActivity : ComponentActivity() {
       BackHandler {
         dispatchToWeb("window.__onHostBackPressed && window.__onHostBackPressed()")
       }
-      ScrapYardWebHost(
-          onWebViewReady = { webView -> gameWebView = webView },
-          bridge = AndroidPlatformBridge(),
-      )
+      val generation = webViewGeneration
+      key(generation) {
+        ScrapYardWebHost(
+            onWebViewReady = { webView -> gameWebView = webView },
+            bridge = AndroidPlatformBridge(),
+            startUrl = if (generation == 0) GAME_URL else "$GAME_URL?recovered=1",
+            onPageReady = { pageReady = true },
+            onRendererGone = { dead -> recoverFromRendererCrash(dead) },
+        )
+      }
     }
   }
 
@@ -139,6 +166,25 @@ class MainActivity : ComponentActivity() {
     }
     gameWebView = null
     super.onDestroy()
+  }
+
+  /**
+   * The WebView's renderer process was killed (low memory) or crashed. The old
+   * WebView is unusable: drop it and build a fresh one that reopens the game,
+   * which continues from the last autosave. Gives up after 3 recoveries in one
+   * session so a renderer that keeps crashing cannot loop forever.
+   */
+  private fun recoverFromRendererCrash(dead: WebView) {
+    (dead.parent as? ViewGroup)?.removeView(dead)
+    dead.destroy()
+    if (gameWebView === dead) gameWebView = null
+    recoveries += 1
+    if (recoveries > 3) {
+      Log.w(TAG, "WebView renderer died $recoveries times; closing")
+      finish()
+      return
+    }
+    webViewGeneration += 1
   }
 
   private fun dispatchToWeb(script: String) {
@@ -216,11 +262,17 @@ class MainActivity : ComponentActivity() {
   }
 }
 
+private const val TAG = "ScrapYard"
+private const val GAME_URL = "https://appassets.androidplatform.net/assets/web/index.html"
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun ScrapYardWebHost(
     onWebViewReady: (WebView) -> Unit,
     bridge: MainActivity.AndroidPlatformBridge,
+    startUrl: String,
+    onPageReady: () -> Unit,
+    onRendererGone: (WebView) -> Unit,
 ) {
   Box(modifier = Modifier.fillMaxSize().background(Color(0xFF14181D))) {
     AndroidView(
@@ -303,10 +355,23 @@ private fun ScrapYardWebHost(
                   override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     ViewCompat.getRootWindowInsets(this@apply)?.let(injectSafeArea)
+                    onPageReady()
+                  }
+
+                  // Returning true keeps the app alive; the activity swaps in a new WebView.
+                  override fun onRenderProcessGone(
+                      view: WebView?,
+                      detail: RenderProcessGoneDetail?,
+                  ): Boolean {
+                    val crashed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) detail?.didCrash() else null
+                    Log.w(TAG, "WebView renderer gone (crashed=$crashed); recreating")
+                    val dead = view ?: this@apply
+                    dead.post { onRendererGone(dead) }
+                    return true
                   }
                 }
 
-            loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
+            loadUrl(startUrl)
             onWebViewReady(this)
           }
         },
