@@ -163,6 +163,9 @@ export interface EndOfDaySummary {
   nextRankTitle?: string | null;
   nextRankStars?: number | null;
   newYardRanks?: Array<{ title: string; rewardCash: number }>;
+  profitableStreak?: number;
+  bestShiftProfit?: number;
+  isNewBestProfit?: boolean;
   forecast: MarketForecastItem[];
 }
 
@@ -268,6 +271,31 @@ export function getHotMarketGrades(
   }
   hot.sort((a, b) => b.deltaPct - a.deltaPct);
   return hot;
+}
+
+export interface MarketTrendBadge {
+  status: 'hot' | 'low' | 'normal';
+  deltaPct: number;
+  label: string | null;
+}
+
+/**
+ * Returns a compact HOT / LOW trend badge for negotiation & vehicle appraisal
+ * when a grade is surging (>= +12%) or dipping (<= -10%) today.
+ */
+export function getMarketTrendBadge(
+  grade: MetalGradeId,
+  multipliers: Record<MetalGradeId, number>
+): MarketTrendBadge {
+  const mult = multipliers[grade] ?? 1;
+  const deltaPct = Math.round((mult - 1) * 100);
+  if (deltaPct >= 12) {
+    return { status: 'hot', deltaPct, label: `HOT +${deltaPct}%` };
+  }
+  if (deltaPct <= -10) {
+    return { status: 'low', deltaPct, label: `LOW ${deltaPct}%` };
+  }
+  return { status: 'normal', deltaPct, label: null };
 }
 
 export type ToastKind = 'info' | 'reward';
@@ -806,3 +834,67 @@ export function endShiftTapDecision(
   if (armedAtMs !== null && nowMs - armedAtMs <= END_SHIFT_CONFIRM_MS) return 'end';
   return 'arm';
 }
+
+/**
+ * Picks the single highest-priority active mill contract for subtle HUD display:
+ * prefers highest completion ratio first, then fewest days left, then highest bonus.
+ */
+export function pickPriorityContract(contracts: readonly MillContract[]): MillContract | null {
+  const active = contracts.filter((c) => !c.completed && c.targetKg > 0);
+  if (active.length === 0) return null;
+  return [...active].sort((a, b) => {
+    const pctA = a.deliveredKg / a.targetKg;
+    const pctB = b.deliveredKg / b.targetKg;
+    if (pctA > 0 || pctB > 0) {
+      if (Math.abs(pctB - pctA) > 0.01) return pctB - pctA;
+    }
+    if (a.daysLeft !== b.daysLeft) return a.daysLeft - b.daysLeft;
+    return b.bonusPct - a.bonusPct;
+  })[0];
+}
+
+export interface ContractOpportunity {
+  contract: MillContract;
+  viaProcessing: boolean;
+}
+
+const PROCESSING_GRADE_TARGETS: Partial<Record<MetalGradeId, readonly MetalGradeId[]>> = {
+  insulated_copper_wire: ['bare_bright_copper', 'copper_ingot'],
+  bare_bright_copper: ['copper_ingot'],
+  copper_pipe: ['copper_ingot'],
+  aluminum_can: ['aluminum_bale', 'aluminum_ingot'],
+  aluminum_sheet: ['aluminum_bale', 'aluminum_ingot'],
+  crushed_vehicle_shell: ['ferrous_steel'],
+};
+
+/**
+ * Finds the best active uncompleted mill contract a scrap grade can fulfill
+ * either directly on the Platform Scale or after stripping/baling/smelting/separating.
+ */
+export function findContractOpportunityForGrade(
+  grade: MetalGradeId,
+  contracts: readonly MillContract[]
+): ContractOpportunity | null {
+  const active = contracts.filter((c) => !c.completed && c.daysLeft > 0);
+  if (active.length === 0) return null;
+
+  const direct = active
+    .filter((c) => c.targetGrade === grade)
+    .sort((a, b) => b.bonusPct - a.bonusPct)[0];
+  if (direct) {
+    return { contract: direct, viaProcessing: false };
+  }
+
+  const refinedTargets = PROCESSING_GRADE_TARGETS[grade];
+  if (!refinedTargets || refinedTargets.length === 0) return null;
+
+  const indirect = active
+    .filter((c) => refinedTargets.includes(c.targetGrade))
+    .sort((a, b) => b.bonusPct - a.bonusPct)[0];
+  if (indirect) {
+    return { contract: indirect, viaProcessing: true };
+  }
+
+  return null;
+}
+

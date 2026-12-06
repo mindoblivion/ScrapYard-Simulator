@@ -1,8 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import React from 'react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PresenceContext } from 'framer-motion';
 import { PresenceLayer } from '../PresenceLayer';
+import { CustomerNegotiationSheet } from '../CustomerNegotiationSheet';
+import { YardModals } from '../YardModals';
+import { PassStoreSheet } from '../PassStoreSheet';
+import { generateCustomerDelivery } from '../../sim/customers';
+import { useGameStore } from '../../sim/store';
 import { END_SHIFT_CONFIRM_MS, endShiftTapDecision } from '../../sim/simulatorSystems';
+
+vi.mock('framer-motion', async () => {
+  const actual = await vi.importActual<typeof import('framer-motion')>('framer-motion');
+  return {
+    ...actual,
+    AnimatePresence: ({ children }: { children?: ReactNode }) => children ?? null,
+  };
+});
 
 function render(isPresent: boolean) {
   return renderToStaticMarkup(
@@ -48,5 +63,92 @@ describe('END SHIFT two-tap confirm', () => {
   });
   it('with the clock run out, one tap ends the shift', () => {
     expect(endShiftTapDecision(null, 5, 0)).toBe('end');
+  });
+});
+
+describe('Priority UI sheets render new controls & translations cleanly', () => {
+  beforeEach(async () => {
+    await useGameStore.getState().resetNewGame();
+    vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_sub, getSnapshot) => getSnapshot());
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders live offer margin feedback inside CustomerNegotiationSheet', () => {
+    const mults = useGameStore.getState().marketMultipliers;
+    const { customer, worldItems } = generateCustomerDelivery(1, 5, mults, 'regular');
+    useGameStore.setState({
+      activeCustomer: customer,
+      items: worldItems,
+      negotiationModalOpen: true,
+    });
+
+    const html = renderToStaticMarkup(<CustomerNegotiationSheet />);
+    expect(html).toContain('data-testid="cust-est-margin"');
+    expect(html).toContain('EST. MARGIN AT OFFER');
+  });
+
+  it('renders EOD streak/new-record strip, contract overlap, and Ledger Hot & Orders filter', () => {
+    useGameStore.setState((s) => ({
+      endOfDayModalOpen: true,
+      endOfDaySummary: {
+        dayCompleted: 2,
+        grossSales: 820,
+        scrapPurchases: 200,
+        vehiclePurchases: 0,
+        operatingExpenses: 25,
+        upkeepCharged: 65,
+        netProfit: 530,
+        kgSold: 140,
+        contractsCompleted: 1,
+        forecast: [{ grade: 'copper_ingot', deltaPct: 18, headline: 'Copper up' }],
+        profitableStreak: 3,
+        bestShiftProfit: 530,
+        isNewBestProfit: true,
+      },
+      contracts: [
+        {
+          id: 'ctr_cu',
+          buyerName: 'Phoenix Mill',
+          title: 'Copper Ingots',
+          targetGrade: 'copper_ingot',
+          targetKg: 40,
+          deliveredKg: 0,
+          bonusPct: 28,
+          repReward: 10,
+          daysLeft: 2,
+          completed: false,
+        },
+      ],
+      settings: { ...s.settings, language: 'en' },
+    }));
+
+    const eodHtml = renderToStaticMarkup(<YardModals />);
+    expect(eodHtml).toContain('data-testid="eod-records"');
+    expect(eodHtml).toContain('PROFIT STREAK: 3');
+    expect(eodHtml).toContain('BEST SHIFT: $530');
+    expect(eodHtml).toContain('NEW RECORD');
+    expect(eodHtml).toContain('Active Mill Order (+28%)');
+
+    useGameStore.setState({ endOfDayModalOpen: false, ledgerModalOpen: true });
+    const ledgerHtml = renderToStaticMarkup(<YardModals />);
+    expect(ledgerHtml).toContain('data-testid="price-filter-all"');
+    expect(ledgerHtml).toContain('data-testid="price-filter-priority"');
+    expect(ledgerHtml).toContain('Hot &amp; Orders');
+  });
+
+  it('renders PassStoreSheet in Spanish when language is set to es', () => {
+    useGameStore.setState((s) => ({
+      passStoreOpen: true,
+      passStoreSource: 'pause',
+      settings: { ...s.settings, language: 'es' },
+    }));
+
+    const html = renderToStaticMarkup(<PassStoreSheet />);
+    expect(html).toContain('PASE DE DUEÑO');
+    expect(html).toContain('Restaurar compras');
+    expect(html).toContain('Grúa manipuladora');
   });
 });

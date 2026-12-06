@@ -115,15 +115,31 @@ export function TitleScreen() {
                       <strong>{t('title.yard', { slot: s.slot })}</strong>
                       {locked && (
                         <span className="locked-chip">
-                          <Lock size={11} /> Owner Pass
+                          <Lock size={11} /> {t('title.ownerPassBadge')}
                         </span>
                       )}
                     </div>
                     <small>
                       {s.exists
-                        ? `Day ${s.dayNumber} · $${Math.round(s.cash ?? 0).toLocaleString()} · Lv ${level}`
+                        ? t('title.slotMeta', {
+                            day: s.dayNumber ?? 1,
+                            cash: `$${Math.round(s.cash ?? 0).toLocaleString()}`,
+                            lv: level,
+                          })
                         : t('title.empty')}
                     </small>
+                    {s.exists && ((s.profitableStreak ?? 0) > 0 || (s.bestShiftProfit ?? 0) > 0) && (
+                      <small style={{ color: '#fbbf24' }}>
+                        {(s.profitableStreak ?? 0) > 0
+                          ? t('title.slotStreak', {
+                              streak: s.profitableStreak ?? 0,
+                              best: `$${Math.round(s.bestShiftProfit ?? 0).toLocaleString()}`,
+                            })
+                          : t('title.slotBestOnly', {
+                              best: `$${Math.round(s.bestShiftProfit ?? 0).toLocaleString()}`,
+                            })}
+                      </small>
+                    )}
                     {confirmSlot === s.slot ? (
                       <div className="title-slot-actions">
                         <button type="button" className="menu-btn danger" onClick={() => void go(s.slot, true)}>
@@ -183,12 +199,12 @@ export function TitleScreen() {
               onClick={() => useGameStore.getState().setPassStoreOpen(true, 'title')}
             >
               {ownsPass ? <Trophy size={16} /> : <Crown size={16} />}
-              <span>{ownsPass ? 'Owner Pass active' : 'Yard Owner Pass'}</span>
+              <span>{ownsPass ? t('title.passActive') : t('title.pass')}</span>
             </button>
           </div>
         </div>
       </div>
-      <div className="title-version">v{APP_VERSION} · Saves stay on this device</div>
+      <div className="title-version">{t('title.footer', { v: APP_VERSION })}</div>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { ContaminationType, MetalGradeId, WireCondition } from './materials
 import {
   createInitialDailyStreak,
   createInitialYardRank,
+  normalizeYardRank,
   type DailyStreakState,
   type YardRankState,
 } from './yardRank';
@@ -856,6 +857,8 @@ export interface SaveSlotSummary {
   dayNumber?: number;
   cash?: number;
   xp?: number;
+  profitableStreak?: number;
+  bestShiftProfit?: number;
   savedAtIso?: string;
 }
 
@@ -863,12 +866,15 @@ export interface SaveSlotSummary {
 export async function readSaveSlotSummary(slot: SaveSlot): Promise<SaveSlotSummary> {
   const save = await loadLatestSave(slot);
   if (!save) return { slot, exists: false };
+  const yr = normalizeYardRank(save.data.yardRank);
   return {
     slot,
     exists: true,
     dayNumber: save.data.dayNumber,
     cash: save.data.cash,
     xp: save.data.xp,
+    profitableStreak: yr.profitableStreak,
+    bestShiftProfit: yr.bestShiftProfit,
     savedAtIso: save.savedAtIso,
   };
 }

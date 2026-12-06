@@ -39,14 +39,21 @@ import { ForkliftHud } from './ForkliftHud';
 import { GuideWaypointMeter } from './GuideWaypointMeter';
 import { ObjectiveTracker } from './ObjectiveTracker';
 import { scaleDeckDropPoint } from '../sim/yardLayout';
-import { END_SHIFT_CONFIRM_MS, endShiftTapDecision } from '../sim/simulatorSystems';
+import {
+  END_SHIFT_CONFIRM_MS,
+  endShiftTapDecision,
+  getHotMarketGrades,
+  getMarketTrendBadge,
+} from '../sim/simulatorSystems';
 import { fmtKg } from './units';
+import { useT } from '../i18n/strings';
 
 export function TouchHud({
   dropPointRef,
 }: {
   dropPointRef: React.MutableRefObject<[number, number, number] | null>;
 }) {
+  const t = useT();
   const cash = useGameStore((s) => s.cash);
   const reputation = useGameStore((s) => s.reputation);
   const dayNumber = useGameStore((s) => s.dayNumber);
@@ -64,7 +71,22 @@ export function TouchHud({
   const vehicleCrusher = useGameStore((s) => s.vehicleCrusher);
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
+  const hotGrades = useMemo(() => getHotMarketGrades(marketMultipliers), [marketMultipliers]);
+  const contracts = useGameStore((s) => s.contracts);
+  const activeContractsCount = useMemo(
+    () => contracts.filter((c) => !c.completed).length,
+    [contracts]
+  );
+  const scaleContractMatch = useMemo(() => {
+    const active = contracts.filter((c) => !c.completed);
+    if (active.length === 0) return null;
+    const scaleGrades = new Set(
+      items.filter((i) => i.zone === 'scale' && i.owner !== 'customer_offer').map((i) => i.grade)
+    );
+    return active.find((c) => scaleGrades.has(c.targetGrade)) ?? null;
+  }, [contracts, items]);
   const toastMessage = useGameStore((s) => s.toastMessage);
+  const toastKind = useGameStore((s) => s.toastKind);
   const shiftTimeRemainingSec = useGameStore((s) => s.shiftTimeRemainingSec);
   const showHints = useGameStore((s) => s.settings.showHints !== false);
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
@@ -716,7 +738,9 @@ export function TouchHud({
         const partHint = targetItem.partMeta
           ? ` · Cond ${targetItem.partMeta.conditionPct}%`
           : '';
-        targetSubtitle = `${fmtKg(targetItem.weightKg, 1)} · Est. $${val.toFixed(2)}${wireHint}${baleHint}${ingotHint}${partHint}`;
+        const trend = getMarketTrendBadge(targetItem.grade, marketMultipliers);
+        const hotHint = trend.status === 'hot' && trend.label ? ` · ${trend.label}` : '';
+        targetSubtitle = `${fmtKg(targetItem.weightKg, 1)} · Est. $${val.toFixed(2)}${hotHint}${wireHint}${baleHint}${ingotHint}${partHint}`;
       }
       if (equippedTool === 'magnet') {
         primaryBtnLabel = 'TEST';
@@ -740,8 +764,10 @@ export function TouchHud({
       scaleSummary.customerCheckCount > 0 && scaleSummary.playerCount === 0
         ? `Verifying delivery weight (${fmtKg(scaleSummary.totalWeightKg, 1)})`
         : scaleSummary.playerCount > 0
-          ? `${fmtKg(scaleSummary.totalWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}`
-          : 'Drop scrap onto scale deck first';
+          ? `${fmtKg(scaleSummary.totalWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}${scaleContractMatch ? ` · Order +${scaleContractMatch.bonusPct}%` : ''}`
+          : hotGrades.length > 0
+            ? `Drop scrap on deck · Hot: ${MATERIAL_REGISTRY[hotGrades[0].grade].shortLabel} +${hotGrades[0].deltaPct}%`
+            : 'Drop scrap onto scale deck first';
     primaryBtnLabel = 'SELL';
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'scale_clear') {
@@ -1134,7 +1160,11 @@ export function TouchHud({
           onPointerCancel={onLookPointerUp}
         />
         <ForkliftHud />
-        {toastMessage && <div className="toast-banner">{toastMessage}</div>}
+        {toastMessage && (
+          <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`}>
+            {toastMessage}
+          </div>
+        )}
       </div>
     );
   }
@@ -1152,12 +1182,12 @@ export function TouchHud({
       <header className="hud-top-bar" ref={topBarRef}>
         <div className="telemetry-group">
           <div className="stat-pill cash-pill">
-            <span className="stat-label">CASH</span>
+            <span className="stat-label">{t('hud.cash')}</span>
             <span className="stat-value tabular">${cash.toFixed(2)}</span>
           </div>
           <div className="stat-pill">
             <Star size={14} className="accent-icon" />
-            <span className="stat-value tabular">REP {reputation}</span>
+            <span className="stat-value tabular">{t('hud.rep')} {reputation}</span>
           </div>
           <button
             type="button"
@@ -1197,7 +1227,7 @@ export function TouchHud({
             aria-label={endShiftArmed ? 'Tap again to end the shift' : 'End shift'}
           >
             <Sunset size={14} />
-            <span>{endShiftArmed ? 'TAP AGAIN TO END' : 'END SHIFT'}</span>
+            <span>{endShiftArmed ? t('hud.endShiftConfirm') : t('hud.endShift')}</span>
           </button>
           <div className="stat-pill scale-pill">
             <Scale size={14} className="green-icon" />
@@ -1253,7 +1283,9 @@ export function TouchHud({
             aria-label="Open market ledger"
           >
             <ClipboardList size={18} />
-            <span className="btn-mini-label">LEDGER</span>
+            <span className="btn-mini-label">
+              {t('hud.ledger')}{activeContractsCount > 0 ? ` · ${activeContractsCount}` : ''}
+            </span>
           </button>
           <button
             type="button"
@@ -1336,34 +1368,38 @@ export function TouchHud({
         <div className="held-banner">
           <PackageOpen size={16} />
           <span>
-            CARRYING:{' '}
+            CARRY:{' '}
             {heldItem.partMeta
               ? heldItem.partMeta.label
               : MATERIAL_REGISTRY[heldItem.claimedGrade ?? heldItem.grade].shortLabel}{' '}
-            —{' '}
+            →{' '}
             {heldItem.partMeta
-              ? 'Store on Parts Rack or weigh on Platform Scale to sell'
+              ? 'Parts Rack or Scale'
               : heldItem.grade === 'copper_ingot' || heldItem.grade === 'aluminum_ingot'
-                ? 'Cast Metal Ingot — weigh on Platform Scale for premium payout'
+                ? 'Scale (Premium Ingot)'
                 : heldItem.grade === 'foundry_slag'
-                  ? 'Weigh Foundry Slag on Platform Scale for byproduct recovery'
+                  ? 'Scale (Byproduct)'
                   : (heldItem.grade === 'bare_bright_copper' || heldItem.grade === 'copper_pipe') &&
                       heldItem.owner !== 'customer_offer'
-                    ? 'Charge Foundry (Copper Stream), Copper Bin (+15%), or Scale'
+                    ? 'Foundry, Copper Bin (+15%), or Scale'
                     : heldItem.grade === 'aluminum_bale'
-                      ? 'Charge Foundry (Aluminum Stream), South Storage Pallet, or Scale'
+                      ? 'Foundry, Bale Pallet, or Scale'
                       : (heldItem.grade === 'aluminum_can' || heldItem.grade === 'aluminum_sheet') &&
                           heldItem.owner !== 'customer_offer'
-                        ? 'Load Baler, Charge Foundry, Aluminum Bin (+15%), or Scale'
+                        ? 'Baler, Foundry, Al. Bin (+15%), or Scale'
                         : heldItem.grade === 'insulated_copper_wire' &&
                             heldItem.owner !== 'customer_offer'
-                          ? 'Feed to Wire Stripper or weigh on Scale'
-                          : 'Aim at Scale or Bin & tap PLACE'}
+                          ? 'Wire Stripper or Scale'
+                          : 'Aim at Scale or Bin & PLACE'}
           </span>
         </div>
       )}
 
-      {toastMessage && <div className="toast-banner">{toastMessage}</div>}
+      {toastMessage && (
+        <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`}>
+          {toastMessage}
+        </div>
+      )}
 
       <div className="reticle-wrap">
         <div className={`reticle-dot ${primaryBtnActive ? 'active' : ''}`} />
@@ -1385,7 +1421,7 @@ export function TouchHud({
           onClick={() => setEquippedTool('hands')}
         >
           <Hand size={16} />
-          <span>HANDS</span>
+          <span>{t('hud.hands')}</span>
           {inputMode === 'keys' && <span className="key-chip">1</span>}
         </button>
         <button
@@ -1394,7 +1430,7 @@ export function TouchHud({
           onClick={() => setEquippedTool('magnet')}
         >
           <Magnet size={16} />
-          <span>MAGNET</span>
+          <span>{t('hud.magnet')}</span>
           {inputMode === 'keys' && <span className="key-chip">2</span>}
         </button>
       </div>
@@ -1424,7 +1460,7 @@ export function TouchHud({
             className="secondary-action-btn"
             onClick={() => placeHeldScrap(dropPointRef.current ?? undefined)}
           >
-            DROP
+            {t('hud.drop')}
             {inputMode === 'keys' && <span className="key-chip">F</span>}
           </button>
         )}

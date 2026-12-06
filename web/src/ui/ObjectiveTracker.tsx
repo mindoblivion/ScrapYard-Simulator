@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { Target } from 'lucide-react';
+import { MATERIAL_REGISTRY } from '../sim/materials';
 import { getActiveObjective } from '../sim/objectives';
 import { computeMetrics } from '../sim/progression';
+import { pickPriorityContract, type MillContract } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
 import { shiftQuotaTargets, shiftStars } from '../sim/yardRank';
+import { fmtKg } from './units';
 import './juiceV1.css';
 
 /**
@@ -27,6 +30,8 @@ export function ObjectiveTracker() {
   const batches = useGameStore((s) => s.foundry.totalBatchesCompleted);
   const upgrades = useGameStore((s) => s.upgrades);
   const shiftGross = useGameStore((s) => s.dailyStats.grossSales);
+  const contracts = useGameStore((s) => s.contracts);
+  const priorityContract = useMemo(() => pickPriorityContract(contracts), [contracts]);
 
   const active = useMemo(() => {
     const metrics = computeMetrics({
@@ -59,34 +64,45 @@ export function ObjectiveTracker() {
   ]);
 
   // Nothing left to chase: the chip would just be noise.
-  if (!active) return null;
+  if (!active && !priorityContract) return null;
 
-  const pct = Math.round(active.progress * 100);
+  const pct = active ? Math.round(active.progress * 100) : 0;
 
   return (
     <button
       type="button"
-      className={`objective-chip${active.done ? ' ready' : ''}`}
+      className={`objective-chip${active?.done ? ' ready' : ''}`}
       onClick={() => setObjectivesOpen(true)}
-      aria-label={`Current objective: ${active.def.title}. ${pct}% complete. Open campaign.`}
+      aria-label={
+        active
+          ? `Current objective: ${active.def.title}. ${pct}% complete. Open campaign.`
+          : 'Open campaign and contracts.'
+      }
       data-testid="objective-chip"
     >
       <span className="objective-chip-icon">
         <Target size={13} />
       </span>
       <span className="objective-chip-body">
-        <span className="objective-chip-title">{active.def.title}</span>
-        <span className="objective-chip-track">
-          <span
-            className="objective-chip-fill"
-            style={{ width: `${active.done ? 100 : pct}%` }}
-          />
-        </span>
+        {active && (
+          <>
+            <span className="objective-chip-title">{active.def.title}</span>
+            <span className="objective-chip-track">
+              <span
+                className="objective-chip-fill"
+                style={{ width: `${active.done ? 100 : pct}%` }}
+              />
+            </span>
+          </>
+        )}
         <QuotaLine gross={shiftGross} day={dayNumber} />
+        {priorityContract && <ContractLine contract={priorityContract} />}
       </span>
-      <span className="objective-chip-pct tabular">
-        {active.done ? 'BANK' : `${pct}%`}
-      </span>
+      {active && (
+        <span className="objective-chip-pct tabular">
+          {active.done ? 'BANK' : `${pct}%`}
+        </span>
+      )}
     </button>
   );
 }
@@ -104,6 +120,19 @@ function QuotaLine({ gross, day }: { gross: number; day: number }) {
       </span>{' '}
       ${Math.floor(gross)}
       {next !== null ? ` / $${next}` : ' · max'}
+    </span>
+  );
+}
+
+function ContractLine({ contract }: { contract: MillContract }) {
+  const mat = MATERIAL_REGISTRY[contract.targetGrade]?.shortLabel ?? contract.targetGrade;
+  return (
+    <span
+      className={`objective-chip-contract tabular${contract.daysLeft <= 1 ? ' urgent' : ''}`}
+      data-testid="contract-line"
+    >
+      Order: {fmtKg(contract.deliveredKg, 0)}/{fmtKg(contract.targetKg, 0)} {mat} (+
+      {contract.bonusPct}% · {contract.daysLeft}d)
     </span>
   );
 }

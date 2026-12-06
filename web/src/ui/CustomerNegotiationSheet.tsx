@@ -12,16 +12,23 @@ import {
   computeEffectiveItemResaleValue,
   computeMaterialSpotPrice,
 } from '../sim/materials';
+import {
+  findContractOpportunityForGrade,
+  getMarketTrendBadge,
+} from '../sim/simulatorSystems';
+import { useT } from '../i18n/strings';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
 
 export function CustomerNegotiationSheet() {
+  const t = useT();
   const open = useGameStore((s) => s.negotiationModalOpen);
   const customer = useGameStore((s) => s.activeCustomer);
   const items = useGameStore((s) => s.items);
   const cash = useGameStore((s) => s.cash);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
+  const contracts = useGameStore((s) => s.contracts);
 
   const setNegotiationModalOpen = useGameStore((s) => s.setNegotiationModalOpen);
   const submitCustomerOffer = useGameStore((s) => s.submitCustomerOffer);
@@ -107,6 +114,7 @@ export function CustomerNegotiationSheet() {
         const canAffordAsk = cash >= activeAsk;
         const maxOffer = Math.max(1, Math.floor(Math.min(cash, activeAsk * 1.1) * 100) / 100);
         const minOffer = Math.max(1, (customer.lastPlayerOffer ?? 0) + 0.5);
+        const estMargin = Math.round((inspectionSummary.revealedEstValue - offerInput) * 100) / 100;
 
         const adjustOffer = (delta: number) => {
           const next = Math.max(1, Math.min(cash, Math.round((offerInput + delta) * 100) / 100));
@@ -125,7 +133,7 @@ export function CustomerNegotiationSheet() {
                 {customer.personalityLabel}
               </span>
               <span className="patience-pill tabular">
-                PATIENCE {customer.patience}/{customer.maxRounds}
+                {t('cust.patience', { p: customer.patience, max: customer.maxRounds })}
               </span>
             </div>
             <h2>{customer.name}</h2>
@@ -137,7 +145,7 @@ export function CustomerNegotiationSheet() {
             type="button"
             className="modal-close-btn"
             onClick={() => setNegotiationModalOpen(false)}
-            aria-label="Inspect more in yard"
+            aria-label={t('cust.closeAria')}
           >
             <X size={20} />
           </button>
@@ -150,19 +158,28 @@ export function CustomerNegotiationSheet() {
           <div className="inspect-chip">
             <Magnet size={14} />
             <span className="tabular">
-              Magnet {inspectionSummary.magnetDone}/{customer.items.length}
+              {t('cust.magnetCount', {
+                done: inspectionSummary.magnetDone,
+                total: customer.items.length,
+              })}
             </span>
           </div>
           <div className="inspect-chip">
             <Eye size={14} />
             <span className="tabular">
-              Visual {inspectionSummary.visualDone}/{customer.items.length}
+              {t('cust.visualCount', {
+                done: inspectionSummary.visualDone,
+                total: customer.items.length,
+              })}
             </span>
           </div>
           <div className="inspect-chip">
             <Scale size={14} />
             <span className="tabular">
-              Scaled {inspectionSummary.weighedDone}/{customer.items.length}
+              {t('cust.scaledCount', {
+                done: inspectionSummary.weighedDone,
+                total: customer.items.length,
+              })}
             </span>
           </div>
         </div>
@@ -171,16 +188,33 @@ export function CustomerNegotiationSheet() {
           {customer.items.map((spec) => {
             const worldItem = items.find((i) => i.id === spec.itemId);
             const scaled = worldItem?.zone === 'scale';
+            const discoveredIron =
+              spec.magnetChecked && spec.contaminationType === 'iron_core';
+            const effectiveGrade = discoveredIron ? 'ferrous_steel' : spec.claimedGrade;
+            const trend = getMarketTrendBadge(effectiveGrade, marketMultipliers);
+            const contractOpp = findContractOpportunityForGrade(effectiveGrade, contracts);
             return (
               <div key={spec.itemId} className="delivery-item-row">
                 <div className="delivery-item-main">
                   <strong>
-                    Claimed: {MATERIAL_REGISTRY[spec.claimedGrade].shortLabel}
+                    {t('cust.claimed', {
+                      label: MATERIAL_REGISTRY[spec.claimedGrade].shortLabel,
+                    })}
+                    {trend.label && (
+                      <span className={`trend-badge ${trend.status}`}>{trend.label}</span>
+                    )}
+                    {contractOpp && (
+                      <span className="trend-badge hot">
+                        {t(contractOpp.viaProcessing ? 'order.processBadge' : 'order.badge', {
+                          bonus: contractOpp.contract.bonusPct,
+                        })}
+                      </span>
+                    )}
                   </strong>
                   <span className="tabular">
                     {scaled
-                      ? `Scaled: ${fmtKg(spec.weightKg, 1)}`
-                      : 'Unweighed (on pad)'}
+                      ? t('cust.scaledWeight', { weight: fmtKg(spec.weightKg, 1) })
+                      : t('cust.unweighed')}
                   </span>
                 </div>
                 <div className="delivery-item-clues">
@@ -194,11 +228,11 @@ export function CustomerNegotiationSheet() {
                       }
                     >
                       {spec.magnetResult === 'magnetic'
-                        ? 'Magnet: SNAPS (Ferrous!)'
-                        : 'Magnet: Non-Ferrous'}
+                        ? t('cust.magnetSnaps')
+                        : t('cust.magnetClear')}
                     </span>
                   ) : (
-                    <span className="clue-muted">Magnet: Untested</span>
+                    <span className="clue-muted">{t('cust.magnetUntested')}</span>
                   )}
                   {spec.visualChecked ? (
                     <span
@@ -212,7 +246,7 @@ export function CustomerNegotiationSheet() {
                       {spec.visualFinding}
                     </span>
                   ) : (
-                    <span className="clue-muted">Visual: Not inspected</span>
+                    <span className="clue-muted">{t('cust.visualUntested')}</span>
                   )}
                 </div>
               </div>
@@ -222,14 +256,14 @@ export function CustomerNegotiationSheet() {
 
         <div className="valuation-banner">
           <div>
-            <span className="stat-label">EST. RESALE (BASED ON CHECKS)</span>
+            <span className="stat-label">{t('cust.estResale')}</span>
             <strong className="tabular">
               ${inspectionSummary.revealedEstValue.toFixed(2)}
             </strong>
           </div>
           <div className="ask-box">
             <span className="stat-label">
-              {customer.currentCounterPrice ? 'COUNTEROFFER' : 'ASKING PRICE'}
+              {customer.currentCounterPrice ? t('cust.counteroffer') : t('cust.askingPrice')}
             </span>
             <strong className="tabular">${activeAsk.toFixed(2)}</strong>
           </div>
@@ -238,15 +272,24 @@ export function CustomerNegotiationSheet() {
         {inspectionSummary.hasWarning && (
           <div className="warning-strip">
             <AlertTriangle size={15} />
-            <span>Contamination or hidden iron detected — bid lower or walk away!</span>
+            <span>{t('cust.warningContam')}</span>
           </div>
         )}
 
         {/* Offer Builder */}
         <div className="offer-controls">
           <div className="offer-header">
-            <span>YOUR OFFER</span>
-            <strong className="tabular">${offerInput.toFixed(2)}</strong>
+            <span>{t('cust.yourOffer')}</span>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <span
+                className={`tabular ${estMargin >= 0 ? 'trend-up' : 'trend-down'}`}
+                data-testid="cust-est-margin"
+                style={{ fontWeight: 700 }}
+              >
+                {t('cust.estMargin')}: {estMargin >= 0 ? '+' : '-'}${Math.abs(estMargin).toFixed(2)}
+              </span>
+              <strong className="tabular">${offerInput.toFixed(2)}</strong>
+            </div>
           </div>
           <input
             type="range"
@@ -279,7 +322,7 @@ export function CustomerNegotiationSheet() {
             onClick={() => submitCustomerOffer(offerInput)}
             disabled={cash < 1}
           >
-            <span>Offer ${offerInput.toFixed(2)}</span>
+            <span>{t('cust.offerBtn', { amount: offerInput.toFixed(2) })}</span>
           </button>
           <button
             type="button"
@@ -288,21 +331,21 @@ export function CustomerNegotiationSheet() {
             disabled={!canAffordAsk}
           >
             <CheckCircle2 size={16} />
-            <span>Buy ${activeAsk.toFixed(2)}</span>
+            <span>{t('cust.buyBtn', { amount: activeAsk.toFixed(2) })}</span>
           </button>
           <button
             type="button"
             className="menu-btn"
             onClick={() => setNegotiationModalOpen(false)}
           >
-            <span>Inspect More</span>
+            <span>{t('cust.inspectMore')}</span>
           </button>
           <button
             type="button"
             className="menu-btn danger"
             onClick={declineCustomer}
           >
-            <span>Decline</span>
+            <span>{t('cust.decline')}</span>
           </button>
         </div>
           </>

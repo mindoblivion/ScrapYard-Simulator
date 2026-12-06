@@ -133,6 +133,9 @@ export function VehicleCrusherStation() {
         beaconMatRef.current.emissiveIntensity = 0.35 + pulse * 0.95;
       } else if (cur.cyclePhase === 'compressing' || cur.cyclePhase === 'retracting') {
         beaconMatRef.current.emissiveIntensity = 0.88;
+      } else if (cur.uncollectedOutput) {
+        const pulse = (Math.sin(performance.now() * 0.006) + 1) * 0.5;
+        beaconMatRef.current.emissiveIntensity = 0.4 + pulse * 0.65;
       } else if (cur.hydraulicPowerOn) {
         beaconMatRef.current.emissiveIntensity = 0.45;
       } else {
@@ -154,9 +157,11 @@ export function VehicleCrusherStation() {
     ? '#EF4444'
     : crusher.cyclePhase === 'compressing' || crusher.cyclePhase === 'retracting'
       ? '#22C55E'
-      : crusher.hydraulicPowerOn
-        ? '#38BDF8'
-        : '#64748B';
+      : crusher.uncollectedOutput
+        ? '#10B981'
+        : crusher.hydraulicPowerOn
+          ? '#38BDF8'
+          : '#64748B';
 
   const shellScaleY = Math.max(0.24, 1 - crusher.crushProgress * 0.72);
 

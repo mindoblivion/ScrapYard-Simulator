@@ -19,6 +19,8 @@ import {
   FORKLIFT_CONFIG,
   computeForkTipsPosition,
   forkliftNextActionHint,
+  getForkliftLoadProfitSignals,
+  getForkliftYardDispatchSummary,
   scanForkliftPickupCandidates,
 } from '../sim/forklift';
 import {
@@ -27,6 +29,7 @@ import {
 } from '../sim/foundry';
 import { isPointInsideScale, useGameStore } from '../sim/store';
 import { fmtKg } from './units';
+import { useT } from '../i18n/strings';
 
 /**
  * Read a store value at most every `ms` milliseconds. The forklift object and
@@ -48,6 +51,7 @@ function useThrottledStore<T>(select: (s: ReturnType<typeof useGameStore.getStat
 }
 
 export function ForkliftHud() {
+  const t = useT();
   const throttled = useThrottledStore((s) => s.forklift);
   const engineRunning = useGameStore((s) => s.forklift.engineRunning);
   const parkingBrake = useGameStore((s) => s.forklift.parkingBrake);
@@ -55,6 +59,14 @@ export function ForkliftHud() {
   const isMounted = useGameStore((s) => s.forklift.isMounted);
   const forklift = { ...throttled, engineRunning, parkingBrake, carriedLoad, isMounted };
   const items = useThrottledStore((s) => s.items);
+  const marketMultipliers = useGameStore((s) => s.marketMultipliers);
+  const contracts = useGameStore((s) => s.contracts);
+  const foundryReady = useThrottledStore((s) => ({
+    cyclePhase: s.foundry.cyclePhase,
+    activeBatchOutput: s.foundry.activeBatchOutput,
+  }));
+  const balerReady = useThrottledStore((s) => s.hydraulicBaler.uncollectedBale);
+  const crusherReady = useThrottledStore((s) => s.vehicleCrusher.uncollectedOutput);
   const cameraMode = useGameStore((s) => s.cameraMode);
 
   const toggleForkliftEngine = useGameStore((s) => s.toggleForkliftEngine);
@@ -67,6 +79,24 @@ export function ForkliftHud() {
   const cycleForkliftCamera = useGameStore((s) => s.cycleForkliftCamera);
   const dismountForklift = useGameStore((s) => s.dismountForklift);
   const setHelpOpen = useGameStore((s) => s.setHelpOpen);
+
+  const loadSignals = useMemo(
+    () => getForkliftLoadProfitSignals(carriedLoad, items, marketMultipliers, contracts),
+    [carriedLoad, items, marketMultipliers, contracts]
+  );
+  const carriedScaleValue = loadSignals.scaleValue;
+
+  const dispatchNotices = useMemo(() => {
+    if (!isMounted || carriedLoad) return [];
+    return getForkliftYardDispatchSummary({
+      items,
+      foundry: foundryReady,
+      hydraulicBaler: { uncollectedBale: balerReady },
+      vehicleCrusher: { uncollectedOutput: crusherReady },
+      marketMultipliers,
+      contracts,
+    });
+  }, [isMounted, carriedLoad, items, foundryReady, balerReady, crusherReady, marketMultipliers, contracts]);
 
   if (!forklift.isMounted) return null;
 
@@ -139,12 +169,12 @@ export function ForkliftHud() {
       {/* ============================================================ */}
       <div className="forklift-top-strip">
         <div className="forklift-badge">
-          <span className="forklift-badge-title">CAT-16 DIESEL FORKLIFT</span>
+          <span className="forklift-badge-title">{t('forklift.title')}</span>
           <span className={`forklift-badge-tag ${forklift.engineRunning ? 'engine-on' : 'engine-off'}`}>
-            {forklift.engineRunning ? 'ENGINE RUNNING' : 'ENGINE OFF'}
+            {forklift.engineRunning ? t('forklift.engineOn') : t('forklift.engineOff')}
           </span>
           {forklift.parkingBrake && (
-            <span className="forklift-badge-tag brake-on">PARK BRAKE SET</span>
+            <span className="forklift-badge-tag brake-on">{t('forklift.parkBrake')}</span>
           )}
         </div>
 
@@ -218,7 +248,7 @@ export function ForkliftHud() {
             aria-label="Open controls and help"
           >
             <CircleHelp size={15} />
-            <span>HELP</span>
+            <span>{t('forklift.help')}</span>
           </button>
           <button
             type="button"
@@ -236,7 +266,7 @@ export function ForkliftHud() {
             title="Dismount Forklift"
           >
             <LogOut size={15} />
-            <span>EXIT CAB [Q]</span>
+            <span>{t('forklift.exitCab')}</span>
           </button>
         </div>
       </div>
@@ -250,9 +280,20 @@ export function ForkliftHud() {
             <div className="forklift-load-header">
               <Package size={18} className="load-icon" />
               <div className="load-title-box">
-                <span className="load-title">{forklift.carriedLoad.label}</span>
-                <span className="load-details">
+                <span className="load-title">
+                  {forklift.carriedLoad.label}
+                  {loadSignals.hotLabel && (
+                    <span className="trend-badge hot">{loadSignals.hotLabel}</span>
+                  )}
+                  {loadSignals.matchingContract && (
+                    <span className="trend-badge hot">
+                      Order +{loadSignals.matchingContract.bonusPct}%
+                    </span>
+                  )}
+                </span>
+                <span className="load-details tabular">
                   Total Weight: {fmtKg(forklift.carriedLoad.totalWeightKg, 0)}
+                  {carriedScaleValue > 0 ? ` · Est. $${carriedScaleValue.toFixed(2)}` : ''}
                   {isOverScale
                     ? ' · ON PLATFORM SCALE DECK!'
                     : isOverFoundryCharge
@@ -275,7 +316,7 @@ export function ForkliftHud() {
               <ArrowDown size={18} />
               <span>
                 {isOverScale
-                  ? 'DEPOSIT ONTO SCALE DECK (WEIGH & SELL) [E]'
+                  ? `DEPOSIT ONTO SCALE (+$${carriedScaleValue.toFixed(2)}) [E]`
                   : isOverFoundryCharge
                     ? 'STAGE ONTO FOUNDRY CHARGE PAD [E]'
                     : isOverFoundryCooling
@@ -315,6 +356,19 @@ export function ForkliftHud() {
             <span className="idle-hint" data-testid="forklift-next-hint">
               {forkliftNextActionHint(forklift)}
             </span>
+            {dispatchNotices.length > 0 && (
+              <div className="forklift-dispatch-strip" data-testid="forklift-dispatch-strip">
+                {dispatchNotices.map((n) => (
+                  <span key={n.key} className="forklift-dispatch-chip tabular">
+                    <Package size={12} />
+                    <span>
+                      {n.label} · {n.zoneHint}
+                      {n.urgentTag ? ` · ${n.urgentTag}` : ''}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -325,7 +379,7 @@ export function ForkliftHud() {
       <div className="forklift-bottom-controls">
         {/* --- LEFT: DRIVE & STEER CONTROLS --- */}
         <div className="forklift-control-group drive-cluster">
-          <div className="cluster-header">DRIVE & STEERING</div>
+          <div className="cluster-header">{t('forklift.driveCluster')}</div>
           <div className="drive-pad-grid">
             <div className="grid-cell" />
             <button
@@ -402,7 +456,7 @@ export function ForkliftHud() {
               onClick={toggleForkliftEngine}
             >
               <Power size={18} />
-              <span>{forklift.engineRunning ? 'STOP ENGINE [I]' : 'START ENGINE [I]'}</span>
+              <span>{forklift.engineRunning ? t('forklift.stopEngine') : t('forklift.startEngine')}</span>
             </button>
 
             <button
@@ -411,7 +465,7 @@ export function ForkliftHud() {
               onClick={toggleForkliftParkingBrake}
             >
               <Disc size={18} />
-              <span>{forklift.parkingBrake ? 'RELEASE BRAKE [P]' : 'SET BRAKE [P]'}</span>
+              <span>{forklift.parkingBrake ? t('forklift.releaseBrake') : t('forklift.setBrake')}</span>
             </button>
 
             <button
@@ -420,7 +474,7 @@ export function ForkliftHud() {
               onClick={honkForkliftHorn}
             >
               <Volume2 size={18} />
-              <span>HORN [H]</span>
+              <span>{t('forklift.horn')}</span>
             </button>
 
             {forklift.fuelLiters < 40 && (
@@ -430,7 +484,7 @@ export function ForkliftHud() {
                 onClick={refuelForklift}
               >
                 <Fuel size={18} />
-                <span>REFUEL</span>
+                <span>{t('forklift.refuel')}</span>
               </button>
             )}
 
@@ -449,7 +503,7 @@ export function ForkliftHud() {
 
         {/* --- RIGHT: HYDRAULIC MAST CONTROLS --- */}
         <div className="forklift-control-group hydraulic-cluster">
-          <div className="cluster-header">MAST HYDRAULICS</div>
+          <div className="cluster-header">{t('forklift.mastCluster')}</div>
           <div className="hydraulic-levers-grid">
             <div className="lever-col">
               <span className="lever-title">LIFT</span>

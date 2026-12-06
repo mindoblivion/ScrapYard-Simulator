@@ -1,31 +1,78 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { FpsCounter } from './ui/FpsCounter';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { JuiceLayer } from './ui/JuiceLayer';
-import { GameCanvas } from './scene/GameCanvas';
 import { TouchHud } from './ui/TouchHud';
-import { CharacterCustomizer } from './ui/CharacterCustomizer';
 import { YardModals } from './ui/YardModals';
-import { CustomerNegotiationSheet } from './ui/CustomerNegotiationSheet';
-import { WireStripperSheet } from './ui/WireStripperSheet';
-import { HydraulicBalerSheet } from './ui/HydraulicBalerSheet';
-import { VehicleSheet } from './ui/VehicleSheet';
-import { VehicleCrusherSheet } from './ui/VehicleCrusherSheet';
-import { FoundrySheet } from './ui/FoundrySheet';
-import { CareerSheet } from './ui/CareerSheet';
-import { HelpSheet } from './ui/HelpSheet';
 import { TitleScreen } from './ui/TitleScreen';
-import { SettingsSheet } from './ui/SettingsSheet';
-import { AchievementsSheet } from './ui/AchievementsSheet';
-import { ObjectivesSheet } from './ui/ObjectivesSheet';
-import { PassStoreSheet } from './ui/PassStoreSheet';
 import { ExitConfirm } from './ui/ExitConfirm';
-import { useGameStore } from './sim/store';
+import { useGameStore, type GameState } from './sim/store';
 import { handleHostBack } from './ui/hostBack';
 import { initEntitlements, useEntitlements } from './sim/entitlements';
 import { stripPremiumCosmetics } from './sim/characterAppearance';
 import { audioEngine } from './sim/audio';
+
+const GameCanvas = lazy(() => import('./scene/GameCanvas').then((m) => ({ default: m.GameCanvas })));
+const CustomerNegotiationSheet = lazy(() =>
+  import('./ui/CustomerNegotiationSheet').then((m) => ({ default: m.CustomerNegotiationSheet }))
+);
+const WireStripperSheet = lazy(() =>
+  import('./ui/WireStripperSheet').then((m) => ({ default: m.WireStripperSheet }))
+);
+const HydraulicBalerSheet = lazy(() =>
+  import('./ui/HydraulicBalerSheet').then((m) => ({ default: m.HydraulicBalerSheet }))
+);
+const VehicleSheet = lazy(() =>
+  import('./ui/VehicleSheet').then((m) => ({ default: m.VehicleSheet }))
+);
+const VehicleCrusherSheet = lazy(() =>
+  import('./ui/VehicleCrusherSheet').then((m) => ({ default: m.VehicleCrusherSheet }))
+);
+const FoundrySheet = lazy(() =>
+  import('./ui/FoundrySheet').then((m) => ({ default: m.FoundrySheet }))
+);
+const CareerSheet = lazy(() =>
+  import('./ui/CareerSheet').then((m) => ({ default: m.CareerSheet }))
+);
+const HelpSheet = lazy(() =>
+  import('./ui/HelpSheet').then((m) => ({ default: m.HelpSheet }))
+);
+const CharacterCustomizer = lazy(() =>
+  import('./ui/CharacterCustomizer').then((m) => ({ default: m.CharacterCustomizer }))
+);
+const AchievementsSheet = lazy(() =>
+  import('./ui/AchievementsSheet').then((m) => ({ default: m.AchievementsSheet }))
+);
+const ObjectivesSheet = lazy(() =>
+  import('./ui/ObjectivesSheet').then((m) => ({ default: m.ObjectivesSheet }))
+);
+const SettingsSheet = lazy(() =>
+  import('./ui/SettingsSheet').then((m) => ({ default: m.SettingsSheet }))
+);
+const PassStoreSheet = lazy(() =>
+  import('./ui/PassStoreSheet').then((m) => ({ default: m.PassStoreSheet }))
+);
+
+/**
+ * Defers fetching a lazy sheet chunk until its modal flag first opens, then keeps
+ * it mounted so Framer Motion closing animations settle uninterrupted.
+ */
+function LazySheet({
+  selectOpen,
+  children,
+}: {
+  selectOpen: (s: GameState) => boolean;
+  children: ReactNode;
+}) {
+  const open = useGameStore(selectOpen);
+  const [everOpened, setEverOpened] = useState(open);
+  useEffect(() => {
+    if (open) setEverOpened(true);
+  }, [open]);
+  if (!everOpened) return null;
+  return <Suspense fallback={null}>{children}</Suspense>;
+}
 
 export function App() {
   const initialized = useGameStore((s) => s.initialized);
@@ -109,6 +156,39 @@ export function App() {
   }, [textScale, language]);
 
   const inGame = initialized && !titleScreenOpen;
+  // Warm up heavy station & progression sheets during idle time once the yard settles.
+  useEffect(() => {
+    if (!inGame) return undefined;
+    let idleId: number | undefined;
+    const warm = () => {
+      void import('./ui/CustomerNegotiationSheet');
+      void import('./ui/WireStripperSheet');
+      void import('./ui/HydraulicBalerSheet');
+      void import('./ui/VehicleSheet');
+      void import('./ui/FoundrySheet');
+      void import('./ui/VehicleCrusherSheet');
+      void import('./ui/ObjectivesSheet');
+      void import('./ui/CareerSheet');
+      void import('./ui/AchievementsSheet');
+    };
+    const timer = window.setTimeout(() => {
+      const ric = (window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      }).requestIdleCallback;
+      if (typeof ric === 'function') {
+        idleId = ric(warm, { timeout: 4000 });
+      } else {
+        warm();
+      }
+    }, 2800);
+    return () => {
+      window.clearTimeout(timer);
+      const cic = (window as Window & { cancelIdleCallback?: (id: number) => void })
+        .cancelIdleCallback;
+      if (idleId !== undefined && typeof cic === 'function') cic(idleId);
+    };
+  }, [inGame]);
+
   const shellClass = [
     'app-shell',
     highContrast ? 'high-contrast' : '',
@@ -123,28 +203,56 @@ export function App() {
     <main className={shellClass}>
       {inGame ? (
         <>
-          <GameCanvas dropPointRef={dropPointRef} />
+          <Suspense fallback={null}>
+            <GameCanvas dropPointRef={dropPointRef} />
+          </Suspense>
           <LoadingOverlay />
           <TouchHud dropPointRef={dropPointRef} />
-          <CustomerNegotiationSheet />
-          <WireStripperSheet />
-          <HydraulicBalerSheet />
-          <VehicleSheet />
-          <VehicleCrusherSheet />
-          <FoundrySheet />
-          <CareerSheet />
-          <HelpSheet />
+          <LazySheet selectOpen={(s) => s.negotiationModalOpen}>
+            <CustomerNegotiationSheet />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.stripperModalOpen}>
+            <WireStripperSheet />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.balerModalOpen}>
+            <HydraulicBalerSheet />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.vehicleModalOpen}>
+            <VehicleSheet />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.vehicleCrusherModalOpen}>
+            <VehicleCrusherSheet />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.foundryModalOpen}>
+            <FoundrySheet />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.careerModalOpen}>
+            <CareerSheet />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.helpOpen}>
+            <HelpSheet />
+          </LazySheet>
           <YardModals />
-          <CharacterCustomizer />
-          <AchievementsSheet />
+          <LazySheet selectOpen={(s) => s.customizerOpen}>
+            <CharacterCustomizer />
+          </LazySheet>
+          <LazySheet selectOpen={(s) => s.achievementsOpen}>
+            <AchievementsSheet />
+          </LazySheet>
           <JuiceLayer />
-          <ObjectivesSheet />
+          <LazySheet selectOpen={(s) => s.objectivesOpen}>
+            <ObjectivesSheet />
+          </LazySheet>
         </>
       ) : (
         <TitleScreen />
       )}
-      <SettingsSheet />
-      <PassStoreSheet />
+      <LazySheet selectOpen={(s) => s.settingsOpen}>
+        <SettingsSheet />
+      </LazySheet>
+      <LazySheet selectOpen={(s) => s.passStoreOpen}>
+        <PassStoreSheet />
+      </LazySheet>
       <ExitConfirm />
       {showFps && inGame && <FpsCounter />}
     </main>

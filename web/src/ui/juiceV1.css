@@ -59,3 +59,5 @@
 .objective-chip-quota { font-size: 10px; line-height: 1.1; color: var(--text-muted, #cbd5e1); white-space: nowrap; }
 .objective-chip-quota .q-stars { color: #fbbf24; letter-spacing: 1px; }
 .objective-chip-quota .q-off { color: rgba(255, 255, 255, 0.22); }
+.objective-chip-contract { font-size: 9.5px; line-height: 1.15; color: #93c5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.objective-chip-contract.urgent { color: #fbbf24; font-weight: 700; }

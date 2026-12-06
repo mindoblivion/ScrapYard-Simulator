@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ShiftQuotaPanel } from './ShiftQuotaPanel';
 import {
   ArrowUpCircle,
   CircleHelp,
   Crown,
+  Flame,
   LogOut,
   Settings,
   Trophy,
@@ -29,6 +30,8 @@ import {
 } from '../sim/materials';
 import {
   UPGRADE_SPECS,
+  findContractOpportunityForGrade,
+  getHotMarketGrades,
   getUpgradeCost,
 } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
@@ -40,6 +43,7 @@ export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
     'prices' | 'contracts' | 'upgrades' | 'purchases' | 'vehicles'
   >('prices');
+  const [priceFilter, setPriceFilter] = useState<'all' | 'priority'>('all');
   const prefersReducedMotion = useReducedMotion();
 
   const pauseMenuOpen = useGameStore((s) => s.pauseMenuOpen);
@@ -80,6 +84,25 @@ export function YardModals() {
   const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
   const setPassStoreOpen = useGameStore((s) => s.setPassStoreOpen);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  const dailyJobs = useGameStore((s) => s.progression.dailyJobs.jobs);
+  const dailyJobsDone = dailyJobs.filter((j) => j.completed).length;
+  const hotGrades = useMemo(() => getHotMarketGrades(marketMultipliers), [marketMultipliers]);
+  const sortedMaterials = useMemo(
+    () =>
+      [...MATERIAL_LIST].sort(
+        (a, b) => (marketMultipliers[b.id] ?? 1) - (marketMultipliers[a.id] ?? 1)
+      ),
+    [marketMultipliers]
+  );
+  const priorityMaterials = useMemo(
+    () =>
+      sortedMaterials.filter((mat) => {
+        const pct = Math.round(((marketMultipliers[mat.id] ?? 1) - 1) * 100);
+        return pct >= 12 || Boolean(findContractOpportunityForGrade(mat.id, contracts));
+      }),
+    [sortedMaterials, marketMultipliers, contracts]
+  );
+  const visibleMaterials = priceFilter === 'priority' ? priorityMaterials : sortedMaterials;
   const [confirmNewYard, setConfirmNewYard] = useState(false);
   const t = useT();
   useEffect(() => {
@@ -115,16 +138,14 @@ export function YardModals() {
           >
             <div className="modal-header">
               <div>
-                <h2>END OF DAY {endOfDaySummary.dayCompleted} SHIFT REPORT</h2>
-                <p className="modal-sub">
-                  Daily yard accounting, upkeep settlement & tomorrow&apos;s market bulletin
-                </p>
+                <h2>{t('eod.title', { day: endOfDaySummary.dayCompleted })}</h2>
+                <p className="modal-sub">{t('eod.sub')}</p>
               </div>
               <button
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setEndOfDayModalOpen(false)}
-                aria-label="Close shift report"
+                aria-label={t('eod.closeAria')}
               >
                 <X size={20} />
               </button>
@@ -134,27 +155,27 @@ export function YardModals() {
 
             <div className="eod-ledger-rows">
               <div className="eod-row">
-                <span>Gross Metal & Parts Sales</span>
+                <span>{t('eod.grossSales')}</span>
                 <strong className="trend-up tabular">+${endOfDaySummary.grossSales.toFixed(2)}</strong>
               </div>
               <div className="eod-row">
-                <span>Scrap Deliveries Purchased</span>
+                <span>{t('eod.scrapPurchases')}</span>
                 <strong className="trend-down tabular">-${endOfDaySummary.scrapPurchases.toFixed(2)}</strong>
               </div>
               <div className="eod-row">
-                <span>Salvage Vehicles Purchased</span>
+                <span>{t('eod.vehiclePurchases')}</span>
                 <strong className="trend-down tabular">-${endOfDaySummary.vehiclePurchases.toFixed(2)}</strong>
               </div>
               <div className="eod-row">
-                <span>Power, Fuel & Upgrades</span>
+                <span>{t('eod.operatingExpenses')}</span>
                 <strong className="trend-down tabular">-${endOfDaySummary.operatingExpenses.toFixed(2)}</strong>
               </div>
               <div className="eod-row">
-                <span>Daily Yard Lease & Utilities</span>
+                <span>{t('eod.upkeepCharged')}</span>
                 <strong className="trend-down tabular">-${endOfDaySummary.upkeepCharged.toFixed(2)}</strong>
               </div>
               <div className="eod-row total">
-                <span>SHIFT NET PROFIT</span>
+                <span>{t('eod.netProfit')}</span>
                 <strong className={`tabular ${endOfDaySummary.netProfit >= 0 ? 'trend-up' : 'trend-down'}`}>
                   {endOfDaySummary.netProfit >= 0 ? '+' : ''}${endOfDaySummary.netProfit.toFixed(2)}
                 </strong>
@@ -163,27 +184,77 @@ export function YardModals() {
 
             <div className="kpi-row">
               <div className="kpi-box">
-                <span>WEIGHT SOLD</span>
+                <span>{t('eod.weightSold')}</span>
                 <strong className="tabular">{fmtKg(endOfDaySummary.kgSold, 1)}</strong>
               </div>
               <div className="kpi-box">
-                <span>CONTRACTS</span>
+                <span>{t('eod.contracts')}</span>
                 <strong className="tabular">{endOfDaySummary.contractsCompleted}</strong>
+              </div>
+              <div className="kpi-box">
+                <span>{t('eod.dailyJobs')}</span>
+                <strong className="tabular">
+                  {endOfDaySummary.dailyJobsCompleted ?? dailyJobsDone}/
+                  {endOfDaySummary.dailyJobsTotal ?? dailyJobs.length}
+                </strong>
+              </div>
+              <div className="kpi-box">
+                <span>{t('eod.shiftXp')}</span>
+                <strong className="tabular trend-up">
+                  +{endOfDaySummary.xpEarnedShift ?? 0}
+                </strong>
               </div>
             </div>
 
+            {((endOfDaySummary.profitableStreak ?? 0) > 0 ||
+              (endOfDaySummary.bestShiftProfit ?? 0) > 0) && (
+              <div
+                className="hot-surge-chips"
+                data-testid="eod-records"
+                style={{ marginBottom: 10, justifyContent: 'center' }}
+              >
+                {(endOfDaySummary.profitableStreak ?? 0) > 0 && (
+                  <span className="hot-chip tabular">
+                    {t('eod.profitStreak', {
+                      count: endOfDaySummary.profitableStreak ?? 0,
+                    })}
+                  </span>
+                )}
+                {(endOfDaySummary.bestShiftProfit ?? 0) > 0 && (
+                  <span className="hot-chip tabular">
+                    {t('eod.bestShift', {
+                      amount: Math.round(endOfDaySummary.bestShiftProfit ?? 0).toLocaleString(),
+                    })}
+                    {endOfDaySummary.isNewBestProfit && (
+                      <span className="trend-badge hot">{t('eod.newRecord')}</span>
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
+
             <div className="forecast-banner">
               <div className="forecast-title">
-                <TrendingUp size={15} /> TOMORROW&apos;S SPOT PRICE FORECAST
+                <TrendingUp size={15} /> {t('eod.forecastTitle')}
               </div>
-              {endOfDaySummary.forecast.map((f) => (
-                <div key={f.grade} className="forecast-item">
-                  <span>{MATERIAL_REGISTRY[f.grade].name}</span>
-                  <strong className={f.deltaPct >= 0 ? 'trend-up' : 'trend-down'}>
-                    {f.deltaPct >= 0 ? `+${f.deltaPct}%` : `${f.deltaPct}%`}
-                  </strong>
-                </div>
-              ))}
+              {endOfDaySummary.forecast.map((f) => {
+                const opp = findContractOpportunityForGrade(f.grade, contracts);
+                return (
+                  <div key={f.grade} className="forecast-item">
+                    <span>
+                      {MATERIAL_REGISTRY[f.grade].name}
+                      {opp && (
+                        <span className="trend-badge hot">
+                          {t('eod.contractOverlap', { bonus: opp.contract.bonusPct })}
+                        </span>
+                      )}
+                    </span>
+                    <strong className={f.deltaPct >= 0 ? 'trend-up' : 'trend-down'}>
+                      {f.deltaPct >= 0 ? `+${f.deltaPct}%` : `${f.deltaPct}%`}
+                    </strong>
+                  </div>
+                );
+              })}
             </div>
 
             <button
@@ -193,7 +264,7 @@ export function YardModals() {
               onClick={startNextShift}
             >
               <Sun size={18} />
-              <span>START DAY {endOfDaySummary.dayCompleted + 1} SHIFT</span>
+              <span>{t('eod.startNext', { day: endOfDaySummary.dayCompleted + 1 })}</span>
             </button>
           </motion.div>
         </PresenceLayer>
@@ -216,16 +287,14 @@ export function YardModals() {
           >
             <div className="modal-header">
               <div>
-                <h2>YARD LEDGER, CONTRACTS & UPGRADES</h2>
-                <p className="modal-sub">
-                  Track spot prices, fulfill mill contracts, and upgrade machinery!
-                </p>
+                <h2>{t('ledger.title')}</h2>
+                <p className="modal-sub">{t('ledger.sub')}</p>
               </div>
               <button
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setLedgerModalOpen(false)}
-                aria-label="Close ledger"
+                aria-label={t('ledger.closeAria')}
               >
                 <X size={20} />
               </button>
@@ -233,19 +302,19 @@ export function YardModals() {
 
             <div className="kpi-row">
               <div className="kpi-box">
-                <span>BALANCE</span>
+                <span>{t('ledger.balance')}</span>
                 <strong className="tabular">${cash.toFixed(2)}</strong>
               </div>
               <div className="kpi-box">
-                <span>WEIGHT SOLD</span>
+                <span>{t('ledger.weightSold')}</span>
                 <strong className="tabular">{fmtKg(totalKgSold, 1)}</strong>
               </div>
               <div className="kpi-box">
-                <span>YARD PIECES</span>
+                <span>{t('ledger.yardPieces')}</span>
                 <strong className="tabular">{items.length}</strong>
               </div>
               <div className="kpi-box">
-                <span>DEALS LOGGED</span>
+                <span>{t('ledger.dealsLogged')}</span>
                 <strong className="tabular">
                   {totalSalesCount}S / {purchaseHistory.length}B
                 </strong>
@@ -258,44 +327,59 @@ export function YardModals() {
                 className={`tab-btn ${ledgerTab === 'prices' ? 'active' : ''}`}
                 onClick={() => setLedgerTab('prices')}
               >
-                Prices
+                {t('ledger.tab.prices')}
               </button>
               <button
                 type="button"
                 className={`tab-btn ${ledgerTab === 'contracts' ? 'active' : ''}`}
                 onClick={() => setLedgerTab('contracts')}
               >
-                Orders ({contracts.filter((c) => !c.completed).length})
+                {t('ledger.tab.orders', { count: contracts.filter((c) => !c.completed).length })}
               </button>
               <button
                 type="button"
                 className={`tab-btn ${ledgerTab === 'upgrades' ? 'active' : ''}`}
                 onClick={() => setLedgerTab('upgrades')}
               >
-                Upgrades
+                {t('ledger.tab.upgrades')}
               </button>
               <button
                 type="button"
                 className={`tab-btn ${ledgerTab === 'purchases' ? 'active' : ''}`}
                 onClick={() => setLedgerTab('purchases')}
               >
-                Lots ({purchaseHistory.length})
+                {t('ledger.tab.lots', { count: purchaseHistory.length })}
               </button>
               <button
                 type="button"
                 className={`tab-btn ${ledgerTab === 'vehicles' ? 'active' : ''}`}
                 onClick={() => setLedgerTab('vehicles')}
               >
-                Cars ({vehicleHistory.length})
+                {t('ledger.tab.cars', { count: vehicleHistory.length })}
               </button>
             </div>
 
             {ledgerTab === 'prices' && (
               <>
+                {hotGrades.length > 0 && (
+                  <div className="hot-surge-banner">
+                    <div className="hot-surge-title">
+                      <Flame size={14} /> {t('ledger.hotDemand')}
+                    </div>
+                    <div className="hot-surge-chips">
+                      {hotGrades.slice(0, 4).map((h) => (
+                        <span key={h.grade} className="hot-chip tabular">
+                          {MATERIAL_REGISTRY[h.grade].shortLabel}{' '}
+                          <strong className="trend-up">+{h.deltaPct}%</strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {marketForecast.length > 0 && (
                   <div className="forecast-banner" style={{ marginBottom: 10 }}>
                     <div className="forecast-title">
-                      <TrendingUp size={14} /> TOMORROW&apos;S FORECAST
+                      <TrendingUp size={14} /> {t('ledger.tomorrowForecast')}
                     </div>
                     {marketForecast.map((f) => (
                       <div key={f.grade} className="forecast-item">
@@ -304,37 +388,70 @@ export function YardModals() {
                     ))}
                   </div>
                 )}
+                <div className="stage-chip-row" style={{ marginBottom: 8 }}>
+                  <button
+                    type="button"
+                    data-testid="price-filter-all"
+                    className={`tab-btn ${priceFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => setPriceFilter('all')}
+                  >
+                    {t('ledger.filterAll')}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="price-filter-priority"
+                    className={`tab-btn ${priceFilter === 'priority' ? 'active' : ''}`}
+                    onClick={() => setPriceFilter('priority')}
+                  >
+                    {t('ledger.filterPriority', { count: priorityMaterials.length })}
+                  </button>
+                </div>
                 <div className="price-list">
-                  {MATERIAL_LIST.map((mat) => {
-                    const spot = computeMaterialSpotPrice(mat.id, marketMultipliers);
-                    const pct = Math.round((marketMultipliers[mat.id] - 1) * 100);
-                    return (
-                      <div key={mat.id} className="price-row">
-                        <div className="price-name">
-                          <span
-                            className="swatch"
-                            style={{ backgroundColor: mat.colorHex }}
-                          />
-                          <div>
-                            <strong>{mat.name}</strong>
-                            <small>
-                              {mat.category === 'non_ferrous'
-                                ? 'Non-Ferrous'
-                                : mat.category === 'waste'
-                                  ? 'Waste / Byproduct'
-                                  : 'Ferrous'}
-                            </small>
+                  {visibleMaterials.length === 0 ? (
+                    <div className="empty-log">{t('ledger.filterEmpty')}</div>
+                  ) : (
+                    visibleMaterials.map((mat) => {
+                      const spot = computeMaterialSpotPrice(mat.id, marketMultipliers);
+                      const pct = Math.round(((marketMultipliers[mat.id] ?? 1) - 1) * 100);
+                      const opp = findContractOpportunityForGrade(mat.id, contracts);
+                      return (
+                        <div key={mat.id} className="price-row">
+                          <div className="price-name">
+                            <span
+                              className="swatch"
+                              style={{ backgroundColor: mat.colorHex }}
+                            />
+                            <div>
+                              <strong>
+                                {mat.name}
+                                {pct >= 12 && <span className="hot-inline-tag">{t('ledger.hotTag')}</span>}
+                                {opp && (
+                                  <span className="trend-badge hot">
+                                    {t(opp.viaProcessing ? 'order.processBadge' : 'order.badge', {
+                                      bonus: opp.contract.bonusPct,
+                                    })}
+                                  </span>
+                                )}
+                              </strong>
+                              <small>
+                                {mat.category === 'non_ferrous'
+                                  ? t('ledger.catNonFerrous')
+                                  : mat.category === 'waste'
+                                    ? t('ledger.catWaste')
+                                    : t('ledger.catFerrous')}
+                              </small>
+                            </div>
+                          </div>
+                          <div className="price-val tabular">
+                            <strong>${spot.toFixed(2)}/kg</strong>
+                            <span className={pct >= 0 ? 'trend-up' : 'trend-down'}>
+                              {pct >= 0 ? `+${pct}%` : `${pct}%`}
+                            </span>
                           </div>
                         </div>
-                        <div className="price-val tabular">
-                          <strong>${spot.toFixed(2)}/kg</strong>
-                          <span className={pct >= 0 ? 'trend-up' : 'trend-down'}>
-                            {pct >= 0 ? `+${pct}%` : `${pct}%`}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </>
             )}
@@ -343,7 +460,7 @@ export function YardModals() {
               <div className="price-list">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                   <small className="modal-sub" style={{ margin: 0 }}>
-                    Sell matching material on Platform Scale to fulfill orders automatically.
+                    {t('ledger.ordersHint')}
                   </small>
                   <button
                     type="button"
@@ -351,7 +468,7 @@ export function YardModals() {
                     style={{ minHeight: 38, fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
                     onClick={refreshContracts}
                   >
-                    <RefreshCw size={13} /> Refresh ($25)
+                    <RefreshCw size={13} /> {t('ledger.refresh')}
                   </button>
                 </div>
                 {contracts.map((c) => {
@@ -364,7 +481,9 @@ export function YardModals() {
                           <small>{c.buyerName}</small>
                         </div>
                         <span className={`contract-badge ${c.completed ? 'done' : ''}`}>
-                          {c.completed ? 'COMPLETED' : `+${c.bonusPct}% BONUS · ${c.daysLeft}d`}
+                          {c.completed
+                            ? t('ledger.completed')
+                            : t('ledger.bonusDays', { bonus: c.bonusPct, days: c.daysLeft })}
                         </span>
                       </div>
                       <div className="contract-meta tabular">
@@ -405,7 +524,7 @@ export function YardModals() {
                         onClick={() => purchaseUpgrade(spec.id)}
                       >
                         <ArrowUpCircle size={15} />
-                        <span>{maxed ? 'MAXED' : `$${cost}`}</span>
+                        <span>{maxed ? t('ledger.maxed') : `$${cost}`}</span>
                       </button>
                     </div>
                   );
@@ -416,9 +535,7 @@ export function YardModals() {
             {ledgerTab === 'purchases' && (
               <div className="price-list">
                 {purchaseHistory.length === 0 ? (
-                  <div className="empty-log">
-                    No customer deliveries processed yet. Ring the Gate Bell to call a delivery!
-                  </div>
+                  <div className="empty-log">{t('ledger.emptyLots')}</div>
                 ) : (
                   purchaseHistory.map((rec) => (
                     <div key={rec.id} className="purchase-row">
@@ -434,7 +551,7 @@ export function YardModals() {
                           Ask ${rec.askingPrice.toFixed(2)} →{' '}
                           {rec.outcome === 'purchased'
                             ? `Paid $${rec.finalPrice.toFixed(2)} (Est. Resale $${rec.estimatedResaleValue.toFixed(2)})`
-                            : 'Declined'}
+                            : t('ledger.declined')}
                         </small>
                       </div>
                       <div className="price-val tabular">
@@ -448,7 +565,7 @@ export function YardModals() {
                             {rec.projectedProfit.toFixed(2)}
                           </strong>
                         ) : (
-                          <span className="clue-muted">PASS</span>
+                          <span className="clue-muted">{t('ledger.pass')}</span>
                         )}
                       </div>
                     </div>
@@ -460,9 +577,7 @@ export function YardModals() {
             {ledgerTab === 'vehicles' && (
               <div className="price-list">
                 {vehicleHistory.length === 0 ? (
-                  <div className="empty-log">
-                    No vehicles acquired yet. Tap the blue Vehicle Intake Call Post!
-                  </div>
+                  <div className="empty-log">{t('ledger.emptyCars')}</div>
                 ) : (
                   vehicleHistory.map((vrec) => (
                     <div key={vrec.id} className="purchase-row">
@@ -491,7 +606,7 @@ export function YardModals() {
                             {vrec.realizedProfit.toFixed(2)}
                           </strong>
                         ) : (
-                          <span className="clue-muted">PASS</span>
+                          <span className="clue-muted">{t('ledger.pass')}</span>
                         )}
                       </div>
                     </div>
@@ -572,7 +687,10 @@ export function YardModals() {
                 }}
               >
                 <Trophy size={18} />
-                <span>{t('pause.achievements')}</span>
+                <span>
+                  {t('pause.achievements')}
+                  {dailyJobs.length > 0 ? ` (${dailyJobsDone}/${dailyJobs.length})` : ''}
+                </span>
               </button>
               <button
                 type="button"

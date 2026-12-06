@@ -138,6 +138,9 @@ export function HydraulicBalerStation() {
         beaconMatRef.current.emissiveIntensity = 0.35 + pulse * 0.9;
       } else if (cur.ramPhase === 'extending' || cur.ramPhase === 'retracting') {
         beaconMatRef.current.emissiveIntensity = 0.85;
+      } else if (cur.uncollectedBale) {
+        const pulse = (Math.sin(performance.now() * 0.006) + 1) * 0.5;
+        beaconMatRef.current.emissiveIntensity = 0.4 + pulse * 0.65;
       } else if (cur.hydraulicPowerOn) {
         beaconMatRef.current.emissiveIntensity = 0.45;
       } else {
@@ -159,9 +162,11 @@ export function HydraulicBalerStation() {
       ? '#EF4444'
       : hb.ramPhase === 'extending' || hb.ramPhase === 'retracting'
         ? '#22C55E'
-        : hb.hydraulicPowerOn
-          ? '#38BDF8'
-          : '#64748B';
+        : hb.uncollectedBale
+          ? '#10B981'
+          : hb.hydraulicPowerOn
+            ? '#38BDF8'
+            : '#64748B';
 
   const fillHeight = Math.max(
     0.04,

@@ -8,9 +8,11 @@ import {
   dailyJobProgress,
 } from '../sim/progression';
 import { AnimatedSheet } from './AnimatedSheet';
+import { useT } from '../i18n/strings';
 
 /** Daily jobs (3 per in-game day) + achievements, opened from the pause menu. */
 export function AchievementsSheet() {
+  const t = useT();
   const open = useGameStore((s) => s.achievementsOpen);
   const [tab, setTab] = useState<'daily' | 'achievements'>('daily');
   const progression = useGameStore((s) => s.progression);
@@ -57,10 +59,8 @@ export function AchievementsSheet() {
         <div data-testid="achievements-sheet">
           <div className="modal-header">
             <div>
-              <h2>JOBS & ACHIEVEMENTS</h2>
-              <p className="modal-sub">
-                Three new daily jobs every shift. Rewards pay out automatically the moment a job is done.
-              </p>
+              <h2>{t('achievements.title')}</h2>
+              <p className="modal-sub">{t('achievements.sub')}</p>
             </div>
             <button type="button" className="modal-close-btn" onClick={close} aria-label="Close jobs and achievements">
               <X size={20} />
@@ -68,14 +68,23 @@ export function AchievementsSheet() {
           </div>
           <div className="tab-row">
             <button type="button" className={`tab-btn ${tab === 'daily' ? 'active' : ''}`} onClick={() => setTab('daily')}>
-              <CalendarCheck size={13} /> Day {dayNumber} jobs ({jobs.filter((j) => j.completed).length}/{jobs.length})
+              <CalendarCheck size={13} />{' '}
+              {t('achievements.dayJobs', {
+                day: dayNumber,
+                done: jobs.filter((j) => j.completed).length,
+                total: jobs.length,
+              })}
             </button>
             <button
               type="button"
               className={`tab-btn ${tab === 'achievements' ? 'active' : ''}`}
               onClick={() => setTab('achievements')}
             >
-              <Trophy size={13} /> Achievements ({unlocked.size}/{ACHIEVEMENTS.length})
+              <Trophy size={13} />{' '}
+              {t('achievements.achievementsTab', {
+                done: unlocked.size,
+                total: ACHIEVEMENTS.length,
+              })}
             </button>
           </div>
 
@@ -94,11 +103,11 @@ export function AchievementsSheet() {
                         <small>{j.hint}</small>
                       </div>
                       <span className={`contract-badge ${done ? 'done' : ''}`}>
-                        {done ? 'PAID' : `+$${j.rewardCash} · +${j.rewardXp} XP`}
+                        {done ? t('achievements.paid') : `+$${j.rewardCash} · +${j.rewardXp} XP`}
                       </span>
                     </div>
                     <div className="contract-meta tabular">
-                      <span>{done ? 'Complete' : 'In progress'}</span>
+                      <span>{done ? t('achievements.done') : t('achievements.inProgress')}</span>
                       <span>
                         {Number.isInteger(prog) ? prog : prog.toFixed(1)} / {j.target}
                       </span>

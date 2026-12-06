@@ -16,7 +16,10 @@ import {
   WIRE_CONDITION_SPECS,
   calculateStrippingOutcome,
 } from '../sim/wireStripper';
+import { computeEffectiveItemResaleValue } from '../sim/materials';
+import { getMarketTrendBadge } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
+import { useT } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
 
@@ -35,12 +38,14 @@ const SPEED_OPTIONS: Array<{ value: 1 | 2 | 3; label: string }> = [
 ];
 
 export function WireStripperSheet() {
+  const t = useT();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.stripperModalOpen);
   const ws = useGameStore((s) => s.wireStripper);
   const heldItemId = useGameStore((s) => s.heldItemId);
   const items = useGameStore((s) => s.items);
+  const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const cash = useGameStore((s) => s.cash);
 
   const setStripperModalOpen = useGameStore((s) => s.setStripperModalOpen);
@@ -64,17 +69,26 @@ export function WireStripperSheet() {
     ? calculateStrippingOutcome(loaded, ws.bladeSetting, ws.feedSpeed, ws.conditionPct)
     : null;
 
+  const copperTrend = getMarketTrendBadge('bare_bright_copper', marketMultipliers);
+  const previewCopperValue = preview
+    ? computeEffectiveItemResaleValue('bare_bright_copper', preview.copperKg, marketMultipliers)
+    : 0;
+  const trayCopperValue =
+    ws.uncollectedCopperKg > 0.05
+      ? computeEffectiveItemResaleValue('bare_bright_copper', ws.uncollectedCopperKg, marketMultipliers)
+      : 0;
+
   const isRunning = ws.status === 'running';
   const isJammed = ws.status === 'jammed';
   const isEStop = ws.status === 'estop';
   const statusLabel =
     ws.status === 'running'
-      ? 'STRIPPING'
+      ? t('strip.statusRunning')
       : ws.status === 'jammed'
-        ? 'JAMMED'
+        ? t('strip.statusJammed')
         : ws.status === 'estop'
-          ? 'E-STOP ENGAGED'
-          : 'STANDBY';
+          ? t('strip.statusEstop')
+          : t('mach.standby');
 
   return (
     <AnimatedSheet
@@ -89,22 +103,27 @@ export function WireStripperSheet() {
                 {statusLabel}
               </span>
               <span className="patience-pill tabular">
-                Condition {Math.round(ws.conditionPct)}%
+                {t('strip.condPct', { pct: Math.round(ws.conditionPct) })}
               </span>
               <span className="patience-pill tabular">
-                Processed {fmtKg(ws.totalProcessedKg, 1)}
+                {t('strip.processed', { weight: fmtKg(ws.totalProcessedKg, 1) })}
               </span>
+              {copperTrend.label && (
+                <span className={`trend-badge ${copperTrend.status}`} style={{ marginLeft: 0 }}>
+                  Bare Cu {copperTrend.label}
+                </span>
+              )}
             </div>
-            <h2>BENCHTOP WIRE STRIPPER M-200</h2>
+            <h2>{t('strip.title')}</h2>
             <p className="modal-sub">
-              Recover #1 Bare Bright Copper & separate PVC insulation waste
+              {t('strip.sub')}
             </p>
           </div>
           <button
             type="button"
             className="modal-close-btn"
             onClick={() => setStripperModalOpen(false)}
-            aria-label="Close wire stripper panel"
+            aria-label={t('strip.closeAria')}
           >
             <X size={20} />
           </button>
@@ -115,8 +134,8 @@ export function WireStripperSheet() {
           <div className="warning-strip">
             <OctagonAlert size={18} />
             <div style={{ flex: 1 }}>
-              <strong>EMERGENCY STOP ENGAGED</strong>
-              <div>Motor locked out. Release E-Stop before resuming operation.</div>
+              <strong>{t('strip.statusEstop')}</strong>
+              <div>{t('strip.estopDesc')}</div>
             </div>
             <button
               type="button"
@@ -124,7 +143,7 @@ export function WireStripperSheet() {
               style={{ padding: '0 12px', borderColor: '#f87171' }}
               onClick={resetWireStripperEStop}
             >
-              RESET E-STOP
+              {t('mach.resetEStop')}
             </button>
           </div>
         )}
@@ -134,7 +153,7 @@ export function WireStripperSheet() {
           <div className="warning-strip">
             <AlertTriangle size={18} />
             <div style={{ flex: 1 }}>
-              <strong>ROLLER JAM DETECTED</strong>
+              <strong>{t('strip.statusJammed')}</strong>
               <div>{ws.jamReason ?? 'Material bound in feed rollers.'}</div>
             </div>
             <button
@@ -143,7 +162,7 @@ export function WireStripperSheet() {
               style={{ padding: '0 12px', borderColor: '#fbbf24' }}
               onClick={clearWireStripperJam}
             >
-              CLEAR JAM
+              {t('mach.clearJam')}
             </button>
           </div>
         )}
@@ -151,7 +170,7 @@ export function WireStripperSheet() {
         {/* Feed Chute / Loaded Wire Box */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>INTAKE FEED CHUTE</span>
+            <span>{t('strip.intakeTitle')}</span>
             {loaded && (
               <span className="tabular" style={{ color: '#fbbf24' }}>
                 {fmtKg(loaded.weightKg, 1)} · {Math.round(ws.progress * 100)}%
@@ -173,7 +192,7 @@ export function WireStripperSheet() {
                     style={{ padding: '0 12px' }}
                     onClick={unloadWireFromStripper}
                   >
-                    Unload Spool
+                    {t('strip.unload')}
                   </button>
                 )}
               </div>
@@ -188,8 +207,8 @@ export function WireStripperSheet() {
             <div className="empty-chute-row">
               <span>
                 {heldItem
-                  ? `Holding ${fmtKg(heldItem.weightKg, 1)} item — load into chute if insulated copper wire.`
-                  : 'Chute empty. Carry insulated copper wire to the intake chute.'}
+                  ? t('strip.chuteHolding', { weight: fmtKg(heldItem.weightKg, 1) })
+                  : t('strip.chuteEmpty')}
               </span>
               {heldItem && (
                 <button
@@ -198,7 +217,7 @@ export function WireStripperSheet() {
                   style={{ minHeight: 42, padding: '0 14px' }}
                   onClick={() => loadWireIntoStripper()}
                 >
-                  LOAD WIRE
+                  {t('strip.loadBtn')}
                 </button>
               )}
             </div>
@@ -208,7 +227,7 @@ export function WireStripperSheet() {
         {/* Mechanical Settings: Blade Gap & Feed Speed */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>BLADE GAP ADJUSTMENT WHEEL</span>
+            <span>{t('strip.bladeTitle')}</span>
             {preview && (
               <span
                 className={
@@ -234,7 +253,7 @@ export function WireStripperSheet() {
           </div>
 
           <div className="section-title-row" style={{ marginTop: 10 }}>
-            <span>FEED MOTOR SPEED</span>
+            <span>{t('strip.speedTitle')}</span>
             {preview && (
               <span className="clue-muted tabular">
                 Est. {preview.durationSec.toFixed(1)}s · Power -${preview.powerCost.toFixed(2)}
@@ -267,19 +286,21 @@ export function WireStripperSheet() {
         {preview && (
           <div className="yield-preview-grid tabular">
             <div className="yield-box">
-              <span>BARE COPPER</span>
-              <strong style={{ color: '#fb923c' }}>{fmtKg(preview.copperKg, 2)}</strong>
+              <span>{t('strip.bareCopper')}</span>
+              <strong style={{ color: '#fb923c' }}>
+                {fmtKg(preview.copperKg, 2)} (${previewCopperValue.toFixed(2)})
+              </strong>
             </div>
             <div className="yield-box">
-              <span>PVC WASTE</span>
+              <span>{t('strip.pvcWaste')}</span>
               <strong>{fmtKg(preview.insulationKg, 2)}</strong>
             </div>
             <div className="yield-box">
-              <span>SCRAP LOSS</span>
+              <span>{t('strip.scrapLoss')}</span>
               <strong className="clue-muted">{fmtKg(preview.lossKg, 2)}</strong>
             </div>
             <div className="yield-box">
-              <span>POWER COST</span>
+              <span>{t('strip.powerCost')}</span>
               <strong style={{ color: '#f87171' }}>-${preview.powerCost.toFixed(2)}</strong>
             </div>
           </div>
@@ -295,7 +316,7 @@ export function WireStripperSheet() {
               onClick={stopWireStripper}
             >
               <Square size={18} />
-              <span>PAUSE / STOP</span>
+              <span>{t('strip.pauseStop')}</span>
             </button>
           ) : (
             <button
@@ -305,7 +326,7 @@ export function WireStripperSheet() {
               onClick={() => startWireStripper()}
             >
               <Play size={18} />
-              <span>START STRIPPER</span>
+              <span>{t('strip.startBtn')}</span>
             </button>
           )}
 
@@ -316,7 +337,7 @@ export function WireStripperSheet() {
             onClick={isEStop ? resetWireStripperEStop : triggerWireStripperEStop}
           >
             <OctagonAlert size={18} />
-            <span>{isEStop ? 'RESET E-STOP' : 'E-STOP'}</span>
+            <span>{isEStop ? t('mach.resetEStop') : t('mach.eStop')}</span>
           </button>
         </div>
 
@@ -324,9 +345,10 @@ export function WireStripperSheet() {
         <div className="catch-trays-grid">
           <div className="catch-card">
             <div className="catch-header">
-              <span>BARE COPPER TRAY</span>
+              <span>{t('strip.copperTray')}</span>
               <strong className="tabular" style={{ color: '#fb923c' }}>
                 {fmtKg(ws.uncollectedCopperKg, 2)}
+                {trayCopperValue > 0 ? ` ($${trayCopperValue.toFixed(2)})` : ''}
               </strong>
             </div>
             <button
@@ -339,13 +361,13 @@ export function WireStripperSheet() {
               }}
             >
               <Zap size={16} />
-              <span>{heldItemId ? 'HANDS FULL' : 'COLLECT COPPER'}</span>
+              <span>{heldItemId ? t('mach.handsFull') : t('strip.collectCopper')}</span>
             </button>
           </div>
 
           <div className="catch-card">
             <div className="catch-header">
-              <span>PVC INSULATION BIN</span>
+              <span>{t('strip.wasteBin')}</span>
               <strong className="tabular">{fmtKg(ws.uncollectedInsulationKg, 2)}</strong>
             </div>
             <button
@@ -358,7 +380,7 @@ export function WireStripperSheet() {
               }}
             >
               <Recycle size={16} />
-              <span>{heldItemId ? 'HANDS FULL' : 'COLLECT WASTE'}</span>
+              <span>{heldItemId ? t('mach.handsFull') : t('strip.collectWaste')}</span>
             </button>
           </div>
         </div>
@@ -374,7 +396,7 @@ export function WireStripperSheet() {
           >
             <Wrench size={14} />
             <span>
-              {ws.conditionPct >= 95 ? 'Blades Sharp' : 'Service Blades ($20)'}
+              {ws.conditionPct >= 95 ? t('strip.bladesSharp') : t('strip.serviceBlades')}
             </span>
           </button>
 
@@ -384,17 +406,17 @@ export function WireStripperSheet() {
             style={{ padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             onClick={() => setGuideOpen((v) => !v)}
           >
-            <span>Operator Guide</span>
+            <span>{t('strip.guideBtn')}</span>
             {guideOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
 
         {guideOpen && (
           <div className="operator-guide-box">
-            <div>1. Use Magnet first — steel-core cable shatters stripper blades.</div>
-            <div>2. Match Blade Gap: Clean #12 → Gap 2 · Mixed → Gap 3 · Heavy → Gap 4.</div>
-            <div>3. Slow Feed (1) prevents snags on damaged/tangled wire & cuts power cost.</div>
-            <div>4. Sort Bare Bright Copper into the Copper Bin for +15% clean metal bonus!</div>
+            <div>{t('strip.guide1')}</div>
+            <div>{t('strip.guide2')}</div>
+            <div>{t('strip.guide3')}</div>
+            <div>{t('strip.guide4')}</div>
           </div>
         )}
         </>

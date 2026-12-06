@@ -7,13 +7,22 @@ import {
   restoreYardOwnerPass,
   useEntitlements,
 } from '../sim/entitlements';
+import { useT, type StringKey } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
+
+const PASS_FEAT_KEYS: Record<string, { title: StringKey; detail: StringKey }> = {
+  handler: { title: 'pass.feat.handler.title', detail: 'pass.feat.handler.detail' },
+  cosmetics: { title: 'pass.feat.cosmetics.title', detail: 'pass.feat.cosmetics.detail' },
+  slot2: { title: 'pass.feat.slot2.title', detail: 'pass.feat.slot2.detail' },
+  qol: { title: 'pass.feat.qol.title', detail: 'pass.feat.qol.detail' },
+};
 
 /**
  * Yard Owner Pass card. Only ever opened by the player (pause menu, the one-time
  * career card, or tapping an owner machine) — never pops up on its own.
  */
 export function PassStoreSheet() {
+  const t = useT();
   const open = useGameStore((s) => s.passStoreOpen);
   const source = useGameStore((s) => s.passStoreSource);
   const close = () => useGameStore.getState().setPassStoreOpen(false);
@@ -22,10 +31,10 @@ export function PassStoreSheet() {
 
   const intro =
     source === 'slot'
-      ? 'The second save slot comes with the Yard Owner Pass.'
+      ? t('pass.introSlot')
       : source === 'handler'
-        ? "That machine is owner's equipment, part of the Yard Owner Pass."
-        : 'A one-time upgrade for players who want more from their yard. Everything in the base game stays free to finish.';
+        ? t('pass.introHandler')
+        : t('pass.introDefault');
 
   return (
     <AnimatedSheet
@@ -38,30 +47,38 @@ export function PassStoreSheet() {
             <div>
               <div className="customer-badge-row">
                 <span className="pass-pill">
-                  <Crown size={12} /> {ent.ownsPass ? 'ACTIVE' : 'ONE-TIME PURCHASE'}
+                  <Crown size={12} /> {ent.ownsPass ? t('pass.badgeActive') : t('pass.badgeOneTime')}
                 </span>
-                <span className="patience-pill">No ads · No subscriptions</span>
+                <span className="patience-pill">{t('pass.noAds')}</span>
               </div>
-              <h2>YARD OWNER PASS</h2>
+              <h2>{t('pass.title')}</h2>
               <p className="modal-sub">{intro}</p>
             </div>
-            <button type="button" className="modal-close-btn" onClick={close} aria-label="Close Yard Owner Pass">
+            <button
+              type="button"
+              className="modal-close-btn"
+              onClick={close}
+              aria-label={t('pass.closeAria')}
+            >
               <X size={20} />
             </button>
           </div>
 
           <ul className="pass-features">
-            {PASS_FEATURES.map((f) => (
-              <li key={f.id}>
-                <span className="pass-check">
-                  <Check size={14} />
-                </span>
-                <div>
-                  <strong>{f.title}</strong>
-                  <small>{f.detail}</small>
-                </div>
-              </li>
-            ))}
+            {PASS_FEATURES.map((f) => {
+              const keys = PASS_FEAT_KEYS[f.id];
+              return (
+                <li key={f.id}>
+                  <span className="pass-check">
+                    <Check size={14} />
+                  </span>
+                  <div>
+                    <strong>{keys ? t(keys.title) : f.title}</strong>
+                    <small>{keys ? t(keys.detail) : f.detail}</small>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
 
           {ent.message && (
@@ -84,10 +101,10 @@ export function PassStoreSheet() {
                 {ent.busy ? <Loader2 size={18} className="spin" /> : <Crown size={18} />}
                 <span>
                   {ent.pending
-                    ? 'Payment pending…'
+                    ? t('pass.pending')
                     : price
-                      ? `Get the pass · ${price}`
-                      : 'Get the pass'}
+                      ? t('pass.buyWithPrice', { price })
+                      : t('pass.buy')}
                 </span>
               </button>
               <button
@@ -98,14 +115,11 @@ export function PassStoreSheet() {
                 onClick={() => restoreYardOwnerPass()}
               >
                 <RotateCcw size={16} />
-                <span>Restore Purchases</span>
+                <span>{t('pass.restore')}</span>
               </button>
             </div>
           )}
-          <p className="pass-fineprint">
-            Processed by Google Play. One payment unlocks the pass on every device signed in to the same
-            Google account. Restore Purchases re-checks your Google Play purchases.
-          </p>
+          <p className="pass-fineprint">{t('pass.fineprint')}</p>
         </div>
       )}
     />
@@ -114,15 +128,16 @@ export function PassStoreSheet() {
 
 /** Owner settings shown once the pass is active. */
 export function PassControls() {
+  const t = useT();
   const settings = useGameStore((s) => s.settings);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const handlerMode = useGameStore((s) => s.handlerMode);
   const setHandlerMode = useGameStore((s) => s.setHandlerMode);
   return (
     <div className="settings-section pass-controls">
-      <h3>OWNER CONTROLS</h3>
+      <h3>{t('pass.ownerControls')}</h3>
       <label className="setting-row">
-        <span>2x shift speed (machines, customers & clock)</span>
+        <span>{t('pass.doubleSpeed')}</span>
         <input
           type="checkbox"
           checked={Boolean(settings.doubleSpeed)}
@@ -130,7 +145,7 @@ export function PassControls() {
         />
       </label>
       <label className="setting-row">
-        <span>Auto-sort conveyor</span>
+        <span>{t('pass.autoSort')}</span>
         <input
           type="checkbox"
           checked={Boolean(settings.autoSort)}
@@ -138,10 +153,10 @@ export function PassControls() {
         />
       </label>
       <label className="setting-row">
-        <span>Crane head</span>
+        <span>{t('pass.craneHead')}</span>
         <select value={handlerMode} onChange={(e) => setHandlerMode(e.target.value as 'grapple' | 'magnet')}>
-          <option value="grapple">Grapple: aluminum to baler</option>
-          <option value="magnet">Magnet: steel to scale</option>
+          <option value="grapple">{t('pass.craneGrapple')}</option>
+          <option value="magnet">{t('pass.craneMagnet')}</option>
         </select>
       </label>
     </div>

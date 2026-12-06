@@ -12,6 +12,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           three: ['three', '@react-three/fiber'],
+          motion: ['framer-motion'],
           vendor: ['react', 'react-dom', 'zustand', 'lucide-react'],
         },
       },

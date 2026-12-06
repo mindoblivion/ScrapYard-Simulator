@@ -1,6 +1,8 @@
 import { BALE_STORAGE_POS } from './hydraulicBaler';
 import { FOUNDRY_CHARGE_PAD_POS, FOUNDRY_COOLING_RACK_POS } from './foundry';
+import { computeEffectiveItemResaleValue, type MetalGradeId } from './materials';
 import type { ScrapItemState } from './saveSystem';
+import { getMarketTrendBadge, type MillContract } from './simulatorSystems';
 import { FORKLIFT_PARK_POS } from './yardLayout';
 
 export type ForkliftCameraView = 'fps' | 'tps' | 'forks' | 'overview';
@@ -581,4 +583,176 @@ export function forkliftNextActionHint(f: {
   if (!f.engineRunning) return 'Step 1: tap START ENGINE [I].';
   if (f.parkingBrake) return 'Step 2: tap RELEASE BRAKE [P].';
   return 'Hold FWD/REV [W/S] to drive and LEFT/RIGHT [A/D] to steer. Drive up to a bale pallet, car cube or ingot pallet to lift it. EXIT CAB [Q] when done.';
+}
+
+export function estimateForkliftLoadScaleValue(
+  carriedLoad: ForkliftCarriedLoad | null,
+  allItems: ScrapItemState[],
+  marketMultipliers: Record<MetalGradeId, number>
+): number {
+  if (!carriedLoad || carriedLoad.itemIds.length === 0) return 0;
+  const idSet = new Set(carriedLoad.itemIds);
+  let total = 0;
+  for (const it of allItems) {
+    if (!idSet.has(it.id)) continue;
+    total += computeEffectiveItemResaleValue(it.grade, it.weightKg, marketMultipliers, {
+      sortedBonus: it.sortedBonus,
+      contaminationRate: it.contaminationRate ?? 0,
+      contaminationType: it.contaminationType ?? 'none',
+      compressionQualityPct: it.baleMeta?.compressionQualityPct ?? it.crushedShellMeta?.compressionQualityPct,
+      partConditionPct: it.partMeta?.conditionPct,
+      ingotPurityPct: it.ingotMeta?.purityPct,
+      wireCondition: it.wireCondition,
+    });
+  }
+  return Math.round(total * 100) / 100;
+}
+
+export interface ForkliftLoadProfitSignals {
+  scaleValue: number;
+  hotLabel: string | null;
+  matchingContract: { title: string; bonusPct: number } | null;
+}
+
+export function getForkliftLoadProfitSignals(
+  carriedLoad: ForkliftCarriedLoad | null,
+  allItems: ScrapItemState[],
+  marketMultipliers: Record<MetalGradeId, number>,
+  contracts: readonly MillContract[]
+): ForkliftLoadProfitSignals {
+  const scaleValue = estimateForkliftLoadScaleValue(carriedLoad, allItems, marketMultipliers);
+  if (!carriedLoad || carriedLoad.itemIds.length === 0) {
+    return { scaleValue: 0, hotLabel: null, matchingContract: null };
+  }
+  const idSet = new Set(carriedLoad.itemIds);
+  const grades = new Set<MetalGradeId>();
+  for (const it of allItems) {
+    if (idSet.has(it.id)) grades.add(it.grade);
+  }
+  let bestHot: { label: string; deltaPct: number } | null = null;
+  for (const g of grades) {
+    const badge = getMarketTrendBadge(g, marketMultipliers);
+    if (badge.status === 'hot' && badge.label) {
+      if (!bestHot || badge.deltaPct > bestHot.deltaPct) {
+        bestHot = { label: badge.label, deltaPct: badge.deltaPct };
+      }
+    }
+  }
+  const activeContracts = contracts.filter((c) => !c.completed && grades.has(c.targetGrade));
+  const bestContract =
+    activeContracts.length > 0
+      ? [...activeContracts].sort((a, b) => b.bonusPct - a.bonusPct)[0]
+      : null;
+  return {
+    scaleValue,
+    hotLabel: bestHot?.label ?? null,
+    matchingContract: bestContract
+      ? { title: bestContract.title, bonusPct: bestContract.bonusPct }
+      : null,
+  };
+}
+
+export interface ForkliftDispatchNotice {
+  key: string;
+  label: string;
+  zoneHint: string;
+  urgentTag?: string;
+}
+
+/**
+ * Summarizes ready pallets, cubes, ingots, and machine outputs awaiting pickup
+ * so forklift operators can prioritize yard logistics at a glance.
+ */
+export function getForkliftYardDispatchSummary(params: {
+  items: ScrapItemState[];
+  foundry?: {
+    cyclePhase?: string;
+    activeBatchOutput?: { ingotCount: number; stream: string } | null;
+  };
+  hydraulicBaler?: { uncollectedBale?: unknown | null };
+  vehicleCrusher?: { uncollectedOutput?: unknown | null };
+  marketMultipliers?: Record<MetalGradeId, number>;
+  contracts?: readonly MillContract[];
+}): ForkliftDispatchNotice[] {
+  const notices: ForkliftDispatchNotice[] = [];
+  const { items, foundry, hydraulicBaler, vehicleCrusher, marketMultipliers, contracts } = params;
+
+  const tagForGrade = (grade: MetalGradeId): string | undefined => {
+    const order = contracts?.find((c) => !c.completed && c.targetGrade === grade);
+    if (order) return `Order +${order.bonusPct}%`;
+    if (marketMultipliers) {
+      const trend = getMarketTrendBadge(grade, marketMultipliers);
+      if (trend.status === 'hot' && trend.label) return trend.label;
+    }
+    return undefined;
+  };
+
+  const coolingIngots = items.filter(
+    (i) => i.zone === 'foundry_ingot_pallet' && i.owner !== 'customer_offer'
+  );
+  if (coolingIngots.length > 0) {
+    const kg = Math.round(coolingIngots.reduce((a, b) => a + b.weightKg, 0));
+    const grade = coolingIngots[0].grade;
+    notices.push({
+      key: 'ingot_pallet',
+      label: `${coolingIngots.length} Ingot(s) (${kg} kg)`,
+      zoneHint: 'Foundry Pallet',
+      urgentTag: tagForGrade(grade),
+    });
+  } else if (foundry?.cyclePhase === 'ingots_ready' && foundry.activeBatchOutput) {
+    const grade: MetalGradeId =
+      foundry.activeBatchOutput.stream === 'aluminum' ? 'aluminum_ingot' : 'copper_ingot';
+    notices.push({
+      key: 'foundry_ingots',
+      label: `${foundry.activeBatchOutput.ingotCount} ${foundry.activeBatchOutput.stream} ingots ready`,
+      zoneHint: 'West Foundry (Collect)',
+      urgentTag: tagForGrade(grade),
+    });
+  }
+
+  const storedBales = items.filter(
+    (i) => i.grade === 'aluminum_bale' && i.zone === 'bale_storage' && i.owner !== 'customer_offer'
+  );
+  if (storedBales.length > 0) {
+    const kg = Math.round(storedBales.reduce((a, b) => a + b.weightKg, 0));
+    notices.push({
+      key: 'bale_pallet',
+      label: `${storedBales.length} Bale(s) on Pallet (${kg} kg)`,
+      zoneHint: 'South Storage',
+      urgentTag: tagForGrade('aluminum_bale'),
+    });
+  } else if (hydraulicBaler?.uncollectedBale) {
+    notices.push({
+      key: 'baler_bale',
+      label: 'Compressed Bale Ready',
+      zoneHint: 'West Baler (Collect)',
+      urgentTag: tagForGrade('aluminum_bale'),
+    });
+  }
+
+  const cubesReady = items.filter(
+    (i) =>
+      i.grade === 'crushed_vehicle_shell' &&
+      i.zone !== 'scale' &&
+      i.zone !== 'forklift_forks' &&
+      i.owner !== 'customer_offer'
+  );
+  if (cubesReady.length > 0) {
+    const kg = Math.round(cubesReady.reduce((a, b) => a + b.weightKg, 0));
+    notices.push({
+      key: 'cubes',
+      label: `${cubesReady.length} Car Cube(s) (${kg} kg)`,
+      zoneHint: 'Crusher / Yard',
+      urgentTag: tagForGrade('crushed_vehicle_shell'),
+    });
+  } else if (vehicleCrusher?.uncollectedOutput) {
+    notices.push({
+      key: 'crusher_output',
+      label: 'Crushed Shell Ready',
+      zoneHint: 'East Crusher (Collect)',
+      urgentTag: tagForGrade('crushed_vehicle_shell'),
+    });
+  }
+
+  return notices.slice(0, 3);
 }

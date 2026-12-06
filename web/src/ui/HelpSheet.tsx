@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, CircleHelp, Circle, Keyboard, Smartphone, X } from 'lucide-react';
 import { CONTROL_SECTIONS, QUICK_TIPS, STATION_HELP } from '../sim/helpContent';
+import { useT } from '../i18n/strings';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { useInputMode, type InputMode } from './inputMode';
@@ -14,6 +15,7 @@ type HelpTab = 'controls' | 'guide' | 'stations' | 'tips';
  * with a switch), the full guide checklist, what every station does, and tips.
  */
 export function HelpSheet() {
+  const t = useT();
   const open = useGameStore((s) => s.helpOpen);
   const setHelpOpen = useGameStore((s) => s.setHelpOpen);
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
@@ -33,15 +35,15 @@ export function HelpSheet() {
           <div className="modal-header">
             <div>
               <h2>
-                <CircleHelp size={18} className="accent-icon" /> CONTROLS & HELP
+                <CircleHelp size={18} className="accent-icon" /> {t('help.title')}
               </h2>
-              <p className="modal-sub">Everything the yard expects of you, in one place.</p>
+              <p className="modal-sub">{t('help.sub')}</p>
             </div>
             <button
               type="button"
               className="modal-close-btn"
               onClick={() => setHelpOpen(false)}
-              aria-label="Close help"
+              aria-label={t('help.closeAria')}
             >
               <X size={20} />
             </button>
@@ -50,10 +52,16 @@ export function HelpSheet() {
           <div className="tab-row help-tabs" role="tablist">
             {(
               [
-                ['controls', 'Controls'],
-                ['guide', `Guide ${guide.doneCount}/${guide.steps.length}`],
-                ['stations', 'Stations'],
-                ['tips', 'Tips'],
+                ['controls', t('help.tab.controls')],
+                [
+                  'guide',
+                  t('help.tab.guide', {
+                    done: guide.doneCount,
+                    total: guide.steps.length,
+                  }),
+                ],
+                ['stations', t('help.tab.stations')],
+                ['tips', t('help.tab.tips')],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -72,25 +80,25 @@ export function HelpSheet() {
           <div className="help-body">
             {tab === 'controls' && (
               <>
-                <div className="help-mode-switch" role="group" aria-label="Show controls for">
+                <div className="help-mode-switch" role="group" aria-label={t('help.tab.controls')}>
                   <button
                     type="button"
                     className={`cz-chip ${mode === 'touch' ? 'active' : ''}`}
                     onClick={() => setOverride('touch')}
                   >
-                    <Smartphone size={14} /> Touch
+                    <Smartphone size={14} /> {t('help.touch')}
                   </button>
                   <button
                     type="button"
                     className={`cz-chip ${mode === 'keys' ? 'active' : ''}`}
                     onClick={() => setOverride('keys')}
                   >
-                    <Keyboard size={14} /> Keyboard
+                    <Keyboard size={14} /> {t('help.keyboard')}
                   </button>
                 </div>
                 {CONTROL_SECTIONS.map((sec) => (
                   <section key={sec.id} className="help-section">
-                    <h3>{sec.title}</h3>
+                    <h3>{t(`help.sec.${sec.id}`)}</h3>
                     <dl className="help-grid">
                       {sec.rows.map((r) => (
                         <div key={r.action} className="help-row">
@@ -126,7 +134,7 @@ export function HelpSheet() {
                 </ol>
                 {guide.active && (
                   <button type="button" className="menu-btn" onClick={dismissShiftGuide}>
-                    {shiftGuideDismissed ? 'Show guide card on screen' : 'Hide guide card'}
+                    {shiftGuideDismissed ? t('help.showGuideCard') : t('help.hideGuideCard')}
                   </button>
                 )}
               </section>
@@ -139,8 +147,12 @@ export function HelpSheet() {
                     <div className="help-station-name">{st.name}</div>
                     <div className="help-station-where">{st.where}</div>
                     <div className="help-station-io">
-                      <span>Takes: {st.takes}</span>
-                      <span>Gives: {st.gives}</span>
+                      <span>
+                        {t('help.takes')} {st.takes}
+                      </span>
+                      <span>
+                        {t('help.gives')} {st.gives}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -150,8 +162,8 @@ export function HelpSheet() {
             {tab === 'tips' && (
               <section className="help-section">
                 <ul className="help-tips">
-                  {QUICK_TIPS.map((t) => (
-                    <li key={t}>{t}</li>
+                  {QUICK_TIPS.map((tItem) => (
+                    <li key={tItem}>{tItem}</li>
                   ))}
                 </ul>
               </section>

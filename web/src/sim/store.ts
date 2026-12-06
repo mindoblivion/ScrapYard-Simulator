@@ -1468,11 +1468,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Shift quota stars -> bell bonus, and the Yard Rank ladder (rewards paid once).
     const stars = shiftStars(s.dailyStats.grossSales, s.dayNumber);
     const starBonus = shiftStarBonus(stars, s.dayNumber);
-    const rankStep = applyShiftStars(s.yardRank, stars);
-    const rankCash = rankStep.newRanks.reduce((a, r) => a + r.rewardCash, 0);
-    const rankRep = rankStep.newRanks.reduce((a, r) => a + r.rewardRep, 0);
-    const rankNow = yardRankFor(rankStep.state.totalStars);
-
     const netProfit =
       Math.round(
         (s.dailyStats.grossSales +
@@ -1483,6 +1478,10 @@ export const useGameStore = create<GameState>((set, get) => ({
           upkeepCharged) *
           100
       ) / 100;
+    const rankStep = applyShiftStars(s.yardRank, stars, netProfit);
+    const rankCash = rankStep.newRanks.reduce((a, r) => a + r.rewardCash, 0);
+    const rankRep = rankStep.newRanks.reduce((a, r) => a + r.rewardRep, 0);
+    const rankNow = yardRankFor(rankStep.state.totalStars);
 
     audioEngine.playShiftBell();
     set({
@@ -1512,6 +1511,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         nextRankTitle: rankNow.next ? rankNow.next.title : null,
         nextRankStars: rankNow.next ? rankNow.next.stars : null,
         newYardRanks: rankStep.newRanks.map((r) => ({ title: r.title, rewardCash: r.rewardCash })),
+        profitableStreak: rankStep.state.profitableStreak,
+        bestShiftProfit: rankStep.state.bestShiftProfit,
+        isNewBestProfit: rankStep.isNewBestProfit,
         forecast,
       },
       endOfDayModalOpen: true,
@@ -2065,11 +2067,14 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const summary = calculateScaleSummary(state.items, state.marketMultipliers);
     const sortedBonusApplied = playerItemsOnScale.some((i) => i.sortedBonus);
+    const hasHotSurgeSale = playerItemsOnScale.some(
+      (i) => (state.marketMultipliers[i.grade] ?? 1) >= 1.12
+    );
     const xpEarned = Math.max(5, Math.round(summary.totalWeightKg * 2));
     const repGain = Math.max(1, Math.round(playerItemsOnScale.length * 0.8));
 
     audioEngine.playCashRegister();
-    haptic(32);
+    haptic(hasHotSurgeSale ? 42 : 32);
 
     const remaining = state.items.filter(
       (i) => !(i.zone === 'scale' && i.owner !== 'customer_offer')
@@ -2153,6 +2158,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     if (contractEval.completedTitles.length > 0) {
       audioEngine.playContractComplete();
+      haptic(52);
+      setTimeout(() => haptic(34), 120);
+    } else if (hasHotSurgeSale) {
+      audioEngine.playHotSaleChime();
     }
     // Bigger sales throw more cash confetti (JuiceLayer adds the banner + sound).
     emitParticles('cash', [SCALE_ZONE.center[0], 0.45, SCALE_ZONE.center[2]], 16 + bigSaleTier(totalPayout) * 12);
@@ -2190,14 +2199,21 @@ export const useGameStore = create<GameState>((set, get) => ({
     get().tickMarketPrices();
     if (promotion.rankedUp) {
       get().showToast(
-        `PROMOTED — ${promotion.progress.rank.title}! +$${totalPayout.toFixed(2)}`
+        `PROMOTED — ${promotion.progress.rank.title}! +$${totalPayout.toFixed(2)}`,
+        'reward'
       );
     } else if (promotion.leveledUp) {
       get().showToast(
-        `Career Level ${promotion.progress.level}! Sale paid +$${totalPayout.toFixed(2)}`
+        `Career Level ${promotion.progress.level}! Sale paid +$${totalPayout.toFixed(2)}`,
+        'reward'
       );
     } else if (contractEval.completedTitles.length > 0) {
-      get().showToast(`Sold + Contract Complete! +$${totalPayout.toFixed(2)}`);
+      get().showToast(`Sold + Contract Complete! +$${totalPayout.toFixed(2)}`, 'reward');
+    } else if (hasHotSurgeSale) {
+      get().showToast(
+        `Sold ${summary.playerCount} item(s) at HOT DEMAND for +$${totalPayout.toFixed(2)}`,
+        'reward'
+      );
     } else if (careerBonus > 0.01) {
       get().showToast(
         `Sold ${summary.playerCount} item(s) for +$${totalPayout.toFixed(2)} (incl. +$${careerBonus.toFixed(2)} career bonus)`
@@ -4776,7 +4792,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       crushedShellMeta: output,
     };
 
-    audioEngine.playCashRegister();
+    audioEngine.playPickup();
     haptic(25);
 
     set({
@@ -5009,7 +5025,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       const spentTotal = outcome.energyCost + outcome.residueDisposalFee;
       const updatedCash = Math.max(0, Math.round((state.cash - spentTotal) * 100) / 100);
 
-      audioEngine.playCashRegister();
+      audioEngine.playShellSeparate();
+      haptic(34);
       set({
         cash: updatedCash,
         vehicleCrusher: {
@@ -6163,6 +6180,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       if (nextProg >= 1) {
         audioEngine.playCoolingComplete();
+        haptic(24);
         emitParticles('embers', [FOUNDRY_POS[0], 1.2, FOUNDRY_POS[2]], 14);
         set({
           foundry: {
@@ -6276,6 +6294,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       if (nextProg >= 1) {
         audioEngine.playCoolingComplete();
+        haptic(28);
         set({
           foundry: {
             ...cur,

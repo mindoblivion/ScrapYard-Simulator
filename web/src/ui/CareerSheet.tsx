@@ -10,6 +10,7 @@ import {
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
+import { useT } from '../i18n/strings';
 
 /**
  * Full career ladder screen. The HUD pill shows where you are; this sheet shows
@@ -17,6 +18,7 @@ import { fmtKg } from './units';
  * each step is worth.
  */
 export function CareerSheet() {
+  const t = useT();
   const open = useGameStore((s) => s.careerModalOpen);
   const setCareerModalOpen = useGameStore((s) => s.setCareerModalOpen);
 
@@ -61,14 +63,11 @@ export function CareerSheet() {
                   <Briefcase size={12} /> {career.rank.title.toUpperCase()}
                 </span>
                 <span className="patience-pill tabular">
-                  Day {dayNumber} on the job
+                  {t('career.dayOnJob', { day: dayNumber })}
                 </span>
               </div>
-              <h2>CAREER LADDER</h2>
-              <p className="modal-sub">
-                Every sale, contract, strip, bale and pour earns XP. Climb the ranks
-                and the scale pays you a bigger cut.
-              </p>
+              <h2>{t('career.title')}</h2>
+              <p className="modal-sub">{t('career.sub')}</p>
             </div>
             <button
               type="button"
@@ -110,11 +109,11 @@ export function CareerSheet() {
           {/* KPI strip */}
           <div className="kpi-row career-kpi-row">
             <div className="kpi-box">
-              <span>PAYOUT BONUS</span>
+              <span>{t('career.payoutBonus')}</span>
               <strong className="tabular trend-up">+{bonusPctLabel}</strong>
             </div>
             <div className="kpi-box">
-              <span>TOTAL XP</span>
+              <span>{t('career.totalXp')}</span>
               <strong className="tabular">{xp.toLocaleString()}</strong>
             </div>
             <div className="kpi-box">

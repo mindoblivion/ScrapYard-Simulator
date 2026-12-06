@@ -4,6 +4,7 @@ import { getActiveObjective, getObjectiveChain } from '../sim/objectives';
 import { computeMetrics } from '../sim/progression';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
+import { useT } from '../i18n/strings';
 
 /**
  * The campaign spine: one chapter at a time, one target at a time.
@@ -13,6 +14,7 @@ import { AnimatedSheet } from './AnimatedSheet';
  * shows the rest of the chapter greyed out ahead of it.
  */
 export function ObjectivesSheet() {
+  const t = useT();
   const open = useGameStore((s) => s.objectivesOpen);
   const setObjectivesOpen = useGameStore((s) => s.setObjectivesOpen);
   const setCareerModalOpen = useGameStore((s) => s.setCareerModalOpen);
@@ -79,16 +81,14 @@ export function ObjectivesSheet() {
             <div>
               <div className="customer-badge-row">
                 <span className="career-status-pill">
-                  <Target size={12} /> CAMPAIGN
+                  <Target size={12} /> {t('objectives.badge')}
                 </span>
                 <span className="patience-pill tabular">
-                  {doneCount} / {chain.length} complete
+                  {t('objectives.completeCount', { done: doneCount, total: chain.length })}
                 </span>
               </div>
-              <h2>YOUR NEXT MOVES</h2>
-              <p className="modal-sub">
-                One clear goal at a time. Finish them in order and the yard grows with you.
-              </p>
+              <h2>{t('objectives.title')}</h2>
+              <p className="modal-sub">{t('objectives.sub')}</p>
             </div>
             <button
               type="button"

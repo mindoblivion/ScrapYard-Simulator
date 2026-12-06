@@ -91,6 +91,9 @@ export function WireStripperStation() {
         beaconMatRef.current.emissiveIntensity = 0.35 + pulse * 0.9;
       } else if (cur.status === 'running') {
         beaconMatRef.current.emissiveIntensity = 0.85;
+      } else if (cur.uncollectedCopperKg > 0.05) {
+        const pulse = (Math.sin(performance.now() * 0.006) + 1) * 0.5;
+        beaconMatRef.current.emissiveIntensity = 0.4 + pulse * 0.65;
       } else {
         beaconMatRef.current.emissiveIntensity = 0.22;
       }
@@ -123,7 +126,9 @@ export function WireStripperStation() {
         ? '#F59E0B'
         : ws.status === 'estop'
           ? '#EF4444'
-          : '#64748B';
+          : ws.uncollectedCopperKg > 0.05
+            ? '#10B981'
+            : '#64748B';
 
   const legOffsets: Array<[number, number]> = [
     [-0.88, -0.4],

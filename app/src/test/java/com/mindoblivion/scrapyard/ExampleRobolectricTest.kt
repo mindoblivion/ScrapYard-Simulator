@@ -1,8 +1,12 @@
 package com.mindoblivion.scrapyard
 
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -13,25 +17,51 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
   @Test
-  fun `read string from context`() {
+  fun `read string from context and comply with Play title limit`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
     assertEquals("Scrap Yard Simulator", appName)
+    assertTrue("App title must be <= 30 chars for Play Policy", appName.length <= 30)
   }
 
   @Test
   fun `bundled web game entrypoint exists in assets`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("web/index.html").bufferedReader().use { it.readText() }
-    org.junit.Assert.assertTrue(html.contains("Scrap Yard Simulator"))
+    assertTrue(html.contains("Scrap Yard Simulator"))
   }
 
   @Test
-  fun `billing state json carries pass ownership for the web game`() {
-    val json = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99"))
-    assertEquals("yard_owner_pass", json.getString("productId"))
-    org.junit.Assert.assertTrue(json.getBoolean("owned"))
-    org.junit.Assert.assertFalse(json.getBoolean("pending"))
-    assertEquals("$4.99", json.getString("price"))
+  fun `manifest requests minimal offline permissions and sensorLandscape orientation`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES
+    val pkgInfo = context.packageManager.getPackageInfo(context.packageName, flags)
+    val perms = pkgInfo.requestedPermissions?.toSet() ?: emptySet()
+
+    assertTrue("VIBRATE permission must be declared", perms.contains("android.permission.VIBRATE"))
+    assertTrue("Play Billing permission must be merged", perms.contains("com.android.vending.BILLING"))
+    assertFalse("Must not declare AD_ID", perms.contains("com.google.android.gms.permission.AD_ID"))
+    assertFalse("Must not request broad storage", perms.contains("android.permission.MANAGE_EXTERNAL_STORAGE"))
+    assertFalse("Must not request READ_EXTERNAL_STORAGE", perms.contains("android.permission.READ_EXTERNAL_STORAGE"))
+    assertFalse("Must not request install packages", perms.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
+    assertFalse("Must not request camera", perms.contains("android.permission.CAMERA"))
+    assertFalse("Must not request location", perms.contains("android.permission.ACCESS_FINE_LOCATION"))
+
+    val mainAct = pkgInfo.activities?.firstOrNull { it.name.endsWith("MainActivity") }
+    assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, mainAct?.screenOrientation)
+  }
+
+  @Test
+  fun `billing state json carries pass ownership and keeps pending purchases unowned`() {
+    val ownedJson = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99"))
+    assertEquals("yard_owner_pass", ownedJson.getString("productId"))
+    assertTrue(ownedJson.getBoolean("owned"))
+    assertFalse(ownedJson.getBoolean("pending"))
+    assertEquals("$4.99", ownedJson.getString("price"))
+
+    val pendingJson = org.json.JSONObject(BillingManager.stateJson("purchase", false, true, true, "$4.99"))
+    assertFalse(pendingJson.getBoolean("owned"))
+    assertTrue(pendingJson.getBoolean("pending"))
   }
 }
+

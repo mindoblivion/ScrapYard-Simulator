@@ -4,17 +4,30 @@ import { isSameInteractTarget } from '../../scene/interactPick';
 import {
   computeForkTipsPosition,
   createInitialForkliftState,
+  estimateForkliftLoadScaleValue,
   FORKLIFT_CONFIG,
+  getForkliftLoadProfitSignals,
+  getForkliftYardDispatchSummary,
 } from '../forklift';
 import type { ScrapItemState } from '../saveSystem';
 import {
   MAX_QUEUED_TOASTS,
   advanceToastQueue,
   enqueueToastState,
+  findContractOpportunityForGrade,
   getHotMarketGrades,
+  getMarketTrendBadge,
+  pickPriorityContract,
 } from '../simulatorSystems';
+import { translate } from '../../i18n/strings';
+import { readSaveSlotSummary } from '../saveSystem';
 import { SCALE_ZONE, useGameStore } from '../store';
 import { DISMANTLING_BAY_POS, generateIncomingVehicle } from '../vehicles';
+import {
+  applyShiftStars,
+  createInitialYardRank,
+  normalizeYardRank,
+} from '../yardRank';
 
 function makeTestScrap(
   id: string,
@@ -347,4 +360,373 @@ describe('Priority Polish & Accounting Regressions', () => {
     expect(useGameStore.getState().shiftStartXp).toBe(175);
     expect(useGameStore.getState().endOfDayModalOpen).toBe(false);
   });
+
+  it('produces accurate HOT, LOW, and normal market trend badges for appraisals', () => {
+    const mults = {
+      ...useGameStore.getState().marketMultipliers,
+      copper_pipe: 1.22,
+      ferrous_steel: 0.84,
+      aluminum_can: 1.05,
+    };
+    expect(getMarketTrendBadge('copper_pipe', mults)).toEqual({
+      status: 'hot',
+      deltaPct: 22,
+      label: 'HOT +22%',
+    });
+    expect(getMarketTrendBadge('ferrous_steel', mults)).toEqual({
+      status: 'low',
+      deltaPct: -16,
+      label: 'LOW -16%',
+    });
+    expect(getMarketTrendBadge('aluminum_can', mults)).toEqual({
+      status: 'normal',
+      deltaPct: 5,
+      label: null,
+    });
+  });
+
+  it('estimates carried forklift scale value and summarizes ready yard loads', () => {
+    const mults = {
+      ...useGameStore.getState().marketMultipliers,
+      copper_ingot: 1.2,
+    };
+    const ingot1: ScrapItemState = {
+      ...makeTestScrap('ing_1', 'copper_ingot', 25),
+      zone: 'forklift_forks',
+      ingotMeta: { stream: 'copper', purityPct: 99.1, qualityGrade: 'Grade A Refined' } as never,
+    };
+    const baleStored: ScrapItemState = {
+      ...makeTestScrap('bal_1', 'aluminum_bale', 140),
+      zone: 'bale_storage',
+    };
+    const cubeReady: ScrapItemState = {
+      ...makeTestScrap('cub_1', 'crushed_vehicle_shell', 650),
+      zone: 'yard',
+    };
+
+    const loadVal = estimateForkliftLoadScaleValue(
+      {
+        loadType: 'ingot_pallet',
+        itemIds: ['ing_1'],
+        label: '1 Copper Ingot',
+        totalWeightKg: 25,
+        dimensionsCm: [80, 40, 60],
+      },
+      [ingot1, baleStored, cubeReady],
+      mults
+    );
+    expect(loadVal).toBeGreaterThan(300);
+
+    const notices = getForkliftYardDispatchSummary({
+      items: [baleStored, cubeReady],
+      foundry: {
+        cyclePhase: 'ingots_ready',
+        activeBatchOutput: { ingotCount: 2, stream: 'copper' },
+      },
+      hydraulicBaler: { uncollectedBale: null },
+      vehicleCrusher: { uncollectedOutput: null },
+    });
+    expect(notices.map((n) => n.key)).toEqual(['foundry_ingots', 'bale_pallet', 'cubes']);
+  });
+
+  it('picks priority active mill contract and localizes HUD and EOD keys cleanly', () => {
+    const picked = pickPriorityContract([
+      {
+        id: 'done',
+        buyerName: 'Mill A',
+        title: 'Done',
+        targetGrade: 'ferrous_steel',
+        targetKg: 100,
+        deliveredKg: 100,
+        bonusPct: 20,
+        repReward: 4,
+        daysLeft: 1,
+        completed: true,
+      },
+      {
+        id: 'idle_urgent',
+        buyerName: 'Mill B',
+        title: 'Urgent Copper',
+        targetGrade: 'copper_ingot',
+        targetKg: 50,
+        deliveredKg: 0,
+        bonusPct: 25,
+        repReward: 6,
+        daysLeft: 1,
+        completed: false,
+      },
+      {
+        id: 'in_progress',
+        buyerName: 'Mill C',
+        title: 'Aluminum Order',
+        targetGrade: 'aluminum_bale',
+        targetKg: 80,
+        deliveredKg: 40,
+        bonusPct: 20,
+        repReward: 5,
+        daysLeft: 2,
+        completed: false,
+      },
+    ]);
+    expect(picked?.id).toBe('in_progress');
+    expect(translate('es', 'hud.endShift')).toBe('FIN TURNO');
+    expect(translate('es', 'eod.title', { day: 3 })).toBe('INFORME DEL DÍA 3');
+    expect(translate('es', 'ledger.tab.orders', { count: 2 })).toBe('Pedidos (2)');
+    expect(translate('es', 'forklift.title')).toBe('MONTACARGAS DIÉSEL CAT-16');
+    expect(translate('es', 'career.title')).toBe('ESCALA PROFESIONAL');
+    expect(translate('es', 'objectives.badge')).toBe('CAMPAÑA');
+  });
+
+  it('computes forklift carried-load hot-surge and mill contract signals', () => {
+    const mults = {
+      ...useGameStore.getState().marketMultipliers,
+      aluminum_bale: 1.24,
+    };
+    const bale: ScrapItemState = {
+      ...makeTestScrap('bal_hot', 'aluminum_bale', 150),
+      zone: 'forklift_forks',
+    };
+    const signals = getForkliftLoadProfitSignals(
+      {
+        loadType: 'pallet_bales',
+        itemIds: ['bal_hot'],
+        label: '1 Aluminum Bale',
+        totalWeightKg: 150,
+        dimensionsCm: [100, 80, 90],
+      },
+      [bale],
+      mults,
+      [
+        {
+          id: 'c_bale',
+          buyerName: 'Mill Al',
+          title: 'Mill Aluminum Run',
+          targetGrade: 'aluminum_bale',
+          targetKg: 200,
+          deliveredKg: 40,
+          bonusPct: 25,
+          repReward: 6,
+          daysLeft: 2,
+          completed: false,
+        },
+      ]
+    );
+    expect(signals.scaleValue).toBeGreaterThan(200);
+    expect(signals.hotLabel).toBe('HOT +24%');
+    expect(signals.matchingContract).toEqual({
+      title: 'Mill Aluminum Run',
+      bonusPct: 25,
+    });
+
+    const taggedDispatch = getForkliftYardDispatchSummary({
+      items: [{ ...bale, zone: 'bale_storage' }],
+      marketMultipliers: mults,
+      contracts: [
+        {
+          id: 'c_bale',
+          buyerName: 'Mill Al',
+          title: 'Mill Aluminum Run',
+          targetGrade: 'aluminum_bale',
+          targetKg: 200,
+          deliveredKg: 40,
+          bonusPct: 25,
+          repReward: 6,
+          daysLeft: 2,
+          completed: false,
+        },
+      ],
+    });
+    expect(taggedDispatch[0].urgentTag).toBe('Order +25%');
+  });
+
+  it('matches direct and processed mill contract opportunities and localizes customer/help strings', () => {
+    const contracts = [
+      {
+        id: 'ctr_done',
+        buyerName: 'Done Mill',
+        title: 'Already Done',
+        targetGrade: 'bare_bright_copper' as const,
+        targetKg: 10,
+        deliveredKg: 10,
+        bonusPct: 40,
+        repReward: 10,
+        daysLeft: 2,
+        completed: true,
+      },
+      {
+        id: 'ctr_ingot',
+        buyerName: 'Smelter Co.',
+        title: 'Copper Ingot Order',
+        targetGrade: 'copper_ingot' as const,
+        targetKg: 15,
+        deliveredKg: 0,
+        bonusPct: 34,
+        repReward: 14,
+        daysLeft: 3,
+        completed: false,
+      },
+      {
+        id: 'ctr_steel',
+        buyerName: 'Midwest Steel',
+        title: 'Steel Mill Run',
+        targetGrade: 'ferrous_steel' as const,
+        targetKg: 200,
+        deliveredKg: 40,
+        bonusPct: 22,
+        repReward: 8,
+        daysLeft: 2,
+        completed: false,
+      },
+    ];
+
+    expect(findContractOpportunityForGrade('copper_ingot', contracts)).toEqual({
+      contract: contracts[1],
+      viaProcessing: false,
+    });
+    expect(findContractOpportunityForGrade('copper_pipe', contracts)).toEqual({
+      contract: contracts[1],
+      viaProcessing: true,
+    });
+    expect(findContractOpportunityForGrade('crushed_vehicle_shell', contracts)).toEqual({
+      contract: contracts[2],
+      viaProcessing: true,
+    });
+    expect(findContractOpportunityForGrade('brass_valve', contracts)).toBeNull();
+
+    expect(translate('es', 'cust.askingPrice')).toBe('PRECIO PEDIDO');
+    expect(translate('es', 'cust.offerBtn', { amount: '45.00' })).toBe('Ofrecer $45.00');
+    expect(translate('es', 'help.title')).toBe('CONTROLES Y AYUDA');
+    expect(translate('es', 'order.processBadge', { bonus: 34 })).toBe('Refinar -> Pedido +34%');
+  });
+
+  it('celebrates hot-demand scale sales with reward toast kind', () => {
+    const hotCu = {
+      ...makeTestScrap('cu_hot', 'bare_bright_copper', 12),
+      zone: 'scale' as const,
+    };
+    useGameStore.setState((s) => ({
+      items: [hotCu],
+      contracts: [],
+      marketMultipliers: { ...s.marketMultipliers, bare_bright_copper: 1.28 },
+      toastMessage: null,
+      toastQueue: [],
+    }));
+
+    useGameStore.getState().sellScaleLoad();
+    const after = useGameStore.getState();
+    expect(after.toastKind).toBe('reward');
+    expect(after.toastMessage).toContain('HOT DEMAND');
+  });
+
+  it('localizes machine stations, vehicles, deal margin, and links EOD forecasts to active mill contracts', () => {
+    // Machine & vehicle Spanish translations
+    expect(translate('es', 'strip.title')).toBe('PELACABLES DE BANCO M-200');
+    expect(translate('es', 'baler.title')).toBe('PRENSA EMPACADORA HB-40');
+    expect(translate('es', 'crusher.title')).toBe('PRENSA DE CARROCERÍAS SC-120');
+    expect(translate('es', 'foundry.title')).toBe('HORNO DE FUNDICIÓN Y COLADA F-900');
+    expect(translate('es', 'veh.shellTitle')).toBe('CARROCERÍA RESTANTE');
+    expect(translate('es', 'mach.serviceSeals', { cost: 25 })).toBe('Servicio sellos ($25)');
+    expect(translate('es', 'cust.estMargin')).toBe('MARGEN EST. CON OFERTA');
+    expect(translate('es', 'eod.contractOverlap', { bonus: 30 })).toBe('Pedido activo (+30%)');
+
+    // EOD forecast linkage checks both direct contract match and processed feedstock match
+    const contracts = [
+      {
+        id: 'ctr_cu_ingot',
+        buyerName: 'Phoenix Mill',
+        title: 'Refined Copper Ingots',
+        targetGrade: 'copper_ingot' as const,
+        targetKg: 20,
+        deliveredKg: 0,
+        bonusPct: 30,
+        repReward: 10,
+        daysLeft: 2,
+        completed: false,
+      },
+    ];
+    expect(findContractOpportunityForGrade('bare_bright_copper', contracts)).toEqual({
+      contract: contracts[0],
+      viaProcessing: true,
+    });
+    expect(findContractOpportunityForGrade('copper_ingot', contracts)).toEqual({
+      contract: contracts[0],
+      viaProcessing: false,
+    });
+  });
+
+  it('tracks profitable shift streak, best-shift record, save-slot summary, and Priority List 9 translations', async () => {
+    // Unit-level streak & record tracking
+    let rank = createInitialYardRank();
+    const s1 = applyShiftStars(rank, 2, 185.5);
+    expect(s1.isNewBestProfit).toBe(true);
+    expect(s1.state.profitableStreak).toBe(1);
+    expect(s1.state.bestShiftProfit).toBe(185.5);
+
+    const s2 = applyShiftStars(s1.state, 3, 120);
+    expect(s2.isNewBestProfit).toBe(false);
+    expect(s2.state.profitableStreak).toBe(2);
+    expect(s2.state.bestShiftProfit).toBe(185.5);
+
+    const s3 = applyShiftStars(s2.state, 0, -40);
+    expect(s3.isNewBestProfit).toBe(false);
+    expect(s3.state.profitableStreak).toBe(0);
+    expect(s3.state.bestShiftProfit).toBe(185.5);
+
+    const norm = normalizeYardRank({
+      totalStars: 5,
+      claimed: ['backlot'],
+      lastShiftStars: 2,
+      bestShiftStars: 3,
+      profitableStreak: 4,
+      bestShiftProfit: 412.75,
+    });
+    expect(norm.profitableStreak).toBe(4);
+    expect(norm.bestShiftProfit).toBe(412.75);
+
+    // Live store endCurrentShift + save slot summary round-trip
+    useGameStore.setState((st) => ({
+      dailyStats: { ...st.dailyStats, grossSales: 620, operatingExpenses: 40 },
+    }));
+    useGameStore.getState().endCurrentShift();
+    const eod = useGameStore.getState().endOfDaySummary!;
+    expect(eod.isNewBestProfit).toBe(true);
+    expect(eod.profitableStreak).toBe(1);
+    expect(eod.bestShiftProfit).toBeGreaterThan(500);
+
+    const storeMap = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storeMap.set(k, v);
+      },
+      removeItem: (k: string) => {
+        storeMap.delete(k);
+      },
+      clear: () => storeMap.clear(),
+    });
+    try {
+      useGameStore.setState({ initialized: true });
+      await useGameStore.getState().persistNow();
+      const slotMeta = await readSaveSlotSummary(useGameStore.getState().saveSlot);
+      expect(slotMeta.exists).toBe(true);
+      expect(slotMeta.profitableStreak).toBe(1);
+      expect(slotMeta.bestShiftProfit).toBe(eod.bestShiftProfit);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    // Priority List 9 Spanish translations
+    expect(translate('es', 'pass.title')).toBe('PASE DE DUEÑO');
+    expect(translate('es', 'eod.profitStreak', { count: 3 })).toBe('RACHA RENTABLE: 3');
+    expect(translate('es', 'eod.newRecord')).toBe('NUEVO RÉCORD');
+    expect(translate('es', 'ledger.filterPriority', { count: 4 })).toBe('Alza y Pedidos (4)');
+    expect(translate('es', 'title.slotStreak', { streak: 3, best: '$450' })).toBe(
+      'Racha 3d · Récord $450'
+    );
+    expect(translate('es', 'foundry.guide1')).toContain('No mezcles metales');
+    expect(translate('es', 'baler.ackInterlock')).toBe('CONFIRMAR BLOQUEO');
+    expect(translate('es', 'crusher.guide1')).toContain('chasis');
+    expect(translate('es', 'veh.drainOil', { liters: 5, fee: 8, credit: 14 })).toContain('5L');
+  });
 });
+

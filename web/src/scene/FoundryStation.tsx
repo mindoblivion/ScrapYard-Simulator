@@ -130,7 +130,8 @@ export function FoundryStation() {
       } else if (cur.cyclePhase === 'heating' || cur.cyclePhase === 'pouring') {
         beaconMatRef.current.emissiveIntensity = 0.9;
       } else if (cur.cyclePhase === 'ingots_ready') {
-        beaconMatRef.current.emissiveIntensity = 0.8;
+        const pulse = (Math.sin(performance.now() * 0.006) + 1) * 0.5;
+        beaconMatRef.current.emissiveIntensity = 0.4 + pulse * 0.65;
       } else if (cur.powerOn) {
         beaconMatRef.current.emissiveIntensity = 0.45;
       } else {

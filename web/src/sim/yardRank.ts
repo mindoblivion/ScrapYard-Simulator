@@ -79,10 +79,21 @@ export interface YardRankState {
   lastShiftStars: number;
   /** Best stars in a single shift. */
   bestShiftStars: number;
+  /** Consecutive finished shifts with netProfit > 0. */
+  profitableStreak?: number;
+  /** Best single-shift net profit recorded. */
+  bestShiftProfit?: number;
 }
 
 export function createInitialYardRank(): YardRankState {
-  return { totalStars: 0, claimed: ['backlot'], lastShiftStars: 0, bestShiftStars: 0 };
+  return {
+    totalStars: 0,
+    claimed: ['backlot'],
+    lastShiftStars: 0,
+    bestShiftStars: 0,
+    profitableStreak: 0,
+    bestShiftProfit: 0,
+  };
 }
 
 export function normalizeYardRank(raw: unknown): YardRankState {
@@ -91,30 +102,44 @@ export function normalizeYardRank(raw: unknown): YardRankState {
   const r = raw as Partial<YardRankState>;
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
   const claimed = Array.isArray(r.claimed) ? r.claimed.filter((x): x is string => typeof x === 'string') : [];
+  const bestProfit =
+    typeof r.bestShiftProfit === 'number' && Number.isFinite(r.bestShiftProfit) && r.bestShiftProfit > 0
+      ? Math.round(r.bestShiftProfit * 100) / 100
+      : 0;
   return {
     totalStars: n(r.totalStars),
     claimed: Array.from(new Set(['backlot', ...claimed])),
     lastShiftStars: Math.min(3, n(r.lastShiftStars)),
     bestShiftStars: Math.min(3, n(r.bestShiftStars)),
+    profitableStreak: n(r.profitableStreak),
+    bestShiftProfit: bestProfit,
   };
 }
 
-/** Adds a shift's stars and returns any ranks newly reached (each paid once). */
+/** Adds a shift's stars + net profit record and returns any ranks newly reached (each paid once). */
 export function applyShiftStars(
   state: YardRankState,
-  stars: number
-): { state: YardRankState; newRanks: YardRankDef[] } {
+  stars: number,
+  netProfit = 0
+): { state: YardRankState; newRanks: YardRankDef[]; isNewBestProfit: boolean } {
   const s = Math.max(0, Math.min(3, Math.floor(stars)));
   const totalStars = state.totalStars + s;
   const newRanks = YARD_RANKS.filter((r) => totalStars >= r.stars && !state.claimed.includes(r.id));
+  const roundedProfit = Math.round(netProfit * 100) / 100;
+  const prevBest = state.bestShiftProfit ?? 0;
+  const isNewBestProfit = roundedProfit > prevBest && roundedProfit > 0;
+  const prevStreak = state.profitableStreak ?? 0;
   return {
     state: {
       totalStars,
       claimed: [...state.claimed, ...newRanks.map((r) => r.id)],
       lastShiftStars: s,
       bestShiftStars: Math.max(state.bestShiftStars, s),
+      profitableStreak: roundedProfit > 0 ? prevStreak + 1 : 0,
+      bestShiftProfit: Math.max(prevBest, Math.max(0, roundedProfit)),
     },
     newRanks,
+    isNewBestProfit,
   };
 }
 

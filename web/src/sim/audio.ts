@@ -205,6 +205,11 @@ class IndustrialAudioEngine {
     setTimeout(() => this.playTone(990, 1320, 0.18, 'triangle', 0.16), 75);
   }
 
+  playHotSaleChime() {
+    setTimeout(() => this.playTone(1318, 1568, 0.14, 'triangle', 0.13), 130);
+    setTimeout(() => this.playTone(1760, 1975, 0.2, 'sine', 0.11), 220);
+  }
+
   playGateBell() {
     this.playTone(440, 420, 0.35, 'triangle', 0.18);
   }

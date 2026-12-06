@@ -305,6 +305,16 @@ body,
   font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  max-width: 90vw;
+  text-align: center;
+  z-index: 35;
+}
+
+.toast-banner.reward {
+  background: linear-gradient(135deg, rgba(16, 42, 28, 0.96), rgba(18, 25, 32, 0.96));
+  border-color: #22c55e;
+  color: #dcfce7;
+  box-shadow: 0 8px 26px rgba(34, 197, 94, 0.28);
 }
 
 .reticle-wrap {
@@ -2511,6 +2521,40 @@ body,
   padding-top: 10px;
 }
 @media (max-height: 460px) {
+  .modal-backdrop,
+  .sheet-backdrop {
+    padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right))
+      calc(8px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  }
+  .modal-card,
+  .negotiation-sheet {
+    max-height: 92vh;
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+  .modal-header {
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .kpi-row,
+  .dialogue-box,
+  .valuation-banner,
+  .offer-controls,
+  .stripper-section {
+    margin-bottom: 8px;
+  }
+  .kpi-box {
+    padding: 7px 9px;
+  }
+  .dialogue-box,
+  .valuation-banner,
+  .offer-controls {
+    padding: 8px 10px;
+  }
+  .delivery-items-list {
+    max-height: 112px;
+    margin-bottom: 8px;
+  }
   .customizer-card {
     height: 100%;
   }
@@ -3945,4 +3989,91 @@ body,
 [data-exiting],
 [data-exiting] * {
   pointer-events: none !important;
+}
+
+/* ---------------- Hot Market Surge & Strategic Appraisal Badges ---------------- */
+.hot-surge-banner {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+}
+
+.hot-surge-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(11px * var(--text-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fbbf24;
+  margin-bottom: 6px;
+}
+
+.hot-surge-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(20, 24, 29, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  font-size: calc(11px * var(--text-scale, 1));
+  color: #fef3c7;
+}
+
+.hot-inline-tag,
+.trend-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: calc(10px * var(--text-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+.hot-inline-tag,
+.trend-badge.hot {
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+}
+
+.trend-badge.low {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.forklift-dispatch-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.forklift-dispatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #bbf7d0;
+  font-size: calc(10.5px * var(--text-scale, 1));
+  font-weight: 600;
 }
