@@ -259,7 +259,8 @@ describe('Phase 2C: Hydraulic Scrap Baler & Bale Production', () => {
       useGameStore.getState().marketMultipliers
     );
     expect(summary.playerCount).toBe(1);
-    expect(summary.totalWeightKg).toBeCloseTo(baleMeta.totalWeightKg, 1);
+    // The scale shows 0.1 kg, the bale tag 0.01 kg: allow the scale's half-step.
+    expect(Math.abs(summary.totalWeightKg - baleMeta.totalWeightKg)).toBeLessThanOrEqual(0.05 + 1e-9);
 
     const cashBeforeSell = useGameStore.getState().cash;
     useGameStore.getState().sellScaleLoad();
