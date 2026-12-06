@@ -261,13 +261,16 @@ describe('store integration', () => {
       rotationY: 0, zone: 'scale' as const, sortedBonus: false, owner: 'player' as const, contaminationRate: 0,
       crushedShellMeta: { vehicleId: 'veh_x', compressionQualityPct: q } as never,
     });
-    useGameStore.setState({ items: [cube('c_hi', 95)], vehicleHistory: [rec] });
+    // No mill contracts, a fixed XP and the same market: a random contract bonus, the
+    // career payout uplift from the first sale's XP or a price nudge would skew the second payout.
+    const market = useGameStore.getState().marketMultipliers; // a sale can nudge prices: price both at the same market
+    useGameStore.setState({ items: [cube('c_hi', 95)], vehicleHistory: [rec], contracts: [], xp: 0 });
     useGameStore.getState().sellScaleLoad();
     const hi = useGameStore.getState().lastSaleReceipt!.payout;
     const r = useGameStore.getState().vehicleHistory[0];
     expect(r.revenueFromSoldParts).toBeGreaterThan(400);
     expect(r.realizedProfit).toBeCloseTo(r.revenueFromSoldParts - 300 - 20 - 18 - 12, 2);
-    useGameStore.setState({ items: [cube('c_lo', 40)] });
+    useGameStore.setState({ items: [cube('c_lo', 40)], contracts: [], xp: 0, marketMultipliers: market });
     useGameStore.getState().sellScaleLoad();
     const lo = useGameStore.getState().lastSaleReceipt!.payout;
     expect(hi).toBeGreaterThan(lo * 1.2); // slab (+4%) vs low-compaction bale (-20%)
