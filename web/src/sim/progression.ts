@@ -349,6 +349,9 @@ function mulberry32(seed: number) {
   };
 }
 
+/** Jobs any player can finish in a shift with the basic sell / buy loop. */
+export const CORE_JOB_KINDS = ['sales', 'lots'];
+
 export function generateDailyJobs(day: number, metrics: ProgressMetrics, salt = 0): DailyJobsState {
   const tier = difficultyTier(metrics.careerLevel);
   const pool = DAILY_JOB_TEMPLATES.filter(
@@ -361,10 +364,12 @@ export function generateDailyJobs(day: number, metrics: ProgressMetrics, salt = 
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   // Day 1 always opens with the most basic job so a brand-new player can finish one.
-  if (day === 1) {
-    const idx = shuffled.findIndex((t) => t.kind === 'sales');
-    if (idx > 0) [shuffled[0], shuffled[idx]] = [shuffled[idx], shuffled[0]];
-  }
+  // Every later day leads with one core yard job (scale sales or customer lots) as well, so
+  // each shift has at least one count-based goal (sales or lots) any player can finish
+  // (balance pass: tools/economy_curve.json).
+  const core = day === 1 ? ['sales'] : CORE_JOB_KINDS;
+  const coreIdx = shuffled.findIndex((t) => core.includes(t.kind));
+  if (coreIdx > 0) [shuffled[0], shuffled[coreIdx]] = [shuffled[coreIdx], shuffled[0]];
   const scale = 1 + tier * 0.6;
   const jobs = shuffled.slice(0, DAILY_JOBS_PER_DAY).map((t, i) => {
     const target = t.targets[tier];

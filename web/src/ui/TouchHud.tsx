@@ -32,6 +32,7 @@ import { FOUNDRY_CONFIG } from '../sim/foundry';
 import { calculateScaleSummary, isGameplayBlocked, useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
 import { useShiftGuide } from './useShiftGuide';
+import { handleHostBack } from './hostBack';
 import { useInputMode } from './inputMode';
 import { getCareerProgress } from '../sim/career';
 import { ForkliftHud } from './ForkliftHud';
@@ -39,6 +40,7 @@ import { GuideWaypointMeter } from './GuideWaypointMeter';
 import { ObjectiveTracker } from './ObjectiveTracker';
 import { scaleDeckDropPoint } from '../sim/yardLayout';
 import { END_SHIFT_CONFIRM_MS, endShiftTapDecision } from '../sim/simulatorSystems';
+import { fmtKg } from './units';
 
 export function TouchHud({
   dropPointRef,
@@ -64,7 +66,10 @@ export function TouchHud({
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const toastMessage = useGameStore((s) => s.toastMessage);
   const shiftTimeRemainingSec = useGameStore((s) => s.shiftTimeRemainingSec);
+  const showHints = useGameStore((s) => s.settings.showHints !== false);
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
+  const stickSize = useGameStore((s) => s.settings.joystickSize ?? 1);
+  const stickOpacity = useGameStore((s) => s.settings.joystickOpacity ?? 0.85);
   const leftHandedHud = useGameStore((s) => Boolean(s.settings.leftHandedHud));
   const ownsPass = useEntitlements((s) => s.ownsPass);
   const handlerMode = useGameStore((s) => s.handlerMode);
@@ -559,10 +564,7 @@ export function TouchHud({
           }
         }
         if (e.code === 'KeyC') s.cycleForkliftCamera();
-        if (e.code === 'Escape') {
-          if (s.helpOpen) s.setHelpOpen(false);
-          else s.dismountForklift();
-        }
+        if (e.code === 'Escape') handleHostBack();
         return;
       }
 
@@ -576,33 +578,7 @@ export function TouchHud({
         s.placeHeldScrap(dropPointRef.current ?? undefined);
       }
       if (e.code === 'KeyC') s.cycleCameraMode();
-      if (e.code === 'Escape') {
-        if (s.customizerOpen) {
-          s.setCustomizerOpen(false);
-        } else if (s.helpOpen) {
-          s.setHelpOpen(false);
-        } else if (s.careerModalOpen) {
-          s.setCareerModalOpen(false);
-        } else if (s.endOfDayModalOpen) {
-          s.startNextShift();
-        } else if (s.foundryModalOpen) {
-          s.setFoundryModalOpen(false);
-        } else if (s.vehicleCrusherModalOpen) {
-          s.setVehicleCrusherModalOpen(false);
-        } else if (s.vehicleModalOpen) {
-          s.setVehicleModalOpen(false);
-        } else if (s.balerModalOpen) {
-          s.setBalerModalOpen(false);
-        } else if (s.stripperModalOpen) {
-          s.setStripperModalOpen(false);
-        } else if (s.negotiationModalOpen) {
-          s.setNegotiationModalOpen(false);
-        } else if (s.ledgerModalOpen) {
-          s.setLedgerModalOpen(false);
-        } else {
-          s.setPauseMenuOpen(!s.pauseMenuOpen);
-        }
-      }
+      if (e.code === 'Escape') handleHostBack();
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === 'KeyW' || e.code === 'ArrowUp') inputState.keyForward = false;
@@ -639,7 +615,7 @@ export function TouchHud({
 
   const onStickPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (stickPointerId.current !== e.pointerId) return;
-    const maxRadius = 46;
+    const maxRadius = 46 * stickSize;
     const dx = e.clientX - stickCenter.current.x;
     const dy = e.clientY - stickCenter.current.y;
     const dist = Math.hypot(dx, dy);
@@ -707,7 +683,7 @@ export function TouchHud({
         targetTitle = `DELIVERY: Claimed ${MATERIAL_REGISTRY[claimed].shortLabel}`;
         targetSubtitle =
           targetItem.zone === 'scale'
-            ? `Scaled Weight: ${targetItem.weightKg.toFixed(1)} kg · ${spec?.magnetChecked ? (spec.magnetResult === 'magnetic' ? 'MAGNETIC!' : 'Non-Ferrous') : 'Untested'}`
+            ? `Scaled Weight: ${fmtKg(targetItem.weightKg, 1)} · ${spec?.magnetChecked ? (spec.magnetResult === 'magnetic' ? 'MAGNETIC!' : 'Non-Ferrous') : 'Untested'}`
             : `Weigh on scale or inspect with Magnet/Visual`;
       } else {
         const def = MATERIAL_REGISTRY[targetItem.grade];
@@ -740,7 +716,7 @@ export function TouchHud({
         const partHint = targetItem.partMeta
           ? ` · Cond ${targetItem.partMeta.conditionPct}%`
           : '';
-        targetSubtitle = `${targetItem.weightKg.toFixed(1)} kg · Est. $${val.toFixed(2)}${wireHint}${baleHint}${ingotHint}${partHint}`;
+        targetSubtitle = `${fmtKg(targetItem.weightKg, 1)} · Est. $${val.toFixed(2)}${wireHint}${baleHint}${ingotHint}${partHint}`;
       }
       if (equippedTool === 'magnet') {
         primaryBtnLabel = 'TEST';
@@ -762,9 +738,9 @@ export function TouchHud({
     targetTitle = 'PLATFORM SCALE: WEIGH & SELL';
     targetSubtitle =
       scaleSummary.customerCheckCount > 0 && scaleSummary.playerCount === 0
-        ? `Verifying delivery weight (${scaleSummary.totalWeightKg.toFixed(1)} kg)`
+        ? `Verifying delivery weight (${fmtKg(scaleSummary.totalWeightKg, 1)})`
         : scaleSummary.playerCount > 0
-          ? `${scaleSummary.totalWeightKg.toFixed(1)} kg → +$${scaleSummary.estimatedValue.toFixed(2)}`
+          ? `${fmtKg(scaleSummary.totalWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}`
           : 'Drop scrap onto scale deck first';
     primaryBtnLabel = 'SELL';
     primaryBtnActive = true;
@@ -785,7 +761,7 @@ export function TouchHud({
     if (heldItem) {
       targetSubtitle =
         heldItem.grade === 'insulated_copper_wire'
-          ? `Feed ${heldItem.weightKg.toFixed(1)} kg wire spool into stripper`
+          ? `Feed ${fmtKg(heldItem.weightKg, 1)} wire spool into stripper`
           : 'Only insulated copper wire can enter this chute';
       primaryBtnLabel = 'FEED';
       primaryBtnActive = true;
@@ -830,7 +806,7 @@ export function TouchHud({
     targetTitle = 'BARE COPPER CATCH TRAY';
     targetSubtitle =
       wireStripper.uncollectedCopperKg > 0.05
-        ? `${wireStripper.uncollectedCopperKg.toFixed(2)} kg #1 Bare Bright Copper ready`
+        ? `${fmtKg(wireStripper.uncollectedCopperKg, 2)} #1 Bare Bright Copper ready`
         : 'Tray empty — strip insulated wire first';
     primaryBtnLabel = 'COLLECT';
     primaryBtnActive = wireStripper.uncollectedCopperKg > 0.05 && !heldItem;
@@ -838,7 +814,7 @@ export function TouchHud({
     targetTitle = 'PVC INSULATION WASTE BIN';
     targetSubtitle =
       wireStripper.uncollectedInsulationKg > 0.05
-        ? `${wireStripper.uncollectedInsulationKg.toFixed(2)} kg stripped PVC ready`
+        ? `${fmtKg(wireStripper.uncollectedInsulationKg, 2)} stripped PVC ready`
         : 'Waste bin empty';
     primaryBtnLabel = 'COLLECT';
     primaryBtnActive = wireStripper.uncollectedInsulationKg > 0.05 && !heldItem;
@@ -863,12 +839,12 @@ export function TouchHud({
       hydraulicBaler.doorLocked || hydraulicBaler.doorState === 'closed';
   } else if (hoveredTarget?.kind === 'baler_chamber') {
     const loadSummary = getBalerLoadSummary(hydraulicBaler.loadedItems);
-    targetTitle = `BALER CHAMBER (${loadSummary.totalWeightKg.toFixed(1)} / ${BALER_CONFIG.maxCapacityKg.toFixed(0)} kg)`;
+    targetTitle = `BALER CHAMBER (${loadSummary.totalWeightKg.toFixed(1)} / ${fmtKg(BALER_CONFIG.maxCapacityKg, 0)})`;
     if (heldItem) {
       const canLoad =
         heldItem.grade === 'aluminum_can' || heldItem.grade === 'aluminum_sheet';
       targetSubtitle = canLoad
-        ? `Load ${heldItem.weightKg.toFixed(1)} kg ${MATERIAL_REGISTRY[heldItem.grade].shortLabel} into hopper`
+        ? `Load ${fmtKg(heldItem.weightKg, 1)} ${MATERIAL_REGISTRY[heldItem.grade].shortLabel} into hopper`
         : 'Baler only accepts Aluminum Cans & Aluminum Sheet';
       primaryBtnLabel = 'LOAD';
       primaryBtnActive = true;
@@ -912,7 +888,7 @@ export function TouchHud({
     const bale = hydraulicBaler.uncollectedBale;
     targetTitle = 'FINISHED ALUMINUM BALE';
     targetSubtitle = bale
-      ? `${bale.totalWeightKg.toFixed(1)} kg · ${bale.compressionQuality} · Tap to collect`
+      ? `${fmtKg(bale.totalWeightKg, 1)} · ${bale.compressionQuality} · Tap to collect`
       : 'No bale ready';
     primaryBtnLabel = 'COLLECT';
     primaryBtnActive = Boolean(bale) && !heldItem;
@@ -948,7 +924,7 @@ export function TouchHud({
   } else if (hoveredTarget?.kind === 'crusher_collect_output') {
     targetTitle = 'CRUSHED VEHICLE CUBE';
     targetSubtitle = vehicleCrusher.uncollectedOutput
-      ? `${vehicleCrusher.uncollectedOutput.compressionLabel} (${vehicleCrusher.uncollectedOutput.crushedWeightKg} kg)`
+      ? `${vehicleCrusher.uncollectedOutput.compressionLabel} (${fmtKg(vehicleCrusher.uncollectedOutput.crushedWeightKg, 0)})`
       : 'No output ready';
     primaryBtnLabel = 'COLLECT';
     primaryBtnActive = Boolean(vehicleCrusher.uncollectedOutput) && !heldItem;
@@ -987,7 +963,7 @@ export function TouchHud({
     targetSubtitle = dismantlingJob
       ? `Working on ${dismantlingJob.label} (${Math.round(dismantlingJob.progress * 100)}%)...`
       : comp
-        ? `${comp.weightKg.toFixed(1)} kg · Cond ${comp.conditionPct}% · Tap to remove or open sheet`
+        ? `${fmtKg(comp.weightKg, 1)} · Cond ${comp.conditionPct}% · Tap to remove or open sheet`
         : 'Tap to dismantle';
     primaryBtnLabel = 'STRIP';
     primaryBtnActive = !dismantlingJob;
@@ -996,7 +972,7 @@ export function TouchHud({
     targetSubtitle =
       activeVehicle.location === 'intake_pad'
         ? 'Open Vehicle Panel to move sedan into Dismantling Bay'
-        : `Shell ${activeVehicle.shellRemainingWeightKg.toFixed(0)} kg · Open Dismantling Bay Panel`;
+        : `Shell ${fmtKg(activeVehicle.shellRemainingWeightKg, 0)} · Open Dismantling Bay Panel`;
     primaryBtnLabel = 'BAY UI';
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'fluid_station') {
@@ -1055,7 +1031,7 @@ export function TouchHud({
     primaryBtnActive = foundry.doorLocked || !foundry.hatchOpen;
   } else if (hoveredTarget?.kind === 'foundry_charge') {
     const loadedKg = foundry.loadedItems.reduce((a, i) => a + i.weightKg, 0);
-    targetTitle = `FOUNDRY CHARGING PAD (${loadedKg.toFixed(1)} / ${FOUNDRY_CONFIG.maxCapacityKg} kg)`;
+    targetTitle = `FOUNDRY CHARGING PAD (${fmtKg(loadedKg, 1)} / ${fmtKg(FOUNDRY_CONFIG.maxCapacityKg, 0)})`;
     if (heldItem) {
       const eligible =
         heldItem.grade === 'bare_bright_copper' ||
@@ -1064,7 +1040,7 @@ export function TouchHud({
         heldItem.grade === 'aluminum_sheet' ||
         heldItem.grade === 'aluminum_can';
       targetSubtitle = eligible
-        ? `Charge ${heldItem.weightKg.toFixed(1)} kg ${MATERIAL_REGISTRY[heldItem.grade].shortLabel} into furnace`
+        ? `Charge ${fmtKg(heldItem.weightKg, 1)} ${MATERIAL_REGISTRY[heldItem.grade].shortLabel} into furnace`
         : 'Only separated Bare Copper, Copper Pipe, or Aluminum scrap fits furnace';
       primaryBtnLabel = 'CHARGE';
       primaryBtnActive = true;
@@ -1106,7 +1082,7 @@ export function TouchHud({
     targetTitle = 'CASTING MOULDS & COOLING PALLET';
     targetSubtitle =
       foundry.cyclePhase === 'ingots_ready' && foundry.activeBatchOutput
-        ? `Tap to collect ${foundry.activeBatchOutput.ingotCount} ${foundry.activeBatchOutput.stream.toUpperCase()} ingot(s) (${foundry.activeBatchOutput.totalIngotsKg.toFixed(1)} kg)`
+        ? `Tap to collect ${foundry.activeBatchOutput.ingotCount} ${foundry.activeBatchOutput.stream.toUpperCase()} ingot(s) (${fmtKg(foundry.activeBatchOutput.totalIngotsKg, 1)})`
         : foundry.cyclePhase === 'cooling'
           ? `Ingots cooling (${Math.round(foundry.temperatureC)}°C)...`
           : 'No finished ingots on moulds';
@@ -1141,7 +1117,7 @@ export function TouchHud({
     targetTitle = 'FOUNDRY SLAG & DROSS DRUM';
     targetSubtitle =
       foundry.uncollectedResidueKg >= 0.05
-        ? `${foundry.uncollectedResidueKg.toFixed(2)} kg dross residue ready to collect`
+        ? `${fmtKg(foundry.uncollectedResidueKg, 2)} dross residue ready to collect`
         : 'Slag catch drum empty';
     primaryBtnLabel = 'COLLECT';
     primaryBtnActive = foundry.uncollectedResidueKg >= 0.05;
@@ -1226,7 +1202,7 @@ export function TouchHud({
           <div className="stat-pill scale-pill">
             <Scale size={14} className="green-icon" />
             <span className="stat-value tabular">
-              {scaleSummary.totalWeightKg.toFixed(1)} kg
+              {fmtKg(scaleSummary.totalWeightKg, 1)}
             </span>
           </div>
           {activeCustomer && (activeCustomer.status === 'waiting' || activeCustomer.status === 'arriving') && (
@@ -1282,15 +1258,16 @@ export function TouchHud({
           <button
             type="button"
             className="hud-icon-btn"
+            data-testid="hud-pause"
             onClick={() => setPauseMenuOpen(true)}
-            aria-label="Open menu and saves"
+            aria-label="Pause menu"
           >
             <Pause size={18} />
           </button>
         </div>
       </header>
 
-      {!shiftGuideDismissed && activeShiftStep && (
+      {showHints && !shiftGuideDismissed && activeShiftStep && (
         <div className="shift-guide-card" data-testid="shift-guide">
           <div className="shift-guide-head">
             <span className="shift-guide-badge tabular">
@@ -1342,7 +1319,7 @@ export function TouchHud({
           )}
         </div>
       )}
-      {shiftGuideDismissed && activeShiftStep && (
+      {showHints && shiftGuideDismissed && activeShiftStep && (
         <button
           type="button"
           className="shift-guide-pill tabular"
@@ -1425,6 +1402,8 @@ export function TouchHud({
       <div
         ref={stickZoneRef}
         className="move-stick-base"
+        data-testid="move-stick"
+        style={{ width: 118 * stickSize, height: 118 * stickSize, opacity: stickOpacity }}
         onPointerDown={onStickPointerDown}
         onPointerMove={onStickPointerMove}
         onPointerUp={onStickPointerUp}
@@ -1483,7 +1462,7 @@ export function TouchHud({
           {inputMode === 'keys' && <span className="key-chip">E</span>}
         </button>
       </div>
-      {!hasMoved && (
+      {!hasMoved && showHints && (
         <>
           {inputMode === 'touch' && <div className="control-ghost move">MOVE</div>}
           <div className="control-ghost look">

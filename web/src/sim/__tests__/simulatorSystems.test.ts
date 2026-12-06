@@ -1,42 +1,28 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  MATERIAL_REGISTRY,
-  computeEffectiveItemResaleValue,
-} from '../materials';
+import { MATERIAL_REGISTRY } from '../materials';
 import {
   SAVE_SCHEMA_VERSION,
   computeSaveChecksum,
   migrateV8ToV9,
-  migrateV9ToV10,
   validateSavePayload,
   type SaveDataV8,
 } from '../saveSystem';
 import {
-  HOT_COMMODITY_BONUS_PCT,
   SHIFT_DURATION_SECONDS,
   UPGRADE_SPECS,
   applySaleToContracts,
-  createDailyGoalForDay,
   createInitialUpgrades,
   getUpgradeCost,
-  getYardRankInfo,
-  pickHotCommodityForDay,
-  updateDailyGoalProgress,
   type MillContract,
 } from '../simulatorSystems';
-import {
-  SCALE_ZONE,
-  YARD_BOUNDS,
-  calculateScaleSummary,
-  useGameStore,
-} from '../store';
+import { SCALE_ZONE, YARD_BOUNDS, useGameStore } from '../store';
 import { createInitialVehicleCrusherState } from '../vehicleCrusher';
 import { createInitialForkliftState } from '../forklift';
 import { createInitialFoundryState } from '../foundry';
 import { resolveYardCircleCollision } from '../yardCollision';
 import { WIRE_STRIPPER_POS, officeLocalToWorld } from '../yardLayout';
 
-describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Ranks, Goals & v10 Save)', () => {
+describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 Save)', () => {
   beforeEach(async () => {
     await useGameStore.getState().resetNewGame();
   });
@@ -239,127 +225,5 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Ranks, Goals & v1
 
     const directV9 = migrateV8ToV9(v8Data);
     expect(directV9.marketForecast.length).toBe(3);
-
-    const directV10 = migrateV9ToV10(directV9);
-    expect(directV10.profitableStreakDays).toBe(0);
-    expect(directV10.dailyGoal.target).toBeGreaterThan(0);
-    expect(directV10.hotCommodity).toBe(pickHotCommodityForDay(4));
-    expect(directV10.settings.graphicsQuality).toBe('high');
-  });
-
-  it('computes Yard License Ranks, Sale Bonuses, Daily Rush Goals, and Hot/Rare payouts', () => {
-    expect(getYardRankInfo(0).level).toBe(1);
-    expect(getYardRankInfo(0).saleBonusPct).toBe(0);
-    expect(getYardRankInfo(120).level).toBe(2);
-    expect(getYardRankInfo(120).saleBonusPct).toBe(3);
-    expect(getYardRankInfo(2600).level).toBe(8);
-    expect(getYardRankInfo(2600).saleBonusPct).toBe(21);
-
-    const normalVal = computeEffectiveItemResaleValue(
-      'brass_valve',
-      10,
-      useGameStore.getState().marketMultipliers
-    );
-    const rareVal = computeEffectiveItemResaleValue(
-      'brass_valve',
-      10,
-      useGameStore.getState().marketMultipliers,
-      { rareBonus: true }
-    );
-    expect(rareVal).toBeCloseTo(normalVal * 1.25, 2);
-
-    const scaleItems = [
-      {
-        id: 'brass_hot_test',
-        grade: 'brass_valve' as const,
-        weightKg: 10,
-        position: [SCALE_ZONE.center[0], 0.25, SCALE_ZONE.center[2]] as [number, number, number],
-        rotationY: 0,
-        zone: 'scale' as const,
-        sortedBonus: false,
-      },
-    ];
-    const baseScale = calculateScaleSummary(scaleItems, useGameStore.getState().marketMultipliers);
-    const hotScale = calculateScaleSummary(
-      scaleItems,
-      useGameStore.getState().marketMultipliers,
-      'brass_valve'
-    );
-    expect(hotScale.estimatedValue).toBeCloseTo(
-      baseScale.estimatedValue * (1 + HOT_COMMODITY_BONUS_PCT / 100),
-      2
-    );
-
-    const goal = createDailyGoalForDay(1, 2);
-    expect(goal.metric).toBe('kg_sold');
-    const step1 = updateDailyGoalProgress(goal, { kgSold: goal.target });
-    expect(step1.justCompleted).toBe(true);
-    expect(step1.updatedGoal.completed).toBe(true);
-
-    // Store payout includes rank bonus + hot commodity + daily goal completion
-    useGameStore.setState({
-      cash: 100,
-      xp: 300, // Lv.3 (+6% sales)
-      hotCommodity: 'brass_valve',
-      dailyGoal: {
-        id: 'g_test',
-        title: 'Sell 5 kg',
-        metric: 'kg_sold',
-        target: 5,
-        progress: 0,
-        rewardCash: 80,
-        rewardXp: 45,
-        completed: false,
-      },
-      contracts: [],
-      items: scaleItems,
-    });
-    useGameStore.getState().sellScaleLoad();
-    const after = useGameStore.getState();
-    expect(after.dailyGoal.completed).toBe(true);
-    expect(after.cash).toBeCloseTo(100 + hotScale.estimatedValue * 1.06 + 80, 1);
-    expect(after.lastCashDelta).not.toBeNull();
-  });
-
-  it('tracks profitable streak across shifts and awards opening streak bonus', () => {
-    useGameStore.setState({
-      dayNumber: 1,
-      cash: 500,
-      profitableStreakDays: 1,
-      dailyStats: {
-        grossSales: 200,
-        scrapPurchases: 50,
-        vehiclePurchases: 0,
-        operatingExpenses: 0,
-        itemsSoldCount: 4,
-        kgSold: 25,
-        contractsCompleted: 0,
-      },
-      marketForecast: [],
-    });
-
-    useGameStore.getState().endCurrentShift();
-    expect(useGameStore.getState().profitableStreakDays).toBe(2);
-    expect(useGameStore.getState().endOfDaySummary?.streakDays).toBe(2);
-
-    const cashBeforeNext = useGameStore.getState().cash;
-    useGameStore.getState().startNextShift();
-    // 2 days streak => +$50 opening shift bonus
-    expect(useGameStore.getState().cash).toBeCloseTo(cashBeforeNext + 50, 2);
-
-    // Losing shift resets streak
-    useGameStore.setState({
-      dailyStats: {
-        grossSales: 0,
-        scrapPurchases: 120,
-        vehiclePurchases: 0,
-        operatingExpenses: 0,
-        itemsSoldCount: 0,
-        kgSold: 0,
-        contractsCompleted: 0,
-      },
-    });
-    useGameStore.getState().endCurrentShift();
-    expect(useGameStore.getState().profitableStreakDays).toBe(0);
   });
 });

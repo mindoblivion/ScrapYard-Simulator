@@ -633,9 +633,6 @@ describe('Phase 4B — Copper & Aluminum Foundry, Smelting, Casting & Logistics'
         dailyStats: s.dailyStats,
         marketForecast: s.marketForecast,
         shiftGuideDismissed: s.shiftGuideDismissed,
-        profitableStreakDays: s.profitableStreakDays,
-        dailyGoal: s.dailyGoal,
-        hotCommodity: s.hotCommodity,
         settings: s.settings,
       });
 

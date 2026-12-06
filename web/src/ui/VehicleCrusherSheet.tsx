@@ -26,6 +26,8 @@ import {
 } from '../sim/vehicleCrusher';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
+import { fmtKg } from './units';
+import { StatusCue } from './StatusCue';
 
 export function VehicleCrusherSheet() {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -115,7 +117,7 @@ export function VehicleCrusherSheet() {
                 Seals {Math.round(crusher.conditionPct)}%
               </span>
               <span className="patience-pill tabular">
-                Crushed {crusher.totalShellsCrushed} ({crusher.totalCrushedKg.toFixed(0)} kg)
+                Crushed {crusher.totalShellsCrushed} ({fmtKg(crusher.totalCrushedKg, 0)})
               </span>
             </div>
             <h2>INDUSTRIAL VEHICLE SHELL CRUSHER SC-120</h2>
@@ -220,7 +222,7 @@ export function VehicleCrusherSheet() {
             <div className="loaded-wire-row">
               <div>
                 <strong>
-                  {activeShell.modelName} · {activeShell.shellRemainingWeightKg} kg
+                  {activeShell.modelName} · {fmtKg(activeShell.shellRemainingWeightKg, 0)}
                 </strong>
                 <small>
                   Steel: {activeShell.shellComposition.steelKg}kg · Al: {activeShell.shellComposition.aluminumKg}kg · Cu: {activeShell.shellComposition.copperKg}kg
@@ -250,7 +252,7 @@ export function VehicleCrusherSheet() {
                           {shell.modelName} (#{shell.vinShort})
                         </strong>
                         <small>
-                          Remaining Weight: {shell.shellRemainingWeightKg} kg · {shell.overallConditionPct}% Cond
+                          Remaining Weight: {fmtKg(shell.shellRemainingWeightKg, 0)} · {shell.overallConditionPct}% Cond
                         </small>
                       </div>
                       <button
@@ -347,7 +349,7 @@ export function VehicleCrusherSheet() {
             <div className="yield-preview-grid tabular" style={{ marginBottom: 0 }}>
               <div className="yield-box">
                 <span>CUBE WT</span>
-                <strong style={{ color: '#bae6fd' }}>{preview.crushedWeightKg.toFixed(0)} kg</strong>
+                <strong style={{ color: '#bae6fd' }}>{fmtKg(preview.crushedWeightKg, 0)}</strong>
               </div>
               <div className="yield-box">
                 <span>PEAK PSI</span>
@@ -361,6 +363,7 @@ export function VehicleCrusherSheet() {
                 >
                   {preview.peakExpectedPsi}
                 </strong>
+                <StatusCue level={preview.peakExpectedPsi >= CRUSHER_CONFIG.overpressureTripPsi ? 'danger' : 'ok'} />
               </div>
               <div className="yield-box">
                 <span>EST VALUE</span>
@@ -432,7 +435,7 @@ export function VehicleCrusherSheet() {
             <span>5. OUTPUT COLLECTION & SEPARATION BENCH</span>
             <span className={crusher.uncollectedOutput ? 'clue-ok' : 'clue-muted'}>
               {crusher.uncollectedOutput
-                ? `${crusher.uncollectedOutput.crushedWeightKg.toFixed(0)} kg ${crusher.uncollectedOutput.compressionLabel}`
+                ? `${fmtKg(crusher.uncollectedOutput.crushedWeightKg, 0)} ${crusher.uncollectedOutput.compressionLabel}`
                 : 'No Output Ready'}
             </span>
           </div>

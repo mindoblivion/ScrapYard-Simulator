@@ -11,6 +11,8 @@ core = "1.6.1"
 runner = "1.6.2"
 robolectric = "4.16.1"
 webkit = "1.12.1"
+# Android 12+ SplashScreen API, back-ported to API 23+.
+splashscreen = "1.0.1"
 # Google Play Billing Library (one-time "Yard Owner Pass"). 8.x per the release plan;
 # 9.x exists (2026) and is a drop-in upgrade for the calls used in BillingManager.kt.
 billing = "8.3.0"
@@ -32,6 +34,7 @@ androidx-core = { group = "androidx.test", name = "core", version.ref = "core" }
 androidx-runner = { group = "androidx.test", name = "runner", version.ref = "runner" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "fragment" }
 play-billing = { group = "com.android.billingclient", name = "billing", version.ref = "billing" }
 

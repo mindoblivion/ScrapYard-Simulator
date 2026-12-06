@@ -66,6 +66,8 @@ export function PlayerRig({
     });
   }, []);
 
+  const bobPhaseRef = useRef(0);
+
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const state = useGameStore.getState();
@@ -83,11 +85,12 @@ export function PlayerRig({
 
     // 1. Apply look deltas
     const sens = 0.0042 * state.settings.lookSensitivity;
+    const sensY = sens * (state.settings.lookSensitivityY ?? 1);
     const ySign = state.settings.invertY ? -1 : 1;
     yawRef.current -= inputState.lookDeltaX * sens;
     pitchRef.current = Math.max(
       -1.2,
-      Math.min(1.1, pitchRef.current - inputState.lookDeltaY * sens * ySign)
+      Math.min(1.1, pitchRef.current - inputState.lookDeltaY * sensY * ySign)
     );
     inputState.lookDeltaX = 0;
     inputState.lookDeltaY = 0;
@@ -200,7 +203,14 @@ export function PlayerRig({
       const [px, py, pz] = posRef.current;
 
       if (cameraMode === 'fps') {
-        camera.position.set(px, py + 1.65, pz);
+        // Optional head-bob (Settings > Gameplay); off with Reduce motion.
+        let bob = 0;
+        if (state.settings.headBob && !state.settings.reduceMotion) {
+          const amt = Math.min(1, speedRef.current / 4);
+          bobPhaseRef.current += dt * (inputState.sprint ? 11.5 : 9) * (amt > 0.05 ? 1 : 0);
+          bob = Math.sin(bobPhaseRef.current) * 0.035 * amt;
+        }
+        camera.position.set(px, py + 1.65 + bob, pz);
         euler.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
         camera.quaternion.setFromEuler(euler.current);
       } else if (cameraMode === 'tps') {

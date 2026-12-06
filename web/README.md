@@ -1,5 +1,7 @@
 # Scrap Yard Simulator (Web-Portable Core)
 
+> Build, test and release instructions for the whole project are in the root [README](../README.md); release notes in [CHANGELOG](../CHANGELOG.md).
+
 Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game client designed to run identically in:
 - Any modern browser, GitHub Pages, or **Base44** web deployment (`npm run dev` / `npm run build` -> `dist/`)
 - Android APK via `WebViewAssetLoader` (`npm run build:android` -> `../app/src/main/assets/web/`)
@@ -13,7 +15,7 @@ Standalone **TypeScript + React + Three.js + React Three Fiber + Vite** game cli
 - **Hydraulic Scrap Baler (Phase 2C)**: Load **Aluminum Cans** or **Aluminum Sheet** (1.5–18.0 kg) into the HB-40 vertical hydraulic baler, secure the chamber door and mechanical lock latch, power the HPU ON, choose relief pressure (`1800 / 2400 / 3000 PSI`), compress and retract the ram, unlock & open the discharge chute, collect strapped **Compressed Aluminum Bales**, stack them on the South Storage Pallet or weigh & sell on the Platform Scale.
 - **Automotive Salvage & Dismantling (Phase 3A)**: Summon sellers at the **Vehicle Intake Pad** (`1998 Crestline LX Sedan`), perform a **6-Zone Physical Inspection** to expose missing catalytic converters or worn drivetrains, negotiate purchase price, tow the car into the **Dismantling Bay**, drain hazardous **Engine Oil & Coolant**, physically strip Stages A/B/C components onto the **2-Tier Parts Rack**, strip recovered wiring harnesses in the Wire Stripper, weigh & sell salvage parts with vehicle profit tracking, and stage stripped shells on the **Crusher Staging Pad**.
 - **Negotiation & Ledger**: Counteroffer, buy, or decline deliveries and vehicles; review spot prices, deliveries, and vehicle P&L in the **Yard Ledger**.
-- **Saves**: Atomic rotating IndexedDB autosaves (`schemaVersion: 5`, lossless `v1 -> v2 -> v3 -> v4 -> v5` migrations) plus JSON Export/Import.
+- **Saves**: Atomic rotating IndexedDB autosaves with localStorage backups and lossless schema migrations, plus JSON Export/Import (Settings → Data).
 
 ## Commands
 - `npm install` — Install dependencies

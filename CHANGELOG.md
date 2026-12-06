@@ -1,0 +1,53 @@
+# Changelog
+
+## 1.0.0 – first Google Play release
+
+### Game
+- Full yard loop: gate customers with five personalities, magnet / visual
+  inspection, negotiation, platform scale, sorting bins (+15% purity bonus),
+  wire stripper, hydraulic baler, vehicle intake, dismantling bay, car
+  crusher, foundry and forklift.
+- Zoned yard layout, rigged and customisable workers (body, outfit, hair,
+  facial hair, headwear, eyewear, PPE), photoreal procedural surfaces.
+- Shift guide for new players, daily jobs, achievements, career levels and
+  ranks, upgrades, Yard Owner Pass (one-time Play Billing purchase).
+- Title screen with three save slots, Continue, New and Erase.
+
+### Menus and settings
+- Pause menu: Resume, Settings, Controls & Help, Jobs & Achievements,
+  Customize Worker, Yard Owner Pass, Save Game, Save & Main Menu, New Yard
+  (with confirmation). The shift clock stops while it is open; Back / Esc
+  resumes.
+- Settings with eight tabs, each with its own reset: Audio (sound on/off,
+  master, music, SFX, ambience, mute in background), Graphics (quality tier,
+  render scale, shadows, view distance, FPS cap, FPS counter, brightness),
+  Controls (look sensitivity X/Y, invert Y, joystick size and opacity,
+  left-handed HUD, haptics and strength), Gameplay (hints, head-bob, field of
+  view, kg/lb units, autosave interval), Accessibility (text size, colour-blind
+  cues, reduced motion, high-contrast HUD), Language (English, Spanish), Data
+  (export / import / reset progress with double confirmation), About (version,
+  privacy policy, licenses, Restore Purchases).
+- Settings are device-wide and persist across reloads; reachable from the
+  title screen and the pause menu.
+
+### Polish
+- Synthesised sound effects, +$ cash pop-ups, level-up banner, achievement and
+  job cards, haptics.
+- Economy balance: 70 XP per level step; every day offers at least one sales or
+  customer-lot job, so each shift has a reachable goal (pacing test and curve
+  in `web/tools/economy_curve.json`).
+- Accessibility: touch targets of at least 44 px; colour-blind cues on bins,
+  pressure readouts and fault bars.
+- Beards scaled down; hair swaps to the scalp layer under any headwear.
+
+### Performance and robustness
+- Static batching of decor and machine stations (about 40% fewer draw calls on
+  the low tier), per-frame guard for moving parts, quality tiers for low-end
+  phones (60 fps target, 30 fps option).
+- Recovery from a WebView renderer crash (rebuilds and continues), WebGL
+  context-loss restore, Android 12 splash screen, loading bar.
+- Saves: atomic IndexedDB A/B slots plus localStorage backups; the newest
+  valid save is picked on load, with a toast when a backup was used.
+
+### Privacy
+- No ads, analytics, tracking or network calls; no extra Android permissions.

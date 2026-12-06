@@ -3,4 +3,12 @@
     <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/industrial_bg</item>
     </style>
+
+    <!-- Launch theme: Android 12+ SplashScreen API (back-ported by core-splashscreen).
+         Shown until the game's web page has loaded, then swaps to Theme.MyApplication. -->
+    <style name="Theme.App.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/industrial_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.MyApplication</item>
+    </style>
 </resources>

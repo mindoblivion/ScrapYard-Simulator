@@ -69,6 +69,7 @@ function slotKeys(slot: SaveSlot) {
     rotation: [`autosave_a${sfx}`, `autosave_b${sfx}`] as const,
     activeMeta: `scrapyard_active_slot${sfx}`,
     fallback: `scrapyard_sim_fallback_v1${sfx}`,
+    fallbackPrev: `scrapyard_sim_fallback_v1${sfx}_prev`,
   };
 }
 
@@ -153,7 +154,48 @@ export interface GameSettings {
   doubleSpeed?: boolean;
   /** Yard Owner Pass: auto-sort conveyor feeds loose scrap into the matching bins. */
   autoSort?: boolean;
+  /* ---- v1.0 settings menu (all optional; defaulted + clamped by normalizeSettings) ---- */
+  /** 0..1 master gain over every bus. */
+  masterVolume?: number;
+  /** 0..1 yard ambience bed (drone + machine hum), separate from the music plucks. */
+  ambientVolume?: number;
+  /** Silence all audio while the app is in the background. */
+  muteInBackground?: boolean;
+  /** 0.5..1 multiplier on the tier's device pixel ratio. */
+  renderScale?: number;
+  shadowsEnabled?: boolean;
+  viewDistance?: ViewDistance;
+  showFps?: boolean;
+  /** 0.7..1.4 multiplier on tone-mapping exposure. */
+  brightness?: number;
+  /** Vertical look multiplier (lookSensitivity is horizontal). */
+  lookSensitivityY?: number;
+  /** 0.8..1.3 scale of the touch move stick. */
+  joystickSize?: number;
+  /** 0.3..1 opacity of the touch move stick. */
+  joystickOpacity?: number;
+  /** 0.25..1.5 multiplier on vibration length. */
+  hapticStrength?: number;
+  /** Shift guide card and on-screen control hints. */
+  showHints?: boolean;
+  headBob?: boolean;
+  /** Vertical field of view in degrees (55..85). */
+  fov?: number;
+  units?: WeightUnit;
+  /** Seconds between periodic autosaves (0 = only after actions). */
+  autosaveIntervalSec?: number;
+  /** 0.85..1.4 UI text scale. */
+  textScale?: number;
+  /** Text labels / icons next to colour-coded cues. */
+  colorblindCues?: boolean;
+  reduceMotion?: boolean;
+  highContrastHud?: boolean;
+  language?: LanguageCode;
 }
+
+export type ViewDistance = 'near' | 'medium' | 'far';
+export type WeightUnit = 'kg' | 'lb';
+export type LanguageCode = 'en' | 'es';
 
 export interface SaveDataV1 {
   cash: number;
@@ -645,12 +687,80 @@ function idbGet(db: IDBDatabase, key: string): Promise<unknown> {
   });
 }
 
+/** Parse + validate one stored copy; never throws (a corrupt copy is just `null`). */
+export function parseStoredSave(raw: unknown): SavePayload | null {
+  try {
+    const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return validateSavePayload(obj);
+  } catch {
+    return null;
+  }
+}
+
+export interface SaveCandidatePick {
+  payload: SavePayload | null;
+  /** Index of the copy used, in the order given. */
+  index: number;
+  /** True when a newer-looking copy (earlier in the list) was unreadable and an older backup was used. */
+  usedBackup: boolean;
+}
+
+/**
+ * Pick the newest valid copy among the stored ones (IndexedDB A/B rotation and
+ * the two localStorage copies). Order the list from "expected newest" to
+ * "oldest backup"; corrupt / truncated / wrong-checksum copies are skipped.
+ * Pure, so the recovery rules are unit-tested.
+ */
+export function pickNewestValidSave(candidates: unknown[]): SaveCandidatePick {
+  let best: SavePayload | null = null;
+  let bestIdx = -1;
+  let firstPresentIdx = -1;
+  candidates.forEach((raw, i) => {
+    if (raw === null || raw === undefined) return;
+    if (firstPresentIdx < 0) firstPresentIdx = i;
+    const p = parseStoredSave(raw);
+    if (!p) return;
+    const t = Date.parse(p.savedAtIso ?? '') || 0;
+    const bt = best ? Date.parse(best.savedAtIso ?? '') || 0 : -1;
+    if (!best || t > bt) {
+      best = p;
+      bestIdx = i;
+    }
+  });
+  return { payload: best, index: bestIdx, usedBackup: best !== null && firstPresentIdx >= 0 && !isValidAt(candidates, firstPresentIdx) };
+}
+
+function isValidAt(c: unknown[], i: number): boolean {
+  return parseStoredSave(c[i]) !== null;
+}
+
+/** Set by loadLatestSave when the newest copy was damaged and a backup was used. */
+let lastLoadUsedBackup = false;
+export function lastLoadRecoveredFromBackup(): boolean {
+  return lastLoadUsedBackup;
+}
+
+/**
+ * Crash-safe save. Every save goes to two independent stores:
+ *  - IndexedDB A/B rotation: the new copy is written to the slot NOT marked
+ *    active, and the active marker flips only after the write transaction
+ *    completes (write-then-rename semantics: a crash mid-write leaves the
+ *    previous copy intact and still marked active).
+ *  - localStorage: the previous copy is kept as `_prev` before the new one is
+ *    written, so even a damaged latest copy has a backup next to it.
+ */
 export async function saveToStorage(
   payload: SavePayload,
   slot: SaveSlot = activeSlot
 ): Promise<void> {
   const keys = slotKeys(slot);
   const serialized = JSON.stringify(payload);
+  try {
+    const prev = localStorage.getItem(keys.fallback);
+    if (prev) localStorage.setItem(keys.fallbackPrev, prev);
+  } catch {
+    // Quota: the IndexedDB copies still exist
+  }
   try {
     localStorage.setItem(keys.fallback, serialized);
   } catch {
@@ -671,36 +781,27 @@ export async function saveToStorage(
 
 export async function loadLatestSave(slot: SaveSlot = activeSlot): Promise<SavePayload | null> {
   const keys = slotKeys(slot);
+  const candidates: unknown[] = [null, null, null, null];
   try {
     const db = await openSaveDb();
     const lastIndexRaw = localStorage.getItem(keys.activeMeta);
     const primaryIndex = lastIndexRaw === '1' ? 1 : 0;
     const secondaryIndex = primaryIndex === 1 ? 0 : 1;
-
-    const primaryRaw = await idbGet(db, keys.rotation[primaryIndex]);
-    const primaryValid = validateSavePayload(primaryRaw);
-    if (primaryValid) {
-      db.close();
-      return primaryValid;
-    }
-
-    const secondaryRaw = await idbGet(db, keys.rotation[secondaryIndex]);
-    const secondaryValid = validateSavePayload(secondaryRaw);
+    candidates[0] = await idbGet(db, keys.rotation[primaryIndex]);
+    candidates[2] = await idbGet(db, keys.rotation[secondaryIndex]);
     db.close();
-    if (secondaryValid) {
-      return secondaryValid;
-    }
   } catch {
-    // Fall back to localStorage below
+    // IndexedDB unavailable: localStorage copies below
   }
-
   try {
-    const lsRaw = localStorage.getItem(keys.fallback);
-    if (!lsRaw) return null;
-    return validateSavePayload(JSON.parse(lsRaw));
+    candidates[1] = localStorage.getItem(keys.fallback);
+    candidates[3] = localStorage.getItem(keys.fallbackPrev);
   } catch {
-    return null;
+    // ignore
   }
+  const pick = pickNewestValidSave(candidates);
+  lastLoadUsedBackup = pick.usedBackup;
+  return pick.payload;
 }
 
 export interface SaveSlotSummary {
@@ -731,6 +832,7 @@ export async function clearSaveSlot(slot: SaveSlot = activeSlot): Promise<void> 
   const keys = slotKeys(slot);
   try {
     localStorage.removeItem(keys.fallback);
+    localStorage.removeItem(keys.fallbackPrev);
     localStorage.removeItem(keys.activeMeta);
   } catch {
     // Ignore

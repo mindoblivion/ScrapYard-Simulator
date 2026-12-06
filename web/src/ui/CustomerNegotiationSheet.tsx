@@ -14,6 +14,7 @@ import {
 } from '../sim/materials';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
+import { fmtKg } from './units';
 
 export function CustomerNegotiationSheet() {
   const open = useGameStore((s) => s.negotiationModalOpen);
@@ -178,7 +179,7 @@ export function CustomerNegotiationSheet() {
                   </strong>
                   <span className="tabular">
                     {scaled
-                      ? `Scaled: ${spec.weightKg.toFixed(1)} kg`
+                      ? `Scaled: ${fmtKg(spec.weightKg, 1)}`
                       : 'Unweighed (on pad)'}
                   </span>
                 </div>

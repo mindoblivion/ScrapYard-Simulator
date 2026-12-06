@@ -1,4 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { FpsCounter } from './ui/FpsCounter';
+import { LoadingOverlay } from './ui/LoadingOverlay';
+import { JuiceLayer } from './ui/JuiceLayer';
 import { GameCanvas } from './scene/GameCanvas';
 import { TouchHud } from './ui/TouchHud';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
@@ -18,73 +22,10 @@ import { ObjectivesSheet } from './ui/ObjectivesSheet';
 import { PassStoreSheet } from './ui/PassStoreSheet';
 import { ExitConfirm } from './ui/ExitConfirm';
 import { useGameStore } from './sim/store';
-import { resolveBackAction } from './sim/backNav';
+import { handleHostBack } from './ui/hostBack';
 import { initEntitlements, useEntitlements } from './sim/entitlements';
 import { stripPremiumCosmetics } from './sim/characterAppearance';
 import { audioEngine } from './sim/audio';
-
-function handleHostBack() {
-  const s = useGameStore.getState();
-  switch (resolveBackAction(s)) {
-    case 'close_exit_confirm':
-      s.setExitConfirmOpen(false);
-      return;
-    case 'close_pass_store':
-      s.setPassStoreOpen(false);
-      return;
-    case 'close_settings':
-      s.setSettingsOpen(false);
-      return;
-    case 'close_achievements':
-      s.setAchievementsOpen(false);
-      return;
-    case 'close_objectives':
-      s.setObjectivesOpen(false);
-      return;
-    case 'close_help':
-      s.setHelpOpen(false);
-      return;
-    case 'dismount_forklift':
-      s.dismountForklift();
-      return;
-    case 'close_customizer':
-      s.setCustomizerOpen(false);
-      return;
-    case 'close_foundry':
-      s.setFoundryModalOpen(false);
-      return;
-    case 'close_career':
-      s.setCareerModalOpen(false);
-      return;
-    case 'close_crusher':
-      s.setVehicleCrusherModalOpen(false);
-      return;
-    case 'close_vehicle':
-      s.setVehicleModalOpen(false);
-      return;
-    case 'close_baler':
-      s.setBalerModalOpen(false);
-      return;
-    case 'close_stripper':
-      s.setStripperModalOpen(false);
-      return;
-    case 'close_negotiation':
-      s.setNegotiationModalOpen(false);
-      return;
-    case 'start_next_shift':
-      s.startNextShift();
-      return;
-    case 'close_ledger':
-      s.setLedgerModalOpen(false);
-      return;
-    case 'ask_exit':
-      s.setExitConfirmOpen(true);
-      return;
-    case 'open_pause':
-      s.setPauseMenuOpen(true);
-      return;
-  }
-}
 
 export function App() {
   const initialized = useGameStore((s) => s.initialized);
@@ -145,13 +86,45 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
+  // Periodic autosave on top of the save-after-every-action debounce (Settings > Gameplay).
+  const autosaveSec = useGameStore((s) => s.settings.autosaveIntervalSec ?? 60);
+  useEffect(() => {
+    if (!autosaveSec) return undefined;
+    const id = window.setInterval(() => {
+      const s = useGameStore.getState();
+      if (s.initialized && !s.titleScreenOpen) void s.persistNow();
+    }, autosaveSec * 1000);
+    return () => window.clearInterval(id);
+  }, [autosaveSec]);
+
+  const textScale = useGameStore((s) => s.settings.textScale ?? 1);
+  const highContrast = useGameStore((s) => Boolean(s.settings.highContrastHud));
+  const reduceMotion = useGameStore((s) => Boolean(s.settings.reduceMotion));
+  const colorblind = useGameStore((s) => s.settings.colorblindCues !== false);
+  const showFps = useGameStore((s) => Boolean(s.settings.showFps));
+  const language = useGameStore((s) => s.settings.language ?? 'en');
+  useEffect(() => {
+    document.documentElement.style.setProperty('--text-scale', String(textScale));
+    document.documentElement.lang = language;
+  }, [textScale, language]);
+
   const inGame = initialized && !titleScreenOpen;
+  const shellClass = [
+    'app-shell',
+    highContrast ? 'high-contrast' : '',
+    reduceMotion ? 'reduce-motion' : '',
+    colorblind ? 'colorblind-cues' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <main className="app-shell">
+    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
+    <main className={shellClass}>
       {inGame ? (
         <>
           <GameCanvas dropPointRef={dropPointRef} />
+          <LoadingOverlay />
           <TouchHud dropPointRef={dropPointRef} />
           <CustomerNegotiationSheet />
           <WireStripperSheet />
@@ -164,6 +137,7 @@ export function App() {
           <YardModals />
           <CharacterCustomizer />
           <AchievementsSheet />
+          <JuiceLayer />
           <ObjectivesSheet />
         </>
       ) : (
@@ -172,7 +146,9 @@ export function App() {
       <SettingsSheet />
       <PassStoreSheet />
       <ExitConfirm />
+      {showFps && inGame && <FpsCounter />}
     </main>
+    </MotionConfig>
   );
 }
 export default App;

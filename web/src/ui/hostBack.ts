@@ -1,0 +1,69 @@
+import { useGameStore } from '../sim/store';
+import { resolveBackAction } from '../sim/backNav';
+
+/** Android back button and Esc: close the top-most layer (see sim/backNav.ts). */
+export function handleHostBack() {
+  const s = useGameStore.getState();
+  switch (resolveBackAction(s)) {
+    case 'close_exit_confirm':
+      s.setExitConfirmOpen(false);
+      return;
+    case 'close_pass_store':
+      s.setPassStoreOpen(false);
+      return;
+    case 'close_settings':
+      s.setSettingsOpen(false);
+      return;
+    case 'close_achievements':
+      s.setAchievementsOpen(false);
+      return;
+    case 'close_objectives':
+      s.setObjectivesOpen(false);
+      return;
+    case 'close_help':
+      s.setHelpOpen(false);
+      return;
+    case 'dismount_forklift':
+      s.dismountForklift();
+      return;
+    case 'close_customizer':
+      s.setCustomizerOpen(false);
+      return;
+    case 'close_foundry':
+      s.setFoundryModalOpen(false);
+      return;
+    case 'close_career':
+      s.setCareerModalOpen(false);
+      return;
+    case 'close_crusher':
+      s.setVehicleCrusherModalOpen(false);
+      return;
+    case 'close_vehicle':
+      s.setVehicleModalOpen(false);
+      return;
+    case 'close_baler':
+      s.setBalerModalOpen(false);
+      return;
+    case 'close_stripper':
+      s.setStripperModalOpen(false);
+      return;
+    case 'close_negotiation':
+      s.setNegotiationModalOpen(false);
+      return;
+    case 'start_next_shift':
+      s.startNextShift();
+      return;
+    case 'close_ledger':
+      s.setLedgerModalOpen(false);
+      return;
+    case 'ask_exit':
+      s.setExitConfirmOpen(true);
+      return;
+    case 'close_pause':
+      s.setPauseMenuOpen(false);
+      return;
+    case 'open_pause':
+      s.setPauseMenuOpen(true);
+      return;
+  }
+}

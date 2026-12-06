@@ -44,6 +44,7 @@ import {
   createSavePayload,
   getActiveSaveSlot,
   loadLatestSave,
+  lastLoadRecoveredFromBackup,
   saveToStorage,
   setActiveSaveSlot,
   validateSavePayload,
@@ -82,6 +83,12 @@ import {
 import { MATERIAL_HANDLER_POS, MATERIAL_HANDLER_REACH } from './yardLayout';
 import { audioEngine } from './audio';
 import { getPlatformBridge } from './platformBridge';
+import {
+  hapticDuration,
+  normalizeSettings,
+  saveDevicePrefs,
+  settingsForLoad,
+} from './settingsModel';
 import {
   DISMANTLING_BAY_POS,
   PARTS_RACK_POS,
@@ -350,33 +357,12 @@ const DEFAULT_MULTIPLIERS: Record<MetalGradeId, number> = {
   foundry_slag: 1.0,
 };
 
-export const DEFAULT_SETTINGS: GameSettings = {
-  fpsCap: 60,
-  soundEnabled: true,
-  hapticsEnabled: true,
-  lookSensitivity: 1.0,
-  invertY: false,
-  leftHandedHud: false,
-  musicVolume: 0.45,
-  sfxVolume: 0.85,
-  gfxTier: 'auto',
-  doubleSpeed: false,
-  autoSort: false,
-};
+export { DEFAULT_SETTINGS, normalizeSettings } from './settingsModel';
 
-/** Settings from a save, with every newer field defaulted and ranges clamped. */
-export function normalizeSettings(raw: Partial<GameSettings> | undefined): GameSettings {
-  const merged = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
-  const vol = (v: unknown, fb: number) =>
-    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fb;
-  return {
-    ...merged,
-    musicVolume: vol(merged.musicVolume, DEFAULT_SETTINGS.musicVolume!),
-    sfxVolume: vol(merged.sfxVolume, DEFAULT_SETTINGS.sfxVolume!),
-    gfxTier: ['auto', 'low', 'medium', 'high'].includes(String(merged.gfxTier))
-      ? merged.gfxTier
-      : 'auto',
-  };
+/** One vibration, scaled by the haptics switch and strength slider in settings. */
+export function haptic(ms: number) {
+  const d = hapticDuration(ms, useGameStore.getState().settings);
+  if (d > 0) getPlatformBridge().vibrate(d);
 }
 
 /** Which full-screen menu is on top of the game (title, settings, achievements, pass). */
@@ -755,7 +741,7 @@ export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
     shiftGuideDismissed: d.shiftGuideDismissed ?? false,
     ...guideProgressFromSave(d),
     playerAppearance: hasYardOwnerPass() ? appearance : stripPremiumCosmetics(appearance),
-    settings: normalizeSettings(d.settings),
+    settings: settingsForLoad(d.settings),
     lifetimeStats,
     progression: normalizeProgression(d.progression, metrics),
     claimedObjectives: normalizeClaimedObjectives(d.claimedObjectives),
@@ -1017,7 +1003,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   dismantlingJob: null,
   stagedShells: [],
   vehicleHistory: [],
-  settings: { ...DEFAULT_SETTINGS },
+  settings: settingsForLoad(undefined),
   lastSaleReceipt: null,
   lastInspection: null,
   magnetPulseAt: 0,
@@ -1149,7 +1135,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     const r = computeProgressionSync(s.progression, metricsAfterObj);
     if (!r.changed && !obj.changed) return;
     const nextXp = xpAfterObj + r.xpReward;
-    const promotion = detectPromotion(s.xp, nextXp);
     set({
       progression: r.progression,
       claimedObjectives: obj.claimed,
@@ -1159,18 +1144,15 @@ export const useGameStore = create<GameState>((set, get) => ({
         ? bumpLifetime(s.lifetimeStats, { dailyJobsDone: r.jobsCompleted })
         : s.lifetimeStats,
     });
-    const msgs: string[] = [];
-    for (const o of obj.newlyClaimed) {
-      msgs.push(`OBJECTIVE COMPLETE: ${o.title} · +$${o.rewardCash} +${o.rewardXp} XP`);
-    }
-    for (const j of r.newlyCompletedJobs) msgs.push(`Daily job done: ${j.label} · +$${j.rewardCash} +${j.rewardXp} XP`);
-    for (const a of r.newlyUnlocked) msgs.push(`Achievement: ${a.title} · +${a.rewardXp} XP`);
-    if (promotion.rankedUp) msgs.push(`PROMOTED — ${promotion.progress.rank.title}!`);
-    if (msgs.length > 0) {
-      audioEngine.playContractComplete();
-      // Let any action toast read first, then show the reward(s) one after another.
-      msgs.forEach((m, i) => setTimeout(() => get().showToast(m), 1200 + i * 2600));
-    }
+    // Jobs, achievements and promotions are announced (card + sound + haptic)
+    // by the juice layer (ui/JuiceLayer.tsx), which diffs the store. Campaign
+    // objectives get a toast here, after any action toast has had time to read.
+    obj.newlyClaimed.forEach((o, i) =>
+      setTimeout(
+        () => get().showToast(`OBJECTIVE COMPLETE: ${o.title} · +$${o.rewardCash} +${o.rewardXp} XP`),
+        1200 + i * 2600
+      )
+    );
     scheduleAutosave(get);
   },
 
@@ -1203,6 +1185,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         .sort((a, b) => b.weightKg - a.weightKg);
       let loaded = 0;
       set({ handlerBusy: true, handlerCycleAt: Date.now() });
+      audioEngine.playCraneCycle();
+      haptic(30);
       for (const it of candidates) {
         const cur = getBalerLoadSummary(get().hydraulicBaler.loadedItems);
         if (cur.itemCount >= BALER_CONFIG.maxItemCount) break;
@@ -1229,6 +1213,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       return 0;
     }
     audioEngine.playMagnetSnap();
+    audioEngine.playCraneCycle();
+    haptic(30);
     const picked = steel.slice(0, 6);
     const ids = new Set(picked.map((p) => p.id));
     let k = 0;
@@ -1476,7 +1462,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playUpgradeInstalled();
-    if (s.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    haptic(25);
     set({
       cash: Math.round((s.cash - cost) * 100) / 100,
       xp: s.xp + 25,
@@ -1529,7 +1515,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       audioEngine.setEnabled(next.settings!.soundEnabled);
       audioEngine.applySettings(next.settings!);
       set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
-      get().showToast('Yard progress restored');
+      get().showToast(
+        lastLoadRecoveredFromBackup()
+          ? 'Your latest save was damaged, so the previous backup was restored'
+          : 'Yard progress restored'
+      );
     } else {
       await get().resetNewGame();
       set({ initialized: true });
@@ -1665,7 +1655,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   setCameraMode: (mode) => {
-    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(10);
+    haptic(10);
     set({ cameraMode: mode });
     scheduleAutosave(get);
   },
@@ -1682,7 +1672,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       get().showToast('Drop held scrap before equipping magnet');
       return;
     }
-    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(10);
+    haptic(10);
     set({ equippedTool: tool });
   },
 
@@ -1703,8 +1693,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   setFoundryModalOpen: (open) => set({ foundryModalOpen: open }),
 
   updateSettings: (partial) => {
-    const next = { ...get().settings, ...partial };
+    const next = normalizeSettings({ ...get().settings, ...partial });
     audioEngine.applySettings(next);
+    saveDevicePrefs(next);
     set({ settings: next });
     scheduleAutosave(get);
   },
@@ -1731,7 +1722,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!target) return;
 
     audioEngine.playPickup();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
 
     set({ heldItemId: itemId });
     state.markGuideFlag('grabbed');
@@ -1872,10 +1863,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         audioEngine.playMetalClank();
       }
     } else {
-      audioEngine.playMetalClank();
+      audioEngine.playDrop();
     }
 
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    haptic(18);
 
     set({
       heldItemId: null,
@@ -1919,7 +1910,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const repGain = Math.max(1, Math.round(playerItemsOnScale.length * 0.8));
 
     audioEngine.playCashRegister();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(32);
+    haptic(32);
 
     const remaining = state.items.filter(
       (i) => !(i.zone === 'scale' && i.owner !== 'customer_offer')
@@ -2100,7 +2091,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     );
 
     audioEngine.playGateBell();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+    haptic(22);
 
     // Calling a customer must not advance the calendar: only END SHIFT does.
     set({
@@ -2225,10 +2216,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     if (magnetic) {
       audioEngine.playMagnetSnap();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+      haptic(28);
     } else {
       audioEngine.playMagnetClear();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(10);
+      haptic(10);
     }
 
     state.showToast(message);
@@ -2241,7 +2232,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!worldItem) return null;
 
     audioEngine.playInspectTick();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    haptic(12);
 
     const customer = state.activeCustomer;
     const spec = customer?.items.find((s) => s.itemId === itemId);
@@ -2326,7 +2317,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (evalResult.outcome === 'accepted' && evalResult.finalPrice !== undefined) {
       const finalPrice = evalResult.finalPrice;
       audioEngine.playCashRegister();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(30);
+      haptic(30);
 
       const record = buildPurchaseRecord(
         state.dayNumber,
@@ -2385,7 +2376,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playDealRejected();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    haptic(25);
     const heldBelongsToLot = state.items.some(
       (i) => i.id === state.heldItemId && i.deliveryLotId === customer.id
     );
@@ -2489,7 +2480,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const wireCondition: WireCondition = item.wireCondition ?? 'mixed_wire';
     audioEngine.playMetalClank();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+    haptic(16);
 
     set({
       heldItemId: state.heldItemId === item.id ? null : state.heldItemId,
@@ -2564,7 +2555,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
     audioEngine.playWheelClick();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(8);
+    haptic(8);
     set({
       wireStripper: {
         ...state.wireStripper,
@@ -2621,7 +2612,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playStripperStart();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+    haptic(20);
 
     set({
       wireStripper: {
@@ -2649,7 +2640,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   triggerWireStripperEStop: () => {
     const state = get();
     audioEngine.playEStop();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(40);
+    haptic(40);
     set({
       wireStripper: {
         ...state.wireStripper,
@@ -2679,7 +2670,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const ws = state.wireStripper;
     if (ws.status !== 'jammed') return;
     audioEngine.playMetalClank();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    haptic(18);
     set({
       wireStripper: {
         ...ws,
@@ -2715,7 +2706,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       nextProgress >= outcome.willJamAtProgress
     ) {
       audioEngine.playJamAlarm();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(38);
+      haptic(38);
       set({
         wireStripper: {
           ...ws,
@@ -2733,7 +2724,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (nextProgress >= 1) {
       audioEngine.playStripperComplete();
       emitParticles('sparks', [WIRE_STRIPPER_POS[0], 0.9, WIRE_STRIPPER_POS[2]], 10);
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+      haptic(25);
 
       const newCopper =
         Math.round((ws.uncollectedCopperKg + outcome.copperKg) * 100) / 100;
@@ -2808,7 +2799,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     audioEngine.playPickup();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+    haptic(16);
 
     set({
       equippedTool: 'hands',
@@ -2851,7 +2842,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     audioEngine.playPickup();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
 
     set({
       equippedTool: 'hands',
@@ -2916,7 +2907,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const nextDoor = hb.doorState === 'open' ? 'closed' : 'open';
     audioEngine.playDoorLatch(nextDoor === 'closed');
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+    haptic(16);
 
     set({
       hydraulicBaler: {
@@ -2961,7 +2952,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const nextLocked = !hb.doorLocked;
     audioEngine.playDoorLatch(nextLocked);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+    haptic(20);
 
     set({
       hydraulicBaler: {
@@ -3058,7 +3049,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     audioEngine.playMetalClank();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+    haptic(16);
 
     const nextLoaded = [...hb.loadedItems, loadedEntry];
     const nextTotal = getBalerLoadSummary(nextLoaded).totalWeightKg;
@@ -3130,7 +3121,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     } else {
       audioEngine.playStripperStop();
     }
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
     set({
       hydraulicBaler: {
         ...hb,
@@ -3176,7 +3167,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     if (hb.doorState !== 'closed' || !hb.doorLocked) {
       audioEngine.playJamAlarm();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(32);
+      haptic(32);
       set({
         hydraulicBaler: {
           ...hb,
@@ -3221,7 +3212,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playCompressionCreak();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+    haptic(22);
 
     set({
       hydraulicBaler: {
@@ -3285,7 +3276,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const nextOpen = !hb.dischargeOpen;
     audioEngine.playBaleDischarge();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    haptic(18);
     set({
       hydraulicBaler: {
         ...hb,
@@ -3334,7 +3325,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     audioEngine.playPickup();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+    haptic(20);
 
     set({
       equippedTool: 'hands',
@@ -3358,7 +3349,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     const hb = state.hydraulicBaler;
     audioEngine.playEStop();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(42);
+    haptic(42);
     set({
       hydraulicBaler: {
         ...hb,
@@ -3429,7 +3420,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const hb = state.hydraulicBaler;
     if (hb.faultState !== 'jam') return;
     audioEngine.playMetalClank();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+    haptic(20);
     set({
       hydraulicBaler: {
         ...hb,
@@ -3496,7 +3487,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         nextPos >= outcome.deterministicFault.atRamPos
       ) {
         audioEngine.playJamAlarm();
-        if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(38);
+        haptic(38);
         set({
           hydraulicBaler: {
             ...hb,
@@ -3567,7 +3558,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
         audioEngine.playStripperComplete();
         emitParticles('sparks', [BALER_POS[0], 1.1, BALER_POS[2]], 10);
-        if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(26);
+        haptic(26);
 
         set({
           cash: Math.max(0, Math.round((state.cash - outcome.powerCost) * 100) / 100),
@@ -3663,7 +3654,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     );
 
     audioEngine.playVehicleArrive();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    haptic(24);
 
     set({ activeVehicle: vehicle });
     state.showToast(
@@ -3682,7 +3673,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!record) return null;
 
     audioEngine.playInspectTick();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    haptic(12);
 
     const updatedRecord: VehicleInspectionRecord = {
       ...record,
@@ -3757,7 +3748,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       };
 
       audioEngine.playCashRegister();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(32);
+      haptic(32);
 
       set({
         cash: Math.round((state.cash - price) * 100) / 100,
@@ -3808,7 +3799,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playDealRejected();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    haptic(25);
     const val = computeVehicleValuationSummary(v, state.marketMultipliers, false);
     const declinedTx: VehicleTransactionRecord = {
       id: `vtx_${v.id}`,
@@ -3900,7 +3891,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playVehicleTow();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    haptic(25);
 
     set({
       activeVehicle: {
@@ -3941,7 +3932,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       audioEngine.playFluidDrain();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+      haptic(18);
       const nextFluids = {
         ...v.fluids,
         oilDrained: true,
@@ -3988,7 +3979,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playFluidDrain();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    haptic(18);
     const nextFluids = {
       ...v.fluids,
       coolantDrained: true,
@@ -4107,7 +4098,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playWrenchRatchet();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
 
     set({
       cash: updatedCash,
@@ -4207,7 +4198,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const autoHold = !state.heldItemId;
 
     audioEngine.playPartRemoved();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    haptic(24);
 
     set({
       cash: Math.max(0, Math.round((state.cash - comp.dismantleExpense) * 100) / 100),
@@ -4304,7 +4295,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const shellStats = computeRemainingShellState({ ...v, fluids: nextFluids });
     audioEngine.playStripperComplete();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    haptic(24);
 
     set({
       cash: updatedCash,
@@ -4350,7 +4341,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     audioEngine.playVehicleTow();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+    haptic(22);
 
     set({
       activeVehicle: null,
@@ -4384,7 +4375,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playVehicleTow();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+    haptic(20);
 
     set({
       vehicleCrusher: {
@@ -4409,7 +4400,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const next = !cur.platformLocked;
     audioEngine.playDoorLatch(next);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    haptic(12);
     set({
       vehicleCrusher: {
         ...cur,
@@ -4431,7 +4422,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const next = !cur.guardsClosed;
     audioEngine.playCrusherGuardLock(next);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    haptic(12);
     set({
       vehicleCrusher: {
         ...cur,
@@ -4453,7 +4444,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const next = !cur.dischargeOpen;
     audioEngine.playDoorLatch(next);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    haptic(12);
     set({
       vehicleCrusher: {
         ...cur,
@@ -4479,7 +4470,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     } else {
       audioEngine.playStripperStop();
     }
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
     set({
       vehicleCrusher: {
         ...cur,
@@ -4543,7 +4534,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playCrusherStartup();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+    haptic(28);
 
     set({
       vehicleCrusher: {
@@ -4565,7 +4556,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playHydraulicPowerOn();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
     set({
       vehicleCrusher: {
         ...cur,
@@ -4609,7 +4600,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     audioEngine.playCashRegister();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    haptic(25);
 
     set({
       heldItemId: newItemId,
@@ -4661,7 +4652,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
 
     audioEngine.playShellSeparate();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(30);
+    haptic(30);
 
     set({
       items: [...state.items, ...newItems],
@@ -4678,7 +4669,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   triggerCrusherEStop: () => {
     audioEngine.playEStop();
-    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(35);
+    haptic(35);
     set({
       vehicleCrusher: {
         ...get().vehicleCrusher,
@@ -4730,7 +4721,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playCashRegister();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    haptic(24);
 
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
@@ -4904,7 +4895,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playDoorLatch(false);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    haptic(18);
     set({
       forklift: {
         ...cur,
@@ -4925,7 +4916,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playDoorLatch(true);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
 
     const sinY = Math.sin(cur.rotationY);
     const cosY = Math.cos(cur.rotationY);
@@ -4961,7 +4952,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       audioEngine.playForkliftEngineStart();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+      haptic(24);
       set({
         forklift: {
           ...cur,
@@ -4972,7 +4963,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('Diesel Engine Started — Hydraulic Mast Online.');
     } else {
       audioEngine.playForkliftEngineStop();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+      haptic(14);
       set({
         forklift: {
           ...cur,
@@ -4992,7 +4983,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const cur = state.forklift;
     const next = !cur.parkingBrake;
     audioEngine.playDoorLatch(next);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(12);
+    haptic(12);
     set({
       forklift: {
         ...cur,
@@ -5007,7 +4998,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   honkForkliftHorn: () => {
     audioEngine.playForkliftHorn();
-    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+    haptic(22);
   },
 
   pickUpNearbyLoadWithForklift: () => {
@@ -5035,7 +5026,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playForkliftClunk();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+    haptic(28);
 
     const [fx, fy, fz] = computeForkTipsPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
 
@@ -5124,7 +5115,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast(`Deposited ${load.label} on yard ground.`);
     }
 
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(20);
+    haptic(20);
 
     const updatedItems = state.items.map((i, idx) => {
       if (load.itemIds.includes(i.id)) {
@@ -5168,7 +5159,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playFluidDrain();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
       forklift: {
@@ -5190,7 +5181,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playCashRegister();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
       forklift: {
@@ -5286,7 +5277,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const nextOpen = !cur.hatchOpen;
     audioEngine.playDoorLatch(!nextOpen);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
     set({
       foundry: {
         ...cur,
@@ -5313,7 +5304,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const nextLocked = !cur.doorLocked;
     audioEngine.playDoorLatch(nextLocked);
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(14);
+    haptic(14);
     set({
       foundry: {
         ...cur,
@@ -5365,7 +5356,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       cur.stream === null ? streamCfg.optimalTempC : cur.targetTempC;
 
     audioEngine.playMetalClank();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+    haptic(18);
 
     set({
       heldItemId: state.heldItemId === item.id ? null : state.heldItemId,
@@ -5439,7 +5430,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       cur.stream === null ? streamCfg.optimalTempC : cur.targetTempC;
 
     audioEngine.playMetalClank();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(22);
+    haptic(22);
 
     set({
       items: state.items.filter((i) => !loadedIds.includes(i.id)),
@@ -5514,7 +5505,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const nextOn = !cur.powerOn;
     if (nextOn) {
       audioEngine.playFurnaceIgnite();
-      if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(18);
+      haptic(18);
       set({
         foundry: {
           ...cur,
@@ -5639,7 +5630,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playFurnaceIgnite();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    haptic(25);
 
     set({
       cash: nextCash,
@@ -5706,7 +5697,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     audioEngine.playMoltenPour();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(28);
+    haptic(28);
 
     set({
       foundry: {
@@ -5787,7 +5778,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
 
     audioEngine.playIngotCollect();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(25);
+    haptic(25);
 
     set({
       xp: state.xp + 22,
@@ -5836,7 +5827,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     audioEngine.playMetalClank();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(16);
+    haptic(16);
 
     set({
       heldItemId: handEmpty ? slagId : state.heldItemId,
@@ -5859,7 +5850,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   triggerFoundryEStop: () => {
     const cur = get().foundry;
     audioEngine.playEStop();
-    if (get().settings.hapticsEnabled) getPlatformBridge().vibrate(35);
+    haptic(35);
     set({
       foundry: {
         ...cur,
@@ -5922,7 +5913,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
     audioEngine.playCashRegister();
-    if (state.settings.hapticsEnabled) getPlatformBridge().vibrate(24);
+    haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
       foundry: {

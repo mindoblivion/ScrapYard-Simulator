@@ -9,8 +9,12 @@ class IndustrialAudioEngine {
   private enabled = true;
   private sfxVolume = 0.85;
   private musicVolume = 0.45;
+  private masterVolume = 1;
+  private ambientVolume = 0.6;
+  private muteInBackground = true;
   private sfxBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
+  private ambientBus: GainNode | null = null;
   private musicStarted = false;
   private suspendedByHost = false;
 
@@ -20,23 +24,47 @@ class IndustrialAudioEngine {
   }
 
   /** Master switch + the two volume sliders from settings. */
-  applySettings(s: { soundEnabled: boolean; sfxVolume?: number; musicVolume?: number }) {
+  /** Master switch, master gain and the per-bus sliders from settings. */
+  applySettings(s: {
+    soundEnabled: boolean;
+    sfxVolume?: number;
+    musicVolume?: number;
+    masterVolume?: number;
+    ambientVolume?: number;
+    muteInBackground?: boolean;
+  }) {
     this.enabled = s.soundEnabled;
     if (typeof s.sfxVolume === 'number') this.sfxVolume = s.sfxVolume;
     if (typeof s.musicVolume === 'number') this.musicVolume = s.musicVolume;
+    if (typeof s.masterVolume === 'number') this.masterVolume = s.masterVolume;
+    if (typeof s.ambientVolume === 'number') this.ambientVolume = s.ambientVolume;
+    if (typeof s.muteInBackground === 'boolean') this.muteInBackground = s.muteInBackground;
     this.updateBuses();
+  }
+
+  /** Effective gains (0..1) per bus after the master switch and master slider. Pure for tests. */
+  busGains() {
+    const m = this.enabled ? sliderToGain(this.masterVolume) : 0;
+    return {
+      sfx: m * sliderToGain(this.sfxVolume),
+      music: m * sliderToGain(this.musicVolume) * 0.5,
+      ambient: m * sliderToGain(this.ambientVolume) * 0.5,
+    };
   }
 
   private updateBuses() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.sfxBus?.gain.setTargetAtTime(this.enabled ? sliderToGain(this.sfxVolume) : 0, now, 0.05);
-    this.musicBus?.gain.setTargetAtTime(this.enabled ? sliderToGain(this.musicVolume) * 0.5 : 0, now, 0.4);
-    if (this.enabled && this.musicVolume > 0) this.startMusic();
+    const g = this.busGains();
+    this.sfxBus?.gain.setTargetAtTime(g.sfx, now, 0.05);
+    this.musicBus?.gain.setTargetAtTime(g.music, now, 0.4);
+    this.ambientBus?.gain.setTargetAtTime(g.ambient, now, 0.4);
+    if (g.music > 0 || g.ambient > 0) this.startMusic();
   }
 
-  /** Host (Android) went to background: silence everything until resume. */
+  /** Host (Android) went to background: silence everything until resume (unless the player turned that off). */
   hostPause() {
+    if (!this.muteInBackground) return;
     this.suspendedByHost = true;
     this.ctx?.suspend().catch(() => undefined);
   }
@@ -52,13 +80,13 @@ class IndustrialAudioEngine {
    * APK stays small and nothing is licensed.
    */
   private startMusic() {
-    if (this.musicStarted || !this.ctx || !this.musicBus) return;
+    if (this.musicStarted || !this.ctx || !this.musicBus || !this.ambientBus) return;
     this.musicStarted = true;
     const ctx = this.ctx;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 420;
-    lp.connect(this.musicBus);
+    lp.connect(this.ambientBus);
     const droneGain = ctx.createGain();
     droneGain.gain.value = 0.11;
     droneGain.connect(lp);
@@ -117,6 +145,9 @@ class IndustrialAudioEngine {
         this.musicBus = this.ctx.createGain();
         this.musicBus.gain.value = 0;
         this.musicBus.connect(this.ctx.destination);
+        this.ambientBus = this.ctx.createGain();
+        this.ambientBus.gain.value = 0;
+        this.ambientBus.connect(this.ctx.destination);
         this.updateBuses();
       }
     }
@@ -378,6 +409,36 @@ class IndustrialAudioEngine {
   playShiftBell() {
     this.playTone(660, 650, 0.4, 'triangle', 0.17);
     setTimeout(() => this.playTone(880, 870, 0.45, 'sine', 0.13), 140);
+  }
+
+  /** Rising major arpeggio + shimmer: career level up. */
+  playLevelUp() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, f * 1.01, 0.16, 'triangle', 0.16), i * 85));
+    setTimeout(() => this.playTone(1568, 2093, 0.45, 'sine', 0.1), 360);
+  }
+
+  /** Bright two-note chime: achievement unlocked. */
+  playAchievement() {
+    this.playTone(988, 988, 0.1, 'sine', 0.15);
+    setTimeout(() => this.playTone(1318, 1318, 0.32, 'sine', 0.15), 110);
+  }
+
+  /** Short "ding-dong": daily job done. */
+  playJobDone() {
+    this.playTone(784, 784, 0.12, 'triangle', 0.14);
+    setTimeout(() => this.playTone(1046, 1040, 0.22, 'triangle', 0.14), 120);
+  }
+
+  /** Soft low thud: putting something down on the ground. */
+  playDrop() {
+    this.playTone(130, 60, 0.11, 'triangle', 0.16);
+  }
+
+  /** Hydraulic whir + clunk: crane / material handler cycle. */
+  playCraneCycle() {
+    this.playTone(90, 160, 0.5, 'sawtooth', 0.06);
+    setTimeout(() => this.playTone(160, 110, 0.35, 'sawtooth', 0.05), 450);
+    setTimeout(() => this.playMetalClank(), 800);
   }
 
   playUpgradeInstalled() {

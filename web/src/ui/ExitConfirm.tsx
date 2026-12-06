@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
+import { PresenceLayer } from './PresenceLayer';
 import { LogOut } from 'lucide-react';
 import { useGameStore } from '../sim/store';
 import { getPlatformBridge } from '../sim/platformBridge';
@@ -10,7 +11,7 @@ export function ExitConfirm() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <PresenceLayer
           key="exit-confirm"
           className="modal-backdrop exit-backdrop"
           initial={{ opacity: 0 }}
@@ -41,7 +42,7 @@ export function ExitConfirm() {
               </button>
             </div>
           </div>
-        </motion.div>
+        </PresenceLayer>
       )}
     </AnimatePresence>
   );

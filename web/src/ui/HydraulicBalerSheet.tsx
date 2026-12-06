@@ -23,6 +23,8 @@ import {
 } from '../sim/hydraulicBaler';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
+import { fmtKg } from './units';
+import { StatusCue } from './StatusCue';
 
 const PRESSURE_OPTIONS: Array<{ psi: 1800 | 2400 | 3000; label: string }> = [
   { psi: 1800, label: '1800 PSI · Light' },
@@ -106,7 +108,7 @@ export function HydraulicBalerSheet() {
                 Seals {Math.round(hb.conditionPct)}%
               </span>
               <span className="patience-pill tabular">
-                Bales {hb.totalBalesProduced} ({hb.totalBaledKg.toFixed(1)} kg)
+                Bales {hb.totalBalesProduced} ({fmtKg(hb.totalBaledKg, 1)})
               </span>
             </div>
             <h2>HYDRAULIC SCRAP BALER HB-40</h2>
@@ -221,7 +223,7 @@ export function HydraulicBalerSheet() {
           <div className="section-title-row">
             <span>2. LOADING CHAMBER</span>
             <span className="tabular" style={{ color: '#38bdf8' }}>
-              {loadSummary.totalWeightKg.toFixed(1)} / {BALER_CONFIG.maxCapacityKg.toFixed(0)} kg ·{' '}
+              {loadSummary.totalWeightKg.toFixed(1)} / {fmtKg(BALER_CONFIG.maxCapacityKg, 0)} ·{' '}
               {loadSummary.itemCount}/{BALER_CONFIG.maxItemCount} pcs
             </span>
           </div>
@@ -237,7 +239,7 @@ export function HydraulicBalerSheet() {
           <div className="empty-chute-row">
             <span>
               {hb.loadedItems.length > 0
-                ? `Cans: ${loadSummary.canKg.toFixed(1)} kg · Sheet: ${loadSummary.sheetKg.toFixed(1)} kg`
+                ? `Cans: ${fmtKg(loadSummary.canKg, 1)} · Sheet: ${fmtKg(loadSummary.sheetKg, 1)}`
                 : 'Open door & load Aluminum Cans or Aluminum Sheet.'}
             </span>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -271,7 +273,8 @@ export function HydraulicBalerSheet() {
             <span>3. HYDRAULIC POWER & PRESSURE</span>
             <span className="tabular" style={{ color: hb.currentPressurePsi >= 2900 ? '#f87171' : '#4ade80' }}>
               <Gauge size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {Math.round(hb.currentPressurePsi)} PSI
+              {Math.round(hb.currentPressurePsi)} PSI{' '}
+              <StatusCue level={hb.currentPressurePsi >= 2900 ? 'warn' : 'ok'} />
             </span>
           </div>
 
@@ -305,7 +308,7 @@ export function HydraulicBalerSheet() {
             <div className="yield-preview-grid tabular" style={{ marginTop: 8, marginBottom: 0 }}>
               <div className="yield-box">
                 <span>BALE WT</span>
-                <strong style={{ color: '#bae6fd' }}>{preview.finishedWeightKg.toFixed(1)} kg</strong>
+                <strong style={{ color: '#bae6fd' }}>{fmtKg(preview.finishedWeightKg, 1)}</strong>
               </div>
               <div className="yield-box">
                 <span>GRADE</span>
@@ -323,6 +326,7 @@ export function HydraulicBalerSheet() {
                 >
                   {preview.peakExpectedPsi}
                 </strong>
+                <StatusCue level={preview.peakExpectedPsi >= BALER_CONFIG.overpressureTripPsi ? 'danger' : 'ok'} />
               </div>
               <div className="yield-box">
                 <span>ENERGY</span>
@@ -388,7 +392,7 @@ export function HydraulicBalerSheet() {
             <span>5. BALE DISCHARGE CHUTE</span>
             <span className={hb.uncollectedBale ? 'clue-ok' : 'clue-muted'}>
               {hb.uncollectedBale
-                ? `${hb.uncollectedBale.totalWeightKg.toFixed(1)} kg ${hb.uncollectedBale.compressionQuality}`
+                ? `${fmtKg(hb.uncollectedBale.totalWeightKg, 1)} ${hb.uncollectedBale.compressionQuality}`
                 : 'No Bale Ready'}
             </span>
           </div>

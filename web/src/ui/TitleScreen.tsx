@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Crown, Lock, Play, Plus, Settings, Trophy } from 'lucide-react';
 import { useGameStore } from '../sim/store';
 import { useEntitlements, canUseSaveSlot } from '../sim/entitlements';
@@ -10,6 +10,7 @@ import {
 } from '../sim/saveSystem';
 import { getCareerProgress } from '../sim/career';
 import { audioEngine } from '../sim/audio';
+import { useT } from '../i18n/strings';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
@@ -25,6 +26,7 @@ export function TitleScreen() {
   const [busy, setBusy] = useState(false);
   const [confirmSlot, setConfirmSlot] = useState<SaveSlot | null>(null);
   const lastSlot = getLastUsedSaveSlot();
+  const t = useT();
 
   useEffect(() => {
     let alive = true;
@@ -48,6 +50,18 @@ export function TitleScreen() {
     slots?.find((s) => s.slot === lastSlot && s.exists && canUseSaveSlot(s.slot, ownsPass)) ??
     slots?.find((s) => s.exists && canUseSaveSlot(s.slot, ownsPass));
 
+  // Android rebuilt the WebView after its renderer was killed (`?recovered=1`):
+  // drop the player straight back into their yard from the last autosave.
+  const recoveredRef = useRef(false);
+  useEffect(() => {
+    if (recoveredRef.current || !slots || !continueSlot) return;
+    if (!new URLSearchParams(window.location.search).has('recovered')) return;
+    recoveredRef.current = true;
+    void go(continueSlot.slot, false).then(() =>
+      useGameStore.getState().showToast('The game restarted to free memory. Your yard was restored from the last save.')
+    );
+  }, [slots, continueSlot]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div className="title-screen" data-testid="title-screen">
       <div className="title-backdrop" />
@@ -59,11 +73,11 @@ export function TitleScreen() {
             <div className="title-sub">SIMULATOR</div>
           </div>
         </div>
-        <p className="title-tagline">Buy it, sort it, bale it, crush it, melt it, sell it.</p>
+        <p className="title-tagline">{t('title.tagline')}</p>
 
         <div className="title-actions">
           {slots === null ? (
-            <div className="title-loading">Opening the gate…</div>
+            <div className="title-loading">{t('title.opening')}</div>
           ) : continueSlot ? (
             <button
               type="button"
@@ -74,7 +88,7 @@ export function TitleScreen() {
             >
               <Play size={20} />
               <span>
-                {busy ? 'Loading yard…' : `Continue · Day ${continueSlot.dayNumber} · Yard ${continueSlot.slot}`}
+                {busy ? t('title.loadingYard') : t('title.continue', { day: continueSlot.dayNumber ?? 1, slot: continueSlot.slot })}
               </span>
             </button>
           ) : (
@@ -86,7 +100,7 @@ export function TitleScreen() {
               onClick={() => void go(1, true)}
             >
               <Play size={20} />
-              <span>{busy ? 'Opening the yard…' : 'Start your yard'}</span>
+              <span>{busy ? t('title.loadingYard') : t('title.start')}</span>
             </button>
           )}
 
@@ -98,7 +112,7 @@ export function TitleScreen() {
                 return (
                   <div key={s.slot} className={`title-slot ${locked ? 'locked' : ''}`} data-testid={`title-slot-${s.slot}`}>
                     <div className="title-slot-head">
-                      <strong>Yard {s.slot}</strong>
+                      <strong>{t('title.yard', { slot: s.slot })}</strong>
                       {locked && (
                         <span className="locked-chip">
                           <Lock size={11} /> Owner Pass
@@ -108,15 +122,15 @@ export function TitleScreen() {
                     <small>
                       {s.exists
                         ? `Day ${s.dayNumber} · $${Math.round(s.cash ?? 0).toLocaleString()} · Lv ${level}`
-                        : 'Empty'}
+                        : t('title.empty')}
                     </small>
                     {confirmSlot === s.slot ? (
                       <div className="title-slot-actions">
                         <button type="button" className="menu-btn danger" onClick={() => void go(s.slot, true)}>
-                          Erase & start
+                          {t('title.eraseStart')}
                         </button>
                         <button type="button" className="menu-btn" onClick={() => setConfirmSlot(null)}>
-                          Keep
+                          {t('title.keep')}
                         </button>
                       </div>
                     ) : (
@@ -128,7 +142,7 @@ export function TitleScreen() {
                             disabled={busy}
                             onClick={() => void go(s.slot, false)}
                           >
-                            {locked ? <Lock size={14} /> : <Play size={14} />} Load
+                            {locked ? <Lock size={14} /> : <Play size={14} />} {t('title.load')}
                           </button>
                         )}
                         <button
@@ -142,7 +156,7 @@ export function TitleScreen() {
                             else void go(s.slot, true);
                           }}
                         >
-                          {locked ? <Lock size={14} /> : <Plus size={14} />} New
+                          {locked ? <Lock size={14} /> : <Plus size={14} />} {t('title.new')}
                         </button>
                       </div>
                     )}
@@ -160,7 +174,7 @@ export function TitleScreen() {
               onClick={() => useGameStore.getState().setSettingsOpen(true)}
             >
               <Settings size={16} />
-              <span>Settings</span>
+              <span>{t('title.settings')}</span>
             </button>
             <button
               type="button"

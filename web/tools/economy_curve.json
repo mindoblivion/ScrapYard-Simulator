@@ -1,0 +1,186 @@
+[
+ {
+  "shift": 1,
+  "cash": 1806,
+  "netWorth": 1986,
+  "level": 4,
+  "rank": "Scrap Hand",
+  "xp": 731,
+  "levelUps": 3,
+  "achievements": [
+   "first_sale",
+   "first_lot"
+  ],
+  "jobsDone": 3,
+  "upgrades": [
+   "stripper_motor"
+  ],
+  "goals": 9,
+  "shiftXp": 731,
+  "xpToNext": 89
+ },
+ {
+  "shift": 2,
+  "cash": 1978,
+  "netWorth": 2378,
+  "level": 5,
+  "rank": "Yard Apprentice",
+  "xp": 1088,
+  "levelUps": 1,
+  "achievements": [],
+  "jobsDone": 1,
+  "upgrades": [
+   "yard_marketing"
+  ],
+  "goals": 4,
+  "shiftXp": 337,
+  "xpToNext": 112
+ },
+ {
+  "shift": 3,
+  "cash": 2229,
+  "netWorth": 2869,
+  "level": 7,
+  "rank": "Yard Apprentice",
+  "xp": 1688,
+  "levelUps": 2,
+  "achievements": [
+   "lots_10",
+   "copper_100"
+  ],
+  "jobsDone": 3,
+  "upgrades": [
+   "baler_hydraulics"
+  ],
+  "goals": 8,
+  "shiftXp": 600,
+  "xpToNext": 482
+ },
+ {
+  "shift": 4,
+  "cash": 2278,
+  "netWorth": 3178,
+  "level": 7,
+  "rank": "Yard Apprentice",
+  "xp": 2033,
+  "levelUps": 0,
+  "achievements": [],
+  "jobsDone": 2,
+  "upgrades": [
+   "dismantle_impact"
+  ],
+  "goals": 3,
+  "shiftXp": 345,
+  "xpToNext": 137
+ },
+ {
+  "shift": 5,
+  "cash": 2055,
+  "netWorth": 3235,
+  "level": 8,
+  "rank": "Yard Apprentice",
+  "xp": 2350,
+  "levelUps": 1,
+  "achievements": [
+   "daily_10"
+  ],
+  "jobsDone": 1,
+  "upgrades": [
+   "forklift_turbo"
+  ],
+  "goals": 4,
+  "shiftXp": 317,
+  "xpToNext": 410
+ },
+ {
+  "shift": 6,
+  "cash": 2036,
+  "netWorth": 3536,
+  "level": 9,
+  "rank": "Yard Apprentice",
+  "xp": 2883,
+  "levelUps": 1,
+  "achievements": [
+   "sales_25",
+   "upgrades_6"
+  ],
+  "jobsDone": 2,
+  "upgrades": [
+   "stripper_motor"
+  ],
+  "goals": 6,
+  "shiftXp": 533,
+  "xpToNext": 537
+ },
+ {
+  "shift": 7,
+  "cash": 1831,
+  "netWorth": 3671,
+  "level": 9,
+  "rank": "Yard Apprentice",
+  "xp": 3162,
+  "levelUps": 0,
+  "achievements": [],
+  "jobsDone": 1,
+  "upgrades": [
+   "foundry_coils"
+  ],
+  "goals": 2,
+  "shiftXp": 279,
+  "xpToNext": 258
+ },
+ {
+  "shift": 8,
+  "cash": 1834,
+  "netWorth": 4064,
+  "level": 10,
+  "rank": "Yard Apprentice",
+  "xp": 3634,
+  "levelUps": 1,
+  "achievements": [
+   "kg_500",
+   "week_one"
+  ],
+  "jobsDone": 1,
+  "upgrades": [
+   "yard_marketing"
+  ],
+  "goals": 5,
+  "shiftXp": 472,
+  "xpToNext": 516
+ },
+ {
+  "shift": 9,
+  "cash": 1562,
+  "netWorth": 4212,
+  "level": 10,
+  "rank": "Yard Apprentice",
+  "xp": 3858,
+  "levelUps": 0,
+  "achievements": [],
+  "jobsDone": 1,
+  "upgrades": [
+   "baler_hydraulics"
+  ],
+  "goals": 2,
+  "shiftXp": 224,
+  "xpToNext": 292
+ },
+ {
+  "shift": 10,
+  "cash": 2096,
+  "netWorth": 5196,
+  "level": 11,
+  "rank": "Salvage Operator",
+  "xp": 4438,
+  "levelUps": 1,
+  "achievements": [],
+  "jobsDone": 3,
+  "upgrades": [
+   "dismantle_impact"
+  ],
+  "goals": 6,
+  "shiftXp": 580,
+  "xpToNext": 512
+ }
+]

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { PresenceLayer } from './PresenceLayer';
 
 interface AnimatedSheetProps {
   open: boolean;
@@ -20,7 +21,7 @@ export function AnimatedSheet({
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <PresenceLayer
           key="sheet-backdrop"
           className={topLayer ? 'sheet-backdrop top-layer' : 'sheet-backdrop'}
           initial={{ opacity: 0 }}
@@ -56,7 +57,7 @@ export function AnimatedSheet({
           >
             {renderContent()}
           </motion.div>
-        </motion.div>
+        </PresenceLayer>
       )}
     </AnimatePresence>
   );

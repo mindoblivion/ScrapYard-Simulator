@@ -1,6 +1,6 @@
 /**
  * Android hardware back: close the top-most sheet; with nothing open, open the
- * pause menu; on the pause menu (or the title screen), ask before exiting.
+ * pause menu; on the pause menu, resume; on the title screen, ask before exiting.
  * Pure so the order is unit-tested.
  */
 export type BackAction =
@@ -22,6 +22,7 @@ export type BackAction =
   | 'start_next_shift'
   | 'close_ledger'
   | 'ask_exit'
+  | 'close_pause'
   | 'open_pause';
 
 export interface BackNavState {
@@ -66,7 +67,7 @@ export function resolveBackAction(s: BackNavState): BackAction {
   if (s.negotiationModalOpen) return 'close_negotiation';
   if (s.endOfDayModalOpen) return 'start_next_shift';
   if (s.ledgerModalOpen) return 'close_ledger';
-  if (s.pauseMenuOpen) return 'ask_exit';
+  if (s.pauseMenuOpen) return 'close_pause';
   if (s.forklift.isMounted) return 'dismount_forklift';
   return 'open_pause';
 }
