@@ -5,6 +5,7 @@ import {
   drainPendingParticleBursts,
   type ParticleBurstKind,
 } from '../sim/particleEvents';
+import { noRaycast } from './interactPick';
 
 interface ParticleSlot {
   active: boolean;
@@ -60,11 +61,23 @@ export function ParticleEffects() {
   );
 
   useEffect(() => {
+    const mesh = meshRef.current;
+    if (mesh) {
+      dummy.position.set(0, -100, 0);
+      dummy.scale.set(0, 0, 0);
+      dummy.updateMatrix();
+      for (let i = 0; i < MAX_PARTICLES; i += 1) {
+        mesh.setMatrixAt(i, dummy.matrix);
+        mesh.setColorAt(i, slotsRef.current[i].color);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
     return () => {
       geom.dispose();
       mat.dispose();
     };
-  }, [geom, mat]);
+  }, [geom, mat, dummy]);
 
   useFrame((_, delta) => {
     const mesh = meshRef.current;
@@ -103,13 +116,7 @@ export function ParticleEffects() {
     let anyActive = false;
     for (let i = 0; i < MAX_PARTICLES; i += 1) {
       const p = slots[i];
-      if (!p.active) {
-        dummy.position.set(0, -100, 0);
-        dummy.scale.set(0, 0, 0);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-        continue;
-      }
+      if (!p.active) continue;
 
       anyActive = true;
       p.life += dt;
@@ -148,6 +155,7 @@ export function ParticleEffects() {
       ref={meshRef}
       args={[geom, mat, MAX_PARTICLES]}
       frustumCulled={false}
+      raycast={noRaycast}
     />
   );
 }

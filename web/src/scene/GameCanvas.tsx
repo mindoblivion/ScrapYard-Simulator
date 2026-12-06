@@ -21,25 +21,28 @@ function DropPreviewMarker({
   dropPointRef: React.MutableRefObject<[number, number, number] | null>;
 }) {
   const heldItemId = useGameStore((s) => s.heldItemId);
-  const [pos, setPos] = useState<[number, number, number] | null>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
 
   useFrame(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
     if (!heldItemId) {
-      if (pos !== null) setPos(null);
+      mesh.visible = false;
       return;
     }
     const p = dropPointRef.current;
     if (p) {
-      setPos([p[0], p[1] + 0.03, p[2]]);
-    } else if (pos !== null) {
-      setPos(null);
+      mesh.visible = true;
+      mesh.position.set(p[0], p[1] + 0.03, p[2]);
+    } else {
+      mesh.visible = false;
     }
   });
 
-  if (!heldItemId || !pos) return null;
+  if (!heldItemId) return null;
 
   return (
-    <mesh position={pos} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh ref={meshRef} visible={false} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
       <ringGeometry args={[0.22, 0.3, 24]} />
       <meshBasicMaterial color="#F59E0B" transparent opacity={0.85} />
     </mesh>

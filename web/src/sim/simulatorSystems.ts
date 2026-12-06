@@ -149,6 +149,10 @@ export interface EndOfDaySummary {
   netProfit: number;
   kgSold: number;
   contractsCompleted: number;
+  salesCount?: number;
+  xpEarnedShift?: number;
+  dailyJobsCompleted?: number;
+  dailyJobsTotal?: number;
   forecast: MarketForecastItem[];
 }
 
@@ -228,6 +232,87 @@ export function applyForecastToMultipliers(
     next[def.id] = Math.round(clamped * 100) / 100;
   }
   return next;
+}
+
+export interface HotMarketGrade {
+  grade: MetalGradeId;
+  deltaPct: number;
+  multiplier: number;
+}
+
+/**
+ * Returns grades currently trading above +thresholdPct (default +12%) sorted
+ * highest surge first so the HUD and Ledger can spotlight profitable demand.
+ */
+export function getHotMarketGrades(
+  multipliers: Record<MetalGradeId, number>,
+  thresholdPct = 12
+): HotMarketGrade[] {
+  const hot: HotMarketGrade[] = [];
+  for (const def of MATERIAL_LIST) {
+    const mult = multipliers[def.id] ?? 1;
+    const deltaPct = Math.round((mult - 1) * 100);
+    if (deltaPct >= thresholdPct) {
+      hot.push({ grade: def.id, deltaPct, multiplier: mult });
+    }
+  }
+  hot.sort((a, b) => b.deltaPct - a.deltaPct);
+  return hot;
+}
+
+export type ToastKind = 'info' | 'reward';
+
+export interface ToastEntry {
+  message: string;
+  kind: ToastKind;
+}
+
+export const MAX_QUEUED_TOASTS = 3;
+
+/**
+ * Pure FIFO toast queue transition helper.
+ * - Normal `'info'` status updates replace the current active toast immediately so
+ *   gameplay feedback ("Locked latch", "Hands full") stays snappy, unless a
+ *   `'reward'` banner is still waiting, in which case rewards are preserved in queue.
+ * - `'reward'` announcements enqueue behind the active toast (max `MAX_QUEUED_TOASTS`)
+ *   and deduplicate identical pending messages so simultaneous completions never
+ *   clobber each other or flood the screen.
+ */
+export function enqueueToastState(
+  current: ToastEntry | null,
+  queue: ToastEntry[],
+  next: ToastEntry
+): { active: ToastEntry; queue: ToastEntry[]; replacedActive: boolean } {
+  const cleanMsg = next.message.trim();
+  const entry: ToastEntry = { message: cleanMsg, kind: next.kind };
+
+  if (entry.kind === 'reward') {
+    if (!current) {
+      return { active: entry, queue, replacedActive: true };
+    }
+    if (current.message === cleanMsg || queue.some((q) => q.message === cleanMsg)) {
+      return { active: current, queue, replacedActive: false };
+    }
+    const trimmed =
+      queue.length >= MAX_QUEUED_TOASTS ? queue.slice(queue.length - (MAX_QUEUED_TOASTS - 1)) : queue;
+    return { active: current, queue: [...trimmed, entry], replacedActive: false };
+  }
+
+  // Normal info/action feedback shows immediately; preserve any pending rewards in queue.
+  return {
+    active: entry,
+    queue: queue.filter((q) => q.message !== cleanMsg),
+    replacedActive: true,
+  };
+}
+
+export function advanceToastQueue(queue: ToastEntry[]): {
+  active: ToastEntry | null;
+  queue: ToastEntry[];
+} {
+  if (queue.length === 0) return { active: null, queue: [] };
+  const [next, ...rest] = queue;
+  return { active: next, queue: rest };
 }
 
 const CONTRACT_TEMPLATES: Array<{
@@ -553,7 +638,7 @@ export function computeShiftChecklist(params: {
       'forklift_drive',
       'Take the forklift for a drive',
       'Aim at the yellow forklift seat and tap DRIVE. Tap START ENGINE, RELEASE BRAKE, then hold FWD and steer. EXIT CAB when done.',
-      'Press E at the forklift seat. Press E to start, P for the brake, W/S to drive, A/D to steer, R/F forks. Q exits.',
+      'Press E at the forklift seat. Press I to start, P for the brake, W/S to drive, A/D to steer, R/F forks. Q exits.',
       flags.has('forklift_drove'),
       params.forkliftPosition
         ? [params.forkliftPosition[0], 0.9, params.forkliftPosition[2]]

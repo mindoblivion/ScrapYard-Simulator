@@ -37,6 +37,7 @@ export function VehicleCrusherSheet() {
   const stagedShells = useGameStore((s) => s.stagedShells);
   const heldItemId = useGameStore((s) => s.heldItemId);
   const cash = useGameStore((s) => s.cash);
+  const marketMultipliers = useGameStore((s) => s.marketMultipliers);
 
   const setVehicleCrusherModalOpen = useGameStore(
     (s) => s.setVehicleCrusherModalOpen
@@ -77,10 +78,7 @@ export function VehicleCrusherSheet() {
     ? calculateCrusherOutcome(activeShell, crusher.program, crusher.conditionPct)
     : null;
   const valuation = preview
-    ? estimateCrushedShellValues(
-        preview,
-        useGameStore.getState().marketMultipliers
-      )
+    ? estimateCrushedShellValues(preview, marketMultipliers)
     : null;
 
   const statusText = hasFault

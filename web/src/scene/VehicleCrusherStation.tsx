@@ -9,6 +9,7 @@ import {
 import { useGameStore, simSpeed } from '../sim/store';
 import { drawCrusherDisplay, getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
+import { noRaycast } from './interactPick';
 
 export function VehicleCrusherStation() {
   const crusher = useGameStore((s) => s.vehicleCrusher);
@@ -122,6 +123,8 @@ export function VehicleCrusherStation() {
         pumpAudioTimerRef.current = 0;
         audioEngine.playHydraulicPumpPulse(cur.currentPressurePsi);
       }
+    } else {
+      pumpAudioTimerRef.current = 0.35;
     }
 
     if (beaconMatRef.current) {
@@ -172,13 +175,13 @@ export function VehicleCrusherStation() {
             metalness={0.04}
           />
         </mesh>
-        <mesh position={[0, 0.042, 1.54]} receiveShadow>
+        <mesh position={[0, 0.042, 1.54]} receiveShadow raycast={noRaycast}>
           <boxGeometry args={[4.8, 0.012, 0.12]} />
           <meshStandardMaterial map={hazardTex} roughness={0.55} />
         </mesh>
 
         {/* Heavy Steel Base Frame */}
-        <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.16, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[4.2, 0.24, 2.6]} />
           <meshStandardMaterial
             map={steel.map}
@@ -197,7 +200,7 @@ export function VehicleCrusherStation() {
           [-1.85, 1.1],
           [1.85, 1.1],
         ].map(([cx, cz], i) => (
-          <mesh key={i} position={[cx, 1.45, cz]} castShadow receiveShadow>
+          <mesh key={i} position={[cx, 1.45, cz]} castShadow receiveShadow raycast={noRaycast}>
             <boxGeometry args={[0.26, 2.6, 0.26]} />
             <meshStandardMaterial
               map={painted.map}
@@ -211,7 +214,7 @@ export function VehicleCrusherStation() {
         ))}
 
         {/* Top Hydraulic Crown Crossbeam */}
-        <mesh position={[0, 2.78, 0]} castShadow receiveShadow>
+        <mesh position={[0, 2.78, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[4.4, 0.32, 2.8]} />
           <meshStandardMaterial
             map={painted.map}
@@ -226,11 +229,11 @@ export function VehicleCrusherStation() {
         {/* Four Twin Heavy Hydraulic Compression Cylinders */}
         {[-1.2, -0.4, 0.4, 1.2].map((cx, idx) => (
           <group key={idx} position={[cx, 3.25, 0]}>
-            <mesh castShadow>
+            <mesh castShadow raycast={noRaycast}>
               <cylinderGeometry args={[0.13, 0.13, 0.85, 14]} />
               <meshStandardMaterial color="#1D4ED8" metalness={0.7} roughness={0.32} />
             </mesh>
-            <mesh position={[0, 0.44, 0]}>
+            <mesh position={[0, 0.44, 0]} raycast={noRaycast}>
               <cylinderGeometry args={[0.16, 0.16, 0.08, 12]} />
               <meshStandardMaterial color="#0F172A" metalness={0.82} roughness={0.28} />
             </mesh>
@@ -240,12 +243,12 @@ export function VehicleCrusherStation() {
         {/* Moving Platen Head (Crusher Ram Head) */}
         <group ref={platenGroupRef} position={[0, 2.15, 0]}>
           {[-1.2, -0.4, 0.4, 1.2].map((cx, idx) => (
-            <mesh key={idx} position={[cx, 0.65, 0]}>
+            <mesh key={idx} position={[cx, 0.65, 0]} raycast={noRaycast}>
               <cylinderGeometry args={[0.065, 0.065, 1.3, 12]} />
               <meshStandardMaterial color="#E2E8F0" metalness={0.96} roughness={0.15} />
             </mesh>
           ))}
-          <mesh castShadow receiveShadow>
+          <mesh castShadow receiveShadow raycast={noRaycast}>
             <boxGeometry args={[3.8, 0.22, 2.3]} />
             <meshStandardMaterial
               map={steel.map}
@@ -256,7 +259,7 @@ export function VehicleCrusherStation() {
               roughness={0.4}
             />
           </mesh>
-          <mesh position={[0, -0.12, 0]}>
+          <mesh position={[0, -0.12, 0]} raycast={noRaycast}>
             <boxGeometry args={[3.6, 0.04, 2.1]} />
             <meshStandardMaterial map={hazardTex} roughness={0.5} />
           </mesh>
@@ -384,7 +387,7 @@ export function VehicleCrusherStation() {
 
         {/* Control Cabinet & Live Panel (Right Front) */}
         <group position={[2.25, 1.42, 1.05]} rotation={[0, -0.32, 0]}>
-          <mesh position={[0, -0.72, 0]} castShadow>
+          <mesh position={[0, -0.72, 0]} castShadow raycast={noRaycast}>
             <boxGeometry args={[0.16, 1.2, 0.16]} />
             <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.45} />
           </mesh>

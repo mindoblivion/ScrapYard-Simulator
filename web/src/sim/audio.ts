@@ -445,6 +445,24 @@ class IndustrialAudioEngine {
     this.playTone(280, 420, 0.1, 'square', 0.12);
     setTimeout(() => this.playTone(460, 740, 0.18, 'triangle', 0.15), 85);
   }
+
+  playDailyJobDone() {
+    this.playTone(587.33, 587.33, 0.09, 'triangle', 0.13);
+    setTimeout(() => this.playTone(880, 1046.5, 0.18, 'sine', 0.15), 80);
+  }
+
+  playAchievementUnlock() {
+    this.playTone(523.25, 659.25, 0.11, 'triangle', 0.14);
+    setTimeout(() => this.playTone(783.99, 1046.5, 0.16, 'triangle', 0.16), 95);
+    setTimeout(() => this.playTone(1318.5, 1318.5, 0.22, 'sine', 0.14), 195);
+  }
+
+  playRankUp() {
+    this.playTone(440, 554.37, 0.12, 'triangle', 0.15);
+    setTimeout(() => this.playTone(554.37, 659.25, 0.12, 'triangle', 0.15), 95);
+    setTimeout(() => this.playTone(659.25, 880, 0.14, 'triangle', 0.16), 190);
+    setTimeout(() => this.playTone(880, 1174.66, 0.28, 'sine', 0.17), 285);
+  }
 }
 
 export const audioEngine = new IndustrialAudioEngine();

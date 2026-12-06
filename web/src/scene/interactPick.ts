@@ -23,3 +23,25 @@ export function findInteractTag<T = unknown>(
   }
   return null;
 }
+
+/** Disable Three.js Raycaster traversal for purely decorative meshes. */
+export const noRaycast = () => null;
+
+/** Zero-allocation shallow equality check for InteractTarget objects. */
+export function isSameInteractTarget(
+  a: { kind: string; [key: string]: unknown } | null | undefined,
+  b: { kind: string; [key: string]: unknown } | null | undefined
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  if (a.kind !== b.kind) return false;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (let i = 0; i < aKeys.length; i += 1) {
+    const k = aKeys[i];
+    if (a[k] !== b[k]) return false;
+  }
+  return true;
+}
+

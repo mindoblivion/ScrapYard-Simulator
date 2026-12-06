@@ -5,6 +5,7 @@ import { RECEIVING_PAD_CENTER } from '../sim/customers';
 import { useGameStore, simSpeed } from '../sim/store';
 import { HumanModel } from './humans/HumanModel';
 import { appearanceForNpc, selectCustomerClip } from '../sim/characterAppearance';
+import { noRaycast } from './interactPick';
 
 const HITBOX_MAT = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -128,7 +129,7 @@ export function CustomerNpc() {
 
           {/* Floating Status Beacon when waiting */}
           {activeCustomer.status === 'waiting' && (
-            <mesh position={[0, 2.08, 0]}>
+            <mesh position={[0, 2.08, 0]} raycast={noRaycast}>
               <octahedronGeometry args={[0.1, 0]} />
               <meshBasicMaterial color={isHovered ? '#4ADE80' : '#F59E0B'} />
             </mesh>

@@ -5,6 +5,7 @@ import { audioEngine } from '../sim/audio';
 import { useGameStore, simSpeed } from '../sim/store';
 import { drawStripperDisplay, getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getConcreteSet, getDirtyGlassSet, getPaintedMetalSet } from './pbr';
+import { noRaycast } from './interactPick';
 
 export function WireStripperStation() {
   const ws = useGameStore((s) => s.wireStripper);
@@ -148,7 +149,7 @@ export function WireStripperStation() {
           metalness={0.04}
         />
       </mesh>
-      <mesh position={[0, 0.042, 0.96]} receiveShadow>
+      <mesh position={[0, 0.042, 0.96]} receiveShadow raycast={noRaycast}>
         <boxGeometry args={[2.8, 0.012, 0.09]} />
         <meshStandardMaterial map={hazardTex} roughness={0.6} />
       </mesh>
@@ -156,7 +157,7 @@ export function WireStripperStation() {
       {/* Heavy Welded Steel Workbench Frame & Bolted Footplates */}
       {legOffsets.map(([lx, lz], i) => (
         <group key={i} position={[lx, 0, lz]}>
-          <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
+          <mesh position={[0, 0.46, 0]} castShadow receiveShadow raycast={noRaycast}>
             <boxGeometry args={[0.085, 0.84, 0.085]} />
             <meshStandardMaterial
               map={steel.map}
@@ -167,7 +168,7 @@ export function WireStripperStation() {
               roughness={0.5}
             />
           </mesh>
-          <mesh position={[0, 0.055, 0]} receiveShadow>
+          <mesh position={[0, 0.055, 0]} receiveShadow raycast={noRaycast}>
             <boxGeometry args={[0.18, 0.03, 0.18]} />
             <meshStandardMaterial color="#1E242B" metalness={0.75} roughness={0.5} />
           </mesh>
@@ -177,6 +178,7 @@ export function WireStripperStation() {
               <mesh
                 key={`${bx}_${bz}`}
                 position={[bx, 0.078, bz]}
+                raycast={noRaycast}
               >
                 <cylinderGeometry args={[0.012, 0.012, 0.018, 6]} />
                 <meshStandardMaterial color="#CBD5E1" metalness={0.9} roughness={0.25} />
@@ -187,13 +189,13 @@ export function WireStripperStation() {
       ))}
 
       {/* Lower Steel Cross Bracing & Utility Tray */}
-      <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.28, 0]} castShadow receiveShadow raycast={noRaycast}>
         <boxGeometry args={[1.82, 0.04, 0.84]} />
         <meshStandardMaterial color="#2A323B" metalness={0.65} roughness={0.55} />
       </mesh>
 
       {/* Industrial Brushed Steel Benchtop */}
-      <mesh position={[0, 0.89, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.89, 0]} castShadow receiveShadow raycast={noRaycast}>
         <boxGeometry args={[2.04, 0.065, 1.02]} />
         <meshStandardMaterial
           map={steel.map}
@@ -204,14 +206,14 @@ export function WireStripperStation() {
           roughness={0.4}
         />
       </mesh>
-      <mesh position={[0, 0.89, 0.515]}>
+      <mesh position={[0, 0.89, 0.515]} raycast={noRaycast}>
         <boxGeometry args={[2.04, 0.05, 0.02]} />
         <meshStandardMaterial map={hazardTex} roughness={0.5} />
       </mesh>
 
       {/* Electric Drive Motor & Finned Cast Gearbox (Rear-Left) */}
       <group position={[-0.36, 1.07, -0.26]}>
-        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow raycast={noRaycast}>
           <cylinderGeometry args={[0.145, 0.145, 0.42, 16]} />
           <meshStandardMaterial
             map={painted.map}
@@ -224,22 +226,22 @@ export function WireStripperStation() {
         </mesh>
         {/* Cooling Fin Rings */}
         {[-0.14, -0.07, 0, 0.07, 0.14].map((fx, idx) => (
-          <mesh key={idx} position={[fx, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh key={idx} position={[fx, 0, 0]} rotation={[0, 0, Math.PI / 2]} raycast={noRaycast}>
             <cylinderGeometry args={[0.158, 0.158, 0.018, 16]} />
             <meshStandardMaterial color="#1E40AF" metalness={0.7} roughness={0.35} />
           </mesh>
         ))}
         {/* Motor Conduit Box & Steel Gearbox */}
-        <mesh position={[0.26, -0.02, 0.06]} castShadow>
+        <mesh position={[0.26, -0.02, 0.06]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.18, 0.24, 0.24]} />
           <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.4} />
         </mesh>
-        <mesh position={[0, 0.16, 0]} castShadow>
+        <mesh position={[0, 0.16, 0]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.14, 0.09, 0.12]} />
           <meshStandardMaterial color="#1E293B" metalness={0.65} roughness={0.45} />
         </mesh>
         {/* Armored Power Conduit */}
-        <mesh position={[0.48, -0.1, 0.34]} rotation={[0, -0.45, Math.PI / 2]}>
+        <mesh position={[0.48, -0.1, 0.34]} rotation={[0, -0.45, Math.PI / 2]} raycast={noRaycast}>
           <cylinderGeometry args={[0.018, 0.018, 0.86, 8]} />
           <meshStandardMaterial color="#64748B" metalness={0.8} roughness={0.35} />
         </mesh>
@@ -248,21 +250,21 @@ export function WireStripperStation() {
       {/* Main Stripping Head C-Frame, Rollers & Slitting Blade */}
       <group position={[0.02, 1.13, 0.02]}>
         {/* Mounting Base Plate + Fasteners */}
-        <mesh position={[0, -0.18, 0]} castShadow>
+        <mesh position={[0, -0.18, 0]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.62, 0.04, 0.5]} />
           <meshStandardMaterial color="#1F2937" metalness={0.75} roughness={0.4} />
         </mesh>
         {/* Front & Rear Heavy Bearing Side Plates */}
-        <mesh position={[0, 0.04, 0.19]} castShadow>
+        <mesh position={[0, 0.04, 0.19]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.48, 0.42, 0.045]} />
           <meshStandardMaterial color="#374151" metalness={0.78} roughness={0.38} />
         </mesh>
-        <mesh position={[0, 0.04, -0.19]} castShadow>
+        <mesh position={[0, 0.04, -0.19]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.48, 0.42, 0.045]} />
           <meshStandardMaterial color="#374151" metalness={0.78} roughness={0.38} />
         </mesh>
         {/* Top Tie Bridge */}
-        <mesh position={[0, 0.23, 0]} castShadow>
+        <mesh position={[0, 0.23, 0]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.5, 0.05, 0.44]} />
           <meshStandardMaterial color="#D97706" metalness={0.45} roughness={0.45} />
         </mesh>
@@ -273,6 +275,7 @@ export function WireStripperStation() {
           position={[-0.04, 0.08, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           castShadow
+          raycast={noRaycast}
         >
           <cylinderGeometry args={[0.068, 0.068, 0.32, 14]} />
           <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.28} />
@@ -282,6 +285,7 @@ export function WireStripperStation() {
           position={[-0.04, -0.065, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           castShadow
+          raycast={noRaycast}
         >
           <cylinderGeometry args={[0.068, 0.068, 0.32, 14]} />
           <meshStandardMaterial color="#64748B" metalness={0.9} roughness={0.32} />
@@ -291,13 +295,14 @@ export function WireStripperStation() {
           position={[0.08, 0.03, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           castShadow
+          raycast={noRaycast}
         >
           <cylinderGeometry args={[0.085, 0.085, 0.025, 16]} />
           <meshStandardMaterial color="#E2E8F0" metalness={0.96} roughness={0.14} />
         </mesh>
 
         {/* Transparent Polycarbonate Safety Shield over Blade Nip */}
-        <mesh position={[-0.02, 0.04, 0.225]}>
+        <mesh position={[-0.02, 0.04, 0.225]} raycast={noRaycast}>
           <boxGeometry args={[0.38, 0.26, 0.015]} />
           {/* scuffed, grimy polycarbonate */}
           <meshStandardMaterial
@@ -403,11 +408,11 @@ export function WireStripperStation() {
       {/* Emerging Stripped Strands Animation during Processing */}
       {ws.loadedWire && ws.progress > 0.08 && (
         <group position={[0.38, 1.07, 0.02]}>
-          <mesh position={[0, -0.04, 0.05]} rotation={[0, -0.18, Math.PI / 2 - 0.16]}>
+          <mesh position={[0, -0.04, 0.05]} rotation={[0, -0.18, Math.PI / 2 - 0.16]} raycast={noRaycast}>
             <cylinderGeometry args={[0.022, 0.022, 0.32, 8]} />
             <meshStandardMaterial color="#E8743B" metalness={0.95} roughness={0.18} />
           </mesh>
-          <mesh position={[0.12, -0.09, -0.14]} rotation={[0.25, 0.4, Math.PI / 2 - 0.25]}>
+          <mesh position={[0.12, -0.09, -0.14]} rotation={[0.25, 0.4, Math.PI / 2 - 0.25]} raycast={noRaycast}>
             <cylinderGeometry args={[0.024, 0.024, 0.32, 8]} />
             <meshStandardMaterial color={wireColor} roughness={0.75} />
           </mesh>
@@ -420,7 +425,7 @@ export function WireStripperStation() {
         rotation={[-0.35, -0.2, 0]}
         userData={{ interact: { kind: 'stripper_panel' } }}
       >
-        <mesh position={[0, -0.22, 0]} castShadow>
+        <mesh position={[0, -0.22, 0]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.1, 0.36, 0.1]} />
           <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.45} />
         </mesh>
@@ -554,7 +559,7 @@ export function WireStripperStation() {
         userData={{ interact: { kind: 'stripper_collect_insulation' } }}
       >
         {/* Discharge Slide from Head to Hopper */}
-        <mesh position={[-0.36, 0.68, 0.2]} rotation={[0.35, -0.3, -0.45]} castShadow>
+        <mesh position={[-0.36, 0.68, 0.2]} rotation={[0.35, -0.3, -0.45]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.48, 0.03, 0.18]} />
           <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.45} />
         </mesh>

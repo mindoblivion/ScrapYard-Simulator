@@ -24,6 +24,7 @@ import {
 } from './pbr';
 import { YardGroundMaterial, VergeGroundMaterial } from './GroundSurface';
 import { OfficeInterior } from './OfficeInterior';
+import { noRaycast } from './interactPick';
 import { CustomerNpc } from './CustomerNpc';
 import { WireStripperStation } from './WireStripperStation';
 import { HydraulicBalerStation } from './HydraulicBalerStation';
@@ -64,6 +65,7 @@ function YardFloorSigns() {
           position={s.pos}
           rotation={[-Math.PI / 2, 0, s.rotY]}
           receiveShadow
+          raycast={noRaycast}
         >
           <planeGeometry args={[s.w, s.d]} />
           <meshBasicMaterial map={textures[idx]} transparent opacity={0.92} />
@@ -150,7 +152,7 @@ function InstancedYardAtmosphereProps() {
 
   return (
     <group name="yard_instanced_props">
-      <instancedMesh ref={tireRef} args={[undefined, undefined, tirePositions.length]} receiveShadow>
+      <instancedMesh ref={tireRef} args={[undefined, undefined, tirePositions.length]} receiveShadow raycast={noRaycast}>
         <torusGeometry args={[0.32, 0.13, 8, 14]} />
         <meshStandardMaterial
           map={tire.map}
@@ -162,7 +164,7 @@ function InstancedYardAtmosphereProps() {
           metalness={0}
         />
       </instancedMesh>
-      <instancedMesh ref={drumRef} args={[undefined, undefined, drumPositions.length]} receiveShadow>
+      <instancedMesh ref={drumRef} args={[undefined, undefined, drumPositions.length]} receiveShadow raycast={noRaycast}>
         <cylinderGeometry args={[0.28, 0.28, 0.84, 12]} />
         <meshStandardMaterial
           map={drumPaint.map}
@@ -201,6 +203,7 @@ function ObjectiveBeacon() {
         ref={ringRef}
         position={[nextStep.waypoint[0], 0.06, nextStep.waypoint[2]]}
         rotation={[-Math.PI / 2, 0, 0]}
+        raycast={noRaycast}
       >
         <ringGeometry args={[0.72, 0.92, 28]} />
         <meshBasicMaterial color="#F59E0B" transparent opacity={0.75} side={THREE.DoubleSide} />
@@ -371,7 +374,7 @@ export function YardWorld() {
       </mesh>
 
       {/* Outer Grass / Dirt Verge */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -1]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -1]} raycast={noRaycast}>
         <planeGeometry args={[150, 150]} />
         <VergeGroundMaterial />
       </mesh>
@@ -749,7 +752,7 @@ function PerimeterFence({
 
   return (
     <group name="perimeter_fence">
-      <instancedMesh ref={postsRef} args={[undefined, undefined, postPositions.length]} castShadow>
+      <instancedMesh ref={postsRef} args={[undefined, undefined, postPositions.length]} castShadow raycast={noRaycast}>
         <cylinderGeometry args={[0.08, 0.08, FENCE_H + 0.3, 8]} />
         <meshStandardMaterial
           map={postSteel.map}
@@ -764,23 +767,23 @@ function PerimeterFence({
       </instancedMesh>
 
       {/* North Wall Panels */}
-      <mesh position={[0, FENCE_H / 2, N]} receiveShadow>
+      <mesh position={[0, FENCE_H / 2, N]} receiveShadow raycast={noRaycast}>
         <boxGeometry args={[E - W, FENCE_H, 0.1]} />
         {fenceMat(fenceNS)}
       </mesh>
       {/* West Wall Panels */}
-      <mesh position={[W, FENCE_H / 2, (N + S) / 2]} receiveShadow>
+      <mesh position={[W, FENCE_H / 2, (N + S) / 2]} receiveShadow raycast={noRaycast}>
         <boxGeometry args={[0.1, FENCE_H, S - N]} />
         {fenceMat(fenceEW)}
       </mesh>
       {/* East Wall Panels */}
-      <mesh position={[E, FENCE_H / 2, (N + S) / 2]} receiveShadow>
+      <mesh position={[E, FENCE_H / 2, (N + S) / 2]} receiveShadow raycast={noRaycast}>
         <boxGeometry args={[0.1, FENCE_H, S - N]} />
         {fenceMat(fenceEW)}
       </mesh>
       {/* South Fence flanking the pedestrian and vehicle gates */}
       {southSegments.map(([a, b], i) => (
-        <mesh key={`s${i}`} position={[(a + b) / 2, FENCE_H / 2, S]} receiveShadow>
+        <mesh key={`s${i}`} position={[(a + b) / 2, FENCE_H / 2, S]} receiveShadow raycast={noRaycast}>
           <boxGeometry args={[b - a, FENCE_H, 0.1]} />
           {fenceMat(fenceSouth[i])}
         </mesh>
@@ -788,13 +791,13 @@ function PerimeterFence({
 
       {/* Hazard Gate Pillars (vehicle gate + pedestrian gate) */}
       {[gL, gR].map((x) => (
-        <mesh key={`vg${x}`} position={[x, 1.6, S]} castShadow>
+        <mesh key={`vg${x}`} position={[x, 1.6, S]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.4, 3.2, 0.4]} />
           <meshStandardMaterial map={hazardTex} roughness={0.5} />
         </mesh>
       ))}
       {[pL, pR].map((x) => (
-        <mesh key={`pg${x}`} position={[x, 1.25, S]} castShadow>
+        <mesh key={`pg${x}`} position={[x, 1.25, S]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.22, 2.5, 0.22]} />
           <meshStandardMaterial map={hazardTex} roughness={0.5} />
         </mesh>

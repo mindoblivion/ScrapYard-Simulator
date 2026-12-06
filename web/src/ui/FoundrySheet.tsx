@@ -69,16 +69,23 @@ export function FoundrySheet() {
     [items]
   );
 
-  const yardCandidates = useMemo(
-    () =>
-      items.filter(
-        (i) =>
-          i.owner !== 'customer_offer' &&
-          (COPPER_STREAM_GRADES.includes(i.grade) ||
-            ALUMINUM_STREAM_GRADES.includes(i.grade))
-      ),
-    [items]
-  );
+  const yardCandidates = useMemo(() => {
+    const filtered = items.filter(
+      (i) =>
+        i.owner !== 'customer_offer' &&
+        (COPPER_STREAM_GRADES.includes(i.grade) ||
+          ALUMINUM_STREAM_GRADES.includes(i.grade))
+    );
+    return filtered.sort((a, b) => {
+      const aPad = a.zone === 'foundry_charge' ? 1 : 0;
+      const bPad = b.zone === 'foundry_charge' ? 1 : 0;
+      if (aPad !== bPad) return bPad - aPad;
+      const aValid = validateFoundryFeedstock(a, foundry).valid ? 1 : 0;
+      const bValid = validateFoundryFeedstock(b, foundry).valid ? 1 : 0;
+      if (aValid !== bValid) return bValid - aValid;
+      return 0;
+    });
+  }, [items, foundry]);
 
   const preview = useMemo(
     () =>
@@ -394,8 +401,8 @@ export function FoundrySheet() {
                   wire or bale aluminum first!
                 </div>
               ) : (
-                <div className="delivery-items-list" style={{ maxHeight: 120 }}>
-                  {yardCandidates.slice(0, 12).map((item) => {
+                <div className="delivery-items-list" style={{ maxHeight: 140 }}>
+                  {yardCandidates.slice(0, 24).map((item) => {
                     const check = validateFoundryFeedstock(item, foundry);
                     const itemStream = getStreamForGrade(item.grade);
                     const contamPct = Math.round(
@@ -431,6 +438,11 @@ export function FoundrySheet() {
                       </div>
                     );
                   })}
+                  {yardCandidates.length > 24 && (
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', padding: '4px 0' }}>
+                      +{yardCandidates.length - 24} more items in yard (move priority scrap to Charge Pad)
+                    </div>
+                  )}
                 </div>
               )}
             </>

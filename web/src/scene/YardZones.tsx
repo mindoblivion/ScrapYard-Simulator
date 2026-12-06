@@ -769,6 +769,7 @@ function BatteryCage() {
 
 function DieselTank() {
   const paint = useMemo(() => getPaintedMetalSet(2, 1), []);
+  const fuelHovered = useGameStore((s) => s.hoveredTarget?.kind === 'forklift_fuel');
   return (
     <group name="diesel_tank" position={DIESEL_TANK_POS}>
       <mesh position={[0, 0.18, 0]} castShadow receiveShadow raycast={noRaycast}>
@@ -779,6 +780,30 @@ function DieselTank() {
         <cylinderGeometry args={[0.52, 0.52, 2.5, 16]} />
         <meshStandardMaterial {...pbrProps(paint)} color="#3f6b3a" metalness={1} roughness={1} />
       </mesh>
+      {/* Interactive Fuel Pump & Nozzle Assembly */}
+      <group
+        position={[1.18, 0.85, 0.56]}
+        userData={{ interact: { kind: 'forklift_fuel' } }}
+      >
+        <mesh castShadow>
+          <boxGeometry args={[0.32, 0.98, 0.24]} />
+          <meshStandardMaterial
+            color="#b91c1c"
+            roughness={0.42}
+            metalness={0.55}
+            emissive={fuelHovered ? '#f59e0b' : '#000000'}
+            emissiveIntensity={fuelHovered ? 0.45 : 0}
+          />
+        </mesh>
+        <mesh position={[0, 0.22, 0.13]} raycast={noRaycast}>
+          <boxGeometry args={[0.2, 0.14, 0.02]} />
+          <meshStandardMaterial color="#0f172a" emissive="#22c55e" emissiveIntensity={0.35} roughness={0.25} />
+        </mesh>
+        <mesh position={[0.2, 0.04, 0.06]} rotation={[0, 0, -0.35]}>
+          <cylinderGeometry args={[0.024, 0.024, 0.32, 8]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.75} roughness={0.3} />
+        </mesh>
+      </group>
     </group>
   );
 }

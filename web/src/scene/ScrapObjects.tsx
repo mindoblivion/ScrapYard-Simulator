@@ -1,9 +1,10 @@
-import { memo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MATERIAL_REGISTRY } from '../sim/materials';
 import { useGameStore } from '../sim/store';
 import type { ScrapItemState } from '../sim/saveSystem';
+import { noRaycast } from './interactPick';
 import { getScrapDetailSet } from './pbr';
 
 /**
@@ -41,7 +42,7 @@ function ContaminationVisualOverlay({ item }: { item: ScrapItemState }) {
   const cType = item.contaminationType ?? 'none';
   if (cType === 'insulation_coat') {
     return (
-      <mesh position={[-0.08, 0.01, 0]} rotation={[0, 0, Math.PI / 2]}>
+      <mesh position={[-0.08, 0.01, 0]} rotation={[0, 0, Math.PI / 2]} raycast={noRaycast}>
         <cylinderGeometry args={[0.092, 0.092, 0.28, 10]} />
         <meshStandardMaterial color="#1E293B" roughness={0.88} metalness={0.05} />
       </mesh>
@@ -49,7 +50,7 @@ function ContaminationVisualOverlay({ item }: { item: ScrapItemState }) {
   }
   if (cType === 'oil_grease') {
     return (
-      <mesh position={[0.04, 0.07, 0.02]}>
+      <mesh position={[0.04, 0.07, 0.02]} raycast={noRaycast}>
         <boxGeometry args={[0.18, 0.05, 0.16]} />
         <meshStandardMaterial color="#1C1917" roughness={0.35} metalness={0.1} />
       </mesh>
@@ -878,21 +879,21 @@ function HandheldMagnetMesh() {
   return (
     <group rotation={[0.15, -0.25, 0]}>
       {/* Red Horseshoe Magnet Body */}
-      <mesh position={[0, 0, 0]}>
+      <mesh position={[0, 0, 0]} raycast={noRaycast}>
         <torusGeometry args={[0.09, 0.025, 8, 16, Math.PI]} />
         <meshStandardMaterial color="#DC2626" metalness={0.45} roughness={0.4} />
       </mesh>
       {/* Left & Right Magnetic Pole Tips */}
-      <mesh position={[-0.09, -0.04, 0]}>
+      <mesh position={[-0.09, -0.04, 0]} raycast={noRaycast}>
         <boxGeometry args={[0.048, 0.09, 0.048]} />
         <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.25} />
       </mesh>
-      <mesh position={[0.09, -0.04, 0]}>
+      <mesh position={[0.09, -0.04, 0]} raycast={noRaycast}>
         <boxGeometry args={[0.048, 0.09, 0.048]} />
         <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.25} />
       </mesh>
       {/* Rubberized Grip */}
-      <mesh position={[0, 0.1, 0]}>
+      <mesh position={[0, 0.1, 0]} raycast={noRaycast}>
         <boxGeometry args={[0.07, 0.06, 0.06]} />
         <meshStandardMaterial color="#1E293B" roughness={0.9} />
       </mesh>
@@ -911,6 +912,36 @@ export function ScrapObjects() {
   const heldRef = useRef<THREE.Group>(null);
   const magnetRef = useRef<THREE.Group>(null);
   const offsetVec = useRef(new THREE.Vector3());
+
+  const heldItem = useMemo(
+    () => (heldItemId ? items.find((i) => i.id === heldItemId) ?? null : null),
+    [items, heldItemId]
+  );
+  const heldDisplayItem = useMemo(
+    () =>
+      heldItem
+        ? {
+            ...heldItem,
+            position: [0, 0, 0] as [number, number, number],
+            rotationY: 0.4,
+          }
+        : null,
+    [heldItem]
+  );
+  const worldItems = useMemo(
+    () => (heldItemId ? items.filter((i) => i.id !== heldItemId) : items),
+    [items, heldItemId]
+  );
+
+  // Prevent the held scrap item right in front of the FPS camera from intercepting look raycasts
+  useEffect(() => {
+    if (!heldRef.current || !heldDisplayItem) return;
+    heldRef.current.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        obj.raycast = noRaycast;
+      }
+    });
+  }, [heldDisplayItem]);
 
   useFrame(() => {
     const s = useGameStore.getState();
@@ -949,9 +980,6 @@ export function ScrapObjects() {
     }
   });
 
-  const heldItem = heldItemId ? items.find((i) => i.id === heldItemId) : null;
-  const worldItems = items.filter((i) => i.id !== heldItemId);
-
   return (
     <group name="scrap_items_root">
       {worldItems.map((item) => {
@@ -960,16 +988,13 @@ export function ScrapObjects() {
         return <ScrapGeometryMesh key={item.id} item={item} isHovered={isHovered} />;
       })}
 
-      {heldItem && (
+      {heldDisplayItem && (
         <group ref={heldRef}>
-          <ScrapGeometryMesh
-            item={{ ...heldItem, position: [0, 0, 0], rotationY: 0.4 }}
-            isHovered={false}
-          />
+          <ScrapGeometryMesh item={heldDisplayItem} isHovered={false} />
         </group>
       )}
 
-      {equippedTool === 'magnet' && !heldItem && (
+      {equippedTool === 'magnet' && !heldDisplayItem && (
         <group ref={magnetRef}>
           <HandheldMagnetMesh />
         </group>

@@ -32,3 +32,14 @@ export const inputState: InputMutableState = {
   mastTiltBack: false,
   brake: false,
 };
+
+export function resetForkliftInputs(): void {
+  inputState.moveX = 0;
+  inputState.moveY = 0;
+  inputState.forkRaise = false;
+  inputState.forkLower = false;
+  inputState.mastTiltFwd = false;
+  inputState.mastTiltBack = false;
+  inputState.brake = false;
+}
+

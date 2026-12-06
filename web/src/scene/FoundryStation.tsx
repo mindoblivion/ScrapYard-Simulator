@@ -16,6 +16,7 @@ import {
   getHeatSteelSet,
   getPaintedMetalSet,
 } from './pbr';
+import { noRaycast } from './interactPick';
 
 export function FoundryStation() {
   const foundry = useGameStore((s) => s.foundry);
@@ -282,7 +283,7 @@ export function FoundryStation() {
         {/* Riveted banding around the shell */}
         {[0.5, 1.78].map((bandY) => (
           <group key={bandY}>
-            <mesh position={[0, bandY, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <mesh position={[0, bandY, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
               <torusGeometry args={[0.955, 0.028, 8, 40]} />
               <meshStandardMaterial
                 map={steel.map}
@@ -298,6 +299,7 @@ export function FoundryStation() {
                 <mesh
                   key={i}
                   position={[Math.cos(a) * 0.97, bandY, Math.sin(a) * 0.97]}
+                  raycast={noRaycast}
                 >
                   <sphereGeometry args={[0.022, 6, 5]} />
                   <meshStandardMaterial color="#8d8781" metalness={0.85} roughness={0.5} />
@@ -321,7 +323,7 @@ export function FoundryStation() {
           [0.66, 0.9, 0.62, 0.052],
           [0.82, 0.72, 0.4, 0.038],
         ].map(([x, y, z, r], i) => (
-          <mesh key={i} position={[x, y, z]} castShadow>
+          <mesh key={i} position={[x, y, z]} castShadow raycast={noRaycast}>
             <cylinderGeometry args={[r, r, 1.5, 10]} />
             <meshStandardMaterial
               map={steel.map}
@@ -335,15 +337,15 @@ export function FoundryStation() {
         ))}
         {/* Pressure gauge on the shell */}
         <group position={[0.6, 1.45, 0.78]} rotation={[0, -0.5, 0]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow raycast={noRaycast}>
             <cylinderGeometry args={[0.09, 0.09, 0.05, 16]} />
             <meshStandardMaterial color="#2a2d30" metalness={0.7} roughness={0.45} />
           </mesh>
-          <mesh position={[0, 0, 0.03]}>
+          <mesh position={[0, 0, 0.03]} raycast={noRaycast}>
             <circleGeometry args={[0.072, 20]} />
             <meshStandardMaterial color="#d9d5c8" roughness={0.5} />
           </mesh>
-          <mesh position={[0, 0.012, 0.034]} rotation={[0, 0, 0.7]}>
+          <mesh position={[0, 0.012, 0.034]} rotation={[0, 0, 0.7]} raycast={noRaycast}>
             <boxGeometry args={[0.008, 0.06, 0.004]} />
             <meshStandardMaterial color="#8b1d1d" roughness={0.5} />
           </mesh>
@@ -351,7 +353,7 @@ export function FoundryStation() {
 
         {/* Structural Copper Induction Coil Bands */}
         {[0.72, 1.08, 1.44].map((yPos, idx) => (
-          <mesh key={idx} position={[0, yPos, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh key={idx} position={[0, yPos, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
             <torusGeometry args={[0.95, 0.045, 10, 28]} />
             <meshStandardMaterial color="#B45309" metalness={0.85} roughness={0.3} />
           </mesh>
@@ -421,7 +423,7 @@ export function FoundryStation() {
         </mesh>
 
         {/* Overhead Exhaust Hood & Vent Stack */}
-        <mesh position={[0, 3.05, 0]} castShadow>
+        <mesh position={[0, 3.05, 0]} castShadow raycast={noRaycast}>
           <cylinderGeometry args={[0.42, 1.05, 0.65, 20]} />
           <meshStandardMaterial
             map={heat.map}
@@ -432,7 +434,7 @@ export function FoundryStation() {
             roughness={0.6}
           />
         </mesh>
-        <mesh position={[0, 4.1, 0]} castShadow>
+        <mesh position={[0, 4.1, 0]} castShadow raycast={noRaycast}>
           <cylinderGeometry args={[0.36, 0.38, 1.6, 20]} />
           <meshStandardMaterial
             map={heat.map}
@@ -445,7 +447,7 @@ export function FoundryStation() {
         </mesh>
 
         {/* Status Warning Beacon */}
-        <mesh position={[0.68, 2.35, 0.68]}>
+        <mesh position={[0.68, 2.35, 0.68]} raycast={noRaycast}>
           <cylinderGeometry args={[0.09, 0.1, 0.18, 12]} />
           <meshStandardMaterial
             ref={beaconMatRef}

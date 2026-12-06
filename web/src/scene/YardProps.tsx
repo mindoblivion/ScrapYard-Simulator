@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import {
   getScrapDetailSet,
@@ -11,6 +11,7 @@ import {
   getWoodSet,
   type PBRSet,
 } from './pbr';
+import { noRaycast } from './interactPick';
 import { useGfxTier } from './quality';
 
 /**
@@ -30,9 +31,21 @@ export function YardProps() {
   const concrete = useMemo(() => getConcreteSet(1, 1), []);
   const puddle = useMemo(() => getPuddleTexture(), []);
   const gravel = useMemo(() => getGroundSet(2, 1), []);
+  const propsGroupRef = useRef<THREE.Group>(null);
+  const gfxTier = useGfxTier();
+
+  useEffect(() => {
+    const root = propsGroupRef.current;
+    if (!root) return;
+    root.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        (obj as THREE.Mesh).raycast = noRaycast;
+      }
+    });
+  }, [gfxTier]);
 
   return (
-    <group name="yard_props">
+    <group ref={propsGroupRef} name="yard_props">
       {/* ---------------------------------------------------------------- */}
       {/* Rusty barrels dotted around the lot                              */}
       {/* ---------------------------------------------------------------- */}
@@ -429,7 +442,6 @@ function PipePile({
 }
 
 const CAR_PAINTS = ['#9b2c25', '#2f4f7a', '#d9d4c7', '#3f5a3a', '#6b6f73', '#a87b2c'];
-const noRaycast = () => null;
 
 function ScrapMound({
   x,

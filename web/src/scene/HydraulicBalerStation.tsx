@@ -10,6 +10,7 @@ import {
 import { useGameStore, simSpeed } from '../sim/store';
 import { drawBalerDisplay, getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
+import { noRaycast } from './interactPick';
 
 export function HydraulicBalerStation() {
   const hb = useGameStore((s) => s.hydraulicBaler);
@@ -182,13 +183,13 @@ export function HydraulicBalerStation() {
             metalness={0.04}
           />
         </mesh>
-        <mesh position={[0, 0.042, 1.05]} receiveShadow>
+        <mesh position={[0, 0.042, 1.05]} receiveShadow raycast={noRaycast}>
           <boxGeometry args={[2.9, 0.012, 0.1]} />
           <meshStandardMaterial map={hazardTex} roughness={0.6} />
         </mesh>
 
         {/* Heavy Welded Steel Platen Base */}
-        <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.15, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[1.55, 0.24, 1.15]} />
           <meshStandardMaterial
             map={steel.map}
@@ -201,7 +202,7 @@ export function HydraulicBalerStation() {
         </mesh>
 
         {/* Left & Right Heavy Structural Steel Side Columns */}
-        <mesh position={[-0.64, 1.25, 0]} castShadow receiveShadow>
+        <mesh position={[-0.64, 1.25, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[0.16, 2.2, 0.96]} />
           <meshStandardMaterial
             map={steel.map}
@@ -212,7 +213,7 @@ export function HydraulicBalerStation() {
             roughness={0.5}
           />
         </mesh>
-        <mesh position={[0.64, 1.25, 0]} castShadow receiveShadow>
+        <mesh position={[0.64, 1.25, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[0.16, 2.2, 0.96]} />
           <meshStandardMaterial
             map={steel.map}
@@ -225,7 +226,7 @@ export function HydraulicBalerStation() {
         </mesh>
 
         {/* Reinforced Rear Chamber Wall & Exterior Vertical Rib Stiffeners */}
-        <mesh position={[0, 1.2, -0.44]} castShadow receiveShadow>
+        <mesh position={[0, 1.2, -0.44]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[1.28, 2.1, 0.12]} />
           <meshStandardMaterial
             map={steel.map}
@@ -237,14 +238,14 @@ export function HydraulicBalerStation() {
           />
         </mesh>
         {[-0.36, 0, 0.36].map((rx, idx) => (
-          <mesh key={idx} position={[rx, 1.15, -0.52]} castShadow>
+          <mesh key={idx} position={[rx, 1.15, -0.52]} castShadow raycast={noRaycast}>
             <boxGeometry args={[0.08, 1.9, 0.08]} />
             <meshStandardMaterial color="#D97706" metalness={0.5} roughness={0.45} />
           </mesh>
         ))}
 
         {/* Top Hydraulic Crown Crossbeam */}
-        <mesh position={[0, 2.34, 0]} castShadow receiveShadow>
+        <mesh position={[0, 2.34, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[1.64, 0.24, 1.06]} />
           <meshStandardMaterial
             map={painted.map}
@@ -259,16 +260,16 @@ export function HydraulicBalerStation() {
         {/* Twin Top-Mounted Hydraulic Cylinder Barrels */}
         {[-0.3, 0.3].map((cx, idx) => (
           <group key={idx} position={[cx, 2.75, 0]}>
-            <mesh castShadow>
+            <mesh castShadow raycast={noRaycast}>
               <cylinderGeometry args={[0.11, 0.11, 0.72, 14]} />
               <meshStandardMaterial color="#1E40AF" metalness={0.68} roughness={0.35} />
             </mesh>
             {/* Top Cylinder End Cap & Hydraulic Port Fitting */}
-            <mesh position={[0, 0.38, 0]}>
+            <mesh position={[0, 0.38, 0]} raycast={noRaycast}>
               <cylinderGeometry args={[0.135, 0.135, 0.06, 12]} />
               <meshStandardMaterial color="#0F172A" metalness={0.8} roughness={0.3} />
             </mesh>
-            <mesh position={[0.11, 0.3, -0.04]} rotation={[0, 0, Math.PI / 2]}>
+            <mesh position={[0.11, 0.3, -0.04]} rotation={[0, 0, Math.PI / 2]} raycast={noRaycast}>
               <cylinderGeometry args={[0.025, 0.025, 0.08, 8]} />
               <meshStandardMaterial color="#F59E0B" metalness={0.85} roughness={0.25} />
             </mesh>
@@ -278,16 +279,16 @@ export function HydraulicBalerStation() {
         {/* Moving Chrome Piston Rods + Ribbed Steel Compression Platen */}
         <group ref={ramGroupRef} position={[0, 1.82, 0]}>
           {[-0.3, 0.3].map((cx, idx) => (
-            <mesh key={idx} position={[cx, 0.56, 0]}>
+            <mesh key={idx} position={[cx, 0.56, 0]} raycast={noRaycast}>
               <cylinderGeometry args={[0.055, 0.055, 1.12, 12]} />
               <meshStandardMaterial color="#E2E8F0" metalness={0.96} roughness={0.14} />
             </mesh>
           ))}
-          <mesh castShadow receiveShadow>
+          <mesh castShadow receiveShadow raycast={noRaycast}>
             <boxGeometry args={[1.04, 0.14, 0.78]} />
             <meshStandardMaterial color="#475569" metalness={0.82} roughness={0.35} />
           </mesh>
-          <mesh position={[0, -0.075, 0]}>
+          <mesh position={[0, -0.075, 0]} raycast={noRaycast}>
             <boxGeometry args={[1.0, 0.03, 0.74]} />
             <meshStandardMaterial map={hazardTex} roughness={0.5} />
           </mesh>
@@ -472,21 +473,21 @@ export function HydraulicBalerStation() {
         {/* Side-Mounted Hydraulic Power Unit (Reservoir + Electric Motor + Hoses) */}
         <group position={[-0.95, 0.74, -0.06]}>
           {/* Hydraulic Oil Reservoir Tank */}
-          <mesh castShadow receiveShadow>
+          <mesh castShadow receiveShadow raycast={noRaycast}>
             <boxGeometry args={[0.42, 0.85, 0.56]} />
             <meshStandardMaterial color="#1E293B" metalness={0.68} roughness={0.45} />
           </mesh>
           {/* Electric Pump Motor */}
-          <mesh position={[0, 0.56, -0.06]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <mesh position={[0, 0.56, -0.06]} rotation={[Math.PI / 2, 0, 0]} castShadow raycast={noRaycast}>
             <cylinderGeometry args={[0.14, 0.14, 0.38, 14]} />
             <meshStandardMaterial color="#1D4ED8" metalness={0.65} roughness={0.38} />
           </mesh>
           {/* Flexible Black Hydraulic Pressure Hose to Crown */}
-          <mesh position={[0.28, 1.25, 0.04]} rotation={[0, 0, -0.25]}>
+          <mesh position={[0.28, 1.25, 0.04]} rotation={[0, 0, -0.25]} raycast={noRaycast}>
             <cylinderGeometry args={[0.024, 0.024, 1.55, 8]} />
             <meshStandardMaterial color="#0F172A" roughness={0.85} />
           </mesh>
-          <mesh position={[0.36, 1.25, -0.08]} rotation={[0, 0, -0.22]}>
+          <mesh position={[0.36, 1.25, -0.08]} rotation={[0, 0, -0.22]} raycast={noRaycast}>
             <cylinderGeometry args={[0.02, 0.02, 1.55, 8]} />
             <meshStandardMaterial color="#111827" roughness={0.85} />
           </mesh>
@@ -494,7 +495,7 @@ export function HydraulicBalerStation() {
 
         {/* Control Cabinet, Telemetry Display, Analog Pressure Gauge & E-Stop (Right Side) */}
         <group position={[0.98, 1.24, 0.38]} rotation={[0, -0.25, 0]}>
-          <mesh position={[0, -0.58, 0]} castShadow>
+          <mesh position={[0, -0.58, 0]} castShadow raycast={noRaycast}>
             <boxGeometry args={[0.12, 1.0, 0.12]} />
             <meshStandardMaterial color="#1E293B" metalness={0.75} roughness={0.45} />
           </mesh>
@@ -613,7 +614,7 @@ export function HydraulicBalerStation() {
           [-0.95, 0.8],
           [0.95, 0.8],
         ].map(([bx, bz], i) => (
-          <mesh key={i} position={[bx, 0.24, bz]} castShadow>
+          <mesh key={i} position={[bx, 0.24, bz]} castShadow raycast={noRaycast}>
             <cylinderGeometry args={[0.045, 0.045, 0.4, 8]} />
             <meshStandardMaterial color="#F59E0B" roughness={0.45} />
           </mesh>

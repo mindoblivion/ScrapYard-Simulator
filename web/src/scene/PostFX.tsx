@@ -99,9 +99,11 @@ export function PostFX({ tier }: { tier: GfxTier }) {
   const { gl, scene, camera, size } = useThree();
 
   const { composer, grade } = useMemo(() => {
+    const requestedSamples = tier === 'high' ? 4 : 2;
+    const maxSamples = gl.capabilities.isWebGL2 ? Math.max(0, gl.capabilities.maxSamples ?? 0) : 0;
     const renderTarget = new THREE.WebGLRenderTarget(1, 1, {
       type: THREE.HalfFloatType,
-      samples: tier === 'high' ? 4 : 2,
+      samples: Math.min(requestedSamples, maxSamples),
     });
     const comp = new EffectComposer(gl, renderTarget);
     comp.addPass(new RenderPass(scene, camera));

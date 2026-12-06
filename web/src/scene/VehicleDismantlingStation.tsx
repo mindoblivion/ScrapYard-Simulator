@@ -18,6 +18,8 @@ import { getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
 import { HumanModel } from './humans/HumanModel';
 import { appearanceForNpc } from '../sim/characterAppearance';
+import { noRaycast } from './interactPick';
+import { useGfxTier } from './quality';
 
 function CrestlineSedanMesh({
   vehicle,
@@ -108,6 +110,7 @@ function CrestlineSedanMesh({
   const hasWiring = isPresent('copper_wiring');
 
   const bodyLiftY = allWheelsOff ? 0.14 : 0.34;
+  const passiveRaycast = interactive ? undefined : noRaycast;
   const chassisEm = isPartEmissive('damage');
   const doorEm = isPartEmissive('damage', 'steel_body');
   const trimEm = isPartEmissive('exterior', 'exterior_trim');
@@ -124,7 +127,7 @@ function CrestlineSedanMesh({
             [-1.0, -0.62],
             [-1.0, 0.62],
           ].map(([jx, jz], idx) => (
-            <mesh key={idx} position={[jx, 0.14, jz]} castShadow>
+            <mesh key={idx} position={[jx, 0.14, jz]} castShadow raycast={noRaycast}>
               <cylinderGeometry args={[0.06, 0.1, 0.26, 8]} />
               <meshStandardMaterial color="#EA580C" metalness={0.5} roughness={0.45} />
             </mesh>
@@ -138,6 +141,7 @@ function CrestlineSedanMesh({
           position={[0, 0.06, 0]}
           castShadow
           receiveShadow
+          raycast={passiveRaycast}
           userData={makeInteract('damage')}
         >
           <boxGeometry args={[3.36, 0.14, 1.46]} />
@@ -154,6 +158,7 @@ function CrestlineSedanMesh({
         <mesh
           position={[-0.18, 0.88, 0]}
           castShadow
+          raycast={passiveRaycast}
           userData={makeInteract('exterior')}
         >
           <boxGeometry args={[1.55, 0.09, 1.38]} />
@@ -179,6 +184,7 @@ function CrestlineSedanMesh({
             position={[px, 0.62, pz]}
             rotation={[0, 0, tilt]}
             castShadow
+            raycast={passiveRaycast}
             userData={makeInteract('exterior')}
           >
             <boxGeometry args={[0.09, 0.56, 0.08]} />
@@ -190,6 +196,7 @@ function CrestlineSedanMesh({
         <mesh
           position={[-0.22, 0.34, 0]}
           castShadow
+          raycast={passiveRaycast}
           userData={makeInteract('interior', 'copper_wiring')}
         >
           <boxGeometry args={[1.25, 0.28, 1.15]} />
@@ -332,7 +339,7 @@ function CrestlineSedanMesh({
         )}
 
         {/* Engine Bay Cavity & Removable Drivetrain Components */}
-        <mesh position={[1.15, 0.14, 0]} userData={makeInteract('engine')}>
+        <mesh position={[1.15, 0.14, 0]} raycast={passiveRaycast} userData={makeInteract('engine')}>
           <boxGeometry args={[0.92, 0.04, 1.24]} />
           <meshStandardMaterial color="#111827" roughness={0.85} />
         </mesh>
@@ -452,6 +459,7 @@ function CrestlineSedanMesh({
         {/* Undercarriage inspect/remove hitbox + visible OEM Catalytic Converter */}
         <mesh
           position={[0, -0.02, 0.42]}
+          raycast={passiveRaycast}
           userData={makeInteract('completeness', hasCat ? 'catalytic_converter' : undefined)}
         >
           <boxGeometry args={[0.9, 0.14, 0.42]} />
@@ -530,6 +538,7 @@ export function VehicleDismantlingStation() {
   const concrete = useMemo(() => getConcreteSet(3, 3), []);
   const steel = useMemo(() => getBrushedSteelSet(1, 1), []);
   const painted = useMemo(() => getPaintedMetalSet(1, 1), []);
+  const gfxTier = useGfxTier();
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -557,7 +566,7 @@ export function VehicleDismantlingStation() {
             metalness={0.04}
           />
         </mesh>
-        <mesh position={[0, 0.038, 2.0]} receiveShadow>
+        <mesh position={[0, 0.038, 2.0]} receiveShadow raycast={noRaycast}>
           <boxGeometry args={[2.5, 0.01, 0.14]} />
           <meshStandardMaterial map={hazardTex} roughness={0.6} />
         </mesh>
@@ -565,7 +574,7 @@ export function VehicleDismantlingStation() {
 
       {/* Vehicle Intake Call Bell Post */}
       <group position={VEHICLE_CALL_POST_POS}>
-        <mesh position={[0, 0.65, 0]} castShadow>
+        <mesh position={[0, 0.65, 0]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.14, 1.3, 0.14]} />
           <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.45} />
         </mesh>
@@ -620,13 +629,13 @@ export function VehicleDismantlingStation() {
             metalness={0.04}
           />
         </mesh>
-        <mesh position={[0, 0.042, 1.54]} receiveShadow>
+        <mesh position={[0, 0.042, 1.54]} receiveShadow raycast={noRaycast}>
           <boxGeometry args={[4.8, 0.01, 0.12]} />
           <meshStandardMaterial map={hazardTex} roughness={0.55} />
         </mesh>
 
         {/* Overhead Gantry Work Light Arch */}
-        <mesh position={[-2.1, 1.5, -1.25]} castShadow>
+        <mesh position={[-2.1, 1.5, -1.25]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.14, 3.0, 0.14]} />
           <meshStandardMaterial
             map={painted.map}
@@ -637,7 +646,7 @@ export function VehicleDismantlingStation() {
             roughness={0.5}
           />
         </mesh>
-        <mesh position={[2.1, 1.5, -1.25]} castShadow>
+        <mesh position={[2.1, 1.5, -1.25]} castShadow raycast={noRaycast}>
           <boxGeometry args={[0.14, 3.0, 0.14]} />
           <meshStandardMaterial
             map={painted.map}
@@ -648,7 +657,7 @@ export function VehicleDismantlingStation() {
             roughness={0.5}
           />
         </mesh>
-        <mesh position={[0, 2.95, -1.25]} castShadow>
+        <mesh position={[0, 2.95, -1.25]} castShadow raycast={noRaycast}>
           <boxGeometry args={[4.35, 0.14, 0.16]} />
           <meshStandardMaterial
             map={steel.map}
@@ -660,7 +669,7 @@ export function VehicleDismantlingStation() {
           />
         </mesh>
         {/* Halogen Bay Floodlight */}
-        <mesh position={[0, 2.86, -1.16]}>
+        <mesh position={[0, 2.86, -1.16]} raycast={noRaycast}>
           <boxGeometry args={[0.8, 0.08, 0.1]} />
           <meshStandardMaterial
             color="#FEF08A"
@@ -668,11 +677,13 @@ export function VehicleDismantlingStation() {
             emissiveIntensity={0.85}
           />
         </mesh>
-        <pointLight position={[0, 2.55, 0]} intensity={3.2} distance={8} color="#FFF4CC" />
+        {gfxTier !== 'low' && (
+          <pointLight position={[0, 2.55, 0]} intensity={3.2} distance={8} color="#FFF4CC" />
+        )}
 
         {/* Rolling Mechanic Tool Chest */}
         <group position={[1.85, 0.45, -1.1]}>
-          <mesh castShadow receiveShadow>
+          <mesh castShadow receiveShadow raycast={noRaycast}>
             <boxGeometry args={[0.78, 0.86, 0.44]} />
             <meshStandardMaterial
               map={painted.map}
@@ -683,14 +694,14 @@ export function VehicleDismantlingStation() {
               roughness={0.45}
             />
           </mesh>
-          <mesh position={[0, 0.44, 0]}>
+          <mesh position={[0, 0.44, 0]} raycast={noRaycast}>
             <boxGeometry args={[0.8, 0.04, 0.46]} />
             <meshStandardMaterial color="#1E293B" roughness={0.7} />
           </mesh>
         </group>
 
         {/* Safety Fire Extinguisher */}
-        <mesh position={[-2.0, 0.34, -1.05]} castShadow>
+        <mesh position={[-2.0, 0.34, -1.05]} castShadow raycast={noRaycast}>
           <cylinderGeometry args={[0.09, 0.09, 0.56, 10]} />
           <meshStandardMaterial color="#DC2626" metalness={0.35} roughness={0.35} />
         </mesh>
@@ -771,7 +782,7 @@ export function VehicleDismantlingStation() {
           [-0.78, 1.05],
           [0.78, 1.05],
         ].map(([px, pz], idx) => (
-          <mesh key={idx} position={[px, 0.85, pz]} castShadow>
+          <mesh key={idx} position={[px, 0.85, pz]} castShadow raycast={noRaycast}>
             <boxGeometry args={[0.08, 1.7, 0.08]} />
             <meshStandardMaterial color="#EA580C" metalness={0.55} roughness={0.45} />
           </mesh>
@@ -804,7 +815,7 @@ export function VehicleDismantlingStation() {
           <boxGeometry args={[2.2, 0.04, 3.8]} />
           <meshStandardMaterial color="#57534E" roughness={0.92} />
         </mesh>
-        <mesh position={[0, 0.042, 1.84]} receiveShadow>
+        <mesh position={[0, 0.042, 1.84]} receiveShadow raycast={noRaycast}>
           <boxGeometry args={[2.2, 0.01, 0.12]} />
           <meshStandardMaterial map={hazardTex} roughness={0.55} />
         </mesh>
