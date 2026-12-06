@@ -895,7 +895,8 @@ export function calculateScaleSummary(
             sortedBonus: item.sortedBonus,
             contaminationRate: item.contaminationRate ?? 0,
             contaminationType: item.contaminationType ?? 'none',
-            compressionQualityPct: item.baleMeta?.compressionQualityPct,
+            compressionQualityPct:
+              item.baleMeta?.compressionQualityPct ?? item.crushedShellMeta?.compressionQualityPct,
             partConditionPct: item.partMeta?.conditionPct,
             ingotPurityPct: item.ingotMeta?.purityPct,
             wireCondition: item.wireCondition,
@@ -2077,8 +2078,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Attribute revenue from any vehicle-salvaged parts back to vehicle ledger & activeVehicle
     const partRevenueByVehicle: Record<string, number> = {};
+    // Parts, crushed cubes and separated crusher output all count toward the car deal.
     for (const soldItem of playerItemsOnScale) {
-      if (soldItem.partMeta?.vehicleId) {
+      const vid =
+        soldItem.partMeta?.vehicleId ?? soldItem.crushedShellMeta?.vehicleId ?? soldItem.sourceVehicleId;
+      if (vid) {
         const val = computeEffectiveItemResaleValue(
           soldItem.grade,
           soldItem.weightKg,
@@ -2087,12 +2091,12 @@ export const useGameStore = create<GameState>((set, get) => ({
             sortedBonus: soldItem.sortedBonus,
             contaminationRate: soldItem.contaminationRate ?? 0,
             contaminationType: soldItem.contaminationType ?? 'none',
-            partConditionPct: soldItem.partMeta.conditionPct,
+            partConditionPct: soldItem.partMeta?.conditionPct,
+            compressionQualityPct: soldItem.crushedShellMeta?.compressionQualityPct,
             wireCondition: soldItem.wireCondition,
           }
         );
-        partRevenueByVehicle[soldItem.partMeta.vehicleId] =
-          (partRevenueByVehicle[soldItem.partMeta.vehicleId] ?? 0) + val;
+        partRevenueByVehicle[vid] = (partRevenueByVehicle[vid] ?? 0) + val;
       }
     }
 
@@ -2118,7 +2122,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         revenueFromSoldParts: nextRev,
         realizedProfit:
           Math.round(
-            (nextRev - rec.purchasePrice - rec.dismantlingExpenses - rec.disposalExpenses) *
+            (nextRev -
+              rec.purchasePrice -
+              rec.dismantlingExpenses -
+              rec.disposalExpenses -
+              (rec.crushingExpenses ?? 0)) *
               100
           ) / 100,
       };
@@ -4817,6 +4825,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         owner: 'player',
         contaminationRate: spec.contaminationRate,
         contaminationType: spec.contaminationType,
+        sourceVehicleId: output.vehicleId,
       });
     });
 

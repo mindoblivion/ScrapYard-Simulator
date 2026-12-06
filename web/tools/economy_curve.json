@@ -1,8 +1,8 @@
 [
  {
   "shift": 1,
-  "cash": 1799,
-  "netWorth": 1979,
+  "cash": 1803,
+  "netWorth": 1983,
   "level": 4,
   "rank": "Scrap Hand",
   "xp": 673,
@@ -15,34 +15,46 @@
   "upgrades": [
    "stripper_motor"
   ],
-  "goals": 9,
+  "goals": 10,
   "shiftXp": 673,
-  "xpToNext": 147
+  "xpToNext": 147,
+  "gross": 226,
+  "stars": 1,
+  "yardRank": "Backlot Yard",
+  "totalStars": 1,
+  "yardRankUps": [],
+  "minutes": 5
  },
  {
   "shift": 2,
-  "cash": 2071,
-  "netWorth": 2471,
+  "cash": 2103,
+  "netWorth": 2503,
   "level": 5,
   "rank": "Yard Apprentice",
-  "xp": 1128,
+  "xp": 1143,
   "levelUps": 1,
   "achievements": [],
   "jobsDone": 2,
   "upgrades": [
    "yard_marketing"
   ],
-  "goals": 5,
+  "goals": 6,
   "shiftXp": 435,
-  "xpToNext": 72
+  "xpToNext": 57,
+  "gross": 202,
+  "stars": 1,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 10
  },
  {
   "shift": 3,
-  "cash": 2301,
-  "netWorth": 2941,
+  "cash": 2333,
+  "netWorth": 2973,
   "level": 7,
   "rank": "Yard Apprentice",
-  "xp": 1723,
+  "xp": 1753,
   "levelUps": 2,
   "achievements": [
    "lots_10",
@@ -54,15 +66,21 @@
   ],
   "goals": 8,
   "shiftXp": 595,
-  "xpToNext": 447
+  "xpToNext": 417,
+  "gross": 175,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 15
  },
  {
   "shift": 4,
-  "cash": 2045,
-  "netWorth": 2945,
+  "cash": 2077,
+  "netWorth": 2977,
   "level": 7,
   "rank": "Yard Apprentice",
-  "xp": 1907,
+  "xp": 1937,
   "levelUps": 0,
   "achievements": [],
   "jobsDone": 1,
@@ -71,15 +89,21 @@
   ],
   "goals": 2,
   "shiftXp": 184,
-  "xpToNext": 263
+  "xpToNext": 233,
+  "gross": 63,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 20
  },
  {
   "shift": 5,
-  "cash": 1884,
-  "netWorth": 3064,
+  "cash": 1916,
+  "netWorth": 3096,
   "level": 8,
   "rank": "Yard Apprentice",
-  "xp": 2221,
+  "xp": 2251,
   "levelUps": 1,
   "achievements": [
    "daily_10"
@@ -90,15 +114,21 @@
   ],
   "goals": 4,
   "shiftXp": 314,
-  "xpToNext": 539
+  "xpToNext": 509,
+  "gross": 199,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 25
  },
  {
   "shift": 6,
-  "cash": 1834,
-  "netWorth": 3334,
+  "cash": 1866,
+  "netWorth": 3366,
   "level": 8,
   "rank": "Yard Apprentice",
-  "xp": 2719,
+  "xp": 2749,
   "levelUps": 0,
   "achievements": [
    "sales_25",
@@ -110,15 +140,21 @@
   ],
   "goals": 5,
   "shiftXp": 498,
-  "xpToNext": 41
+  "xpToNext": 11,
+  "gross": 170,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 30
  },
  {
   "shift": 7,
-  "cash": 1621,
-  "netWorth": 3461,
+  "cash": 1654,
+  "netWorth": 3494,
   "level": 9,
   "rank": "Yard Apprentice",
-  "xp": 2974,
+  "xp": 3004,
   "levelUps": 1,
   "achievements": [],
   "jobsDone": 1,
@@ -127,15 +163,21 @@
   ],
   "goals": 3,
   "shiftXp": 255,
-  "xpToNext": 446
+  "xpToNext": 416,
+  "gross": 220,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 35
  },
  {
   "shift": 8,
-  "cash": 1384,
-  "netWorth": 3614,
+  "cash": 1417,
+  "netWorth": 3647,
   "level": 9,
   "rank": "Yard Apprentice",
-  "xp": 3319,
+  "xp": 3349,
   "levelUps": 0,
   "achievements": [
    "week_one"
@@ -146,15 +188,21 @@
   ],
   "goals": 3,
   "shiftXp": 345,
-  "xpToNext": 101
+  "xpToNext": 71,
+  "gross": 249,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 40
  },
  {
   "shift": 9,
-  "cash": 1306,
-  "netWorth": 3956,
+  "cash": 1339,
+  "netWorth": 3989,
   "level": 10,
   "rank": "Yard Apprentice",
-  "xp": 3725,
+  "xp": 3755,
   "levelUps": 1,
   "achievements": [
    "kg_500"
@@ -165,15 +213,21 @@
   ],
   "goals": 4,
   "shiftXp": 406,
-  "xpToNext": 425
+  "xpToNext": 395,
+  "gross": 234,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 45
  },
  {
   "shift": 10,
-  "cash": 1261,
-  "netWorth": 4361,
+  "cash": 1294,
+  "netWorth": 4394,
   "level": 10,
   "rank": "Yard Apprentice",
-  "xp": 4105,
+  "xp": 4135,
   "levelUps": 0,
   "achievements": [],
   "jobsDone": 3,
@@ -182,6 +236,12 @@
   ],
   "goals": 4,
   "shiftXp": 380,
-  "xpToNext": 45
+  "xpToNext": 15,
+  "gross": 282,
+  "stars": 0,
+  "yardRank": "Backlot Yard",
+  "totalStars": 2,
+  "yardRankUps": [],
+  "minutes": 50
  }
 ]

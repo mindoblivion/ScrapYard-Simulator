@@ -18,11 +18,11 @@
 /** Gross-sales targets ($) for 1, 2 and 3 stars on a given day. */
 export function shiftQuotaTargets(dayNumber: number): [number, number, number] {
   const d = Math.max(1, Math.min(30, Math.floor(dayNumber)));
-  // Shift 1 of the simulated average player grosses ~$800; later shifts
-  // ~$600-1,100 with machines unlocking. 1 star is always within reach of a
-  // steady shift, 3 stars needs the machines or a good car.
-  const one = Math.round((300 + (d - 1) * 45) / 10) * 10;
-  return [one, Math.round((one * 2) / 10) * 10, Math.round((one * 3.2) / 10) * 10];
+  // Calibrated on the economy sim (sim/economySim.ts): a plain trader grosses
+  // ~$200 a shift (1 star early on), an operator who runs the machines and a
+  // salvage car $550-1,000 (2 stars, 3 on a great shift).
+  const one = Math.round((150 + (d - 1) * 15) / 5) * 5;
+  return [one, one * 3, one * 5];
 }
 
 export function shiftStars(grossSales: number, dayNumber: number): 0 | 1 | 2 | 3 {

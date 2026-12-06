@@ -139,6 +139,8 @@ export interface ScrapItemState {
   partMeta?: ScrapPartMeta;
   crushedShellMeta?: CrushedVehicleShellMeta;
   ingotMeta?: FoundryIngotMeta;
+  /** Car this material came from (separated crusher output), for the car-deal ledger. */
+  sourceVehicleId?: string;
 }
 
 export type GfxSetting = 'auto' | 'low' | 'medium' | 'high';

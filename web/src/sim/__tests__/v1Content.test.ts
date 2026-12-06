@@ -249,6 +249,30 @@ describe('store integration', () => {
     expect(useGameStore.getState().dailyBonusClaim?.cash).toBe(75);
   });
 
+  it('selling the crushed cube credits the car deal ledger and pays for compression quality', () => {
+    const rec = {
+      id: 'vrec_x', vehicleId: 'veh_x', dayNumber: 1, modelName: 'Test', sellerName: 'S', personality: 'regular_owner' as const,
+      overallConditionPct: 60, purchasePrice: 300, estimatedRecoveryValue: 600, dismantlingExpenses: 20, disposalExpenses: 18,
+      crushingExpenses: 12, recoveredPartsCount: 10, revenueFromSoldParts: 400, projectedProfit: 300, realizedProfit: 50,
+      outcome: 'purchased' as const, shellCompleted: true,
+    };
+    const cube = (id: string, q: number) => ({
+      id, grade: 'crushed_vehicle_shell' as const, weightKg: 680, position: [SCALE_ZONE.center[0], 0.4, SCALE_ZONE.center[2]] as [number, number, number],
+      rotationY: 0, zone: 'scale' as const, sortedBonus: false, owner: 'player' as const, contaminationRate: 0,
+      crushedShellMeta: { vehicleId: 'veh_x', compressionQualityPct: q } as never,
+    });
+    useGameStore.setState({ items: [cube('c_hi', 95)], vehicleHistory: [rec] });
+    useGameStore.getState().sellScaleLoad();
+    const hi = useGameStore.getState().lastSaleReceipt!.payout;
+    const r = useGameStore.getState().vehicleHistory[0];
+    expect(r.revenueFromSoldParts).toBeGreaterThan(400);
+    expect(r.realizedProfit).toBeCloseTo(r.revenueFromSoldParts - 300 - 20 - 18 - 12, 2);
+    useGameStore.setState({ items: [cube('c_lo', 40)] });
+    useGameStore.getState().sellScaleLoad();
+    const lo = useGameStore.getState().lastSaleReceipt!.payout;
+    expect(hi).toBeGreaterThan(lo * 1.2); // slab (+4%) vs low-compaction bale (-20%)
+  });
+
   it('dropped scrap gets distinct deck slots inside the scale zone', () => {
     const taken: Array<[number, number]> = [];
     for (let i = 0; i < 12; i += 1) {
