@@ -347,6 +347,8 @@ export interface SaveDataV10 extends SaveDataV9 {
   lifetimeStats?: LifetimeStats;
   /** Daily jobs + unlocked achievements (normalized on load). */
   progression?: ProgressionState;
+  /** Objective spine: ids whose reward has already been paid. */
+  claimedObjectives?: { id: string; day: number }[];
 }
 
 export interface SavePayload {

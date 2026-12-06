@@ -17,6 +17,9 @@ export function handleHostBack() {
     case 'close_achievements':
       s.setAchievementsOpen(false);
       return;
+    case 'close_objectives':
+      s.setObjectivesOpen(false);
+      return;
     case 'close_help':
       s.setHelpOpen(false);
       return;

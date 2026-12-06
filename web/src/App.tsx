@@ -18,6 +18,7 @@ import { HelpSheet } from './ui/HelpSheet';
 import { TitleScreen } from './ui/TitleScreen';
 import { SettingsSheet } from './ui/SettingsSheet';
 import { AchievementsSheet } from './ui/AchievementsSheet';
+import { ObjectivesSheet } from './ui/ObjectivesSheet';
 import { PassStoreSheet } from './ui/PassStoreSheet';
 import { ExitConfirm } from './ui/ExitConfirm';
 import { useGameStore } from './sim/store';
@@ -137,6 +138,7 @@ export function App() {
           <CharacterCustomizer />
           <AchievementsSheet />
           <JuiceLayer />
+          <ObjectivesSheet />
         </>
       ) : (
         <TitleScreen />

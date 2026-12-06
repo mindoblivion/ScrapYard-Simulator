@@ -169,6 +169,9 @@ function DustMotes({
 }
 
 function TreeLine() {
+  const trunkRef = useRef<THREE.InstancedMesh>(null);
+  const crownRef = useRef<THREE.InstancedMesh>(null);
+
   const trees = useMemo(() => {
     const out: Array<{
       pos: [number, number, number];
@@ -194,28 +197,48 @@ function TreeLine() {
     return out;
   }, []);
 
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    if (trunkRef.current) {
+      trees.forEach((tree, i) => {
+        dummy.position.set(tree.pos[0], tree.scale * 0.9, tree.pos[2]);
+        dummy.rotation.set(0, tree.lean * 10, tree.lean);
+        dummy.scale.set(tree.scale * 0.35, tree.scale, tree.scale * 0.35);
+        dummy.updateMatrix();
+        trunkRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      trunkRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (crownRef.current) {
+      trees.forEach((tree, i) => {
+        dummy.position.set(tree.pos[0], tree.scale * 2.1, tree.pos[2]);
+        dummy.rotation.set(0, tree.lean * 10, tree.lean);
+        dummy.scale.set(tree.scale * 0.78, tree.scale * 1.05, tree.scale * 0.78);
+        dummy.updateMatrix();
+        crownRef.current!.setMatrixAt(i, dummy.matrix);
+        color.set(
+          tree.tone > 0.6 ? '#454c3c' : tree.tone > 0.3 ? '#3d4536' : '#4a4d3b'
+        );
+        crownRef.current!.setColorAt(i, color);
+      });
+      crownRef.current.instanceMatrix.needsUpdate = true;
+      if (crownRef.current.instanceColor) {
+        crownRef.current.instanceColor.needsUpdate = true;
+      }
+    }
+  }, [trees]);
+
   return (
     <group name="tree_line">
-      {trees.map((tree, i) => (
-        <group key={i} position={tree.pos} rotation={[0, tree.lean * 10, tree.lean]}>
-          <mesh position={[0, tree.scale * 0.9, 0]} castShadow={false}>
-            <cylinderGeometry args={[0.12 * tree.scale * 0.35, 0.18 * tree.scale * 0.35, tree.scale * 1.8, 6]} />
-            <meshStandardMaterial color="#3b342c" roughness={0.95} />
-          </mesh>
-          <mesh position={[0, tree.scale * 2.1, 0]} scale={[tree.scale * 0.75, tree.scale, tree.scale * 0.75]}>
-            <icosahedronGeometry args={[1, 1]} />
-            <meshStandardMaterial
-              color={tree.tone > 0.6 ? '#454c3c' : tree.tone > 0.3 ? '#3d4536' : '#4a4d3b'}
-              roughness={0.98}
-              flatShading
-            />
-          </mesh>
-          <mesh position={[tree.scale * 0.32, tree.scale * 2.5, tree.scale * 0.12]} scale={[tree.scale * 0.45, tree.scale * 0.6, tree.scale * 0.45]}>
-            <icosahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color="#414a38" roughness={0.98} flatShading />
-          </mesh>
-        </group>
-      ))}
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, trees.length]} castShadow={false}>
+        <cylinderGeometry args={[0.12, 0.18, 1.8, 6]} />
+        <meshStandardMaterial color="#3b342c" roughness={0.95} />
+      </instancedMesh>
+      <instancedMesh ref={crownRef} args={[undefined, undefined, trees.length]} castShadow={false}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.98} flatShading />
+      </instancedMesh>
     </group>
   );
 }

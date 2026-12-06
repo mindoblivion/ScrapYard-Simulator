@@ -37,6 +37,7 @@ import { useInputMode } from './inputMode';
 import { getCareerProgress } from '../sim/career';
 import { ForkliftHud } from './ForkliftHud';
 import { GuideWaypointMeter } from './GuideWaypointMeter';
+import { ObjectiveTracker } from './ObjectiveTracker';
 import { scaleDeckDropPoint } from '../sim/yardLayout';
 import { END_SHIFT_CONFIRM_MS, endShiftTapDecision } from '../sim/simulatorSystems';
 import { fmtKg } from './units';
@@ -1328,6 +1329,8 @@ export function TouchHud({
           <CheckCircle2 size={13} /> GUIDE {completedStepsCount}/{shiftSteps.length}
         </button>
       )}
+
+      <ObjectiveTracker />
 
       {heldItem && (
         <div className="held-banner">
