@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { PresenceLayer } from './PresenceLayer';
 import {
   MATERIAL_LIST,
   MATERIAL_REGISTRY,
@@ -97,7 +98,7 @@ export function YardModals() {
   return (
     <AnimatePresence>
       {endOfDayModalOpen && endOfDaySummary && (
-        <motion.div
+        <PresenceLayer
           key="eod-modal"
           className="modal-backdrop"
           initial={{ opacity: 0 }}
@@ -192,11 +193,11 @@ export function YardModals() {
               <span>START DAY {endOfDaySummary.dayCompleted + 1} SHIFT</span>
             </button>
           </motion.div>
-        </motion.div>
+        </PresenceLayer>
       )}
 
       {ledgerModalOpen && (
-        <motion.div
+        <PresenceLayer
           key="ledger-modal"
           className="modal-backdrop"
           initial={{ opacity: 0 }}
@@ -496,11 +497,11 @@ export function YardModals() {
               </div>
             )}
           </motion.div>
-        </motion.div>
+        </PresenceLayer>
       )}
 
       {pauseMenuOpen && (
-        <motion.div
+        <PresenceLayer
           key="pause-modal"
           className="modal-backdrop"
           initial={{ opacity: 0 }}
@@ -675,7 +676,7 @@ export function YardModals() {
 
             <div className="controls-hint">{t('pause.hint', { slot: saveSlot })}</div>
           </motion.div>
-        </motion.div>
+        </PresenceLayer>
       )}
     </AnimatePresence>
   );

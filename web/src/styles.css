@@ -3893,3 +3893,9 @@ body,
 .objective-rung.claimed .objective-rung-reward {
   color: var(--text-muted);
 }
+
+/* A layer that is animating out must not catch taps (ui/PresenceLayer.tsx). */
+[data-exiting],
+[data-exiting] * {
+  pointer-events: none !important;
+}
