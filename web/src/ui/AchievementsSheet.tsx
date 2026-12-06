@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useMemo, useState } from 'react';
 import { CalendarCheck, Lock, Trophy, X } from 'lucide-react';
 import { useGameStore } from '../sim/store';
@@ -11,6 +12,7 @@ import { AnimatedSheet } from './AnimatedSheet';
 
 /** Daily jobs (3 per in-game day) + achievements, opened from the pause menu. */
 export function AchievementsSheet() {
+  useLang();
   const open = useGameStore((s) => s.achievementsOpen);
   const [tab, setTab] = useState<'daily' | 'achievements'>('daily');
   const progression = useGameStore((s) => s.progression);
@@ -57,31 +59,29 @@ export function AchievementsSheet() {
         <div data-testid="achievements-sheet">
           <div className="modal-header">
             <div>
-              <h2>JOBS & ACHIEVEMENTS</h2>
-              <p className="modal-sub">
-                Three new daily jobs every shift. Rewards pay out automatically the moment a job is done.
-              </p>
+              <h2>{tx("JOBS & ACHIEVEMENTS")}</h2>
+              <p className="modal-sub">{tx("Three new daily jobs every shift. Rewards pay out automatically the moment a job is done.")}</p>
             </div>
-            <button type="button" className="modal-close-btn" onClick={close} aria-label="Close jobs and achievements">
+            <button type="button" className="modal-close-btn" onClick={close} aria-label={tx("Close jobs and achievements")}>
               <X size={20} />
             </button>
           </div>
           <div className="tab-row">
             <button type="button" className={`tab-btn ${tab === 'daily' ? 'active' : ''}`} onClick={() => setTab('daily')}>
-              <CalendarCheck size={13} /> Day {dayNumber} jobs ({jobs.filter((j) => j.completed).length}/{jobs.length})
+              <CalendarCheck size={13} />{' '}{tx("Day")}{' '}{dayNumber}{' '}{tx("jobs (")}{jobs.filter((j) => j.completed).length}/{jobs.length})
             </button>
             <button
               type="button"
               className={`tab-btn ${tab === 'achievements' ? 'active' : ''}`}
               onClick={() => setTab('achievements')}
             >
-              <Trophy size={13} /> Achievements ({unlocked.size}/{ACHIEVEMENTS.length})
+              <Trophy size={13} />{' '}{tx("Achievements (")}{unlocked.size}/{ACHIEVEMENTS.length})
             </button>
           </div>
 
           {tab === 'daily' && (
             <div className="price-list" data-testid="daily-jobs">
-              {jobs.length === 0 && <div className="empty-log">New jobs arrive with the next shift.</div>}
+              {jobs.length === 0 && <div className="empty-log">{tx("New jobs arrive with the next shift.")}</div>}
               {jobs.map((j) => {
                 const done = j.completed;
                 const prog = done ? j.target : dailyJobProgress(j, metrics);
@@ -90,15 +90,15 @@ export function AchievementsSheet() {
                   <div key={j.id} className={`contract-card ${done ? 'job-done' : ''}`}>
                     <div className="contract-head">
                       <div>
-                        <strong>{j.label}</strong>
-                        <small>{j.hint}</small>
+                        <strong>{txAuto(j.label)}</strong>
+                        <small>{tx(j.hint)}</small>
                       </div>
                       <span className={`contract-badge ${done ? 'done' : ''}`}>
-                        {done ? 'PAID' : `+$${j.rewardCash} · +${j.rewardXp} XP`}
+                        {done ? tx("PAID") : tx("+${0} · +{1} XP", [j.rewardCash, j.rewardXp])}
                       </span>
                     </div>
                     <div className="contract-meta tabular">
-                      <span>{done ? 'Complete' : 'In progress'}</span>
+                      <span>{done ? tx("Complete") : tx("In progress")}</span>
                       <span>
                         {Number.isInteger(prog) ? prog : prog.toFixed(1)} / {j.target}
                       </span>
@@ -121,15 +121,15 @@ export function AchievementsSheet() {
                   <div key={a.id} className={`achievement-card ${got ? 'got' : ''}`}>
                     <span className="achievement-icon">{got ? <Trophy size={16} /> : <Lock size={14} />}</span>
                     <div>
-                      <strong>{a.title}</strong>
-                      <small>{a.description}</small>
+                      <strong>{tx(a.title)}</strong>
+                      <small>{tx(a.description)}</small>
                       {!got && (
                         <div className="contract-bar" style={{ marginTop: 5 }}>
                           <div className="contract-bar-fill" style={{ width: `${pct}%` }} />
                         </div>
                       )}
                     </div>
-                    <span className="achievement-xp">{got ? 'EARNED' : `+${a.rewardXp} XP`}</span>
+                    <span className="achievement-xp">{got ? tx("EARNED") : tx("+{0} XP", [a.rewardXp])}</span>
                   </div>
                 );
               })}

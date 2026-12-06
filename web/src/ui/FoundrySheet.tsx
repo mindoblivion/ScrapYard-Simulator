@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -33,6 +34,7 @@ import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
 
 export function FoundrySheet() {
+  useLang();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.foundryModalOpen);
@@ -129,20 +131,20 @@ export function FoundrySheet() {
       : 0;
 
   const statusText = hasFault
-    ? `FAULT: ${foundry.faultState.toUpperCase()}`
+    ? tx("FAULT: {0}", [foundry.faultState.toUpperCase()])
     : foundry.cyclePhase === 'heating'
-      ? 'HEATING'
+      ? tx("HEATING")
       : foundry.cyclePhase === 'molten_ready'
-        ? 'MOLTEN READY'
+        ? tx("MOLTEN READY")
         : foundry.cyclePhase === 'pouring'
-          ? 'POURING'
+          ? tx("POURING")
           : foundry.cyclePhase === 'cooling'
-            ? 'COOLING'
+            ? tx("COOLING")
             : foundry.cyclePhase === 'ingots_ready'
-              ? 'INGOTS READY'
+              ? tx("INGOTS READY")
               : foundry.cyclePhase === 'charging'
-                ? 'CHARGING'
-                : 'STANDBY';
+                ? tx("CHARGING")
+                : tx("STANDBY");
 
   const statusClass = hasFault
     ? 'status-estop'
@@ -152,9 +154,9 @@ export function FoundrySheet() {
 
   const streamBadgeLabel = foundry.stream
     ? foundry.stream === 'copper'
-      ? 'COPPER STREAM (Cu)'
-      : 'ALUMINUM STREAM (Al)'
-    : 'CRUCIBLE EMPTY';
+      ? tx("COPPER STREAM (Cu)")
+      : tx("ALUMINUM STREAM (Al)")
+    : tx("CRUCIBLE EMPTY");
 
   return (
     <AnimatedSheet
@@ -169,26 +171,21 @@ export function FoundrySheet() {
                 {statusText}
               </span>
               <span className="patience-pill tabular">{streamBadgeLabel}</span>
-              <span className="patience-pill tabular">
-                Lining {Math.round(foundry.conditionPct)}%
+              <span className="patience-pill tabular">{tx("Lining")}{' '}{Math.round(foundry.conditionPct)}%
               </span>
-              <span className="patience-pill tabular">
-                Batches {foundry.totalBatchesCompleted} · Cu{' '}
-                {foundry.totalCopperIngotsKg.toFixed(0)}kg · Al{' '}
+              <span className="patience-pill tabular">{tx("Batches")}{' '}{foundry.totalBatchesCompleted}{' '}{tx("· Cu")}{' '}
+                {foundry.totalCopperIngotsKg.toFixed(0)}{tx("kg · Al")}{' '}
                 {foundry.totalAluminumIngotsKg.toFixed(0)}kg
               </span>
             </div>
-            <h2>INDUSTRIAL SMELTING & CASTING FOUNDRY</h2>
-            <p className="modal-sub">
-              Smelt separated Copper or Aluminum scrap into graded ingots with
-              strict non-ferrous purity & safety interlocks
-            </p>
+            <h2>{tx("INDUSTRIAL SMELTING & CASTING FOUNDRY")}</h2>
+            <p className="modal-sub">{tx("Smelt separated Copper or Aluminum scrap into graded ingots with strict non-ferrous purity & safety interlocks")}</p>
           </div>
           <button
             type="button"
             className="modal-close-btn"
             onClick={() => setFoundryModalOpen(false)}
-            aria-label="Close foundry panel"
+            aria-label={tx("Close foundry panel")}
           >
             <X size={20} />
           </button>
@@ -198,10 +195,10 @@ export function FoundrySheet() {
           <div className="warning-strip">
             <AlertTriangle size={18} />
             <div style={{ flex: 1 }}>
-              <strong>FOUNDRY FAULT: {foundry.faultState.toUpperCase()}</strong>
+              <strong>{tx("FOUNDRY FAULT:")}{' '}{foundry.faultState.toUpperCase()}</strong>
               <div>
-                {foundry.faultReason ??
-                  'Resolve fault condition before operating foundry.'}
+                {(foundry.faultReason && txAuto(foundry.faultReason)) ??
+                  tx("Resolve fault condition before operating foundry.")}
               </div>
             </div>
             {foundry.faultState === 'estop' && (
@@ -210,9 +207,7 @@ export function FoundrySheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#f87171' }}
                 onClick={resetFoundryEStop}
-              >
-                RESET E-STOP
-              </button>
+              >{tx("RESET E-STOP")}</button>
             )}
             {foundry.faultState === 'hatch_interlock' && (
               <button
@@ -220,9 +215,7 @@ export function FoundrySheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearFoundryFault}
-              >
-                ACK INTERLOCK
-              </button>
+              >{tx("ACK INTERLOCK")}</button>
             )}
             {foundry.faultState === 'overtemp' && (
               <button
@@ -233,9 +226,7 @@ export function FoundrySheet() {
                   setFoundryTargetTemp(streamCfg.optimalTempC);
                   clearFoundryFault();
                 }}
-              >
-                COOL & RESET TEMP
-              </button>
+              >{tx("COOL & RESET TEMP")}</button>
             )}
             {foundry.faultState === 'heating_interrupted' && (
               <button
@@ -243,9 +234,7 @@ export function FoundrySheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearFoundryFault}
-              >
-                READY TO RESUME
-              </button>
+              >{tx("READY TO RESUME")}</button>
             )}
             {foundry.faultState === 'casting_unavailable' && (
               <button
@@ -253,9 +242,7 @@ export function FoundrySheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#38bdf8' }}
                 onClick={clearFoundryFault}
-              >
-                ACK MOULDS
-              </button>
+              >{tx("ACK MOULDS")}</button>
             )}
             {foundry.faultState === 'cooling_incomplete' && (
               <button
@@ -263,9 +250,7 @@ export function FoundrySheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearFoundryFault}
-              >
-                WAIT FOR COOL
-              </button>
+              >{tx("WAIT FOR COOL")}</button>
             )}
             {foundry.faultState === 'low_utility' && (
               <button
@@ -273,9 +258,7 @@ export function FoundrySheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearFoundryFault}
-              >
-                ACK FUNDS
-              </button>
+              >{tx("ACK FUNDS")}</button>
             )}
             {foundry.faultState === 'wear_lockout' && (
               <button
@@ -284,8 +267,7 @@ export function FoundrySheet() {
                 style={{ padding: '0 12px', borderColor: '#38bdf8' }}
                 disabled={cash < FOUNDRY_CONFIG.serviceCost}
                 onClick={serviceFoundry}
-              >
-                SERVICE (${FOUNDRY_CONFIG.serviceCost})
+              >{tx("SERVICE ($")}{FOUNDRY_CONFIG.serviceCost})
               </button>
             )}
           </div>
@@ -294,17 +276,14 @@ export function FoundrySheet() {
         {/* Step 1: Hatch, Lock & Feedstock Charging */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>
-              1. HATCH, INTERLOCK & CRUCIBLE FEEDSTOCK ({loadedKg.toFixed(1)} /{' '}
-              {FOUNDRY_CONFIG.maxCapacityKg} kg)
-            </span>
+            <span>{tx("1. HATCH, INTERLOCK & CRUCIBLE FEEDSTOCK (")}{loadedKg.toFixed(1)} /{' '}
+              {FOUNDRY_CONFIG.maxCapacityKg}{' '}{tx("kg)")}</span>
             <span
               className={
                 !foundry.hatchOpen && foundry.doorLocked ? 'clue-ok' : 'clue-muted'
               }
-            >
-              Hatch: {foundry.hatchOpen ? 'OPEN' : 'CLOSED'} · Lock:{' '}
-              {foundry.doorLocked ? 'LOCKED' : 'UNLOCKED'}
+            >{tx("Hatch:")}{' '}{foundry.hatchOpen ? tx("OPEN") : tx("CLOSED")}{' '}{tx("· Lock:")}{' '}
+              {foundry.doorLocked ? tx("LOCKED") : tx("UNLOCKED")}
             </span>
           </div>
 
@@ -321,7 +300,7 @@ export function FoundrySheet() {
                 <DoorOpen size={17} />
               )}
               <span>
-                {foundry.hatchOpen ? 'CLOSE HATCH' : 'OPEN HATCH'}
+                {foundry.hatchOpen ? tx("CLOSE HATCH") : tx("OPEN HATCH")}
               </span>
             </button>
             <button
@@ -340,7 +319,7 @@ export function FoundrySheet() {
                 <Lock size={17} />
               )}
               <span>
-                {foundry.doorLocked ? 'UNLOCK INTERLOCK' : 'LOCK INTERLOCK'}
+                {foundry.doorLocked ? tx("UNLOCK INTERLOCK") : tx("LOCK INTERLOCK")}
               </span>
             </button>
           </div>
@@ -349,16 +328,16 @@ export function FoundrySheet() {
             <div className="loaded-wire-row" style={{ marginBottom: 8 }}>
               <div>
                 <strong>
-                  {foundry.loadedItems.length} lot(s) charged ·{' '}
+                  {foundry.loadedItems.length}{' '}{tx("lot(s) charged ·")}{' '}
                   {fmtKg(loadedKg, 1)} ({foundry.stream?.toUpperCase()})
                 </strong>
                 <small>
                   {foundry.loadedItems
                     .slice(0, 3)
-                    .map((i) => `${i.label} (${i.weightKg.toFixed(1)}kg)`)
+                    .map((i) => tx("{0} ({1}kg)", [i.label, i.weightKg.toFixed(1)]))
                     .join(' · ')}
                   {foundry.loadedItems.length > 3
-                    ? ` +${foundry.loadedItems.length - 3} more`
+                    ? tx(" +{0} more", [foundry.loadedItems.length - 3])
                     : ''}
                 </small>
               </div>
@@ -368,9 +347,7 @@ export function FoundrySheet() {
                   className="step-btn"
                   style={{ padding: '0 10px' }}
                   onClick={unloadLastFoundryItem}
-                >
-                  UNLOAD LAST
-                </button>
+                >{tx("UNLOAD LAST")}</button>
               )}
             </div>
           )}
@@ -385,21 +362,15 @@ export function FoundrySheet() {
                   disabled={!foundry.hatchOpen || foundry.doorLocked}
                   onClick={loadChargePadContainerIntoFoundry}
                 >
-                  <span>
-                    LOAD CHARGE PAD CONTAINER ({chargePadItems.length} pcs ·{' '}
+                  <span>{tx("LOAD CHARGE PAD CONTAINER (")}{chargePadItems.length}{' '}{tx("pcs ·")}{' '}
                     {chargePadItems
                       .reduce((s, i) => s + i.weightKg, 0)
-                      .toFixed(1)}{' '}
-                    kg)
-                  </span>
+                      .toFixed(1)}{' '}{tx("kg)")}</span>
                 </button>
               )}
 
               {yardCandidates.length === 0 ? (
-                <div className="empty-log" style={{ padding: '8px 0' }}>
-                  No Bare Copper, Copper Pipe, or Aluminum scrap in yard. Strip
-                  wire or bale aluminum first!
-                </div>
+                <div className="empty-log" style={{ padding: '8px 0' }}>{tx("No Bare Copper, Copper Pipe, or Aluminum scrap in yard. Strip wire or bale aluminum first!")}</div>
               ) : (
                 <div className="delivery-items-list" style={{ maxHeight: 140 }}>
                   {yardCandidates.slice(0, 24).map((item) => {
@@ -416,9 +387,9 @@ export function FoundrySheet() {
                             {fmtKg(item.weightKg, 1)}
                           </strong>
                           <small>
-                            {itemStream === 'copper' ? 'Cu Stream' : 'Al Stream'}
-                            {contamPct > 0 ? ` · ${contamPct}% contam` : ' · Clean'}
-                            {item.zone === 'foundry_charge' ? ' · On Charge Pad' : ''}
+                            {itemStream === 'copper' ? tx("Cu Stream") : tx("Al Stream")}
+                            {contamPct > 0 ? tx(" · {0}% contam", [contamPct]) : tx(" · Clean")}
+                            {item.zone === 'foundry_charge' ? tx(" · On Charge Pad") : ''}
                           </small>
                         </div>
                         <button
@@ -433,15 +404,14 @@ export function FoundrySheet() {
                           title={check.reason}
                           onClick={() => loadFeedstockIntoFoundry(item.id)}
                         >
-                          <span>{check.valid ? 'CHARGE' : 'LOCKED'}</span>
+                          <span>{check.valid ? tx("CHARGE") : tx("LOCKED")}</span>
                         </button>
                       </div>
                     );
                   })}
                   {yardCandidates.length > 24 && (
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', padding: '4px 0' }}>
-                      +{yardCandidates.length - 24} more items in yard (move priority scrap to Charge Pad)
-                    </div>
+                      +{yardCandidates.length - 24}{' '}{tx("more items in yard (move priority scrap to Charge Pad)")}</div>
                   )}
                 </div>
               )}
@@ -452,14 +422,14 @@ export function FoundrySheet() {
         {/* Step 2: Furnace Power, Target Temp & Conservation Preview */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>2. INDUCTION POWER & TEMPERATURE TARGET</span>
+            <span>{tx("2. INDUCTION POWER & TEMPERATURE TARGET")}</span>
             <span className="tabular" style={{ color: '#fb923c' }}>
               <Flame
                 size={13}
                 style={{ verticalAlign: 'middle', marginRight: 4 }}
               />
               {Math.round(foundry.temperatureC)}°C /{' '}
-              {Math.round(foundry.targetTempC)}°C (Melt {streamCfg.meltTempC}°C)
+              {Math.round(foundry.targetTempC)}{tx("°C (Melt")}{' '}{streamCfg.meltTempC}°C)
             </span>
           </div>
 
@@ -472,14 +442,14 @@ export function FoundrySheet() {
               onClick={toggleFoundryPower}
             >
               <Power size={16} />
-              <span>{foundry.powerOn ? 'FURNACE: ON' : 'FURNACE: OFF'}</span>
+              <span>{foundry.powerOn ? tx("FURNACE: ON") : tx("FURNACE: OFF")}</span>
             </button>
             <div className="speed-grid" style={{ flex: 1 }}>
               {(
                 [
-                  [streamCfg.economyTempC, `Eco ${streamCfg.economyTempC}°C`],
-                  [streamCfg.optimalTempC, `Opt ${streamCfg.optimalTempC}°C`],
-                  [streamCfg.highTempC, `Max ${streamCfg.highTempC}°C`],
+                  [streamCfg.economyTempC, tx("Eco {0}°C", [streamCfg.economyTempC])],
+                  [streamCfg.optimalTempC, tx("Opt {0}°C", [streamCfg.optimalTempC])],
+                  [streamCfg.highTempC, tx("Max {0}°C", [streamCfg.highTempC])],
                 ] as Array<[number, string]>
               ).map(([tempVal, label]) => (
                 <button
@@ -498,22 +468,20 @@ export function FoundrySheet() {
           {(preview || foundry.activeBatchOutput) && (
             <div className="yield-preview-grid tabular" style={{ marginBottom: 0 }}>
               <div className="yield-box">
-                <span>INGOT OUTPUT</span>
+                <span>{tx("INGOT OUTPUT")}</span>
                 <strong style={{ color: '#fdba74' }}>
                   {(
                     preview?.finishedIngotsKg ??
                     foundry.activeBatchOutput?.totalIngotsKg ??
                     0
-                  ).toFixed(2)}{' '}
-                  kg (
-                  {preview?.ingotCount ??
+                  ).toFixed(2)}{' '}{tx("kg (")}{preview?.ingotCount ??
                     foundry.activeBatchOutput?.ingotCount ??
                     0}
                   x)
                 </strong>
               </div>
               <div className="yield-box">
-                <span>PURITY / GRADE</span>
+                <span>{tx("PURITY / GRADE")}</span>
                 <strong style={{ color: '#4ade80' }}>
                   {(
                     preview?.purityPct ??
@@ -524,14 +492,13 @@ export function FoundrySheet() {
                 </strong>
               </div>
               <div className="yield-box">
-                <span>SLAG / LOSS</span>
+                <span>{tx("SLAG / LOSS")}</span>
                 <strong style={{ color: '#cbd5e1' }}>
                   {(
                     preview?.recoverableResidueKg ??
                     foundry.activeBatchOutput?.recoverableResidueKg ??
                     0
-                  ).toFixed(2)}
-                  kg /{' '}
+                  ).toFixed(2)}{tx("kg /")}{' '}
                   {(
                     preview?.accountedProcessLossKg ??
                     foundry.activeBatchOutput?.accountedProcessLossKg ??
@@ -541,7 +508,7 @@ export function FoundrySheet() {
                 </strong>
               </div>
               <div className="yield-box">
-                <span>EST VALUE / COST</span>
+                <span>{tx("EST VALUE / COST")}</span>
                 <strong style={{ color: '#4ade80' }}>
                   ${estimatedGrossValue.toFixed(0)} (-$
                   {(
@@ -559,10 +526,10 @@ export function FoundrySheet() {
         {/* Step 3: Smelting, Molten Pour, Cooling & Collection */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>3. SMELT CYCLE, POURING & INGOT COLLECTION</span>
+            <span>{tx("3. SMELT CYCLE, POURING & INGOT COLLECTION")}</span>
             <span className="tabular">
               {foundry.cyclePhase === 'molten_ready'
-                ? '100% MOLTEN'
+                ? tx("100% MOLTEN")
                 : `${Math.round(foundry.phaseProgress * 100)}%`}
             </span>
           </div>
@@ -588,7 +555,7 @@ export function FoundrySheet() {
                 onClick={interruptFoundryHeating}
               >
                 <PauseCircle size={17} />
-                <span>PAUSE HEAT</span>
+                <span>{tx("PAUSE HEAT")}</span>
               </button>
             ) : (
               <button
@@ -610,8 +577,8 @@ export function FoundrySheet() {
                 <Flame size={17} />
                 <span>
                   {foundry.faultState === 'heating_interrupted'
-                    ? 'RESUME HEAT'
-                    : 'START SMELT'}
+                    ? tx("RESUME HEAT")
+                    : tx("START SMELT")}
                 </span>
               </button>
             )}
@@ -622,7 +589,7 @@ export function FoundrySheet() {
               disabled={foundry.cyclePhase !== 'molten_ready' || hasFault}
               onClick={startMoltenPour}
             >
-              <span>POUR MOULDS</span>
+              <span>{tx("POUR MOULDS")}</span>
             </button>
 
             <button
@@ -641,7 +608,7 @@ export function FoundrySheet() {
               }
             >
               <OctagonAlert size={17} />
-              <span>{foundry.faultState === 'estop' ? 'RESET' : 'E-STOP'}</span>
+              <span>{foundry.faultState === 'estop' ? tx("RESET") : tx("E-STOP")}</span>
             </button>
           </div>
 
@@ -662,10 +629,10 @@ export function FoundrySheet() {
               <PackageCheck size={17} />
               <span>
                 {foundry.cyclePhase === 'cooling'
-                  ? `COOLING (${Math.round(foundry.temperatureC)}°C)`
+                  ? tx("COOLING ({0}°C)", [Math.round(foundry.temperatureC)])
                   : foundry.activeBatchOutput
-                    ? `COLLECT ${foundry.activeBatchOutput.ingotCount} INGOT(S)`
-                    : 'NO INGOTS READY'}
+                    ? tx("COLLECT {0} INGOT(S)", [foundry.activeBatchOutput.ingotCount])
+                    : tx("NO INGOTS READY")}
               </span>
             </button>
 
@@ -678,8 +645,8 @@ export function FoundrySheet() {
               <Trash2 size={17} />
               <span>
                 {foundry.uncollectedResidueKg >= 0.05
-                  ? `COLLECT SLAG (${fmtKg(foundry.uncollectedResidueKg, 2)})`
-                  : 'SLAG DRUM EMPTY'}
+                  ? tx("COLLECT SLAG ({0})", [fmtKg(foundry.uncollectedResidueKg, 2)])
+                  : tx("SLAG DRUM EMPTY")}
               </span>
             </button>
           </div>
@@ -705,8 +672,8 @@ export function FoundrySheet() {
             <Wrench size={14} />
             <span>
               {foundry.conditionPct >= 95
-                ? 'Crucible Healthy'
-                : `Service Lining ($${FOUNDRY_CONFIG.serviceCost})`}
+                ? tx("Crucible Healthy")
+                : tx("Service Lining (${0})", [FOUNDRY_CONFIG.serviceCost])}
             </span>
           </button>
 
@@ -721,32 +688,19 @@ export function FoundrySheet() {
             }}
             onClick={() => setGuideOpen((v) => !v)}
           >
-            <span>Foundry Workflow</span>
+            <span>{tx("Foundry Workflow")}</span>
             {guideOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
 
         {guideOpen && (
           <div className="operator-guide-box">
-            <div>
-              1. Open charging hatch and load separated Copper (Bare Copper /
-              Pipe) or Aluminum (Bale / Sheet / Cans). Never mix streams.
+            <div>{tx("1. Open charging hatch and load separated Copper (Bare Copper / Pipe) or Aluminum (Bale / Sheet / Cans). Never mix streams.")}</div>
+            <div>{tx("2. Close charging hatch and engage mechanical safety interlock.")}</div>
+            <div>{tx("3. Switch Furnace Power ON, verify Optimal temp preset, and press START SMELT.")}</div>
+            <div>{tx("4. Once Molten Ready, press POUR MOULDS and wait for cooling to finish (<")}{FOUNDRY_CONFIG.safeHandlingTempC}°C).
             </div>
-            <div>
-              2. Close charging hatch and engage mechanical safety interlock.
-            </div>
-            <div>
-              3. Switch Furnace Power ON, verify Optimal temp preset, and press
-              START SMELT.
-            </div>
-            <div>
-              4. Once Molten Ready, press POUR MOULDS and wait for cooling to
-              finish (&lt;{FOUNDRY_CONFIG.safeHandlingTempC}°C).
-            </div>
-            <div>
-              5. Collect Cast Ingots onto the Cooling Pallet (carry by hand or
-              haul pallet by Forklift to Platform Scale to sell).
-            </div>
+            <div>{tx("5. Collect Cast Ingots onto the Cooling Pallet (carry by hand or haul pallet by Forklift to Platform Scale to sell).")}</div>
           </div>
         )}
         </>

@@ -1,3 +1,4 @@
+import { tx, useLang } from '../i18n/strings';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -31,6 +32,7 @@ const ZONE_ORDER: VehicleInspectionZoneId[] = [
 ];
 
 export function VehicleSheet() {
+  useLang();
   const open = useGameStore((s) => s.vehicleModalOpen);
   const vehicle = useGameStore((s) => s.activeVehicle);
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
@@ -118,25 +120,22 @@ export function VehicleSheet() {
                 >
                   {vehicle.seller.personalityLabel}
                 </span>
-                <span className="patience-pill tabular">
-                  PATIENCE {vehicle.seller.patience}/{vehicle.seller.maxRounds}
+                <span className="patience-pill tabular">{tx("PATIENCE")}{' '}{vehicle.seller.patience}/{vehicle.seller.maxRounds}
                 </span>
-                <span className="patience-pill tabular">
-                  INSPECTED {inspectedCount}/6
+                <span className="patience-pill tabular">{tx("INSPECTED")}{' '}{inspectedCount}/6
                 </span>
               </div>
               <h2>
                 {vehicle.modelName} · #{vehicle.vinShort}
               </h2>
-              <p className="modal-sub">
-                Seller: {vehicle.seller.name} · Claimed: {vehicle.seller.claimedConditionLabel}
+              <p className="modal-sub">{tx("Seller:")}{' '}{vehicle.seller.name}{' '}{tx("· Claimed:")}{' '}{vehicle.seller.claimedConditionLabel}
               </p>
             </div>
             <button
               type="button"
               className="modal-close-btn"
               onClick={() => setVehicleModalOpen(false)}
-              aria-label="Close vehicle inspection sheet"
+              aria-label={tx("Close vehicle inspection sheet")}
             >
               <X size={20} />
             </button>
@@ -147,26 +146,26 @@ export function VehicleSheet() {
           {vehicle.seller.knownDefects.length > 0 && (
             <div className="warning-strip">
               <AlertTriangle size={15} />
-              <span>Seller notes: {vehicle.seller.knownDefects.join(' · ')}</span>
+              <span>{tx("Seller notes:")}{' '}{vehicle.seller.knownDefects.join(' · ')}</span>
             </div>
           )}
 
           {revealedDefects.length > 0 && (
             <div className="warning-strip">
               <ShieldAlert size={15} />
-              <span>INSPECTION ALERT: {revealedDefects.join(' · ')}</span>
+              <span>{tx("INSPECTION ALERT:")}{' '}{revealedDefects.join(' · ')}</span>
             </div>
           )}
 
           <div className="stripper-section">
             <div className="section-title-row">
-              <span>6-ZONE VEHICLE INSPECTION</span>
+              <span>{tx("6-ZONE VEHICLE INSPECTION")}</span>
               <button
                 type="button"
                 className="blade-btn"
                 onClick={toggleVehicleHood}
               >
-                {vehicle.hoodOpen ? 'Close Hood' : 'Pop Hood'}
+                {vehicle.hoodOpen ? tx("Close Hood") : tx("Pop Hood")}
               </button>
             </div>
             <div className="inspect-zones-grid">
@@ -182,15 +181,15 @@ export function VehicleSheet() {
                     <div className="inspect-zone-top">
                       <strong>{rec.label}</strong>
                       <span className="tabular">
-                        {rec.inspected ? `${rec.conditionPct}%` : 'Inspect'}
+                        {rec.inspected ? `${rec.conditionPct}%` : tx("Inspect")}
                       </span>
                     </div>
                     <small>
                       {rec.inspected
                         ? rec.hiddenDefectFound
-                          ? `DEFECT: ${rec.hiddenDefectFound}`
+                          ? tx("DEFECT: {0}", [rec.hiddenDefectFound])
                           : rec.summary
-                        : 'Tap to inspect zone & update valuation'}
+                        : tx("Tap to inspect zone & update valuation")}
                     </small>
                   </button>
                 );
@@ -200,19 +199,19 @@ export function VehicleSheet() {
 
           <div className="yield-preview-grid">
             <div className="yield-box">
-              <span>PARTS EST.</span>
+              <span>{tx("PARTS EST.")}</span>
               <strong className="tabular">
                 ${valuation.recoverableComponentValue.toFixed(0)}
               </strong>
             </div>
             <div className="yield-box">
-              <span>METALS EST.</span>
+              <span>{tx("METALS EST.")}</span>
               <strong className="tabular">
                 ${valuation.recoverableMaterialValue.toFixed(0)}
               </strong>
             </div>
             <div className="yield-box">
-              <span>DISMANTLE + FLUIDS</span>
+              <span>{tx("DISMANTLE + FLUIDS")}</span>
               <strong className="tabular">
                 {(valuation.estimatedFluidNet - valuation.estimatedDismantleExpense) >= 0
                   ? '+'
@@ -224,7 +223,7 @@ export function VehicleSheet() {
               </strong>
             </div>
             <div className="yield-box">
-              <span>NET EST. RECOVERY</span>
+              <span>{tx("NET EST. RECOVERY")}</span>
               <strong className="tabular trend-up">
                 ${valuation.netEstimatedValue.toFixed(0)}
               </strong>
@@ -233,7 +232,7 @@ export function VehicleSheet() {
 
           <div className="valuation-banner">
             <div>
-              <span className="stat-label">EST. PROFIT AT OFFER</span>
+              <span className="stat-label">{tx("EST. PROFIT AT OFFER")}</span>
               <strong
                 className={`tabular ${valuation.netEstimatedValue - offerInput >= 0 ? 'trend-up' : 'trend-down'}`}
               >
@@ -243,7 +242,7 @@ export function VehicleSheet() {
             </div>
             <div className="ask-box">
               <span className="stat-label">
-                {vehicle.seller.currentCounterPrice ? 'COUNTEROFFER' : 'ASKING PRICE'}
+                {vehicle.seller.currentCounterPrice ? tx("COUNTEROFFER") : tx("ASKING PRICE")}
               </span>
               <strong className="tabular">${activeAsk.toFixed(2)}</strong>
             </div>
@@ -251,7 +250,7 @@ export function VehicleSheet() {
 
           <div className="offer-controls">
             <div className="offer-header">
-              <span>YOUR VEHICLE OFFER</span>
+              <span>{tx("YOUR VEHICLE OFFER")}</span>
               <strong className="tabular">${offerInput.toFixed(2)}</strong>
             </div>
             <input
@@ -285,7 +284,7 @@ export function VehicleSheet() {
               onClick={() => submitVehicleOffer(offerInput)}
               disabled={cash < 20}
             >
-              <span>Offer ${offerInput.toFixed(0)}</span>
+              <span>{tx("Offer $")}{offerInput.toFixed(0)}</span>
             </button>
             <button
               type="button"
@@ -294,7 +293,7 @@ export function VehicleSheet() {
               disabled={!canAffordAsk}
             >
               <CheckCircle2 size={16} />
-              <span>Buy ${activeAsk.toFixed(0)}</span>
+              <span>{tx("Buy $")}{activeAsk.toFixed(0)}</span>
             </button>
             <button
               type="button"
@@ -302,14 +301,14 @@ export function VehicleSheet() {
               onClick={() => setVehicleModalOpen(false)}
             >
               <Search size={16} />
-              <span>Inspect in 3D</span>
+              <span>{tx("Inspect in 3D")}</span>
             </button>
             <button
               type="button"
               className="menu-btn danger"
               onClick={declineVehicleSeller}
             >
-              <span>Decline</span>
+              <span>{tx("Decline")}</span>
             </button>
           </div>
             </>
@@ -332,29 +331,25 @@ export function VehicleSheet() {
             <div className="customer-badge-row">
               <span className="stripper-status-pill status-running">
                 {vehicle.location === 'dismantling_bay'
-                  ? 'IN DISMANTLING BAY'
-                  : 'ON INTAKE PAD'}
+                  ? tx("IN DISMANTLING BAY")
+                  : tx("ON INTAKE PAD")}
               </span>
-              <span className="patience-pill tabular">
-                PARTS {removedCount}/{presentCount}
+              <span className="patience-pill tabular">{tx("PARTS")}{' '}{removedCount}/{presentCount}
               </span>
-              <span className="patience-pill tabular">
-                PAID ${vehicle.purchasePrice.toFixed(0)}
+              <span className="patience-pill tabular">{tx("PAID $")}{vehicle.purchasePrice.toFixed(0)}
               </span>
             </div>
             <h2>
               {vehicle.modelName} · #{vehicle.vinShort}
             </h2>
-            <p className="modal-sub">
-              Overall Condition {vehicle.overallConditionPct}% · Est. Remaining Recovery $
-              {valuation.netEstimatedValue.toFixed(0)}
+            <p className="modal-sub">{tx("Overall Condition")}{' '}{vehicle.overallConditionPct}{tx("% · Est. Remaining Recovery $")}{valuation.netEstimatedValue.toFixed(0)}
             </p>
           </div>
           <button
             type="button"
             className="modal-close-btn"
             onClick={() => setVehicleModalOpen(false)}
-            aria-label="Close dismantling bay panel"
+            aria-label={tx("Close dismantling bay panel")}
           >
             <X size={20} />
           </button>
@@ -364,8 +359,8 @@ export function VehicleSheet() {
           <div className="stripper-section">
             <div className="loaded-wire-row">
               <div>
-                <strong>Vehicle Waiting on Intake Pad</strong>
-                <small>Tow sedan into the Dismantling Bay to drain fluids & strip parts.</small>
+                <strong>{tx("Vehicle Waiting on Intake Pad")}</strong>
+                <small>{tx("Tow sedan into the Dismantling Bay to drain fluids & strip parts.")}</small>
               </div>
               <button
                 type="button"
@@ -374,7 +369,7 @@ export function VehicleSheet() {
                 onClick={() => moveVehicleToDismantlingBay()}
               >
                 <Truck size={16} />
-                <span>Move to Bay</span>
+                <span>{tx("Move to Bay")}</span>
               </button>
             </div>
           </div>
@@ -384,11 +379,9 @@ export function VehicleSheet() {
             <div className="stripper-section">
               <div className="section-title-row">
                 <span>
-                  <Droplets size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  FLUID RECOVERY STATION
-                </span>
+                  <Droplets size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />{tx("FLUID RECOVERY STATION")}</span>
                 <span className={fluidsReady ? 'clue-ok' : 'clue-warn'}>
-                  {fluidsReady ? 'DRAINED & SAFE' : 'DRAINS REQUIRED BEFORE STAGE C'}
+                  {fluidsReady ? tx("DRAINED & SAFE") : tx("DRAINS REQUIRED BEFORE STAGE C")}
                 </span>
               </div>
               <div className="catch-trays-grid" style={{ marginBottom: 4 }}>
@@ -399,8 +392,8 @@ export function VehicleSheet() {
                   onClick={() => drainVehicleFluid('oil')}
                 >
                   {vehicle.fluids.oilDrained
-                    ? `Oil Drained (+$${VEHICLE_ECONOMY.oilRecycleCredit - VEHICLE_ECONOMY.oilDrainDisposalFee} net)`
-                    : `Drain ${vehicle.fluids.engineOilLiters}L Oil (-$${VEHICLE_ECONOMY.oilDrainDisposalFee} / +$${VEHICLE_ECONOMY.oilRecycleCredit})`}
+                    ? tx("Oil Drained (+${0} net)", [VEHICLE_ECONOMY.oilRecycleCredit - VEHICLE_ECONOMY.oilDrainDisposalFee])
+                    : tx("Drain {0}L Oil (-${1} / +${2})", [vehicle.fluids.engineOilLiters, VEHICLE_ECONOMY.oilDrainDisposalFee, VEHICLE_ECONOMY.oilRecycleCredit])}
                 </button>
                 <button
                   type="button"
@@ -409,8 +402,8 @@ export function VehicleSheet() {
                   onClick={() => drainVehicleFluid('coolant')}
                 >
                   {vehicle.fluids.coolantDrained
-                    ? 'Coolant Recovered'
-                    : `Drain ${vehicle.fluids.coolantLiters}L Coolant (-$${VEHICLE_ECONOMY.coolantDrainDisposalFee})`}
+                    ? tx("Coolant Recovered")
+                    : tx("Drain {0}L Coolant (-${1})", [vehicle.fluids.coolantLiters, VEHICLE_ECONOMY.coolantDrainDisposalFee])}
                 </button>
               </div>
               {!fluidsReady && (
@@ -430,10 +423,7 @@ export function VehicleSheet() {
                     checked={allowSpillBypass}
                     onChange={(e) => setAllowSpillBypass(e.target.checked)}
                   />
-                  <span>
-                    Allow risky Stage C / Shell strip without draining (-$
-                    {VEHICLE_ECONOMY.spillCleanupFine} spill fine & oil contamination)
-                  </span>
+                  <span>{tx("Allow risky Stage C / Shell strip without draining (-$")}{VEHICLE_ECONOMY.spillCleanupFine}{' '}{tx("spill fine & oil contamination)")}</span>
                 </label>
               )}
             </div>
@@ -443,8 +433,7 @@ export function VehicleSheet() {
               <div className="stripper-section">
                 <div className="loaded-wire-row">
                   <strong>
-                    <Wrench size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                    Removing {dismantlingJob.label}...
+                    <Wrench size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />{tx("Removing")}{' '}{dismantlingJob.label}...
                   </strong>
                   <span className="tabular">
                     {Math.round(dismantlingJob.progress * 100)}%
@@ -463,9 +452,9 @@ export function VehicleSheet() {
             <div className="stage-chip-row">
               {(
                 [
-                  ['A', 'Stage A · Exterior'],
-                  ['B', 'Stage B · Drivetrain'],
-                  ['C', 'Stage C · Metals/Loom'],
+                  ['A', tx("Stage A · Exterior")],
+                  ['B', tx("Stage B · Drivetrain")],
+                  ['C', tx("Stage C · Metals/Loom")],
                 ] as Array<[VehicleDismantleStage, string]>
               ).map(([st, label]) => (
                 <button
@@ -491,8 +480,8 @@ export function VehicleSheet() {
                       <strong>{comp.label}</strong>
                       <small className="tabular">
                         {comp.present
-                          ? `${fmtKg(comp.weightKg, 1)} · Cond ${comp.conditionPct}% · Est. $${estVal.toFixed(2)}${comp.dismantleExpense > 0 ? ` · Cost $${comp.dismantleExpense}` : ''}`
-                          : 'Missing from vehicle'}
+                          ? tx("{0} · Cond {1}% · Est. ${2}{3}", [fmtKg(comp.weightKg, 1), comp.conditionPct, estVal.toFixed(2), comp.dismantleExpense > 0 ? ` · Cost $${comp.dismantleExpense}` : ''])
+                          : tx("Missing from vehicle")}
                       </small>
                     </div>
                     <button
@@ -504,10 +493,10 @@ export function VehicleSheet() {
                       }
                     >
                       {!comp.present
-                        ? 'Missing'
+                        ? tx("Missing")
                         : comp.removed
-                          ? 'Recovered'
-                          : 'Remove'}
+                          ? tx("Recovered")
+                          : tx("Remove")}
                     </button>
                   </div>
                 );
@@ -518,34 +507,32 @@ export function VehicleSheet() {
             <div className="stripper-section">
               <div className="section-title-row">
                 <span>
-                  <Car size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  REMAINING VEHICLE SHELL
-                </span>
+                  <Car size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />{tx("REMAINING VEHICLE SHELL")}</span>
                 <strong className="tabular">
                   {fmtKg(vehicle.shellRemainingWeightKg, 1)}
                 </strong>
               </div>
               <div className="yield-preview-grid" style={{ marginBottom: 8 }}>
                 <div className="yield-box">
-                  <span>STEEL</span>
+                  <span>{tx("STEEL")}</span>
                   <strong className="tabular">
                     {fmtKg(vehicle.shellComposition.steelKg, 1)}
                   </strong>
                 </div>
                 <div className="yield-box">
-                  <span>ALUMINUM</span>
+                  <span>{tx("ALUMINUM")}</span>
                   <strong className="tabular">
                     {fmtKg(vehicle.shellComposition.aluminumKg, 1)}
                   </strong>
                 </div>
                 <div className="yield-box">
-                  <span>COPPER</span>
+                  <span>{tx("COPPER")}</span>
                   <strong className="tabular">
                     {fmtKg(vehicle.shellComposition.copperKg, 1)}
                   </strong>
                 </div>
                 <div className="yield-box">
-                  <span>NON-METAL</span>
+                  <span>{tx("NON-METAL")}</span>
                   <strong className="tabular">
                     {fmtKg(vehicle.shellComposition.nonMetallicKg, 1)}
                   </strong>
@@ -560,10 +547,10 @@ export function VehicleSheet() {
                 >
                   <span>
                     {vehicle.shellCompleted
-                      ? 'Shell Certified'
+                      ? tx("Shell Certified")
                       : remainingStageAB > 0
-                        ? `Finish A/B (${remainingStageAB} left)`
-                        : 'Finalize Stripped Shell'}
+                        ? tx("Finish A/B ({0} left)", [remainingStageAB])
+                        : tx("Finalize Stripped Shell")}
                   </span>
                 </button>
                 <button
@@ -573,7 +560,7 @@ export function VehicleSheet() {
                   onClick={() => moveShellToStaging()}
                 >
                   <Truck size={16} />
-                  <span>Move Shell to Staging</span>
+                  <span>{tx("Move Shell to Staging")}</span>
                 </button>
               </div>
             </div>

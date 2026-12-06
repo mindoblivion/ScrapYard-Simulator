@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -33,6 +34,7 @@ const PRESSURE_OPTIONS: Array<{ psi: 1800 | 2400 | 3000; label: string }> = [
 ];
 
 export function HydraulicBalerSheet() {
+  useLang();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.balerModalOpen);
@@ -75,16 +77,16 @@ export function HydraulicBalerSheet() {
       : null;
 
   const statusText = hasFault
-    ? `FAULT: ${hb.faultState.toUpperCase()}`
+    ? tx("FAULT: {0}", [hb.faultState.toUpperCase()])
     : hb.ramPhase === 'extending'
-      ? 'COMPRESSING'
+      ? tx("COMPRESSING")
       : hb.ramPhase === 'retracting'
-        ? 'RETRACTING'
+        ? tx("RETRACTING")
         : hb.uncollectedBale
-          ? 'BALE READY'
+          ? tx("BALE READY")
           : hb.hydraulicPowerOn
-            ? 'HPU READY'
-            : 'STANDBY';
+            ? tx("HPU READY")
+            : tx("STANDBY");
 
   const statusClass = hasFault
     ? 'status-estop'
@@ -104,23 +106,19 @@ export function HydraulicBalerSheet() {
           <div>
             <div className="customer-badge-row">
               <span className={`stripper-status-pill ${statusClass}`}>{statusText}</span>
-              <span className="patience-pill tabular">
-                Seals {Math.round(hb.conditionPct)}%
+              <span className="patience-pill tabular">{tx("Seals")}{' '}{Math.round(hb.conditionPct)}%
               </span>
-              <span className="patience-pill tabular">
-                Bales {hb.totalBalesProduced} ({fmtKg(hb.totalBaledKg, 1)})
+              <span className="patience-pill tabular">{tx("Bales")}{' '}{hb.totalBalesProduced} ({fmtKg(hb.totalBaledKg, 1)})
               </span>
             </div>
-            <h2>HYDRAULIC SCRAP BALER HB-40</h2>
-            <p className="modal-sub">
-              Load aluminum cans/sheet, lock chamber, pressurize HPU, compress & discharge bale
-            </p>
+            <h2>{tx("HYDRAULIC SCRAP BALER HB-40")}</h2>
+            <p className="modal-sub">{tx("Load aluminum cans/sheet, lock chamber, pressurize HPU, compress & discharge bale")}</p>
           </div>
           <button
             type="button"
             className="modal-close-btn"
             onClick={() => setBalerModalOpen(false)}
-            aria-label="Close hydraulic baler panel"
+            aria-label={tx("Close hydraulic baler panel")}
           >
             <X size={20} />
           </button>
@@ -131,8 +129,8 @@ export function HydraulicBalerSheet() {
           <div className="warning-strip">
             <AlertTriangle size={18} />
             <div style={{ flex: 1 }}>
-              <strong>SAFETY LOCKOUT: {hb.faultState.toUpperCase()}</strong>
-              <div>{hb.faultReason ?? 'Resolve fault condition before operating baler.'}</div>
+              <strong>{tx("SAFETY LOCKOUT:")}{' '}{hb.faultState.toUpperCase()}</strong>
+              <div>{(hb.faultReason && txAuto(hb.faultReason)) ?? tx("Resolve fault condition before operating baler.")}</div>
             </div>
             {hb.faultState === 'estop' && (
               <button
@@ -140,9 +138,7 @@ export function HydraulicBalerSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#f87171' }}
                 onClick={resetBalerEStop}
-              >
-                RESET E-STOP
-              </button>
+              >{tx("RESET E-STOP")}</button>
             )}
             {hb.faultState === 'door_interlock' && (
               <button
@@ -150,9 +146,7 @@ export function HydraulicBalerSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearBalerInterlock}
-              >
-                ACK INTERLOCK
-              </button>
+              >{tx("ACK INTERLOCK")}</button>
             )}
             {hb.faultState === 'overpressure' && (
               <button
@@ -160,9 +154,7 @@ export function HydraulicBalerSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={bleedBalerPressure}
-              >
-                BLEED VALVE
-              </button>
+              >{tx("BLEED VALVE")}</button>
             )}
             {hb.faultState === 'jam' && (
               <button
@@ -170,9 +162,7 @@ export function HydraulicBalerSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearBalerJam}
-              >
-                CLEAR JAM
-              </button>
+              >{tx("CLEAR JAM")}</button>
             )}
             {hb.faultState === 'hydraulic_low' && (
               <button
@@ -181,8 +171,7 @@ export function HydraulicBalerSheet() {
                 style={{ padding: '0 12px', borderColor: '#38bdf8' }}
                 disabled={cash < BALER_CONFIG.serviceCost}
                 onClick={() => serviceHydraulicBaler()}
-              >
-                SERVICE (${BALER_CONFIG.serviceCost})
+              >{tx("SERVICE ($")}{BALER_CONFIG.serviceCost})
               </button>
             )}
           </div>
@@ -191,9 +180,9 @@ export function HydraulicBalerSheet() {
         {/* Step 1: Door & Mechanical Interlock */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>1. CHAMBER DOOR & SAFETY LATCH</span>
+            <span>{tx("1. CHAMBER DOOR & SAFETY LATCH")}</span>
             <span className={hb.doorLocked ? 'clue-ok' : 'clue-muted'}>
-              {hb.doorState.toUpperCase()} · {hb.doorLocked ? 'LOCKED' : 'UNLOCKED'}
+              {hb.doorState.toUpperCase()} · {hb.doorLocked ? tx("LOCKED") : tx("UNLOCKED")}
             </span>
           </div>
           <div className="baler-two-col">
@@ -204,7 +193,7 @@ export function HydraulicBalerSheet() {
               onClick={() => toggleBalerDoor()}
             >
               {hb.doorState === 'open' ? <DoorClosed size={17} /> : <DoorOpen size={17} />}
-              <span>{hb.doorState === 'open' ? 'CLOSE DOOR' : 'OPEN DOOR'}</span>
+              <span>{hb.doorState === 'open' ? tx("CLOSE DOOR") : tx("OPEN DOOR")}</span>
             </button>
             <button
               type="button"
@@ -213,7 +202,7 @@ export function HydraulicBalerSheet() {
               onClick={() => toggleBalerDoorLock()}
             >
               {hb.doorLocked ? <Unlock size={17} /> : <Lock size={17} />}
-              <span>{hb.doorLocked ? 'UNLOCK LATCH' : 'ENGAGE LOCK'}</span>
+              <span>{hb.doorLocked ? tx("UNLOCK LATCH") : tx("ENGAGE LOCK")}</span>
             </button>
           </div>
         </div>
@@ -221,7 +210,7 @@ export function HydraulicBalerSheet() {
         {/* Step 2: Loading Chamber */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>2. LOADING CHAMBER</span>
+            <span>{tx("2. LOADING CHAMBER")}</span>
             <span className="tabular" style={{ color: '#38bdf8' }}>
               {loadSummary.totalWeightKg.toFixed(1)} / {fmtKg(BALER_CONFIG.maxCapacityKg, 0)} ·{' '}
               {loadSummary.itemCount}/{BALER_CONFIG.maxItemCount} pcs
@@ -239,8 +228,8 @@ export function HydraulicBalerSheet() {
           <div className="empty-chute-row">
             <span>
               {hb.loadedItems.length > 0
-                ? `Cans: ${fmtKg(loadSummary.canKg, 1)} · Sheet: ${fmtKg(loadSummary.sheetKg, 1)}`
-                : 'Open door & load Aluminum Cans or Aluminum Sheet.'}
+                ? tx("Cans: {0} · Sheet: {1}", [fmtKg(loadSummary.canKg, 1), fmtKg(loadSummary.sheetKg, 1)])
+                : tx("Open door & load Aluminum Cans or Aluminum Sheet.")}
             </span>
             <div style={{ display: 'flex', gap: 6 }}>
               {hb.loadedItems.length > 0 && hb.doorState === 'open' && hb.ramPosition <= 0.05 && (
@@ -249,9 +238,7 @@ export function HydraulicBalerSheet() {
                   className="step-btn"
                   style={{ padding: '0 10px' }}
                   onClick={unloadLastBalerItem}
-                >
-                  Unload Last
-                </button>
+                >{tx("Unload Last")}</button>
               )}
               {heldItem && (
                 <button
@@ -259,9 +246,7 @@ export function HydraulicBalerSheet() {
                   className="menu-btn primary"
                   style={{ minHeight: 40, padding: '0 12px' }}
                   onClick={() => loadScrapIntoBaler()}
-                >
-                  LOAD SCRAP
-                </button>
+                >{tx("LOAD SCRAP")}</button>
               )}
             </div>
           </div>
@@ -270,10 +255,10 @@ export function HydraulicBalerSheet() {
         {/* Step 3: Hydraulic Power & Pressure */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>3. HYDRAULIC POWER & PRESSURE</span>
+            <span>{tx("3. HYDRAULIC POWER & PRESSURE")}</span>
             <span className="tabular" style={{ color: hb.currentPressurePsi >= 2900 ? '#f87171' : '#4ade80' }}>
               <Gauge size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {Math.round(hb.currentPressurePsi)} PSI{' '}
+              {Math.round(hb.currentPressurePsi)}{' '}{tx("PSI")}{' '}
               <StatusCue level={hb.currentPressurePsi >= 2900 ? 'warn' : 'ok'} />
             </span>
           </div>
@@ -287,7 +272,7 @@ export function HydraulicBalerSheet() {
               onClick={() => toggleBalerPower()}
             >
               <Power size={16} />
-              <span>{hb.hydraulicPowerOn ? 'HPU: ONLINE' : 'HPU: OFF'}</span>
+              <span>{hb.hydraulicPowerOn ? tx("HPU: ONLINE") : tx("HPU: OFF")}</span>
             </button>
             <div className="speed-grid" style={{ flex: 1 }}>
               {PRESSURE_OPTIONS.map((opt) => (
@@ -307,15 +292,15 @@ export function HydraulicBalerSheet() {
           {preview && (
             <div className="yield-preview-grid tabular" style={{ marginTop: 8, marginBottom: 0 }}>
               <div className="yield-box">
-                <span>BALE WT</span>
+                <span>{tx("BALE WT")}</span>
                 <strong style={{ color: '#bae6fd' }}>{fmtKg(preview.finishedWeightKg, 1)}</strong>
               </div>
               <div className="yield-box">
-                <span>GRADE</span>
+                <span>{tx("GRADE")}</span>
                 <strong>{preview.compressionQuality.split(' ')[0]}</strong>
               </div>
               <div className="yield-box">
-                <span>PEAK PSI</span>
+                <span>{tx("PEAK PSI")}</span>
                 <strong
                   style={{
                     color:
@@ -329,7 +314,7 @@ export function HydraulicBalerSheet() {
                 <StatusCue level={preview.peakExpectedPsi >= BALER_CONFIG.overpressureTripPsi ? 'danger' : 'ok'} />
               </div>
               <div className="yield-box">
-                <span>ENERGY</span>
+                <span>{tx("ENERGY")}</span>
                 <strong style={{ color: '#f87171' }}>-${preview.powerCost.toFixed(2)}</strong>
               </div>
             </div>
@@ -339,7 +324,7 @@ export function HydraulicBalerSheet() {
         {/* Step 4: Ram Stroke & E-Stop */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>4. COMPRESSION RAM STROKE</span>
+            <span>{tx("4. COMPRESSION RAM STROKE")}</span>
             <span className="tabular">{Math.round(hb.ramPosition * 100)}%</span>
           </div>
           <div className="progress-track" style={{ marginTop: 0, marginBottom: 8 }}>
@@ -363,7 +348,7 @@ export function HydraulicBalerSheet() {
               onClick={() => startBalerCompression()}
             >
               <ArrowDownToLine size={17} />
-              <span>COMPRESS</span>
+              <span>{tx("COMPRESS")}</span>
             </button>
             <button
               type="button"
@@ -372,7 +357,7 @@ export function HydraulicBalerSheet() {
               onClick={() => retractBalerRam()}
             >
               <ArrowUpFromLine size={17} />
-              <span>RETRACT</span>
+              <span>{tx("RETRACT")}</span>
             </button>
             <button
               type="button"
@@ -381,7 +366,7 @@ export function HydraulicBalerSheet() {
               onClick={hb.faultState === 'estop' ? resetBalerEStop : triggerBalerEStop}
             >
               <OctagonAlert size={17} />
-              <span>{hb.faultState === 'estop' ? 'RESET' : 'E-STOP'}</span>
+              <span>{hb.faultState === 'estop' ? tx("RESET") : tx("E-STOP")}</span>
             </button>
           </div>
         </div>
@@ -389,11 +374,11 @@ export function HydraulicBalerSheet() {
         {/* Step 5: Finished Bale Discharge & Collection */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>5. BALE DISCHARGE CHUTE</span>
+            <span>{tx("5. BALE DISCHARGE CHUTE")}</span>
             <span className={hb.uncollectedBale ? 'clue-ok' : 'clue-muted'}>
               {hb.uncollectedBale
                 ? `${fmtKg(hb.uncollectedBale.totalWeightKg, 1)} ${hb.uncollectedBale.compressionQuality}`
-                : 'No Bale Ready'}
+                : tx("No Bale Ready")}
             </span>
           </div>
           <div className="baler-two-col">
@@ -409,7 +394,7 @@ export function HydraulicBalerSheet() {
               }
               onClick={() => toggleBalerDischarge()}
             >
-              <span>{hb.dischargeOpen ? 'CLOSE DISCHARGE' : 'OPEN DISCHARGE'}</span>
+              <span>{hb.dischargeOpen ? tx("CLOSE DISCHARGE") : tx("OPEN DISCHARGE")}</span>
             </button>
             <button
               type="button"
@@ -420,7 +405,7 @@ export function HydraulicBalerSheet() {
               }}
             >
               <PackageCheck size={17} />
-              <span>{heldItemId ? 'HANDS FULL' : 'COLLECT BALE'}</span>
+              <span>{heldItemId ? tx("HANDS FULL") : tx("COLLECT BALE")}</span>
             </button>
           </div>
         </div>
@@ -437,8 +422,8 @@ export function HydraulicBalerSheet() {
             <Wrench size={14} />
             <span>
               {hb.conditionPct >= 95
-                ? 'Hydraulics Healthy'
-                : `Service Seals ($${BALER_CONFIG.serviceCost})`}
+                ? tx("Hydraulics Healthy")
+                : tx("Service Seals (${0})", [BALER_CONFIG.serviceCost])}
             </span>
           </button>
 
@@ -448,18 +433,18 @@ export function HydraulicBalerSheet() {
             style={{ padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             onClick={() => setGuideOpen((v) => !v)}
           >
-            <span>Operating Sequence</span>
+            <span>{tx("Operating Sequence")}</span>
             {guideOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
 
         {guideOpen && (
           <div className="operator-guide-box">
-            <div>1. Open loading door and load clean Aluminum Cans or Aluminum Sheet (1.5–18 kg).</div>
-            <div>2. Close loading door, engage Mechanical Lock Latch, and power HPU ON.</div>
-            <div>3. Select 2400 PSI (or 3000 PSI on lighter loads) and press COMPRESS.</div>
-            <div>4. When ram reaches 100%, press RETRACT, unlock latch, OPEN DISCHARGE, and COLLECT BALE.</div>
-            <div>5. Stack finished bales on the South Storage Pallet or drop on the Platform Scale to sell!</div>
+            <div>{tx("1. Open loading door and load clean Aluminum Cans or Aluminum Sheet (1.5–18 kg).")}</div>
+            <div>{tx("2. Close loading door, engage Mechanical Lock Latch, and power HPU ON.")}</div>
+            <div>{tx("3. Select 2400 PSI (or 3000 PSI on lighter loads) and press COMPRESS.")}</div>
+            <div>{tx("4. When ram reaches 100%, press RETRACT, unlock latch, OPEN DISCHARGE, and COLLECT BALE.")}</div>
+            <div>{tx("5. Stack finished bales on the South Storage Pallet or drop on the Platform Scale to sell!")}</div>
           </div>
         )}
         </>

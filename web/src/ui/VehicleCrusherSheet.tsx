@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -30,6 +31,7 @@ import { fmtKg } from './units';
 import { StatusCue } from './StatusCue';
 
 export function VehicleCrusherSheet() {
+  useLang();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.vehicleCrusherModalOpen ?? false);
@@ -82,18 +84,18 @@ export function VehicleCrusherSheet() {
     : null;
 
   const statusText = hasFault
-    ? `FAULT: ${crusher.faultState.toUpperCase()}`
+    ? tx("FAULT: {0}", [crusher.faultState.toUpperCase()])
     : crusher.cyclePhase === 'compressing'
-      ? 'CRUSHING'
+      ? tx("CRUSHING")
       : crusher.cyclePhase === 'retracting'
-        ? 'RETRACTING'
+        ? tx("RETRACTING")
         : crusher.cyclePhase === 'loading'
-          ? 'TOWING SHELL'
+          ? tx("TOWING SHELL")
           : crusher.uncollectedOutput
-            ? 'CUBE READY'
+            ? tx("CUBE READY")
             : crusher.hydraulicPowerOn
-              ? 'HPU READY'
-              : 'STANDBY';
+              ? tx("HPU READY")
+              : tx("STANDBY");
 
   const statusClass = hasFault
     ? 'status-estop'
@@ -111,23 +113,19 @@ export function VehicleCrusherSheet() {
           <div>
             <div className="customer-badge-row">
               <span className={`stripper-status-pill ${statusClass}`}>{statusText}</span>
-              <span className="patience-pill tabular">
-                Seals {Math.round(crusher.conditionPct)}%
+              <span className="patience-pill tabular">{tx("Seals")}{' '}{Math.round(crusher.conditionPct)}%
               </span>
-              <span className="patience-pill tabular">
-                Crushed {crusher.totalShellsCrushed} ({fmtKg(crusher.totalCrushedKg, 0)})
+              <span className="patience-pill tabular">{tx("Crushed")}{' '}{crusher.totalShellsCrushed} ({fmtKg(crusher.totalCrushedKg, 0)})
               </span>
             </div>
-            <h2>INDUSTRIAL VEHICLE SHELL CRUSHER SC-120</h2>
-            <p className="modal-sub">
-              Load staged vehicle shells, engage safety interlocks, compress & recover sorted metals
-            </p>
+            <h2>{tx("INDUSTRIAL VEHICLE SHELL CRUSHER SC-120")}</h2>
+            <p className="modal-sub">{tx("Load staged vehicle shells, engage safety interlocks, compress & recover sorted metals")}</p>
           </div>
           <button
             type="button"
             className="modal-close-btn"
             onClick={() => setVehicleCrusherModalOpen(false)}
-            aria-label="Close vehicle crusher panel"
+            aria-label={tx("Close vehicle crusher panel")}
           >
             <X size={20} />
           </button>
@@ -138,8 +136,8 @@ export function VehicleCrusherSheet() {
           <div className="warning-strip">
             <AlertTriangle size={18} />
             <div style={{ flex: 1 }}>
-              <strong>SAFETY LOCKOUT: {crusher.faultState.toUpperCase()}</strong>
-              <div>{crusher.faultReason ?? 'Resolve fault condition before operating crusher.'}</div>
+              <strong>{tx("SAFETY LOCKOUT:")}{' '}{crusher.faultState.toUpperCase()}</strong>
+              <div>{(crusher.faultReason && txAuto(crusher.faultReason)) ?? tx("Resolve fault condition before operating crusher.")}</div>
             </div>
             {crusher.faultState === 'estop' && (
               <button
@@ -147,9 +145,7 @@ export function VehicleCrusherSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#f87171' }}
                 onClick={resetCrusherEStop}
-              >
-                RESET E-STOP
-              </button>
+              >{tx("RESET E-STOP")}</button>
             )}
             {crusher.faultState === 'platform_interlock' && (
               <button
@@ -157,9 +153,7 @@ export function VehicleCrusherSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearCrusherFault}
-              >
-                ACK LOCK
-              </button>
+              >{tx("ACK LOCK")}</button>
             )}
             {crusher.faultState === 'guard_interlock' && (
               <button
@@ -167,9 +161,7 @@ export function VehicleCrusherSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearCrusherFault}
-              >
-                CLOSE GUARDS
-              </button>
+              >{tx("CLOSE GUARDS")}</button>
             )}
             {crusher.faultState === 'overpressure' && (
               <button
@@ -180,9 +172,7 @@ export function VehicleCrusherSheet() {
                   setCrusherProgram('standard_cube');
                   clearCrusherFault();
                 }}
-              >
-                SWITCH TO STANDARD
-              </button>
+              >{tx("SWITCH TO STANDARD")}</button>
             )}
             {crusher.faultState === 'overload' && (
               <button
@@ -190,9 +180,7 @@ export function VehicleCrusherSheet() {
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#fbbf24' }}
                 onClick={clearCrusherFault}
-              >
-                CLEAR OVR
-              </button>
+              >{tx("CLEAR OVR")}</button>
             )}
             {crusher.faultState === 'hydraulic_low' && (
               <button
@@ -201,8 +189,7 @@ export function VehicleCrusherSheet() {
                 style={{ padding: '0 12px', borderColor: '#38bdf8' }}
                 disabled={cash < CRUSHER_CONFIG.serviceCost}
                 onClick={() => serviceVehicleCrusher()}
-              >
-                SERVICE (${CRUSHER_CONFIG.serviceCost})
+              >{tx("SERVICE ($")}{CRUSHER_CONFIG.serviceCost})
               </button>
             )}
           </div>
@@ -211,9 +198,9 @@ export function VehicleCrusherSheet() {
         {/* Step 1: Shell Selection & Transport */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>1. STAGED VEHICLE SHELL INTAKE</span>
+            <span>{tx("1. STAGED VEHICLE SHELL INTAKE")}</span>
             <span className={activeShell ? 'clue-ok' : 'clue-muted'}>
-              {activeShell ? `${activeShell.modelName} (${activeShell.vinShort})` : 'Sled Empty'}
+              {activeShell ? `${activeShell.modelName} (${activeShell.vinShort})` : tx("Sled Empty")}
             </span>
           </div>
           {activeShell ? (
@@ -222,25 +209,20 @@ export function VehicleCrusherSheet() {
                 <strong>
                   {activeShell.modelName} · {fmtKg(activeShell.shellRemainingWeightKg, 0)}
                 </strong>
-                <small>
-                  Steel: {activeShell.shellComposition.steelKg}kg · Al: {activeShell.shellComposition.aluminumKg}kg · Cu: {activeShell.shellComposition.copperKg}kg
+                <small>{tx("Steel:")}{' '}{activeShell.shellComposition.steelKg}{tx("kg · Al:")}{' '}{activeShell.shellComposition.aluminumKg}{tx("kg · Cu:")}{' '}{activeShell.shellComposition.copperKg}kg
                 </small>
               </div>
               <span className="tabular" style={{ color: '#38bdf8' }}>
                 {crusher.cyclePhase === 'loading'
-                  ? `Towing (${Math.round(crusher.transportProgress * 100)}%)`
-                  : 'Loaded on Sled'}
+                  ? tx("Towing ({0}%)", [Math.round(crusher.transportProgress * 100)])
+                  : tx("Loaded on Sled")}
               </span>
             </div>
           ) : (
             <div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: 8 }}>
-                Select a certified stripped vehicle shell staged on the North-West Crusher Pad:
-              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: 8 }}>{tx("Select a certified stripped vehicle shell staged on the North-West Crusher Pad:")}</div>
               {stagedShells.length === 0 ? (
-                <div className="empty-log" style={{ padding: '10px 0' }}>
-                  No stripped shells staged yet. Complete dismantling & move shells to staging pad!
-                </div>
+                <div className="empty-log" style={{ padding: '10px 0' }}>{tx("No stripped shells staged yet. Complete dismantling & move shells to staging pad!")}</div>
               ) : (
                 <div className="delivery-items-list" style={{ maxHeight: 120 }}>
                   {stagedShells.map((shell) => (
@@ -249,9 +231,7 @@ export function VehicleCrusherSheet() {
                         <strong>
                           {shell.modelName} (#{shell.vinShort})
                         </strong>
-                        <small>
-                          Remaining Weight: {fmtKg(shell.shellRemainingWeightKg, 0)} · {shell.overallConditionPct}% Cond
-                        </small>
+                        <small>{tx("Remaining Weight:")}{' '}{fmtKg(shell.shellRemainingWeightKg, 0)} · {shell.overallConditionPct}{tx("% Cond")}</small>
                       </div>
                       <button
                         type="button"
@@ -261,7 +241,7 @@ export function VehicleCrusherSheet() {
                         onClick={() => startShellTransportToCrusher(shell.id)}
                       >
                         <Car size={14} />
-                        <span>LOAD CRUSHER</span>
+                        <span>{tx("LOAD CRUSHER")}</span>
                       </button>
                     </div>
                   ))}
@@ -274,9 +254,8 @@ export function VehicleCrusherSheet() {
         {/* Step 2: Platform Lock & Safety Side Guards */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>2. PLATFORM LOCK & SAFETY GUARDS</span>
-            <span className={crusher.platformLocked && crusher.guardsClosed ? 'clue-ok' : 'clue-muted'}>
-              Platform: {crusher.platformLocked ? 'LOCKED' : 'OPEN'} · Guards: {crusher.guardsClosed ? 'CLOSED' : 'OPEN'}
+            <span>{tx("2. PLATFORM LOCK & SAFETY GUARDS")}</span>
+            <span className={crusher.platformLocked && crusher.guardsClosed ? 'clue-ok' : 'clue-muted'}>{tx("Platform:")}{' '}{crusher.platformLocked ? tx("LOCKED") : tx("OPEN")}{' '}{tx("· Guards:")}{' '}{crusher.guardsClosed ? tx("CLOSED") : tx("OPEN")}
             </span>
           </div>
           <div className="baler-two-col">
@@ -287,7 +266,7 @@ export function VehicleCrusherSheet() {
               onClick={toggleCrusherPlatformLock}
             >
               {crusher.platformLocked ? <Unlock size={17} /> : <Lock size={17} />}
-              <span>{crusher.platformLocked ? 'UNLOCK SLED' : 'LOCK PLATFORM'}</span>
+              <span>{crusher.platformLocked ? tx("UNLOCK SLED") : tx("LOCK PLATFORM")}</span>
             </button>
             <button
               type="button"
@@ -296,7 +275,7 @@ export function VehicleCrusherSheet() {
               onClick={toggleCrusherGuards}
             >
               {crusher.guardsClosed ? <DoorOpen size={17} /> : <DoorClosed size={17} />}
-              <span>{crusher.guardsClosed ? 'OPEN GUARDS' : 'CLOSE GUARDS'}</span>
+              <span>{crusher.guardsClosed ? tx("OPEN GUARDS") : tx("CLOSE GUARDS")}</span>
             </button>
           </div>
         </div>
@@ -304,11 +283,10 @@ export function VehicleCrusherSheet() {
         {/* Step 3: HPU Power & Compression Program */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>3. HPU POWER & COMPRESSION PROGRAM</span>
+            <span>{tx("3. HPU POWER & COMPRESSION PROGRAM")}</span>
             <span className="tabular" style={{ color: '#38bdf8' }}>
               <Gauge size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {Math.round(crusher.currentPressurePsi)} PSI
-            </span>
+              {Math.round(crusher.currentPressurePsi)}{' '}{tx("PSI")}</span>
           </div>
 
           <div className="baler-power-row" style={{ marginBottom: 8 }}>
@@ -320,14 +298,14 @@ export function VehicleCrusherSheet() {
               onClick={toggleCrusherPower}
             >
               <Power size={16} />
-              <span>{crusher.hydraulicPowerOn ? 'HPU: ONLINE' : 'HPU: OFF'}</span>
+              <span>{crusher.hydraulicPowerOn ? tx("HPU: ONLINE") : tx("HPU: OFF")}</span>
             </button>
             <div className="speed-grid" style={{ flex: 1 }}>
               {(
                 [
-                  ['standard_cube', 'Standard Cube'],
-                  ['high_density_slab', 'High Density'],
-                  ['gentle_recovery', 'Gentle Recovery'],
+                  ['standard_cube', tx("Standard Cube")],
+                  ['high_density_slab', tx("High Density")],
+                  ['gentle_recovery', tx("Gentle Recovery")],
                 ] as Array<[CrusherProgram, string]>
               ).map(([progKey, label]) => (
                 <button
@@ -346,11 +324,11 @@ export function VehicleCrusherSheet() {
           {preview && valuation && (
             <div className="yield-preview-grid tabular" style={{ marginBottom: 0 }}>
               <div className="yield-box">
-                <span>CUBE WT</span>
+                <span>{tx("CUBE WT")}</span>
                 <strong style={{ color: '#bae6fd' }}>{fmtKg(preview.crushedWeightKg, 0)}</strong>
               </div>
               <div className="yield-box">
-                <span>PEAK PSI</span>
+                <span>{tx("PEAK PSI")}</span>
                 <strong
                   style={{
                     color:
@@ -364,11 +342,11 @@ export function VehicleCrusherSheet() {
                 <StatusCue level={preview.peakExpectedPsi >= CRUSHER_CONFIG.overpressureTripPsi ? 'danger' : 'ok'} />
               </div>
               <div className="yield-box">
-                <span>EST VALUE</span>
+                <span>{tx("EST VALUE")}</span>
                 <strong style={{ color: '#4ade80' }}>${valuation.estimatedSeparatedValue.toFixed(0)}</strong>
               </div>
               <div className="yield-box">
-                <span>ENERGY</span>
+                <span>{tx("ENERGY")}</span>
                 <strong style={{ color: '#f87171' }}>-${preview.energyCost.toFixed(2)}</strong>
               </div>
             </div>
@@ -378,7 +356,7 @@ export function VehicleCrusherSheet() {
         {/* Step 4: Ram Compression & E-Stop */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>4. VERTICAL HYDRAULIC COMPRESSION STROKE</span>
+            <span>{tx("4. VERTICAL HYDRAULIC COMPRESSION STROKE")}</span>
             <span className="tabular">{Math.round(crusher.crushProgress * 100)}%</span>
           </div>
           <div className="progress-track" style={{ marginTop: 0, marginBottom: 8 }}>
@@ -404,7 +382,7 @@ export function VehicleCrusherSheet() {
               onClick={startCrusherCycle}
             >
               <ArrowDownToLine size={17} />
-              <span>CRUSH SHELL</span>
+              <span>{tx("CRUSH SHELL")}</span>
             </button>
             <button
               type="button"
@@ -413,7 +391,7 @@ export function VehicleCrusherSheet() {
               onClick={retractCrusherPlaten}
             >
               <ArrowUpFromLine size={17} />
-              <span>RETRACT</span>
+              <span>{tx("RETRACT")}</span>
             </button>
             <button
               type="button"
@@ -422,7 +400,7 @@ export function VehicleCrusherSheet() {
               onClick={crusher.faultState === 'estop' ? resetCrusherEStop : triggerCrusherEStop}
             >
               <OctagonAlert size={17} />
-              <span>{crusher.faultState === 'estop' ? 'RESET' : 'E-STOP'}</span>
+              <span>{crusher.faultState === 'estop' ? tx("RESET") : tx("E-STOP")}</span>
             </button>
           </div>
         </div>
@@ -430,11 +408,11 @@ export function VehicleCrusherSheet() {
         {/* Step 5: Output Collection & Separation Bench */}
         <div className="stripper-section">
           <div className="section-title-row">
-            <span>5. OUTPUT COLLECTION & SEPARATION BENCH</span>
+            <span>{tx("5. OUTPUT COLLECTION & SEPARATION BENCH")}</span>
             <span className={crusher.uncollectedOutput ? 'clue-ok' : 'clue-muted'}>
               {crusher.uncollectedOutput
                 ? `${fmtKg(crusher.uncollectedOutput.crushedWeightKg, 0)} ${crusher.uncollectedOutput.compressionLabel}`
-                : 'No Output Ready'}
+                : tx("No Output Ready")}
             </span>
           </div>
           <div className="baler-two-col">
@@ -449,7 +427,7 @@ export function VehicleCrusherSheet() {
               }
               onClick={toggleCrusherDischarge}
             >
-              <span>{crusher.dischargeOpen ? 'CLOSE GATE' : 'OPEN GATE'}</span>
+              <span>{crusher.dischargeOpen ? tx("CLOSE GATE") : tx("OPEN GATE")}</span>
             </button>
             <button
               type="button"
@@ -460,7 +438,7 @@ export function VehicleCrusherSheet() {
               }}
             >
               <PackageCheck size={17} />
-              <span>{heldItemId ? 'HANDS FULL' : 'COLLECT CUBE'}</span>
+              <span>{heldItemId ? tx("HANDS FULL") : tx("COLLECT CUBE")}</span>
             </button>
           </div>
 
@@ -474,7 +452,7 @@ export function VehicleCrusherSheet() {
               }}
             >
               <Scissors size={16} />
-              <span>SEPARATE INTO SORTED METALS & ASR RESIDUE</span>
+              <span>{tx("SEPARATE INTO SORTED METALS & ASR RESIDUE")}</span>
             </button>
           )}
         </div>
@@ -491,8 +469,8 @@ export function VehicleCrusherSheet() {
             <Wrench size={14} />
             <span>
               {crusher.conditionPct >= 95
-                ? 'Crusher Healthy'
-                : `Service Seals ($${CRUSHER_CONFIG.serviceCost})`}
+                ? tx("Crusher Healthy")
+                : tx("Service Seals (${0})", [CRUSHER_CONFIG.serviceCost])}
             </span>
           </button>
 
@@ -502,18 +480,18 @@ export function VehicleCrusherSheet() {
             style={{ padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             onClick={() => setGuideOpen((v) => !v)}
           >
-            <span>Crusher Workflow</span>
+            <span>{tx("Crusher Workflow")}</span>
             {guideOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
 
         {guideOpen && (
           <div className="operator-guide-box">
-            <div>1. Stage a fully stripped vehicle shell (fluids drained, parts removed) on the Crusher Pad.</div>
-            <div>2. Load shell onto crusher sled, lock platform, and close safety side guards.</div>
-            <div>3. Turn HPU ONLINE, select compression program, and press CRUSH SHELL.</div>
-            <div>4. When ram finishes, retract platen, open discharge gate, and COLLECT CUBE or SEPARATE on bench!</div>
-            <div>5. Weigh and sell recovered ferrous steel, aluminum, copper, and shred residue through scale.</div>
+            <div>{tx("1. Stage a fully stripped vehicle shell (fluids drained, parts removed) on the Crusher Pad.")}</div>
+            <div>{tx("2. Load shell onto crusher sled, lock platform, and close safety side guards.")}</div>
+            <div>{tx("3. Turn HPU ONLINE, select compression program, and press CRUSH SHELL.")}</div>
+            <div>{tx("4. When ram finishes, retract platen, open discharge gate, and COLLECT CUBE or SEPARATE on bench!")}</div>
+            <div>{tx("5. Weigh and sell recovered ferrous steel, aluminum, copper, and shred residue through scale.")}</div>
           </div>
         )}
         </>
