@@ -1,4 +1,10 @@
 import type { ContaminationType, MetalGradeId, WireCondition } from './materials';
+import {
+  createInitialDailyStreak,
+  createInitialYardRank,
+  type DailyStreakState,
+  type YardRankState,
+} from './yardRank';
 import type { CharacterAppearance } from './characterAppearance';
 import type { CustomerDeliveryState, PurchaseRecord } from './customers';
 import {
@@ -49,7 +55,7 @@ import {
   type ProgressionState,
 } from './progression';
 
-export const SAVE_SCHEMA_VERSION = 10;
+export const SAVE_SCHEMA_VERSION = 11;
 const DB_NAME = 'scrapyard_sim_db';
 const STORE_NAME = 'saves';
 
@@ -133,6 +139,8 @@ export interface ScrapItemState {
   partMeta?: ScrapPartMeta;
   crushedShellMeta?: CrushedVehicleShellMeta;
   ingotMeta?: FoundryIngotMeta;
+  /** Car this material came from (separated crusher output), for the car-deal ledger. */
+  sourceVehicleId?: string;
 }
 
 export type GfxSetting = 'auto' | 'low' | 'medium' | 'high';
@@ -351,11 +359,21 @@ export interface SaveDataV10 extends SaveDataV9 {
   claimedObjectives?: { id: string; day: number }[];
 }
 
+export interface SaveDataV11 extends SaveDataV10 {
+  // Optional only so hand-built / partial saves still load; always written.
+  /** XP at the start of the current shift (End-of-Day "XP this shift"). */
+  shiftStartXp?: number;
+  /** Shift quota stars + Yard Rank ladder (normalized on load). */
+  yardRank?: YardRankState;
+  /** Daily bonus streak (normalized on load). */
+  dailyStreak?: DailyStreakState;
+}
+
 export interface SavePayload {
   schemaVersion: number;
   savedAtIso: string;
   checksum: string;
-  data: SaveDataV10;
+  data: SaveDataV11;
 }
 
 function normalizeMultipliers(raw: Record<string, number>): Record<MetalGradeId, number> {
@@ -380,6 +398,8 @@ function normalizeMultipliers(raw: Record<string, number>): Record<MetalGradeId,
     copper_ingot: raw.copper_ingot ?? 1.0,
     aluminum_ingot: raw.aluminum_ingot ?? 1.0,
     foundry_slag: raw.foundry_slag ?? 1.0,
+    stainless_steel: raw.stainless_steel ?? 1.0,
+    copper_radiator: raw.copper_radiator ?? 1.0,
   };
 }
 
@@ -393,7 +413,7 @@ export function computeSaveChecksum(data: unknown): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-export function createSavePayload(data: SaveDataV10): SavePayload {
+export function createSavePayload(data: SaveDataV11): SavePayload {
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: new Date().toISOString(),
@@ -537,16 +557,38 @@ export function migrateV9ToV10(v9: SaveDataV9): SaveDataV10 {
   };
 }
 
+/**
+ * v10 -> v11 (v1 content): the shift's XP baseline starts at the current XP,
+ * the Yard Rank ladder and daily streak start empty (no back-pay), and the
+ * market gains the two mid-game grades (stainless, radiators) at par.
+ */
+export function migrateV10ToV11(v10: SaveDataV10): SaveDataV11 {
+  return {
+    ...v10,
+    marketMultipliers: normalizeMultipliers(v10.marketMultipliers ?? {}),
+    shiftStartXp: typeof v10.xp === 'number' ? v10.xp : 0,
+    yardRank: createInitialYardRank(),
+    dailyStreak: createInitialDailyStreak(),
+  };
+}
+
 function finalizeMigratedV9(
   v9: SaveDataV9,
   savedAtIso?: string
 ): SavePayload {
-  const v10 = migrateV9ToV10(v9);
+  return finalizeMigratedV10(migrateV9ToV10(v9), savedAtIso);
+}
+
+function finalizeMigratedV10(
+  v10: SaveDataV10,
+  savedAtIso?: string
+): SavePayload {
+  const v11 = migrateV10ToV11(v10);
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     savedAtIso: savedAtIso ?? new Date().toISOString(),
-    checksum: computeSaveChecksum(v10),
-    data: v10,
+    checksum: computeSaveChecksum(v11),
+    data: v11,
   };
 }
 
@@ -567,7 +609,7 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
     return null;
   }
 
-  const dataObj = candidate.data as Partial<SaveDataV10>;
+  const dataObj = candidate.data as Partial<SaveDataV11>;
   if (typeof dataObj.cash !== 'number' || !Array.isArray(dataObj.items)) {
     return null;
   }
@@ -642,6 +684,10 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
 
   if (candidate.schemaVersion === 9) {
     return finalizeMigratedV9(candidate.data as SaveDataV9, candidate.savedAtIso);
+  }
+
+  if (candidate.schemaVersion === 10) {
+    return finalizeMigratedV10(candidate.data as SaveDataV10, candidate.savedAtIso);
   }
 
   if (candidate.schemaVersion !== SAVE_SCHEMA_VERSION) {

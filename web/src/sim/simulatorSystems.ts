@@ -153,6 +153,16 @@ export interface EndOfDaySummary {
   xpEarnedShift?: number;
   dailyJobsCompleted?: number;
   dailyJobsTotal?: number;
+  /** Shift quota (v1 content): stars earned, the 1/2/3-star targets, and the bell bonus. */
+  stars?: number;
+  quotaTargets?: [number, number, number];
+  shiftBonusCash?: number;
+  /** Yard Rank after this shift, and any ranks reached (reward paid once). */
+  yardRankTitle?: string;
+  totalStars?: number;
+  nextRankTitle?: string | null;
+  nextRankStars?: number | null;
+  newYardRanks?: Array<{ title: string; rewardCash: number }>;
   forecast: MarketForecastItem[];
 }
 

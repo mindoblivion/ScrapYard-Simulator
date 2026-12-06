@@ -1,0 +1,260 @@
+[
+ {
+  "shift": 1,
+  "cash": 2519,
+  "netWorth": 2699,
+  "level": 5,
+  "rank": "Yard Apprentice",
+  "xp": 1010,
+  "levelUps": 4,
+  "achievements": [
+   "first_sale",
+   "first_lot",
+   "first_bale"
+  ],
+  "jobsDone": 3,
+  "upgrades": [
+   "stripper_motor"
+  ],
+  "goals": 13,
+  "shiftXp": 1010,
+  "xpToNext": 190,
+  "gross": 236,
+  "stars": 1,
+  "yardRank": "Backlot Yard",
+  "totalStars": 1,
+  "yardRankUps": [],
+  "minutes": 5
+ },
+ {
+  "shift": 2,
+  "cash": 4243,
+  "netWorth": 4643,
+  "level": 10,
+  "rank": "Yard Apprentice",
+  "xp": 3728,
+  "levelUps": 5,
+  "achievements": [
+   "kg_500",
+   "first_car",
+   "first_crush"
+  ],
+  "jobsDone": 3,
+  "upgrades": [
+   "yard_marketing"
+  ],
+  "goals": 14,
+  "shiftXp": 2683,
+  "xpToNext": 422,
+  "gross": 981,
+  "stars": 3,
+  "yardRank": "Neighborhood Yard",
+  "totalStars": 4,
+  "yardRankUps": [
+   "Neighborhood Yard"
+  ],
+  "minutes": 10
+ },
+ {
+  "shift": 3,
+  "cash": 5964,
+  "netWorth": 6604,
+  "level": 12,
+  "rank": "Salvage Operator",
+  "xp": 5186,
+  "levelUps": 2,
+  "achievements": [
+   "parts_20"
+  ],
+  "jobsDone": 2,
+  "upgrades": [
+   "baler_hydraulics"
+  ],
+  "goals": 8,
+  "shiftXp": 1413,
+  "xpToNext": 634,
+  "gross": 833,
+  "stars": 2,
+  "yardRank": "Neighborhood Yard",
+  "totalStars": 6,
+  "yardRankUps": [],
+  "minutes": 15
+ },
+ {
+  "shift": 4,
+  "cash": 6414,
+  "netWorth": 7314,
+  "level": 13,
+  "rank": "Salvage Operator",
+  "xp": 6277,
+  "levelUps": 1,
+  "achievements": [
+   "lots_10",
+   "wire_50",
+   "daily_10"
+  ],
+  "jobsDone": 2,
+  "upgrades": [
+   "dismantle_impact"
+  ],
+  "goals": 9,
+  "shiftXp": 1061,
+  "xpToNext": 483,
+  "gross": 631,
+  "stars": 2,
+  "yardRank": "Licensed Recycler",
+  "totalStars": 8,
+  "yardRankUps": [
+   "Licensed Recycler"
+  ],
+  "minutes": 20
+ },
+ {
+  "shift": 5,
+  "cash": 6448,
+  "netWorth": 7628,
+  "level": 14,
+  "rank": "Salvage Operator",
+  "xp": 7120,
+  "levelUps": 1,
+  "achievements": [],
+  "jobsDone": 3,
+  "upgrades": [
+   "forklift_turbo"
+  ],
+  "goals": 6,
+  "shiftXp": 813,
+  "xpToNext": 650,
+  "gross": 548,
+  "stars": 1,
+  "yardRank": "Licensed Recycler",
+  "totalStars": 9,
+  "yardRankUps": [],
+  "minutes": 25
+ },
+ {
+  "shift": 6,
+  "cash": 6526,
+  "netWorth": 8026,
+  "level": 15,
+  "rank": "Salvage Operator",
+  "xp": 8107,
+  "levelUps": 1,
+  "achievements": [
+   "copper_100",
+   "upgrades_6"
+  ],
+  "jobsDone": 2,
+  "upgrades": [
+   "stripper_motor"
+  ],
+  "goals": 7,
+  "shiftXp": 972,
+  "xpToNext": 743,
+  "gross": 666,
+  "stars": 1,
+  "yardRank": "Licensed Recycler",
+  "totalStars": 10,
+  "yardRankUps": [],
+  "minutes": 30
+ },
+ {
+  "shift": 7,
+  "cash": 6540,
+  "netWorth": 8380,
+  "level": 16,
+  "rank": "Salvage Operator",
+  "xp": 8931,
+  "levelUps": 1,
+  "achievements": [
+   "sales_25"
+  ],
+  "jobsDone": 1,
+  "upgrades": [
+   "foundry_coils"
+  ],
+  "goals": 5,
+  "shiftXp": 809,
+  "xpToNext": 1069,
+  "gross": 589,
+  "stars": 1,
+  "yardRank": "Licensed Recycler",
+  "totalStars": 11,
+  "yardRankUps": [],
+  "minutes": 35
+ },
+ {
+  "shift": 8,
+  "cash": 6641,
+  "netWorth": 8871,
+  "level": 16,
+  "rank": "Salvage Operator",
+  "xp": 9945,
+  "levelUps": 0,
+  "achievements": [
+   "week_one",
+   "aluminum_200"
+  ],
+  "jobsDone": 1,
+  "upgrades": [
+   "yard_marketing"
+  ],
+  "goals": 5,
+  "shiftXp": 999,
+  "xpToNext": 55,
+  "gross": 795,
+  "stars": 2,
+  "yardRank": "Licensed Recycler",
+  "totalStars": 13,
+  "yardRankUps": [],
+  "minutes": 40
+ },
+ {
+  "shift": 9,
+  "cash": 7505,
+  "netWorth": 10155,
+  "level": 17,
+  "rank": "Salvage Operator",
+  "xp": 10890,
+  "levelUps": 1,
+  "achievements": [],
+  "jobsDone": 1,
+  "upgrades": [
+   "baler_hydraulics"
+  ],
+  "goals": 5,
+  "shiftXp": 915,
+  "xpToNext": 330,
+  "gross": 1021,
+  "stars": 2,
+  "yardRank": "County Scrap Co.",
+  "totalStars": 15,
+  "yardRankUps": [
+   "County Scrap Co."
+  ],
+  "minutes": 45
+ },
+ {
+  "shift": 10,
+  "cash": 7540,
+  "netWorth": 10640,
+  "level": 18,
+  "rank": "Salvage Operator",
+  "xp": 11717,
+  "levelUps": 1,
+  "achievements": [],
+  "jobsDone": 1,
+  "upgrades": [
+   "dismantle_impact"
+  ],
+  "goals": 4,
+  "shiftXp": 797,
+  "xpToNext": 793,
+  "gross": 835,
+  "stars": 1,
+  "yardRank": "County Scrap Co.",
+  "totalStars": 16,
+  "yardRankUps": [],
+  "minutes": 50
+ }
+]

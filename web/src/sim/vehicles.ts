@@ -104,6 +104,8 @@ export interface VehicleSellerState {
 
 export interface VehicleState {
   id: string;
+  /** Body variant (absent in older saves = sedan). */
+  variant?: VehicleVariantId;
   modelName: string;
   year: number;
   vinShort: string;
@@ -238,6 +240,52 @@ const SELLER_META: Record<
 
 const SEDAN_PAINTS = ['#6B2E2E', '#2F5258', '#7A7260', '#3E4A59', '#4A5D4E'];
 
+/**
+ * Body variants (v1 content). They reuse the Crestline mesh with their own
+ * proportions and paint, and change the metal mix: a heavier truck carries more
+ * steel and bigger parts, a work van more copper in its loom. Unlocked by day so
+ * the car lane keeps getting new deals mid-game. Old saves have no variant
+ * (= sedan).
+ */
+export type VehicleVariantId = 'sedan' | 'pickup' | 'van';
+
+export interface VehicleVariantSpec {
+  id: VehicleVariantId;
+  model: string;
+  /** First day the variant can roll up to the intake. */
+  fromDay: number;
+  /** Chance per call once unlocked (checked pickup-first after its day). */
+  chance: number;
+  /** Multiplier on every pulled part's weight. */
+  partWeightMult: number;
+  /** Extra multiplier for the copper loom and alternator (vans run more wiring). */
+  copperMult: number;
+  /** Multiplier on the bare shell's base mass. */
+  shellMult: number;
+  paints: string[];
+  /** Mesh proportions (x = length, y = height, z = width). */
+  meshScale: [number, number, number];
+}
+
+export const VEHICLE_VARIANTS: Record<VehicleVariantId, VehicleVariantSpec> = {
+  sedan: { id: 'sedan', model: 'Crestline LX Sedan', fromDay: 1, chance: 1, partWeightMult: 1, copperMult: 1, shellMult: 1, paints: SEDAN_PAINTS, meshScale: [1, 1, 1] },
+  pickup: { id: 'pickup', model: 'Ridgeback 1500 Pickup', fromDay: 3, chance: 0.3, partWeightMult: 1.3, copperMult: 1.1, shellMult: 1.35, paints: ['#8C1C13', '#1F3A5F', '#D9D4C7', '#2E2E2E'], meshScale: [1.12, 1.1, 1.08] },
+  van: { id: 'van', model: 'Haulmark Cargo Van', fromDay: 5, chance: 0.25, partWeightMult: 1.2, copperMult: 1.7, shellMult: 1.5, paints: ['#E8E6DF', '#B9BEC4', '#2F4F6F'], meshScale: [1.08, 1.32, 1.1] },
+};
+
+export function vehicleVariantOf(v: { variant?: VehicleVariantId }): VehicleVariantSpec {
+  return VEHICLE_VARIANTS[v.variant ?? 'sedan'] ?? VEHICLE_VARIANTS.sedan;
+}
+
+/** Which body rolls up on a given day; `roll` is one uniform draw. */
+export function pickVehicleVariant(dayNumber: number, roll: number): VehicleVariantId {
+  const van = VEHICLE_VARIANTS.van;
+  const pickup = VEHICLE_VARIANTS.pickup;
+  if (dayNumber >= van.fromDay && roll < van.chance) return 'van';
+  if (dayNumber >= pickup.fromDay && roll >= 1 - pickup.chance) return 'pickup';
+  return 'sedan';
+}
+
 function randRange(min: number, max: number, rng: () => number): number {
   return min + rng() * (max - min);
 }
@@ -356,16 +404,17 @@ export function computeVehicleValuationSummary(
 }
 
 export function computeRemainingShellState(
-  vehicle: Pick<VehicleState, 'components' | 'fluids'>
+  vehicle: Pick<VehicleState, 'components' | 'fluids'> & { variant?: VehicleVariantId }
 ): {
   shellRemainingWeightKg: number;
   shellComposition: VehicleShellComposition;
 } {
   // Base 1998 Crestline LX Sedan structural unibody + cabin trim ~ 695 kg
-  let steelKg = 540;
-  let aluminumKg = 24;
-  let copperKg = 4;
-  let nonMetallicKg = 115;
+  const shellMult = vehicleVariantOf(vehicle).shellMult;
+  let steelKg = 540 * shellMult;
+  let aluminumKg = 24 * shellMult;
+  let copperKg = 4 * shellMult;
+  let nonMetallicKg = 115 * shellMult;
 
   for (const c of vehicle.components) {
     if (c.present && !c.removed) {
@@ -409,6 +458,7 @@ export function generateIncomingVehicle(
     forcedConditionPct?: number;
     missingCat?: boolean;
     seed?: number;
+    variant?: VehicleVariantId;
   }
 ): VehicleState {
   const rng =
@@ -788,6 +838,23 @@ export function generateIncomingVehicle(
     recoveredItemIds: [],
   };
 
+  // Body variant: drawn only once the first variant is unlocked so day 1-2
+  // seeded rolls (and their tests) are unchanged.
+  const variantId: VehicleVariantId =
+    options?.variant ??
+    (dayNumber >= VEHICLE_VARIANTS.pickup.fromDay ? pickVehicleVariant(dayNumber, rng()) : 'sedan');
+  if (variantId !== 'sedan') {
+    const spec = VEHICLE_VARIANTS[variantId];
+    draftVehicle.variant = variantId;
+    draftVehicle.modelName = `${year} ${spec.model}`;
+    draftVehicle.paintColor = pick(spec.paints, rng);
+    draftVehicle.components = draftVehicle.components.map((c) => {
+      const copper = c.outputGrade === 'insulated_copper_wire' || c.outputGrade === 'alternator_starter';
+      const mult = spec.partWeightMult * (copper ? spec.copperMult : 1);
+      return { ...c, weightKg: Math.round(c.weightKg * mult * 10) / 10 };
+    });
+  }
+
   const trueVal = computeVehicleValuationSummary(draftVehicle, marketMultipliers, false);
   const assumedVal = computeVehicleValuationSummary(draftVehicle, marketMultipliers, true);
 
@@ -812,12 +879,12 @@ export function generateIncomingVehicle(
   draftVehicle.seller.minAcceptablePrice = minAcceptablePrice;
   draftVehicle.seller.dialogue =
     personality === 'urgent_seller'
-      ? `"Need this ${year} Crestline gone today — asking $${askingPrice.toFixed(2)} cash as-is."`
+      ? `"Need this ${draftVehicle.modelName} gone today — asking $${askingPrice.toFixed(2)} cash as-is."`
       : personality === 'bargain_hunter'
-        ? `"Solid ${year} sedan, lots of good metal on it. Want $${askingPrice.toFixed(2)} firm-ish."`
+        ? `"Solid ${draftVehicle.modelName}, lots of good metal on it. Want $${askingPrice.toFixed(2)} firm-ish."`
         : personality === 'commercial_fleet'
           ? `"Day ${dayNumber} fleet retirement unit #${vinShort}. Clean title release for $${askingPrice.toFixed(2)}."`
-          : `"Driven it for years, just retired the old Crestline. Looking for $${askingPrice.toFixed(2)}."`;
+          : `"Driven it for years, just retired the old ${VEHICLE_VARIANTS[variantId].model.split(' ')[0]}. Looking for $${askingPrice.toFixed(2)}."`;
 
   const shellInfo = computeRemainingShellState(draftVehicle);
   draftVehicle.shellRemainingWeightKg = shellInfo.shellRemainingWeightKg;

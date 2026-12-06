@@ -18,7 +18,9 @@ export type MetalGradeId =
   | 'shred_residue'
   | 'copper_ingot'
   | 'aluminum_ingot'
-  | 'foundry_slag';
+  | 'foundry_slag'
+  | 'stainless_steel'
+  | 'copper_radiator';
 
 export type ScrapShape =
   | 'can'
@@ -417,6 +419,45 @@ export const MATERIAL_REGISTRY: Record<MetalGradeId, MaterialDef> = {
     shape: 'slag_drum',
     carrySlowdown: 0.08,
   },
+  // Mid-game gate scrap (v1 content). Both reuse the sheet mesh with their own tint.
+  // 300-series stainless is NOT magnetic: the magnet test reads "non-ferrous",
+  // yet it pays a fraction of copper. No sorting bin takes it (no sort bonus).
+  stainless_steel: {
+    id: 'stainless_steel',
+    name: 'Stainless Steel Sinks & Pans',
+    shortLabel: 'STAINLESS',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 0.95,
+    minWeightKg: 6,
+    maxWeightKg: 16,
+    colorHex: '#D3D9DF',
+    metalness: 0.9,
+    roughness: 0.24,
+    shape: 'sheet',
+    carrySlowdown: 0.16,
+  },
+  // Copper-brass radiator cores: heavier than brass fittings, between brass and
+  // bare copper per kg. Contractors bring them once the yard has a name.
+  copper_radiator: {
+    id: 'copper_radiator',
+    name: 'Copper-Brass Radiator',
+    shortLabel: 'RADIATOR',
+    category: 'non_ferrous',
+    isFerrous: false,
+    isWireInput: false,
+    canEarnSortBonus: false,
+    basePricePerKg: 4.3,
+    minWeightKg: 5,
+    maxWeightKg: 11,
+    colorHex: '#B8743A',
+    metalness: 0.7,
+    roughness: 0.42,
+    shape: 'sheet',
+    carrySlowdown: 0.12,
+  },
 };
 
 export const MATERIAL_LIST: MaterialDef[] = Object.values(MATERIAL_REGISTRY);
@@ -426,6 +467,12 @@ export const CORE_YARD_BIN_GRADES: MetalGradeId[] = [
   'copper_pipe',
   'brass_valve',
   'ferrous_steel',
+];
+
+/** Gate scrap that only shows up once the yard is established (customer lots). */
+export const MIDGAME_GATE_GRADES: Array<{ grade: MetalGradeId; fromDay: number }> = [
+  { grade: 'stainless_steel', fromDay: 3 },
+  { grade: 'copper_radiator', fromDay: 5 },
 ];
 
 export function computeMaterialSpotPrice(

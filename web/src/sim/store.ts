@@ -51,7 +51,7 @@ import {
   type CameraMode,
   type EquippedTool,
   type GameSettings,
-  type SaveDataV10,
+  type SaveDataV11,
   type SavePayload,
   type SaveSlot,
   type ScrapItemState,
@@ -146,6 +146,7 @@ import {
   type FoundryState,
 } from './foundry';
 import { emitParticles } from './particleEvents';
+import { resetForkliftInputs } from '../input/inputState';
 import { resolveYardCircleCollision } from './yardCollision';
 import {
   FORKLIFT_PARK_POS,
@@ -184,8 +185,27 @@ import {
   computeGuideRewardPayout,
   type GuideFlag,
   computeShiftChecklist,
+  enqueueToastState,
+  advanceToastQueue,
+  type ToastEntry,
+  type ToastKind,
 } from './simulatorSystems';
 import { detectPromotion, getCareerProgress } from './career';
+import {
+  applyShiftStars,
+  bigSaleTier,
+  claimDailyBonus as claimDailyBonusPure,
+  createInitialDailyStreak,
+  createInitialYardRank,
+  normalizeDailyStreak,
+  normalizeYardRank,
+  shiftQuotaTargets,
+  shiftStarBonus,
+  shiftStars,
+  yardRankFor,
+  type DailyStreakState,
+  type YardRankState,
+} from './yardRank';
 
 
 export type InteractTarget =
@@ -257,6 +277,23 @@ export const SCALE_ZONE = {
   halfW: 1.15,
   halfD: 0.95,
 };
+
+/** Distinct deck slots on the platform scale (3 x 3 grid, then stacked layers)
+ *  so dropped pieces never sit on the same spot. `taken` are the xz positions
+ *  already on the deck; returns the first free slot. */
+const SCALE_SLOT_DX = 0.62;
+const SCALE_SLOT_DZ = 0.55;
+export function nextScaleSlot(taken: Array<[number, number]>): [number, number, number] {
+  for (let n = 0; n < 36; n += 1) {
+    const layer = Math.floor(n / 9);
+    const k = n % 9;
+    const x = Math.round((SCALE_ZONE.center[0] + ((k % 3) - 1) * SCALE_SLOT_DX) * 100) / 100;
+    const z = Math.round((SCALE_ZONE.center[2] + (Math.floor(k / 3) - 1) * SCALE_SLOT_DZ) * 100) / 100;
+    const used = taken.filter((t) => Math.abs(t[0] - x) < 0.05 && Math.abs(t[1] - z) < 0.05).length;
+    if (used <= layer) return [x, 0.36 + layer * 0.24, z];
+  }
+  return [SCALE_ZONE.center[0], 0.36, SCALE_ZONE.center[2]];
+}
 
 export const SORTING_BINS: Array<{
   grade: MetalGradeId;
@@ -355,6 +392,8 @@ const DEFAULT_MULTIPLIERS: Record<MetalGradeId, number> = {
   copper_ingot: 1.0,
   aluminum_ingot: 1.0,
   foundry_slag: 1.0,
+  stainless_steel: 1.0,
+  copper_radiator: 1.0,
 };
 
 export { DEFAULT_SETTINGS, normalizeSettings } from './settingsModel';
@@ -398,6 +437,19 @@ export interface GameState {
   lastInspection: InspectionFeedbackToast | null;
   magnetPulseAt: number;
   toastMessage: string | null;
+  /** 'reward' banners queue behind each other; 'info' feedback shows at once. */
+  toastKind: ToastKind;
+  toastQueue: ToastEntry[];
+  /** XP at the start of the current shift (End-of-Day report shows the delta). */
+  shiftStartXp: number;
+  /** Shift quota stars + Yard Rank ladder (v1 content). */
+  yardRank: YardRankState;
+  /** Daily bonus streak (calendar days). */
+  dailyStreak: DailyStreakState;
+  /** Last daily bonus paid this session (JuiceLayer card); seq bumps per claim. */
+  dailyBonusClaim: { seq: number; streak: number; cash: number; xp: number } | null;
+  /** Pays today's daily bonus once per calendar day (called when a yard opens). */
+  claimDailyBonus: (now?: Date) => boolean;
   pauseMenuOpen: boolean;
   /** Character customizer screen (opened from the pause menu). Pauses input. */
   customizerOpen: boolean;
@@ -508,7 +560,7 @@ export interface GameState {
   setVehicleModalOpen: (open: boolean) => void;
   setCareerModalOpen: (open: boolean) => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, kind?: ToastKind) => void;
 
   pickupScrap: (itemId: string) => void;
   placeHeldScrap: (worldDropPoint?: [number, number, number]) => void;
@@ -644,7 +696,7 @@ export interface GameState {
 }
 
 /** Everything that goes into a save, from live state (one place for persist + export). */
-export function buildSaveData(s: GameState): SaveDataV10 {
+export function buildSaveData(s: GameState): SaveDataV11 {
   return {
     cash: s.cash,
     reputation: s.reputation,
@@ -684,11 +736,14 @@ export function buildSaveData(s: GameState): SaveDataV10 {
     lifetimeStats: s.lifetimeStats,
     progression: s.progression,
     claimedObjectives: s.claimedObjectives,
+    shiftStartXp: s.shiftStartXp,
+    yardRank: s.yardRank,
+    dailyStreak: s.dailyStreak,
   };
 }
 
 /** Live-state fields for a loaded save (hydrate + import share this). */
-export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
+export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
   // Re-anchor positions from saves made before the zoned yard layout
   const d = relayoutSavedState(raw);
   const lifetimeStats = normalizeLifetimeStats(d.lifetimeStats);
@@ -745,6 +800,10 @@ export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
     lifetimeStats,
     progression: normalizeProgression(d.progression, metrics),
     claimedObjectives: normalizeClaimedObjectives(d.claimedObjectives),
+    shiftStartXp:
+      typeof raw.shiftStartXp === 'number' && raw.shiftStartXp <= d.xp ? raw.shiftStartXp : d.xp,
+    yardRank: normalizeYardRank(raw.yardRank),
+    dailyStreak: normalizeDailyStreak(raw.dailyStreak),
   };
 }
 
@@ -753,8 +812,20 @@ export function simSpeed(): 1 | 2 {
   return effectiveSimSpeed(useGameStore.getState().settings, hasYardOwnerPass());
 }
 
+
+/** Ledger patch for a cash expense (service, fuel, hazmat fees) so the shift
+ *  report matches the cash drawer. */
+function withOpex(stats: ShiftDailyStats, cost: number, credit = 0): ShiftDailyStats {
+  return {
+    ...stats,
+    operatingExpenses: Math.round((stats.operatingExpenses + cost) * 100) / 100,
+    grossSales: Math.round((stats.grossSales + credit) * 100) / 100,
+  };
+}
+
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSortAccum = 0;
+let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
 export const AUTO_SORT_INTERVAL_SEC = 4;
 let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -824,7 +895,8 @@ export function calculateScaleSummary(
             sortedBonus: item.sortedBonus,
             contaminationRate: item.contaminationRate ?? 0,
             contaminationType: item.contaminationType ?? 'none',
-            compressionQualityPct: item.baleMeta?.compressionQualityPct,
+            compressionQualityPct:
+              item.baleMeta?.compressionQualityPct ?? item.crushedShellMeta?.compressionQualityPct,
             partConditionPct: item.partMeta?.conditionPct,
             ingotPurityPct: item.ingotMeta?.purityPct,
             wireCondition: item.wireCondition,
@@ -1008,6 +1080,12 @@ export const useGameStore = create<GameState>((set, get) => ({
   lastInspection: null,
   magnetPulseAt: 0,
   toastMessage: null,
+  toastKind: 'info',
+  toastQueue: [],
+  shiftStartXp: 0,
+  yardRank: createInitialYardRank(),
+  dailyStreak: createInitialDailyStreak(),
+  dailyBonusClaim: null,
   pauseMenuOpen: false,
   customizerOpen: false,
   playerAppearance: { ...DEFAULT_PLAYER_APPEARANCE },
@@ -1106,6 +1184,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       await get().hydrateFromSave(slot);
       set({ titleScreenOpen: false });
     }
+    // Daily bonus: once per calendar day per yard, a beat after the yard opens.
+    setTimeout(() => {
+      const st = get();
+      if (st.initialized && !st.titleScreenOpen) st.claimDailyBonus();
+    }, 2500);
     return true;
   },
 
@@ -1147,12 +1230,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Jobs, achievements and promotions are announced (card + sound + haptic)
     // by the juice layer (ui/JuiceLayer.tsx), which diffs the store. Campaign
     // objectives get a toast here, after any action toast has had time to read.
-    obj.newlyClaimed.forEach((o, i) =>
+    if (obj.newlyClaimed.length)
       setTimeout(
-        () => get().showToast(`OBJECTIVE COMPLETE: ${o.title} · +$${o.rewardCash} +${o.rewardXp} XP`),
-        1200 + i * 2600
-      )
-    );
+        () =>
+          obj.newlyClaimed.forEach((o) =>
+            get().showToast(`OBJECTIVE COMPLETE: ${o.title} · +$${o.rewardCash} +${o.rewardXp} XP`, 'reward')
+          ),
+        1200
+      );
     scheduleAutosave(get);
   },
 
@@ -1380,9 +1465,18 @@ export const useGameStore = create<GameState>((set, get) => ({
         ? s.marketForecast
         : generateMarketForecast(s.marketMultipliers);
 
+    // Shift quota stars -> bell bonus, and the Yard Rank ladder (rewards paid once).
+    const stars = shiftStars(s.dailyStats.grossSales, s.dayNumber);
+    const starBonus = shiftStarBonus(stars, s.dayNumber);
+    const rankStep = applyShiftStars(s.yardRank, stars);
+    const rankCash = rankStep.newRanks.reduce((a, r) => a + r.rewardCash, 0);
+    const rankRep = rankStep.newRanks.reduce((a, r) => a + r.rewardRep, 0);
+    const rankNow = yardRankFor(rankStep.state.totalStars);
+
     const netProfit =
       Math.round(
-        (s.dailyStats.grossSales -
+        (s.dailyStats.grossSales +
+          starBonus.cash -
           s.dailyStats.scrapPurchases -
           s.dailyStats.vehiclePurchases -
           s.dailyStats.operatingExpenses -
@@ -1392,7 +1486,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     audioEngine.playShiftBell();
     set({
-      cash: Math.max(0, Math.round((s.cash - upkeepCharged) * 100) / 100),
+      cash: Math.max(0, Math.round((s.cash - upkeepCharged + starBonus.cash + rankCash) * 100) / 100),
+      xp: s.xp + starBonus.xp,
+      reputation: s.reputation + rankRep,
+      yardRank: rankStep.state,
       endOfDaySummary: {
         dayCompleted: s.dayNumber,
         grossSales: s.dailyStats.grossSales,
@@ -1403,6 +1500,18 @@ export const useGameStore = create<GameState>((set, get) => ({
         netProfit,
         kgSold: s.dailyStats.kgSold,
         contractsCompleted: s.dailyStats.contractsCompleted,
+        salesCount: s.dailyStats.itemsSoldCount,
+        xpEarnedShift: Math.max(0, s.xp - (s.shiftStartXp ?? 0)),
+        dailyJobsCompleted: s.progression.dailyJobs.jobs.filter((j) => j.completed).length,
+        dailyJobsTotal: s.progression.dailyJobs.jobs.length,
+        stars,
+        quotaTargets: shiftQuotaTargets(s.dayNumber),
+        shiftBonusCash: starBonus.cash,
+        yardRankTitle: rankNow.rank.title,
+        totalStars: rankStep.state.totalStars,
+        nextRankTitle: rankNow.next ? rankNow.next.title : null,
+        nextRankStars: rankNow.next ? rankNow.next.stars : null,
+        newYardRanks: rankStep.newRanks.map((r) => ({ title: r.title, rewardCash: r.rewardCash })),
         forecast,
       },
       endOfDayModalOpen: true,
@@ -1410,7 +1519,29 @@ export const useGameStore = create<GameState>((set, get) => ({
       ledgerModalOpen: false,
     });
     get().markGuideFlag('shift_ended');
+    for (const r of rankStep.newRanks)
+      get().showToast(`YARD RANK UP: ${r.title} · +$${r.rewardCash} +${r.rewardRep} rep`, 'reward');
     scheduleAutosave(get);
+  },
+
+  claimDailyBonus: (now) => {
+    const s = get();
+    const r = claimDailyBonusPure(s.dailyStreak, now ?? new Date());
+    if (!r) return false;
+    set({
+      dailyStreak: r.state,
+      cash: Math.round((s.cash + r.cash) * 100) / 100,
+      xp: s.xp + r.xp,
+      dailyBonusClaim: { seq: (s.dailyBonusClaim?.seq ?? 0) + 1, streak: r.streak, cash: r.cash, xp: r.xp },
+    });
+    get().showToast(
+      r.streak > 1
+        ? `DAILY BONUS · ${r.streak}-day streak · +$${r.cash} +${r.xp} XP`
+        : `DAILY BONUS · +$${r.cash} +${r.xp} XP · come back tomorrow to start a streak`,
+      'reward'
+    );
+    scheduleAutosave(get);
+    return true;
   },
 
   startNextShift: () => {
@@ -1442,6 +1573,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
       endOfDayModalOpen: false,
       endOfDaySummary: null,
+      shiftStartXp: s.xp,
     });
     s.showToast(`Day ${nextDay} shift open! Market prices & mill contracts updated.`);
     scheduleAutosave(get);
@@ -1641,12 +1773,19 @@ export const useGameStore = create<GameState>((set, get) => ({
         achievements: [],
       },
       claimedObjectives: [],
+      shiftStartXp: 0,
+      yardRank: createInitialYardRank(),
+      dailyStreak: createInitialDailyStreak(),
+      dailyBonusClaim: null,
       settings: { ...normalizeSettings(get().settings), doubleSpeed: false },
     });
     const wasInit = get().initialized;
     set({ initialized: true });
     await get().persistNow();
     if (!wasInit) set({ initialized: false });
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = null;
+    set({ toastMessage: null, toastKind: 'info', toastQueue: [] });
     get().showToast('Started fresh Stage 1 yard');
   },
 
@@ -1700,12 +1839,28 @@ export const useGameStore = create<GameState>((set, get) => ({
     scheduleAutosave(get);
   },
 
-  showToast: (msg) => {
-    if (toastTimer) clearTimeout(toastTimer);
-    set({ toastMessage: msg });
-    toastTimer = setTimeout(() => {
-      set({ toastMessage: null });
-    }, 2900);
+  showToast: (msg, kind = 'info') => {
+    const s = get();
+    const current: ToastEntry | null = s.toastMessage
+      ? { message: s.toastMessage, kind: s.toastKind }
+      : null;
+    const res = enqueueToastState(current, s.toastQueue, { message: msg, kind });
+    set({ toastMessage: res.active.message, toastKind: res.active.kind, toastQueue: res.queue });
+    if (!res.replacedActive) return;
+    const arm = (k: ToastKind) => {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        const nx = advanceToastQueue(get().toastQueue);
+        set({
+          toastMessage: nx.active ? nx.active.message : null,
+          toastKind: nx.active ? nx.active.kind : 'info',
+          toastQueue: nx.queue,
+        });
+        if (nx.active) arm(nx.active.kind);
+        else toastTimer = null;
+      }, k === 'reward' ? 2600 : 2900);
+    };
+    arm(res.active.kind);
   },
 
   pickupScrap: (itemId) => {
@@ -1765,10 +1920,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     let sortedBonus = item.sortedBonus;
 
     if (onScale) {
-      const countOnScale = state.items.filter(
-        (i) => i.zone === 'scale' && i.id !== item.id
-      ).length;
-      y = 0.36 + (countOnScale % 4) * 0.12;
+      const slot = nextScaleSlot(
+        state.items
+          .filter((i) => i.zone === 'scale' && i.id !== item.id)
+          .map((i) => [i.position[0], i.position[2]] as [number, number])
+      );
+      finalX = slot[0];
+      y = slot[1];
+      finalZ = slot[2];
       zone = 'scale';
       audioEngine.playScaleBeep();
     } else if (onFoundryCharge) {
@@ -1919,8 +2078,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Attribute revenue from any vehicle-salvaged parts back to vehicle ledger & activeVehicle
     const partRevenueByVehicle: Record<string, number> = {};
+    // Parts, crushed cubes and separated crusher output all count toward the car deal.
     for (const soldItem of playerItemsOnScale) {
-      if (soldItem.partMeta?.vehicleId) {
+      const vid =
+        soldItem.partMeta?.vehicleId ?? soldItem.crushedShellMeta?.vehicleId ?? soldItem.sourceVehicleId;
+      if (vid) {
         const val = computeEffectiveItemResaleValue(
           soldItem.grade,
           soldItem.weightKg,
@@ -1929,12 +2091,12 @@ export const useGameStore = create<GameState>((set, get) => ({
             sortedBonus: soldItem.sortedBonus,
             contaminationRate: soldItem.contaminationRate ?? 0,
             contaminationType: soldItem.contaminationType ?? 'none',
-            partConditionPct: soldItem.partMeta.conditionPct,
+            partConditionPct: soldItem.partMeta?.conditionPct,
+            compressionQualityPct: soldItem.crushedShellMeta?.compressionQualityPct,
             wireCondition: soldItem.wireCondition,
           }
         );
-        partRevenueByVehicle[soldItem.partMeta.vehicleId] =
-          (partRevenueByVehicle[soldItem.partMeta.vehicleId] ?? 0) + val;
+        partRevenueByVehicle[vid] = (partRevenueByVehicle[vid] ?? 0) + val;
       }
     }
 
@@ -1960,7 +2122,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         revenueFromSoldParts: nextRev,
         realizedProfit:
           Math.round(
-            (nextRev - rec.purchasePrice - rec.dismantlingExpenses - rec.disposalExpenses) *
+            (nextRev -
+              rec.purchasePrice -
+              rec.dismantlingExpenses -
+              rec.disposalExpenses -
+              (rec.crushingExpenses ?? 0)) *
               100
           ) / 100,
       };
@@ -1988,7 +2154,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (contractEval.completedTitles.length > 0) {
       audioEngine.playContractComplete();
     }
-    emitParticles('cash', [SCALE_ZONE.center[0], 0.45, SCALE_ZONE.center[2]], 16);
+    // Bigger sales throw more cash confetti (JuiceLayer adds the banner + sound).
+    emitParticles('cash', [SCALE_ZONE.center[0], 0.45, SCALE_ZONE.center[2]], 16 + bigSaleTier(totalPayout) * 12);
 
     set({
       cash: Math.round((state.cash + totalPayout) * 100) / 100,
@@ -2501,6 +2668,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
 
     const wSpec = WIRE_CONDITION_SPECS[wireCondition];
+    lastWireLoadAt = Date.now();
     state.showToast(`Loaded ${wSpec.label} (${item.weightKg.toFixed(1)} kg) into chute`);
     scheduleAutosave(get);
     return true;
@@ -2510,6 +2678,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     const ws = state.wireStripper;
     if (!ws.loadedWire) return;
+    // "Unload Spool" appears where LOAD WIRE was: a double tap (or a tap that
+    // lands on a slow frame) must not eject the spool that was just loaded.
+    if (Date.now() - lastWireLoadAt < 900) return;
     if (ws.status === 'running') {
       state.showToast('Stop the machine before unloading wire');
       return;
@@ -2873,6 +3044,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playWheelClick();
     set({
       cash: Math.round((state.cash - cost) * 100) / 100,
+      dailyStats: withOpex(state.dailyStats, cost),
       wireStripper: {
         ...ws,
         conditionPct: 100,
@@ -3451,6 +3623,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playWheelClick();
     set({
       cash: Math.round((state.cash - cost) * 100) / 100,
+      dailyStats: withOpex(state.dailyStats, cost),
       hydraulicBaler: {
         ...hb,
         conditionPct: 100,
@@ -3941,6 +4114,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       };
       set({
         cash: Math.round((state.cash - fee + credit) * 100) / 100,
+        dailyStats: withOpex(state.dailyStats, fee, credit),
         xp: state.xp + 6,
         activeVehicle: { ...v, fluids: nextFluids },
         vehicleHistory: state.vehicleHistory.map((rec) =>
@@ -3955,7 +4129,8 @@ export const useGameStore = create<GameState>((set, get) => ({
                       credit -
                       rec.purchasePrice -
                       rec.dismantlingExpenses -
-                      (rec.disposalExpenses + fee)) *
+                      (rec.disposalExpenses + fee) -
+                      (rec.crushingExpenses ?? 0)) *
                       100
                   ) / 100,
               }
@@ -3987,6 +4162,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
     set({
       cash: Math.round((state.cash - fee) * 100) / 100,
+      dailyStats: withOpex(state.dailyStats, fee),
       xp: state.xp + 6,
       activeVehicle: { ...v, fluids: nextFluids },
       vehicleHistory: state.vehicleHistory.map((rec) =>
@@ -3999,7 +4175,8 @@ export const useGameStore = create<GameState>((set, get) => ({
                   (rec.revenueFromSoldParts -
                     rec.purchasePrice -
                     rec.dismantlingExpenses -
-                    (rec.disposalExpenses + fee)) *
+                    (rec.disposalExpenses + fee) -
+                      (rec.crushingExpenses ?? 0)) *
                     100
                 ) / 100,
             }
@@ -4648,6 +4825,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         owner: 'player',
         contaminationRate: spec.contaminationRate,
         contaminationType: spec.contaminationType,
+        sourceVehicleId: output.vehicleId,
       });
     });
 
@@ -4725,6 +4903,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       vehicleCrusher: {
         ...cur,
         conditionPct: 100,
@@ -4938,6 +5117,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         parkingBrake: true,
       },
     });
+    resetForkliftInputs();
     state.showToast('Exited forklift cabin.');
     scheduleAutosave(get);
     return true;
@@ -5117,7 +5297,15 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     haptic(20);
 
+    const scaleTaken: Array<[number, number]> = state.items
+      .filter((i) => i.zone === 'scale' && !load.itemIds.includes(i.id))
+      .map((i) => [i.position[0], i.position[2]]);
     const updatedItems = state.items.map((i, idx) => {
+      if (load.itemIds.includes(i.id) && targetZone === 'scale') {
+        const slot = nextScaleSlot(scaleTaken);
+        scaleTaken.push([slot[0], slot[2]]);
+        return { ...i, zone: targetZone, position: slot };
+      }
       if (load.itemIds.includes(i.id)) {
         const offsetX = targetZone === 'foundry_ingot_pallet' ? ((idx % 3) - 1) * 0.32 : 0;
         const offsetZ = targetZone === 'foundry_ingot_pallet' ? (Math.floor(idx / 3) % 2) * 0.32 - 0.16 : 0;
@@ -5162,6 +5350,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       forklift: {
         ...cur,
         fuelLiters: FORKLIFT_CONFIG.fuelCapacityLiters,
@@ -5184,6 +5373,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       forklift: {
         ...cur,
         conditionPct: 100,
@@ -5916,6 +6106,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       foundry: {
         ...cur,
         conditionPct: 100,

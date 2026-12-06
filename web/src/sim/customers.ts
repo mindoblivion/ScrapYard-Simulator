@@ -1,5 +1,6 @@
 import {
   MATERIAL_REGISTRY,
+  MIDGAME_GATE_GRADES,
   computeEffectiveItemResaleValue,
   icwGradeLabel,
   isItemMagnetic,
@@ -218,6 +219,8 @@ export function generateCustomerDelivery(
     'ferrous_steel',
     'insulated_copper_wire',
   ];
+  // Established yards get new scrap at the gate (stainless from day 3, radiators from day 5).
+  for (const g of MIDGAME_GATE_GRADES) if (dayNumber >= g.fromDay) allGrades.push(g.grade);
 
   const specs: CustomerDeliveryItemSpec[] = [];
   const worldItems: ScrapItemState[] = [];

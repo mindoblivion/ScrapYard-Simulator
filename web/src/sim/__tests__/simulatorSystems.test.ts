@@ -131,8 +131,12 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     expect(mid.endOfDayModalOpen).toBe(true);
     expect(mid.endOfDaySummary).not.toBeNull();
     expect(mid.endOfDaySummary!.upkeepCharged).toBe(20);
-    expect(mid.cash).toBeCloseTo(980, 2);
-    expect(mid.endOfDaySummary!.netProfit).toBeCloseTo(420 - 120 - 30 - 20, 2);
+    // $420 gross clears day 1's 1-star quota: the bell bonus is paid on top (v1 content).
+    expect(mid.endOfDaySummary!.stars).toBe(1);
+    const bonus = mid.endOfDaySummary!.shiftBonusCash!;
+    expect(bonus).toBeGreaterThan(0);
+    expect(mid.cash).toBeCloseTo(980 + bonus, 2);
+    expect(mid.endOfDaySummary!.netProfit).toBeCloseTo(420 + bonus - 120 - 30 - 20, 2);
 
     const oldCu = mid.marketMultipliers.bare_bright_copper;
     useGameStore.getState().startNextShift();

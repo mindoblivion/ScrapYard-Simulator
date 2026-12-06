@@ -73,6 +73,8 @@ describe('Phase 4B — Copper & Aluminum Foundry, Smelting, Casting & Logistics'
         copper_ingot: 1,
         aluminum_ingot: 1,
         foundry_slag: 1,
+        stainless_steel: 1,
+        copper_radiator: 1,
       },
       items: [],
       activeCustomer: null,
