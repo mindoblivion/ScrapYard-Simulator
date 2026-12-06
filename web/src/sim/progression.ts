@@ -80,6 +80,7 @@ export function materialFamily(grade: MetalGradeId): MaterialFamily {
     case 'crushed_vehicle_shell':
       return 'ferrous';
     case 'brass_valve':
+    case 'copper_radiator':
       return 'brass';
     case 'auto_battery':
     case 'catalytic_converter':

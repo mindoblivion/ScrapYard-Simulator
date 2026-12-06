@@ -1,6 +1,7 @@
 import { getCareerProgress } from './career';
 import { ACHIEVEMENTS } from './progression';
 import type { ProgressionState } from './progression';
+import { BIG_SALE_TIERS, bigSaleTier } from './yardRank';
 
 /**
  * "Juice" events (cash pop-ups, level-up celebration, achievement / job cards)
@@ -11,7 +12,9 @@ export type JuiceEvent =
   | { kind: 'cash'; amount: number }
   | { kind: 'levelup'; level: number; rank: string; rankedUp: boolean }
   | { kind: 'achievement'; title: string; xp: number }
-  | { kind: 'job'; label: string; cash: number; xp: number };
+  | { kind: 'job'; label: string; cash: number; xp: number }
+  | { kind: 'bigsale'; tier: 1 | 2 | 3; label: string; amount: number; kg: number }
+  | { kind: 'daily'; streak: number; cash: number; xp: number };
 
 export interface JuiceSnapshot {
   initialized: boolean;
@@ -22,6 +25,9 @@ export interface JuiceSnapshot {
   xp: number;
   dayNumber: number;
   progression: ProgressionState;
+  /** Optional so older callers/tests that build snapshots by hand still type-check. */
+  lastSaleReceipt?: { id: number; payout: number; weightKg: number } | null;
+  dailyBonusClaim?: { seq: number; streak: number; cash: number; xp: number } | null;
 }
 
 export function diffJuice(prev: JuiceSnapshot, next: JuiceSnapshot): JuiceEvent[] {
@@ -34,6 +40,16 @@ export function diffJuice(prev: JuiceSnapshot, next: JuiceSnapshot): JuiceEvent[
   const a = getCareerProgress(prev.xp);
   const b = getCareerProgress(next.xp);
   if (b.level > a.level) out.push({ kind: 'levelup', level: b.level, rank: b.rank.title, rankedUp: b.rank.title !== a.rank.title });
+  const sale = next.lastSaleReceipt;
+  if (sale && sale.id !== prev.lastSaleReceipt?.id) {
+    const tier = bigSaleTier(sale.payout);
+    if (tier !== 0)
+      out.push({ kind: 'bigsale', tier, label: BIG_SALE_TIERS[tier - 1].label, amount: sale.payout, kg: sale.weightKg });
+  }
+  const daily = next.dailyBonusClaim;
+  if (daily && daily.seq !== prev.dailyBonusClaim?.seq) {
+    out.push({ kind: 'daily', streak: daily.streak, cash: daily.cash, xp: daily.xp });
+  }
   if (prev.progression !== next.progression) {
     const had = new Set(prev.progression.achievements.map((x) => x.id));
     for (const u of next.progression.achievements) {

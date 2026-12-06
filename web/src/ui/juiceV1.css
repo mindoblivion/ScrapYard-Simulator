@@ -1,0 +1,61 @@
+/* v1 content: big-sale celebration + daily bonus card (own file so the shared
+   stylesheet stays untouched). Reduce-motion turns the animations off. */
+.bigsale-burst {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 26px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 30%, rgba(74, 222, 128, 0.32), rgba(16, 22, 20, 0.92) 70%);
+  border: 2px solid rgba(74, 222, 128, 0.85);
+  color: #bbf7d0;
+  box-shadow: 0 0 36px rgba(74, 222, 128, 0.35);
+  animation: bigsale-in 2.6s ease-out forwards;
+  overflow: hidden;
+}
+.bigsale-burst.t2 { border-color: rgba(251, 191, 36, 0.9); color: #fde68a; box-shadow: 0 0 46px rgba(251, 191, 36, 0.4);
+  background: radial-gradient(circle at 50% 30%, rgba(251, 191, 36, 0.36), rgba(24, 22, 16, 0.92) 70%); }
+.bigsale-burst.t3 { border-color: rgba(248, 113, 113, 0.95); color: #fecaca; box-shadow: 0 0 60px rgba(248, 113, 113, 0.45);
+  background: radial-gradient(circle at 50% 30%, rgba(248, 113, 113, 0.38), rgba(26, 16, 16, 0.94) 70%); }
+.bigsale-label {
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+.bigsale-amount {
+  font-size: calc(30px * var(--text-scale, 1));
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+.bigsale-kg {
+  font-size: calc(11px * var(--text-scale, 1));
+  opacity: 0.85;
+}
+@keyframes bigsale-in {
+  0% { transform: translateX(-50%) scale(0.5); opacity: 0; }
+  12% { transform: translateX(-50%) scale(1.12); opacity: 1; }
+  22% { transform: translateX(-50%) scale(1); }
+  80% { opacity: 1; }
+  100% { transform: translateX(-50%) translateY(-18px); opacity: 0; }
+}
+.juice-card.daily {
+  border-color: rgba(96, 165, 250, 0.7);
+  color: #bfdbfe;
+}
+.streak-dots { display: flex; gap: 3px; margin-top: 3px; }
+.streak-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.streak-dots i.on { background: #60a5fa; }
+.eod-stars { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.eod-stars .star { font-size: calc(20px * var(--text-scale, 1)); color: rgba(255, 255, 255, 0.2); line-height: 1; }
+.eod-stars .star.on { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.6); }
+.eod-rank { font-size: calc(12px * var(--text-scale, 1)); opacity: 0.9; }
+.objective-chip-quota { font-size: 10px; line-height: 1.1; color: var(--text-muted, #cbd5e1); white-space: nowrap; }
+.objective-chip-quota .q-stars { color: #fbbf24; letter-spacing: 1px; }
+.objective-chip-quota .q-off { color: rgba(255, 255, 255, 0.22); }

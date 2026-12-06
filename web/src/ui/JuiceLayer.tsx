@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Award, BadgeCheck, TrendingUp } from 'lucide-react';
+import { Award, BadgeCheck, CalendarCheck, TrendingUp } from 'lucide-react';
+import './juiceV1.css';
 import { haptic, useGameStore } from '../sim/store';
 import { audioEngine } from '../sim/audio';
 import { diffJuice, type JuiceEvent, type JuiceSnapshot } from '../sim/juice';
@@ -21,6 +22,8 @@ function snap(s: ReturnType<typeof useGameStore.getState>): JuiceSnapshot {
     xp: s.xp,
     dayNumber: s.dayNumber,
     progression: s.progression,
+    lastSaleReceipt: s.lastSaleReceipt,
+    dailyBonusClaim: s.dailyBonusClaim,
   };
 }
 
@@ -34,6 +37,7 @@ export function JuiceLayer() {
   const [pops, setPops] = useState<Shown[]>([]);
   const [cards, setCards] = useState<Shown[]>([]);
   const [level, setLevel] = useState<Shown | null>(null);
+  const [sale, setSale] = useState<Shown | null>(null);
 
   useEffect(() => {
     let prev = snap(useGameStore.getState());
@@ -54,12 +58,18 @@ export function JuiceLayer() {
           audioEngine.playLevelUp();
           haptic(45);
           later(() => setLevel((l) => (l?.id === item.id ? null : l)), 3200);
+        } else if (ev.kind === 'bigsale') {
+          setSale(item);
+          if (ev.tier >= 2) audioEngine.playLevelUp();
+          else audioEngine.playJobDone();
+          haptic(ev.tier >= 3 ? 60 : ev.tier === 2 ? 40 : 26);
+          later(() => setSale((x) => (x?.id === item.id ? null : x)), 2600);
         } else {
           const d = cardDelay;
           cardDelay += 900;
           later(() => {
             setCards((c) => [...c.slice(-2), item]);
-            if (ev.kind === 'achievement') audioEngine.playAchievement();
+            if (ev.kind === 'achievement' || ev.kind === 'daily') audioEngine.playAchievement();
             else audioEngine.playJobDone();
             haptic(ev.kind === 'achievement' ? 30 : 22);
           }, 400 + d);
@@ -92,6 +102,13 @@ export function JuiceLayer() {
           <div className="levelup-sub">{level.ev.rankedUp ? `Promoted: ${level.ev.rank}` : level.ev.rank}</div>
         </div>
       )}
+      {sale && sale.ev.kind === 'bigsale' && (
+        <div className={`bigsale-burst t${sale.ev.tier}`} data-testid="bigsale" role="status">
+          <div className="bigsale-label">{sale.ev.label}</div>
+          <div className="bigsale-amount tabular">+${sale.ev.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          <div className="bigsale-kg tabular">{sale.ev.kg.toFixed(1)} kg across the scale</div>
+        </div>
+      )}
       <div className="juice-cards" aria-live="polite">
         {cards.map(({ id, ev }) =>
           ev.kind === 'achievement' ? (
@@ -111,6 +128,21 @@ export function JuiceLayer() {
                 <strong>{ev.label}</strong>
                 <span>
                   +${ev.cash} · +{ev.xp} XP
+                </span>
+              </div>
+            </div>
+          ) : ev.kind === 'daily' ? (
+            <div key={id} className="juice-card daily" data-testid="daily-toast">
+              <CalendarCheck size={22} />
+              <div>
+                <small>{ev.streak > 1 ? `DAILY BONUS · ${ev.streak}-DAY STREAK` : 'DAILY BONUS'}</small>
+                <strong>
+                  +${ev.cash} · +{ev.xp} XP
+                </strong>
+                <span className="streak-dots" aria-label={`Streak day ${Math.min(ev.streak, 7)} of 7`}>
+                  {Array.from({ length: 7 }, (_, i) => (
+                    <i key={i} className={i < Math.min(ev.streak, 7) ? 'on' : ''} />
+                  ))}
                 </span>
               </div>
             </div>

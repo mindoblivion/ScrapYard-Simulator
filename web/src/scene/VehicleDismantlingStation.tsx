@@ -13,6 +13,7 @@ import {
   type VehicleComponentId,
   type VehicleInspectionZoneId,
   type VehicleState,
+  vehicleVariantOf,
 } from '../sim/vehicles';
 import { getHazardStripeTexture } from './textures';
 import { getBrushedSteelSet, getConcreteSet, getPaintedMetalSet } from './pbr';
@@ -117,7 +118,7 @@ function CrestlineSedanMesh({
   const crashEm = isPartEmissive('damage', 'aluminum_parts');
 
   return (
-    <group position={vehicle.position} rotation={[0, vehicle.rotationY, 0]}>
+    <group position={vehicle.position} rotation={[0, vehicle.rotationY, 0]} scale={vehicleVariantOf(vehicle).meshScale}>
       {/* Jack Stands visible in dismantling bay when wheels are removed */}
       {vehicle.location === 'dismantling_bay' && allWheelsOff && (
         <group>

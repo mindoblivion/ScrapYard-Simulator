@@ -51,7 +51,7 @@ import {
   type CameraMode,
   type EquippedTool,
   type GameSettings,
-  type SaveDataV10,
+  type SaveDataV11,
   type SavePayload,
   type SaveSlot,
   type ScrapItemState,
@@ -191,6 +191,21 @@ import {
   type ToastKind,
 } from './simulatorSystems';
 import { detectPromotion, getCareerProgress } from './career';
+import {
+  applyShiftStars,
+  bigSaleTier,
+  claimDailyBonus as claimDailyBonusPure,
+  createInitialDailyStreak,
+  createInitialYardRank,
+  normalizeDailyStreak,
+  normalizeYardRank,
+  shiftQuotaTargets,
+  shiftStarBonus,
+  shiftStars,
+  yardRankFor,
+  type DailyStreakState,
+  type YardRankState,
+} from './yardRank';
 
 
 export type InteractTarget =
@@ -377,6 +392,8 @@ const DEFAULT_MULTIPLIERS: Record<MetalGradeId, number> = {
   copper_ingot: 1.0,
   aluminum_ingot: 1.0,
   foundry_slag: 1.0,
+  stainless_steel: 1.0,
+  copper_radiator: 1.0,
 };
 
 export { DEFAULT_SETTINGS, normalizeSettings } from './settingsModel';
@@ -425,6 +442,14 @@ export interface GameState {
   toastQueue: ToastEntry[];
   /** XP at the start of the current shift (End-of-Day report shows the delta). */
   shiftStartXp: number;
+  /** Shift quota stars + Yard Rank ladder (v1 content). */
+  yardRank: YardRankState;
+  /** Daily bonus streak (calendar days). */
+  dailyStreak: DailyStreakState;
+  /** Last daily bonus paid this session (JuiceLayer card); seq bumps per claim. */
+  dailyBonusClaim: { seq: number; streak: number; cash: number; xp: number } | null;
+  /** Pays today's daily bonus once per calendar day (called when a yard opens). */
+  claimDailyBonus: (now?: Date) => boolean;
   pauseMenuOpen: boolean;
   /** Character customizer screen (opened from the pause menu). Pauses input. */
   customizerOpen: boolean;
@@ -671,7 +696,7 @@ export interface GameState {
 }
 
 /** Everything that goes into a save, from live state (one place for persist + export). */
-export function buildSaveData(s: GameState): SaveDataV10 {
+export function buildSaveData(s: GameState): SaveDataV11 {
   return {
     cash: s.cash,
     reputation: s.reputation,
@@ -711,11 +736,14 @@ export function buildSaveData(s: GameState): SaveDataV10 {
     lifetimeStats: s.lifetimeStats,
     progression: s.progression,
     claimedObjectives: s.claimedObjectives,
+    shiftStartXp: s.shiftStartXp,
+    yardRank: s.yardRank,
+    dailyStreak: s.dailyStreak,
   };
 }
 
 /** Live-state fields for a loaded save (hydrate + import share this). */
-export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
+export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
   // Re-anchor positions from saves made before the zoned yard layout
   const d = relayoutSavedState(raw);
   const lifetimeStats = normalizeLifetimeStats(d.lifetimeStats);
@@ -772,6 +800,10 @@ export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
     lifetimeStats,
     progression: normalizeProgression(d.progression, metrics),
     claimedObjectives: normalizeClaimedObjectives(d.claimedObjectives),
+    shiftStartXp:
+      typeof raw.shiftStartXp === 'number' && raw.shiftStartXp <= d.xp ? raw.shiftStartXp : d.xp,
+    yardRank: normalizeYardRank(raw.yardRank),
+    dailyStreak: normalizeDailyStreak(raw.dailyStreak),
   };
 }
 
@@ -793,6 +825,7 @@ function withOpex(stats: ShiftDailyStats, cost: number, credit = 0): ShiftDailyS
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSortAccum = 0;
+let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
 export const AUTO_SORT_INTERVAL_SEC = 4;
 let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1049,6 +1082,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   toastKind: 'info',
   toastQueue: [],
   shiftStartXp: 0,
+  yardRank: createInitialYardRank(),
+  dailyStreak: createInitialDailyStreak(),
+  dailyBonusClaim: null,
   pauseMenuOpen: false,
   customizerOpen: false,
   playerAppearance: { ...DEFAULT_PLAYER_APPEARANCE },
@@ -1147,6 +1183,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       await get().hydrateFromSave(slot);
       set({ titleScreenOpen: false });
     }
+    // Daily bonus: once per calendar day per yard, a beat after the yard opens.
+    setTimeout(() => {
+      const st = get();
+      if (st.initialized && !st.titleScreenOpen) st.claimDailyBonus();
+    }, 2500);
     return true;
   },
 
@@ -1423,9 +1464,18 @@ export const useGameStore = create<GameState>((set, get) => ({
         ? s.marketForecast
         : generateMarketForecast(s.marketMultipliers);
 
+    // Shift quota stars -> bell bonus, and the Yard Rank ladder (rewards paid once).
+    const stars = shiftStars(s.dailyStats.grossSales, s.dayNumber);
+    const starBonus = shiftStarBonus(stars, s.dayNumber);
+    const rankStep = applyShiftStars(s.yardRank, stars);
+    const rankCash = rankStep.newRanks.reduce((a, r) => a + r.rewardCash, 0);
+    const rankRep = rankStep.newRanks.reduce((a, r) => a + r.rewardRep, 0);
+    const rankNow = yardRankFor(rankStep.state.totalStars);
+
     const netProfit =
       Math.round(
-        (s.dailyStats.grossSales -
+        (s.dailyStats.grossSales +
+          starBonus.cash -
           s.dailyStats.scrapPurchases -
           s.dailyStats.vehiclePurchases -
           s.dailyStats.operatingExpenses -
@@ -1435,7 +1485,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     audioEngine.playShiftBell();
     set({
-      cash: Math.max(0, Math.round((s.cash - upkeepCharged) * 100) / 100),
+      cash: Math.max(0, Math.round((s.cash - upkeepCharged + starBonus.cash + rankCash) * 100) / 100),
+      xp: s.xp + starBonus.xp,
+      reputation: s.reputation + rankRep,
+      yardRank: rankStep.state,
       endOfDaySummary: {
         dayCompleted: s.dayNumber,
         grossSales: s.dailyStats.grossSales,
@@ -1450,6 +1503,14 @@ export const useGameStore = create<GameState>((set, get) => ({
         xpEarnedShift: Math.max(0, s.xp - (s.shiftStartXp ?? 0)),
         dailyJobsCompleted: s.progression.dailyJobs.jobs.filter((j) => j.completed).length,
         dailyJobsTotal: s.progression.dailyJobs.jobs.length,
+        stars,
+        quotaTargets: shiftQuotaTargets(s.dayNumber),
+        shiftBonusCash: starBonus.cash,
+        yardRankTitle: rankNow.rank.title,
+        totalStars: rankStep.state.totalStars,
+        nextRankTitle: rankNow.next ? rankNow.next.title : null,
+        nextRankStars: rankNow.next ? rankNow.next.stars : null,
+        newYardRanks: rankStep.newRanks.map((r) => ({ title: r.title, rewardCash: r.rewardCash })),
         forecast,
       },
       endOfDayModalOpen: true,
@@ -1457,7 +1518,29 @@ export const useGameStore = create<GameState>((set, get) => ({
       ledgerModalOpen: false,
     });
     get().markGuideFlag('shift_ended');
+    for (const r of rankStep.newRanks)
+      get().showToast(`YARD RANK UP: ${r.title} · +$${r.rewardCash} +${r.rewardRep} rep`, 'reward');
     scheduleAutosave(get);
+  },
+
+  claimDailyBonus: (now) => {
+    const s = get();
+    const r = claimDailyBonusPure(s.dailyStreak, now ?? new Date());
+    if (!r) return false;
+    set({
+      dailyStreak: r.state,
+      cash: Math.round((s.cash + r.cash) * 100) / 100,
+      xp: s.xp + r.xp,
+      dailyBonusClaim: { seq: (s.dailyBonusClaim?.seq ?? 0) + 1, streak: r.streak, cash: r.cash, xp: r.xp },
+    });
+    get().showToast(
+      r.streak > 1
+        ? `DAILY BONUS · ${r.streak}-day streak · +$${r.cash} +${r.xp} XP`
+        : `DAILY BONUS · +$${r.cash} +${r.xp} XP · come back tomorrow to start a streak`,
+      'reward'
+    );
+    scheduleAutosave(get);
+    return true;
   },
 
   startNextShift: () => {
@@ -1689,6 +1772,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         achievements: [],
       },
       claimedObjectives: [],
+      shiftStartXp: 0,
+      yardRank: createInitialYardRank(),
+      dailyStreak: createInitialDailyStreak(),
+      dailyBonusClaim: null,
       settings: { ...normalizeSettings(get().settings), doubleSpeed: false },
     });
     const wasInit = get().initialized;
@@ -2059,7 +2146,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (contractEval.completedTitles.length > 0) {
       audioEngine.playContractComplete();
     }
-    emitParticles('cash', [SCALE_ZONE.center[0], 0.45, SCALE_ZONE.center[2]], 16);
+    // Bigger sales throw more cash confetti (JuiceLayer adds the banner + sound).
+    emitParticles('cash', [SCALE_ZONE.center[0], 0.45, SCALE_ZONE.center[2]], 16 + bigSaleTier(totalPayout) * 12);
 
     set({
       cash: Math.round((state.cash + totalPayout) * 100) / 100,
@@ -2572,6 +2660,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
 
     const wSpec = WIRE_CONDITION_SPECS[wireCondition];
+    lastWireLoadAt = Date.now();
     state.showToast(`Loaded ${wSpec.label} (${item.weightKg.toFixed(1)} kg) into chute`);
     scheduleAutosave(get);
     return true;
@@ -2581,6 +2670,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     const ws = state.wireStripper;
     if (!ws.loadedWire) return;
+    // "Unload Spool" appears where LOAD WIRE was: a double tap (or a tap that
+    // lands on a slow frame) must not eject the spool that was just loaded.
+    if (Date.now() - lastWireLoadAt < 900) return;
     if (ws.status === 'running') {
       state.showToast('Stop the machine before unloading wire');
       return;

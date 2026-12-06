@@ -69,6 +69,8 @@ describe('Phase 2A: Customer Deliveries, Inspection & Purchasing', () => {
       copper_ingot: 1,
       aluminum_ingot: 1,
       foundry_slag: 1,
+      stainless_steel: 1,
+      copper_radiator: 1,
     };
     const cleanVal = computeEffectiveItemResaleValue('copper_pipe', 4.0, mults, {
       contaminationRate: 0,

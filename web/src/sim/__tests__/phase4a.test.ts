@@ -544,6 +544,8 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
           copper_ingot: 1.0,
           aluminum_ingot: 1.0,
           foundry_slag: 1.0,
+          stainless_steel: 1.0,
+          copper_radiator: 1.0,
         },
         items: [],
         activeCustomer: null,

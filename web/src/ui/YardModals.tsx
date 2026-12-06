@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ShiftQuotaPanel } from './ShiftQuotaPanel';
 import {
   ArrowUpCircle,
   CircleHelp,
@@ -128,6 +129,8 @@ export function YardModals() {
                 <X size={20} />
               </button>
             </div>
+
+            <ShiftQuotaPanel summary={endOfDaySummary} />
 
             <div className="eod-ledger-rows">
               <div className="eod-row">
