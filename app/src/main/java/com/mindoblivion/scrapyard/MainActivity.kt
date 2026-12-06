@@ -307,35 +307,59 @@ private fun ScrapYardWebHost(
 
             addJavascriptInterface(bridge, "AndroidBridge")
 
+            // Edge-to-edge (targetSdk 36): the page draws under the status bar, the
+            // display cutout / punch-hole and the gesture-nav strip. Many WebView
+            // builds still report env(safe-area-inset-*) as 0, so the host bridges
+            // the real insets into CSS as --android-safe-*; styles.css takes
+            // max(env(), bridged) so newer WebViews that do report env() are not
+            // counted twice. Values are CSS px (dp).
+            var lastSafeArea = ""
             val injectSafeArea: (WindowInsetsCompat) -> Unit = { insets ->
               val bars =
                   insets.getInsets(
                       WindowInsetsCompat.Type.systemBars() or
                           WindowInsetsCompat.Type.displayCutout()
                   )
+              // The nav bar is hidden (swipe to show), but gesture navigation keeps a
+              // home-gesture strip at the bottom; keep HUD buttons out of it, capped
+              // at 24dp so 3-button devices don't lose a whole bar's height.
+              val gestures = insets.getInsets(WindowInsetsCompat.Type.mandatorySystemGestures())
               val density = context.resources.displayMetrics.density
-              val top = (bars.top / density)
-              val right = (bars.right / density)
-              val bottom = (bars.bottom / density)
-              val left = (bars.left / density)
-              val js =
-                  """
-                  (function(){
-                    var r = document.documentElement;
-                    if (!r) return;
-                    r.style.setProperty('--safe-top', '${top}px');
-                    r.style.setProperty('--safe-right', '${right}px');
-                    r.style.setProperty('--safe-bottom', '${bottom}px');
-                    r.style.setProperty('--safe-left', '${left}px');
-                  })();
-                  """
-                      .trimIndent()
-              post { evaluateJavascript(js, null) }
+              val capPx = (24f * density).toInt()
+              val top = Math.round(bars.top / density)
+              val right = Math.round(bars.right / density)
+              val bottom = Math.round(maxOf(bars.bottom, minOf(gestures.bottom, capPx)) / density)
+              val left = Math.round(bars.left / density)
+              val key = "$top,$right,$bottom,$left"
+              if (key != lastSafeArea) {
+                lastSafeArea = key
+                val js =
+                    """
+                    (function(){
+                      var r = document.documentElement;
+                      if (!r) return;
+                      r.style.setProperty('--android-safe-top', '${top}px');
+                      r.style.setProperty('--android-safe-right', '${right}px');
+                      r.style.setProperty('--android-safe-bottom', '${bottom}px');
+                      r.style.setProperty('--android-safe-left', '${left}px');
+                      window.__androidSafeArea = { top: $top, right: $right, bottom: $bottom, left: $left };
+                    })();
+                    """
+                        .trimIndent()
+                post { evaluateJavascript(js, null) }
+              }
             }
 
             ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
               injectSafeArea(insets)
               insets
+            }
+            // Compose's AndroidView doesn't always forward insets to the child view,
+            // and a 180-degree flip (sensorLandscape, configChanges handled) moves the
+            // punch-hole to the other side without a new config; re-read the root
+            // insets whenever the WebView is laid out again.
+            addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+              ViewCompat.getRootWindowInsets(v)?.let(injectSafeArea)
             }
 
             webChromeClient =
@@ -354,6 +378,8 @@ private fun ScrapYardWebHost(
 
                   override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
+                    // A fresh page has no inline vars yet: force a re-send.
+                    lastSafeArea = ""
                     ViewCompat.getRootWindowInsets(this@apply)?.let(injectSafeArea)
                     onPageReady()
                   }
