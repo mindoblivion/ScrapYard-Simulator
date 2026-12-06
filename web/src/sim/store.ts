@@ -146,6 +146,7 @@ import {
   type FoundryState,
 } from './foundry';
 import { emitParticles } from './particleEvents';
+import { resetForkliftInputs } from '../input/inputState';
 import { resolveYardCircleCollision } from './yardCollision';
 import {
   FORKLIFT_PARK_POS,
@@ -184,6 +185,10 @@ import {
   computeGuideRewardPayout,
   type GuideFlag,
   computeShiftChecklist,
+  enqueueToastState,
+  advanceToastQueue,
+  type ToastEntry,
+  type ToastKind,
 } from './simulatorSystems';
 import { detectPromotion, getCareerProgress } from './career';
 
@@ -257,6 +262,23 @@ export const SCALE_ZONE = {
   halfW: 1.15,
   halfD: 0.95,
 };
+
+/** Distinct deck slots on the platform scale (3 x 3 grid, then stacked layers)
+ *  so dropped pieces never sit on the same spot. `taken` are the xz positions
+ *  already on the deck; returns the first free slot. */
+const SCALE_SLOT_DX = 0.62;
+const SCALE_SLOT_DZ = 0.55;
+export function nextScaleSlot(taken: Array<[number, number]>): [number, number, number] {
+  for (let n = 0; n < 36; n += 1) {
+    const layer = Math.floor(n / 9);
+    const k = n % 9;
+    const x = Math.round((SCALE_ZONE.center[0] + ((k % 3) - 1) * SCALE_SLOT_DX) * 100) / 100;
+    const z = Math.round((SCALE_ZONE.center[2] + (Math.floor(k / 3) - 1) * SCALE_SLOT_DZ) * 100) / 100;
+    const used = taken.filter((t) => Math.abs(t[0] - x) < 0.05 && Math.abs(t[1] - z) < 0.05).length;
+    if (used <= layer) return [x, 0.36 + layer * 0.24, z];
+  }
+  return [SCALE_ZONE.center[0], 0.36, SCALE_ZONE.center[2]];
+}
 
 export const SORTING_BINS: Array<{
   grade: MetalGradeId;
@@ -398,6 +420,11 @@ export interface GameState {
   lastInspection: InspectionFeedbackToast | null;
   magnetPulseAt: number;
   toastMessage: string | null;
+  /** 'reward' banners queue behind each other; 'info' feedback shows at once. */
+  toastKind: ToastKind;
+  toastQueue: ToastEntry[];
+  /** XP at the start of the current shift (End-of-Day report shows the delta). */
+  shiftStartXp: number;
   pauseMenuOpen: boolean;
   /** Character customizer screen (opened from the pause menu). Pauses input. */
   customizerOpen: boolean;
@@ -508,7 +535,7 @@ export interface GameState {
   setVehicleModalOpen: (open: boolean) => void;
   setCareerModalOpen: (open: boolean) => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, kind?: ToastKind) => void;
 
   pickupScrap: (itemId: string) => void;
   placeHeldScrap: (worldDropPoint?: [number, number, number]) => void;
@@ -751,6 +778,17 @@ export function stateFromSaveData(raw: SaveDataV10): Partial<GameState> {
 /** Yard Owner Pass 2x toggle: multiplier for machine ticks, customer walk and the shift clock. */
 export function simSpeed(): 1 | 2 {
   return effectiveSimSpeed(useGameStore.getState().settings, hasYardOwnerPass());
+}
+
+
+/** Ledger patch for a cash expense (service, fuel, hazmat fees) so the shift
+ *  report matches the cash drawer. */
+function withOpex(stats: ShiftDailyStats, cost: number, credit = 0): ShiftDailyStats {
+  return {
+    ...stats,
+    operatingExpenses: Math.round((stats.operatingExpenses + cost) * 100) / 100,
+    grossSales: Math.round((stats.grossSales + credit) * 100) / 100,
+  };
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1008,6 +1046,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   lastInspection: null,
   magnetPulseAt: 0,
   toastMessage: null,
+  toastKind: 'info',
+  toastQueue: [],
+  shiftStartXp: 0,
   pauseMenuOpen: false,
   customizerOpen: false,
   playerAppearance: { ...DEFAULT_PLAYER_APPEARANCE },
@@ -1147,12 +1188,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Jobs, achievements and promotions are announced (card + sound + haptic)
     // by the juice layer (ui/JuiceLayer.tsx), which diffs the store. Campaign
     // objectives get a toast here, after any action toast has had time to read.
-    obj.newlyClaimed.forEach((o, i) =>
+    if (obj.newlyClaimed.length)
       setTimeout(
-        () => get().showToast(`OBJECTIVE COMPLETE: ${o.title} · +$${o.rewardCash} +${o.rewardXp} XP`),
-        1200 + i * 2600
-      )
-    );
+        () =>
+          obj.newlyClaimed.forEach((o) =>
+            get().showToast(`OBJECTIVE COMPLETE: ${o.title} · +$${o.rewardCash} +${o.rewardXp} XP`, 'reward')
+          ),
+        1200
+      );
     scheduleAutosave(get);
   },
 
@@ -1403,6 +1446,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         netProfit,
         kgSold: s.dailyStats.kgSold,
         contractsCompleted: s.dailyStats.contractsCompleted,
+        salesCount: s.dailyStats.itemsSoldCount,
+        xpEarnedShift: Math.max(0, s.xp - (s.shiftStartXp ?? 0)),
+        dailyJobsCompleted: s.progression.dailyJobs.jobs.filter((j) => j.completed).length,
+        dailyJobsTotal: s.progression.dailyJobs.jobs.length,
         forecast,
       },
       endOfDayModalOpen: true,
@@ -1442,6 +1489,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
       endOfDayModalOpen: false,
       endOfDaySummary: null,
+      shiftStartXp: s.xp,
     });
     s.showToast(`Day ${nextDay} shift open! Market prices & mill contracts updated.`);
     scheduleAutosave(get);
@@ -1647,6 +1695,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ initialized: true });
     await get().persistNow();
     if (!wasInit) set({ initialized: false });
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = null;
+    set({ toastMessage: null, toastKind: 'info', toastQueue: [] });
     get().showToast('Started fresh Stage 1 yard');
   },
 
@@ -1700,12 +1751,28 @@ export const useGameStore = create<GameState>((set, get) => ({
     scheduleAutosave(get);
   },
 
-  showToast: (msg) => {
-    if (toastTimer) clearTimeout(toastTimer);
-    set({ toastMessage: msg });
-    toastTimer = setTimeout(() => {
-      set({ toastMessage: null });
-    }, 2900);
+  showToast: (msg, kind = 'info') => {
+    const s = get();
+    const current: ToastEntry | null = s.toastMessage
+      ? { message: s.toastMessage, kind: s.toastKind }
+      : null;
+    const res = enqueueToastState(current, s.toastQueue, { message: msg, kind });
+    set({ toastMessage: res.active.message, toastKind: res.active.kind, toastQueue: res.queue });
+    if (!res.replacedActive) return;
+    const arm = (k: ToastKind) => {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        const nx = advanceToastQueue(get().toastQueue);
+        set({
+          toastMessage: nx.active ? nx.active.message : null,
+          toastKind: nx.active ? nx.active.kind : 'info',
+          toastQueue: nx.queue,
+        });
+        if (nx.active) arm(nx.active.kind);
+        else toastTimer = null;
+      }, k === 'reward' ? 2600 : 2900);
+    };
+    arm(res.active.kind);
   },
 
   pickupScrap: (itemId) => {
@@ -1765,10 +1832,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     let sortedBonus = item.sortedBonus;
 
     if (onScale) {
-      const countOnScale = state.items.filter(
-        (i) => i.zone === 'scale' && i.id !== item.id
-      ).length;
-      y = 0.36 + (countOnScale % 4) * 0.12;
+      const slot = nextScaleSlot(
+        state.items
+          .filter((i) => i.zone === 'scale' && i.id !== item.id)
+          .map((i) => [i.position[0], i.position[2]] as [number, number])
+      );
+      finalX = slot[0];
+      y = slot[1];
+      finalZ = slot[2];
       zone = 'scale';
       audioEngine.playScaleBeep();
     } else if (onFoundryCharge) {
@@ -2873,6 +2944,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playWheelClick();
     set({
       cash: Math.round((state.cash - cost) * 100) / 100,
+      dailyStats: withOpex(state.dailyStats, cost),
       wireStripper: {
         ...ws,
         conditionPct: 100,
@@ -3451,6 +3523,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playWheelClick();
     set({
       cash: Math.round((state.cash - cost) * 100) / 100,
+      dailyStats: withOpex(state.dailyStats, cost),
       hydraulicBaler: {
         ...hb,
         conditionPct: 100,
@@ -3941,6 +4014,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       };
       set({
         cash: Math.round((state.cash - fee + credit) * 100) / 100,
+        dailyStats: withOpex(state.dailyStats, fee, credit),
         xp: state.xp + 6,
         activeVehicle: { ...v, fluids: nextFluids },
         vehicleHistory: state.vehicleHistory.map((rec) =>
@@ -3955,7 +4029,8 @@ export const useGameStore = create<GameState>((set, get) => ({
                       credit -
                       rec.purchasePrice -
                       rec.dismantlingExpenses -
-                      (rec.disposalExpenses + fee)) *
+                      (rec.disposalExpenses + fee) -
+                      (rec.crushingExpenses ?? 0)) *
                       100
                   ) / 100,
               }
@@ -3987,6 +4062,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
     set({
       cash: Math.round((state.cash - fee) * 100) / 100,
+      dailyStats: withOpex(state.dailyStats, fee),
       xp: state.xp + 6,
       activeVehicle: { ...v, fluids: nextFluids },
       vehicleHistory: state.vehicleHistory.map((rec) =>
@@ -3999,7 +4075,8 @@ export const useGameStore = create<GameState>((set, get) => ({
                   (rec.revenueFromSoldParts -
                     rec.purchasePrice -
                     rec.dismantlingExpenses -
-                    (rec.disposalExpenses + fee)) *
+                    (rec.disposalExpenses + fee) -
+                      (rec.crushingExpenses ?? 0)) *
                     100
                 ) / 100,
             }
@@ -4725,6 +4802,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       vehicleCrusher: {
         ...cur,
         conditionPct: 100,
@@ -4938,6 +5016,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         parkingBrake: true,
       },
     });
+    resetForkliftInputs();
     state.showToast('Exited forklift cabin.');
     scheduleAutosave(get);
     return true;
@@ -5117,7 +5196,15 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     haptic(20);
 
+    const scaleTaken: Array<[number, number]> = state.items
+      .filter((i) => i.zone === 'scale' && !load.itemIds.includes(i.id))
+      .map((i) => [i.position[0], i.position[2]]);
     const updatedItems = state.items.map((i, idx) => {
+      if (load.itemIds.includes(i.id) && targetZone === 'scale') {
+        const slot = nextScaleSlot(scaleTaken);
+        scaleTaken.push([slot[0], slot[2]]);
+        return { ...i, zone: targetZone, position: slot };
+      }
       if (load.itemIds.includes(i.id)) {
         const offsetX = targetZone === 'foundry_ingot_pallet' ? ((idx % 3) - 1) * 0.32 : 0;
         const offsetZ = targetZone === 'foundry_ingot_pallet' ? (Math.floor(idx / 3) % 2) * 0.32 - 0.16 : 0;
@@ -5162,6 +5249,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       forklift: {
         ...cur,
         fuelLiters: FORKLIFT_CONFIG.fuelCapacityLiters,
@@ -5184,6 +5272,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       forklift: {
         ...cur,
         conditionPct: 100,
@@ -5916,6 +6005,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     haptic(24);
     set({
       cash: Math.max(0, Math.round((state.cash - cost) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, cost),
       foundry: {
         ...cur,
         conditionPct: 100,
