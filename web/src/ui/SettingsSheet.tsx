@@ -446,7 +446,7 @@ export function SettingsSheet() {
       topLayer
       sheetClassName="negotiation-sheet settings-sheet"
       renderContent={() => (
-        <div data-testid="settings-sheet">
+        <div data-testid="settings-sheet" className="settings-root">
           <div className="modal-header">
             <div>
               <h2>{t('settings.title')}</h2>

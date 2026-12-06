@@ -3894,6 +3894,53 @@ body,
   color: var(--text-muted);
 }
 
+/* Settings: header stays put; the tab list and the open panel scroll on their
+   own, so all 8 tabs are reachable on a 412 px-tall landscape phone. */
+.negotiation-sheet.settings-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.settings-sheet > .settings-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.settings-root > .modal-header {
+  flex: 0 0 auto;
+}
+.settings-sheet .settings-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.settings-sheet .settings-tabs,
+.settings-sheet .settings-panel {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-sheet .settings-panel {
+  padding-right: 4px;
+}
+@media (max-height: 520px) {
+  .settings-root > .modal-header {
+    margin-bottom: 8px;
+  }
+  .settings-sheet .settings-tabs {
+    gap: 2px;
+  }
+}
+@media (max-width: 560px) {
+  .settings-sheet .settings-layout {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .settings-sheet .settings-tabs {
+    overflow-y: visible;
+  }
+}
+
 /* A layer that is animating out must not catch taps (ui/PresenceLayer.tsx). */
 [data-exiting],
 [data-exiting] * {
