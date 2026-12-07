@@ -7,6 +7,7 @@ import { pickPriorityContract, type MillContract } from '../sim/simulatorSystems
 import { useGameStore } from '../sim/store';
 import { shiftQuotaTargets, shiftStars } from '../sim/yardRank';
 import { fmtKg } from './units';
+import { tx, useLang } from '../i18n/strings';
 import './juiceV1.css';
 
 /**
@@ -15,6 +16,7 @@ import './juiceV1.css';
  * this small chip, not the whole TouchHud. Tapping opens the campaign sheet.
  */
 export function ObjectiveTracker() {
+  useLang();
   const setObjectivesOpen = useGameStore((s) => s.setObjectivesOpen);
   const claimed = useGameStore((s) => s.claimedObjectives);
 
@@ -75,8 +77,8 @@ export function ObjectiveTracker() {
       onClick={() => setObjectivesOpen(true)}
       aria-label={
         active
-          ? `Current objective: ${active.def.title}. ${pct}% complete. Open campaign.`
-          : 'Open campaign and contracts.'
+          ? tx("Current objective: {0}. {1}% complete. Open campaign.", [active.def.title, pct])
+          : tx("Open campaign and contracts.")
       }
       data-testid="objective-chip"
     >
@@ -86,7 +88,7 @@ export function ObjectiveTracker() {
       <span className="objective-chip-body">
         {active && (
           <>
-            <span className="objective-chip-title">{active.def.title}</span>
+            <span className="objective-chip-title">{tx(active.def.title)}</span>
             <span className="objective-chip-track">
               <span
                 className="objective-chip-fill"
@@ -100,7 +102,7 @@ export function ObjectiveTracker() {
       </span>
       {active && (
         <span className="objective-chip-pct tabular">
-          {active.done ? 'BANK' : `${pct}%`}
+          {active.done ? tx("BANK") : `${pct}%`}
         </span>
       )}
     </button>
@@ -109,30 +111,37 @@ export function ObjectiveTracker() {
 
 /** One line under the objective: this shift's sales vs the next quota star. */
 function QuotaLine({ gross, day }: { gross: number; day: number }) {
+  useLang();
   const stars = shiftStars(gross, day);
   const targets = shiftQuotaTargets(day);
   const next = stars < 3 ? targets[stars as 0 | 1 | 2] : null;
   return (
     <span className="objective-chip-quota tabular" data-testid="quota-line">
-      <span className="q-stars" aria-label={`${stars} of 3 quota stars this shift`}>
+      <span className="q-stars" aria-label={tx("{0} of 3 quota stars this shift", [stars])}>
         {'★'.repeat(stars)}
         <span className="q-off">{'★'.repeat(3 - stars)}</span>
       </span>{' '}
       ${Math.floor(gross)}
-      {next !== null ? ` / $${next}` : ' · max'}
+      {next !== null ? ` / $${next}` : tx(" · max")}
     </span>
   );
 }
 
 function ContractLine({ contract }: { contract: MillContract }) {
+  useLang();
   const mat = MATERIAL_REGISTRY[contract.targetGrade]?.shortLabel ?? contract.targetGrade;
   return (
     <span
       className={`objective-chip-contract tabular${contract.daysLeft <= 1 ? ' urgent' : ''}`}
       data-testid="contract-line"
     >
-      Order: {fmtKg(contract.deliveredKg, 0)}/{fmtKg(contract.targetKg, 0)} {mat} (+
-      {contract.bonusPct}% · {contract.daysLeft}d)
+      {tx("Order: {0}/{1} {2} (+{3}% · {4}d)", [
+        fmtKg(contract.deliveredKg, 0),
+        fmtKg(contract.targetKg, 0),
+        mat,
+        contract.bonusPct,
+        contract.daysLeft,
+      ])}
     </span>
   );
 }

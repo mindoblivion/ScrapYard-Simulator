@@ -1196,7 +1196,7 @@ export function TouchHud({
             className="stat-pill career-pill"
             onClick={() => setCareerModalOpen(true)}
             aria-label={tx("Career: level {0}, {1}. Open career ladder.", [career.level, career.rank.title])}
-            title={`${career.rank.title} — ${career.rank.blurb}${
+            title={`${tx(career.rank.title)} — ${tx(career.rank.blurb)}${
               career.payoutBonusPct > 0
                 ? tx(" (+{0}% sale bonus)", [(career.payoutBonusPct * 100).toFixed(0)])
                 : ''
@@ -1205,7 +1205,7 @@ export function TouchHud({
             <span className="career-badge">{career.rank.glyph}</span>
             <span className="career-stack">
               <span className="career-title">{tx("LV")}{' '}{career.level}
-                <span className="career-rank-name"> · {career.rank.title}</span>
+                <span className="career-rank-name"> · {tx(career.rank.title)}</span>
               </span>
               <span className="career-track">
                 <span
@@ -1372,7 +1372,7 @@ export function TouchHud({
             {tx("CARRY:")}{' '}
             {heldItem.partMeta
               ? heldItem.partMeta.label
-              : MATERIAL_REGISTRY[heldItem.claimedGrade ?? heldItem.grade].shortLabel}{' '}
+              : tx(MATERIAL_REGISTRY[heldItem.claimedGrade ?? heldItem.grade].shortLabel)}{' '}
             →{' '}
             {heldItem.partMeta
               ? tx("Parts Rack or Scale")

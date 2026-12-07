@@ -108,8 +108,8 @@ export function ObjectivesSheet() {
                   +${active.def.rewardCash} · +{active.def.rewardXp} XP
                 </span>
               </div>
-              <strong className="objective-active-title">{active.def.title}</strong>
-              <span className="objective-active-desc">{active.def.description}</span>
+              <strong className="objective-active-title">{tx(active.def.title)}</strong>
+              <span className="objective-active-desc">{tx(active.def.description)}</span>
               <div className="contract-bar" style={{ marginTop: 8 }}>
                 <div
                   className="contract-bar-fill"
@@ -167,7 +167,7 @@ export function ObjectivesSheet() {
                             )}
                           </span>
                           <div className="objective-rung-body">
-                            <span className="objective-rung-title">{v.def.title}</span>
+                            <span className="objective-rung-title">{tx(v.def.title)}</span>
                             {isActive && !v.done && (
                               <div className="contract-bar" style={{ marginTop: 5 }}>
                                 <div

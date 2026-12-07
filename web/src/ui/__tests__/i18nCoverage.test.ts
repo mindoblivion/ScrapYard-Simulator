@@ -4,6 +4,9 @@ import { ES_CONTENT } from '../../i18n/contentEs';
 import { CONTROL_SECTIONS, QUICK_TIPS, STATION_HELP } from '../../sim/helpContent';
 import { ACHIEVEMENTS, DAILY_JOB_TEMPLATES } from '../../sim/progression';
 import { computeShiftChecklist } from '../../sim/simulatorSystems';
+import { OBJECTIVES } from '../../sim/objectives';
+import { CAREER_RANKS } from '../../sim/career';
+import { MATERIAL_REGISTRY } from '../../sim/materials';
 import { readSource } from './readSource';
 
 const placeholders = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join(',');
@@ -24,6 +27,7 @@ const TX_FILES = [
   'CareerSheet',
   'ObjectivesSheet',
   'CharacterCustomizer',
+  'ObjectiveTracker',
 ];
 
 function txLiterals(src: string): string[] {
@@ -141,5 +145,14 @@ describe('i18n: English and Spanish coverage', () => {
     for (const src of [ui, sim]) for (const m of src.matchAll(/\blabel: '([^']+)'/g)) labels.add(m[1]);
     expect(labels.size).toBeGreaterThan(60);
     expect([...labels].filter((l) => ES_CONTENT[l] === undefined)).toEqual([]);
+  });
+
+  it('every campaign objective, career rank and material name has Spanish', () => {
+    const texts = [
+      ...OBJECTIVES.flatMap((o) => [o.title, o.description]),
+      ...CAREER_RANKS.flatMap((r) => [r.title, r.blurb]),
+      ...Object.values(MATERIAL_REGISTRY).flatMap((m) => [m.name, m.shortLabel]),
+    ];
+    expect(texts.filter((s) => ES_CONTENT[s] === undefined)).toEqual([]);
   });
 });
