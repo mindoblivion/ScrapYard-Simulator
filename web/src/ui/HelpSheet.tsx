@@ -1,3 +1,4 @@
+import { tx, useLang } from '../i18n/strings';
 import { useState } from 'react';
 import { CheckCircle2, CircleHelp, Circle, Keyboard, Smartphone, X } from 'lucide-react';
 import { CONTROL_SECTIONS, QUICK_TIPS, STATION_HELP } from '../sim/helpContent';
@@ -16,6 +17,7 @@ type HelpTab = 'controls' | 'guide' | 'stations' | 'tips';
  */
 export function HelpSheet() {
   const t = useT();
+  useLang();
   const open = useGameStore((s) => s.helpOpen);
   const setHelpOpen = useGameStore((s) => s.setHelpOpen);
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
@@ -72,7 +74,7 @@ export function HelpSheet() {
                 className={`tab-btn ${tab === id ? 'active' : ''}`}
                 onClick={() => setTab(id)}
               >
-                {label}
+                {tx(label)}
               </button>
             ))}
           </div>
@@ -102,8 +104,8 @@ export function HelpSheet() {
                     <dl className="help-grid">
                       {sec.rows.map((r) => (
                         <div key={r.action} className="help-row">
-                          <dt>{r.action}</dt>
-                          <dd>{mode === 'touch' ? r.touch : r.keys}</dd>
+                          <dt>{tx(r.action)}</dt>
+                          <dd>{tx(mode === 'touch' ? r.touch : r.keys)}</dd>
                         </div>
                       ))}
                     </dl>
@@ -122,10 +124,10 @@ export function HelpSheet() {
                     >
                       {st.done ? <CheckCircle2 size={15} /> : <Circle size={15} />}
                       <div>
-                        <div className="help-guide-label">{st.label}</div>
+                        <div className="help-guide-label">{tx(st.label)}</div>
                         {!st.done && (
                           <div className="help-guide-hint">
-                            {mode === 'touch' ? st.hintTouch : st.hintKeys}
+                            {tx(mode === 'touch' ? st.hintTouch : st.hintKeys)}
                           </div>
                         )}
                       </div>
@@ -144,14 +146,14 @@ export function HelpSheet() {
               <section className="help-section">
                 {STATION_HELP.map((st) => (
                   <div key={st.id} className="help-station">
-                    <div className="help-station-name">{st.name}</div>
-                    <div className="help-station-where">{st.where}</div>
+                    <div className="help-station-name">{tx(st.name)}</div>
+                    <div className="help-station-where">{tx(st.where)}</div>
                     <div className="help-station-io">
                       <span>
-                        {t('help.takes')} {st.takes}
+                        {t('help.takes')} {tx(st.takes)}
                       </span>
                       <span>
-                        {t('help.gives')} {st.gives}
+                        {t('help.gives')} {tx(st.gives)}
                       </span>
                     </div>
                   </div>
@@ -163,7 +165,7 @@ export function HelpSheet() {
               <section className="help-section">
                 <ul className="help-tips">
                   {QUICK_TIPS.map((tItem) => (
-                    <li key={tItem}>{tItem}</li>
+                    <li key={tItem}>{tx(tItem)}</li>
                   ))}
                 </ul>
               </section>

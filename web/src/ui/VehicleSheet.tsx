@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -38,6 +39,7 @@ const ZONE_ORDER: VehicleInspectionZoneId[] = [
 
 export function VehicleSheet() {
   const t = useT();
+  useLang();
   const open = useGameStore((s) => s.vehicleModalOpen);
   const vehicle = useGameStore((s) => s.activeVehicle);
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
@@ -137,7 +139,7 @@ export function VehicleSheet() {
                 {vehicle.modelName} · #{vehicle.vinShort}
               </h2>
               <p className="modal-sub">
-                {vehicle.seller.name} · {vehicle.seller.claimedConditionLabel}
+                {vehicle.seller.name} · {txAuto(vehicle.seller.claimedConditionLabel)}
               </p>
             </div>
             <button
@@ -155,14 +157,14 @@ export function VehicleSheet() {
           {vehicle.seller.knownDefects.length > 0 && (
             <div className="warning-strip">
               <AlertTriangle size={15} />
-              <span>Seller notes: {vehicle.seller.knownDefects.join(' · ')}</span>
+              <span>{tx("Seller notes:")}{' '}{vehicle.seller.knownDefects.join(' · ')}</span>
             </div>
           )}
 
           {revealedDefects.length > 0 && (
             <div className="warning-strip">
               <ShieldAlert size={15} />
-              <span>INSPECTION ALERT: {revealedDefects.join(' · ')}</span>
+              <span>{tx("INSPECTION ALERT:")}{' '}{revealedDefects.join(' · ')}</span>
             </div>
           )}
 
@@ -190,15 +192,15 @@ export function VehicleSheet() {
                     <div className="inspect-zone-top">
                       <strong>{rec.label}</strong>
                       <span className="tabular">
-                        {rec.inspected ? `${rec.conditionPct}%` : 'Inspect'}
+                        {rec.inspected ? `${rec.conditionPct}%` : tx("Inspect")}
                       </span>
                     </div>
                     <small>
                       {rec.inspected
                         ? rec.hiddenDefectFound
-                          ? `DEFECT: ${rec.hiddenDefectFound}`
+                          ? tx("DEFECT: {0}", [rec.hiddenDefectFound])
                           : rec.summary
-                        : 'Tap to inspect zone & update valuation'}
+                        : tx("Tap to inspect zone & update valuation")}
                     </small>
                   </button>
                 );

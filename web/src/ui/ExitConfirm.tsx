@@ -3,11 +3,13 @@ import { PresenceLayer } from './PresenceLayer';
 import { LogOut } from 'lucide-react';
 import { useGameStore } from '../sim/store';
 import { getPlatformBridge } from '../sim/platformBridge';
+import { tx, useLang } from '../i18n/strings';
 
 /** "Leave the yard?" after hardware back on the pause menu / title screen. */
 export function ExitConfirm() {
   const open = useGameStore((s) => s.exitConfirmOpen);
   const setOpen = useGameStore((s) => s.setExitConfirmOpen);
+  useLang();
   return (
     <AnimatePresence>
       {open && (
@@ -19,12 +21,12 @@ export function ExitConfirm() {
           exit={{ opacity: 0 }}
           data-testid="exit-confirm"
         >
-          <div className="modal-card exit-card" role="alertdialog" aria-label="Exit the game?">
-            <h2>Leave the yard?</h2>
-            <p className="modal-sub">Your progress is saved on this device.</p>
+          <div className="modal-card exit-card" role="alertdialog" aria-label={tx("Exit the game?")}>
+            <h2>{tx("Leave the yard?")}</h2>
+            <p className="modal-sub">{tx("Your progress is saved on this device.")}</p>
             <div className="exit-actions">
               <button type="button" className="menu-btn" onClick={() => setOpen(false)}>
-                Keep playing
+                {tx("Keep playing")}
               </button>
               <button
                 type="button"
@@ -38,7 +40,7 @@ export function ExitConfirm() {
                 }}
               >
                 <LogOut size={16} />
-                <span>Exit game</span>
+                <span>{tx("Exit game")}</span>
               </button>
             </div>
           </div>

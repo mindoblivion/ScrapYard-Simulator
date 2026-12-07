@@ -10,7 +10,7 @@ import {
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
-import { useT } from '../i18n/strings';
+import { tx, useT } from '../i18n/strings';
 
 /**
  * Full career ladder screen. The HUD pill shows where you are; this sheet shows
@@ -117,11 +117,11 @@ export function CareerSheet() {
               <strong className="tabular">{xp.toLocaleString()}</strong>
             </div>
             <div className="kpi-box">
-              <span>SCALE SALES</span>
+              <span>{tx("SCALE SALES")}</span>
               <strong className="tabular">{totalSalesCount}</strong>
             </div>
             <div className="kpi-box">
-              <span>METAL SOLD</span>
+              <span>{tx("METAL SOLD")}</span>
               <strong className="tabular">{fmtKg(totalKgSold, 0)}</strong>
             </div>
           </div>
@@ -192,8 +192,7 @@ export function CareerSheet() {
           >
             <CalendarCheck size={15} />
             <span>
-              Today&apos;s jobs {jobs.filter((j) => j.completed).length}/{jobs.length} · Achievements{' '}
-              {achievementsCount}
+              {tx("Today's jobs {0}/{1} · Achievements {2}", [jobs.filter((j) => j.completed).length, jobs.length, achievementsCount])}
             </span>
           </button>
 
@@ -201,10 +200,9 @@ export function CareerSheet() {
             <div className="career-pass-card" data-testid="career-pass-card">
               <Crown size={18} />
               <div>
-                <strong>Own the yard?</strong>
+                <strong>{tx("Own the yard?")}</strong>
                 <span>
-                  The optional Yard Owner Pass adds a material-handler crane, owner gear, a second yard and
-                  helpers. The full career stays free.
+                  {tx("The optional Yard Owner Pass adds a material-handler crane, owner gear, a second yard and helpers. The full career stays free.")}
                 </span>
               </div>
               <button

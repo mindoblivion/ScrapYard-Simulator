@@ -1,3 +1,4 @@
+import { tx, useLang } from '../i18n/strings';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -33,6 +34,7 @@ import { StatusCue } from './StatusCue';
 
 export function VehicleCrusherSheet() {
   const t = useT();
+  useLang();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.vehicleCrusherModalOpen ?? false);
@@ -93,7 +95,7 @@ export function VehicleCrusherSheet() {
   );
 
   const statusText = hasFault
-    ? `FAULT: ${crusher.faultState.toUpperCase()}`
+    ? tx("FAULT: {0}", [crusher.faultState.toUpperCase()])
     : crusher.cyclePhase === 'compressing'
       ? t('crusher.statusCrushing')
       : crusher.cyclePhase === 'retracting'
@@ -248,8 +250,7 @@ export function VehicleCrusherSheet() {
                 <strong>
                   {activeShell.modelName} · {fmtKg(activeShell.shellRemainingWeightKg, 0)}
                 </strong>
-                <small>
-                  Steel: {activeShell.shellComposition.steelKg}kg · Al: {activeShell.shellComposition.aluminumKg}kg · Cu: {activeShell.shellComposition.copperKg}kg
+                <small>{tx("Steel:")}{' '}{activeShell.shellComposition.steelKg}{tx("kg · Al:")}{' '}{activeShell.shellComposition.aluminumKg}{tx("kg · Cu:")}{' '}{activeShell.shellComposition.copperKg}kg
                 </small>
               </div>
               <span className="tabular" style={{ color: '#38bdf8' }}>
@@ -275,9 +276,7 @@ export function VehicleCrusherSheet() {
                         <strong>
                           {shell.modelName} (#{shell.vinShort})
                         </strong>
-                        <small>
-                          Remaining Weight: {fmtKg(shell.shellRemainingWeightKg, 0)} · {shell.overallConditionPct}% Cond
-                        </small>
+                        <small>{tx("Remaining Weight:")}{' '}{fmtKg(shell.shellRemainingWeightKg, 0)} · {shell.overallConditionPct}{tx("% Cond")}</small>
                       </div>
                       <button
                         type="button"
@@ -334,8 +333,7 @@ export function VehicleCrusherSheet() {
             <span>{t('crusher.step3')}</span>
             <span className="tabular" style={{ color: '#38bdf8' }}>
               <Gauge size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {Math.round(crusher.currentPressurePsi)} PSI
-            </span>
+              {Math.round(crusher.currentPressurePsi)}{' '}{tx("PSI")}</span>
           </div>
 
           <div className="baler-power-row" style={{ marginBottom: 8 }}>
@@ -352,9 +350,9 @@ export function VehicleCrusherSheet() {
             <div className="speed-grid" style={{ flex: 1 }}>
               {(
                 [
-                  ['standard_cube', 'Standard Cube'],
-                  ['high_density_slab', 'High Density'],
-                  ['gentle_recovery', 'Gentle Recovery'],
+                  ['standard_cube', tx("Standard Cube")],
+                  ['high_density_slab', tx("High Density")],
+                  ['gentle_recovery', tx("Gentle Recovery")],
                 ] as Array<[CrusherProgram, string]>
               ).map(([progKey, label]) => (
                 <button
@@ -373,11 +371,11 @@ export function VehicleCrusherSheet() {
           {preview && valuation && (
             <div className="yield-preview-grid tabular" style={{ marginBottom: 0 }}>
               <div className="yield-box">
-                <span>CUBE WT</span>
+                <span>{tx("CUBE WT")}</span>
                 <strong style={{ color: '#bae6fd' }}>{fmtKg(preview.crushedWeightKg, 0)}</strong>
               </div>
               <div className="yield-box">
-                <span>PEAK PSI</span>
+                <span>{tx("PEAK PSI")}</span>
                 <strong
                   style={{
                     color:
