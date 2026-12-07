@@ -60,7 +60,7 @@ export function CareerSheet() {
             <div>
               <div className="customer-badge-row">
                 <span className="career-status-pill">
-                  <Briefcase size={12} /> {career.rank.title.toUpperCase()}
+                  <Briefcase size={12} /> {tx(career.rank.title).toUpperCase()}
                 </span>
                 <span className="patience-pill tabular">
                   {t('career.dayOnJob', { day: dayNumber })}
@@ -86,9 +86,9 @@ export function CareerSheet() {
               <div>
                 <div className="career-hero-title">
                   Level {career.level}
-                  <span className="career-hero-rankname"> · {career.rank.title}</span>
+                  <span className="career-hero-rankname"> · {tx(career.rank.title)}</span>
                 </div>
-                <div className="career-hero-blurb">{career.rank.blurb}</div>
+                <div className="career-hero-blurb">{tx(career.rank.blurb)}</div>
               </div>
             </div>
 
@@ -131,13 +131,11 @@ export function CareerSheet() {
             <div className="career-next-banner">
               <TrendingUp size={16} />
               <div>
-                <strong>
-                  Next rank: {nextRank.title} at Level {nextRank.minLevel}
-                </strong>
+                <strong>{tx("Next rank: {0} at Level {1}", [nextRank.title, nextRank.minLevel])}</strong>
                 <span>
-                  {career.levelsToNextRank} level
-                  {career.levelsToNextRank === 1 ? '' : 's'} to go ·{' '}
-                  {nextRank.blurb}
+                  {career.levelsToNextRank === 1
+                    ? tx("1 level to go · {0}", [nextRank.blurb])
+                    : tx("{0} levels to go · {1}", [career.levelsToNextRank, nextRank.blurb])}
                 </span>
               </div>
             </div>
@@ -145,8 +143,8 @@ export function CareerSheet() {
             <div className="career-next-banner ceiling">
               <Trophy size={16} />
               <div>
-                <strong>Top of the ladder — {career.rank.title}</strong>
-                <span>You run the whole metal chain. Rep {reputation}.</span>
+                <strong>{tx("Top of the ladder — {0}", [career.rank.title])}</strong>
+                <span>{tx("You run the whole metal chain. Rep {0}.", [reputation])}</span>
               </div>
             </div>
           )}
@@ -168,13 +166,13 @@ export function CareerSheet() {
                   </div>
                   <div className="career-rung-body">
                     <div className="career-rung-head">
-                      <strong>{rank.title}</strong>
+                      <strong>{tx(rank.title)}</strong>
                       <span className="career-rung-lvl tabular">
                         LV {rank.minLevel}
-                        {current && <span className="career-you"> · YOU</span>}
+                        {current && <span className="career-you">{tx(" · YOU")}</span>}
                       </span>
                     </div>
-                    <small>{rank.blurb}</small>
+                    <small>{tx(rank.blurb)}</small>
                   </div>
                   {current && <Star size={14} className="career-rung-star" />}
                 </div>
