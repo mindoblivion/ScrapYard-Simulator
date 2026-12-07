@@ -4,7 +4,7 @@ import { getActiveObjective, getObjectiveChain } from '../sim/objectives';
 import { computeMetrics } from '../sim/progression';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
-import { useT } from '../i18n/strings';
+import { tx, useT } from '../i18n/strings';
 
 /**
  * The campaign spine: one chapter at a time, one target at a time.
@@ -117,15 +117,15 @@ export function ObjectivesSheet() {
                 />
               </div>
               <span className="objective-active-pct tabular">
-                {active.done ? 'Ready to bank — keep playing' : `${Math.round(active.progress * 100)}%`}
+                {active.done ? tx("Ready to bank — keep playing") : `${Math.round(active.progress * 100)}%`}
               </span>
             </div>
           ) : (
             <div className="objective-active complete">
               <Trophy size={18} />
               <div>
-                <strong>Campaign complete</strong>
-                <span>Every objective banked. The yard is yours.</span>
+                <strong>{tx("Campaign complete")}</strong>
+                <span>{tx("Every objective banked. The yard is yours.")}</span>
               </div>
             </div>
           )}
@@ -198,7 +198,7 @@ export function ObjectivesSheet() {
             }}
           >
             <Trophy size={15} />
-            <span>View career rank &amp; payout bonus</span>
+            <span>{tx("View career rank & payout bonus")}</span>
           </button>
         </div>
       )}

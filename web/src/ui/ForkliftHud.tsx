@@ -29,7 +29,7 @@ import {
 } from '../sim/foundry';
 import { isPointInsideScale, useGameStore } from '../sim/store';
 import { fmtKg } from './units';
-import { useT } from '../i18n/strings';
+import { tx, useT } from '../i18n/strings';
 
 /**
  * Read a store value at most every `ms` milliseconds. The forklift object and
@@ -397,7 +397,7 @@ export function ForkliftHud() {
               className="forklift-touch-btn btn-steer"
               {...bindAxis('moveX', -1)}
             >
-              <span>LEFT</span>
+              <span>{tx("LEFT")}</span>
               <span className="key-hint">[A]</span>
             </button>
             <button
@@ -405,7 +405,7 @@ export function ForkliftHud() {
               className="forklift-touch-btn btn-brake"
               {...bindInput('brake', true)}
             >
-              <span>BRAKE</span>
+              <span>{tx("BRAKE")}</span>
               <span className="key-hint">[SPACE]</span>
             </button>
             <button
@@ -413,7 +413,7 @@ export function ForkliftHud() {
               className="forklift-touch-btn btn-steer"
               {...bindAxis('moveX', 1)}
             >
-              <span>RIGHT</span>
+              <span>{tx("RIGHT")}</span>
               <span className="key-hint">[D]</span>
             </button>
 
@@ -434,17 +434,17 @@ export function ForkliftHud() {
         <div className="forklift-control-group center-cluster">
           <div className="center-readouts">
             <div className="readout-item">
-              <span className="readout-label">FORK HEIGHT</span>
+              <span className="readout-label">{tx("FORK HEIGHT")}</span>
               <span className="readout-val">{forklift.forkHeight.toFixed(2)} m</span>
             </div>
             <div className="readout-item">
-              <span className="readout-label">MAST TILT</span>
+              <span className="readout-label">{tx("MAST TILT")}</span>
               <span className="readout-val">
                 {((forklift.mastTilt * 180) / Math.PI).toFixed(1)}°
               </span>
             </div>
             <div className="readout-item">
-              <span className="readout-label">HOURS</span>
+              <span className="readout-label">{tx("HOURS")}</span>
               <span className="readout-val">{forklift.operatingHours.toFixed(1)} h</span>
             </div>
           </div>
@@ -506,7 +506,7 @@ export function ForkliftHud() {
           <div className="cluster-header">{t('forklift.mastCluster')}</div>
           <div className="hydraulic-levers-grid">
             <div className="lever-col">
-              <span className="lever-title">LIFT</span>
+              <span className="lever-title">{tx("LIFT")}</span>
               <button
                 type="button"
                 className="forklift-touch-btn btn-hydro"
@@ -526,7 +526,7 @@ export function ForkliftHud() {
             </div>
 
             <div className="lever-col">
-              <span className="lever-title">TILT</span>
+              <span className="lever-title">{tx("TILT")}</span>
               <button
                 type="button"
                 className="forklift-touch-btn btn-hydro"

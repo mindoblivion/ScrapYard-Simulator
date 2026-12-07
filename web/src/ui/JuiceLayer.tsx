@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useEffect, useState } from 'react';
 import { Award, BadgeCheck, CalendarCheck, TrendingUp } from 'lucide-react';
 import './juiceV1.css';
@@ -34,6 +35,7 @@ function snap(s: ReturnType<typeof useGameStore.getState>): JuiceSnapshot {
  * logic changes. Respects Reduce motion (no float / burst animation).
  */
 export function JuiceLayer() {
+  useLang();
   const [pops, setPops] = useState<Shown[]>([]);
   const [cards, setCards] = useState<Shown[]>([]);
   const [level, setLevel] = useState<Shown | null>(null);
@@ -98,8 +100,8 @@ export function JuiceLayer() {
         <div className="levelup-burst" data-testid="levelup" role="status">
           <div className="levelup-rays" />
           <TrendingUp size={28} />
-          <div className="levelup-title">LEVEL {level.ev.level}</div>
-          <div className="levelup-sub">{level.ev.rankedUp ? `Promoted: ${level.ev.rank}` : level.ev.rank}</div>
+          <div className="levelup-title">{tx("LEVEL")}{' '}{level.ev.level}</div>
+          <div className="levelup-sub">{level.ev.rankedUp ? tx("Promoted: {0}", [level.ev.rank]) : txAuto(level.ev.rank)}</div>
         </div>
       )}
       {sale && sale.ev.kind === 'bigsale' && (
@@ -115,20 +117,19 @@ export function JuiceLayer() {
             <div key={id} className="juice-card achievement" data-testid="achievement-toast">
               <Award size={22} />
               <div>
-                <small>ACHIEVEMENT UNLOCKED</small>
-                <strong>{ev.title}</strong>
-                <span>+{ev.xp} XP</span>
+                <small>{tx("ACHIEVEMENT UNLOCKED")}</small>
+                <strong>{tx(ev.title)}</strong>
+                <span>+{ev.xp}{' '}{tx("XP")}</span>
               </div>
             </div>
           ) : ev.kind === 'job' ? (
             <div key={id} className="juice-card job" data-testid="job-toast">
               <BadgeCheck size={22} />
               <div>
-                <small>DAILY JOB DONE</small>
-                <strong>{ev.label}</strong>
+                <small>{tx("DAILY JOB DONE")}</small>
+                <strong>{txAuto(ev.label)}</strong>
                 <span>
-                  +${ev.cash} · +{ev.xp} XP
-                </span>
+                  +${ev.cash} · +{ev.xp}{' '}{tx("XP")}</span>
               </div>
             </div>
           ) : ev.kind === 'daily' ? (

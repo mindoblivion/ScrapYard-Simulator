@@ -40,6 +40,7 @@ import {
 import { useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
 import { HumanModel } from '../scene/humans/HumanModel';
+import { tx, useLang } from '../i18n/strings';
 
 type Tab = 'body' | 'hair' | 'clothes' | 'gear';
 
@@ -114,7 +115,7 @@ function Preview({ appearance, focus, clip }: { appearance: CharacterAppearance;
         </Suspense>
         <CameraRig focus={focus} />
       </Canvas>
-      <div className="customizer-preview-hint">Drag to turn</div>
+      <div className="customizer-preview-hint">{tx("Drag to turn")}</div>
     </div>
   );
 }
@@ -136,8 +137,8 @@ function Swatches({
   const owns = useEntitlements((s) => s.ownsPass);
   return (
     <div className="cz-row">
-      <span className="cz-label">{label}</span>
-      <div className="cz-swatches" role="radiogroup" aria-label={label}>
+      <span className="cz-label">{tx(label)}</span>
+      <div className="cz-swatches" role="radiogroup" aria-label={tx(label)}>
         {colors.map((c) => (
           <button
             key={c}
@@ -156,7 +157,7 @@ function Swatches({
             type="button"
             role="radio"
             aria-checked={value === c}
-            aria-label={owns ? `${c} (owner)` : `${c} (Yard Owner Pass)`}
+            aria-label={owns ? tx("{0} (owner)", [c]) : tx("{0} (Yard Owner Pass)", [c])}
             className={`cz-swatch owner${value === c ? ' active' : ''}${owns ? '' : ' locked'}`}
             style={{ background: c }}
             onClick={() => (owns ? onPick(c) : useGameStore.getState().setPassStoreOpen(true, 'customizer'))}
@@ -172,8 +173,8 @@ function Swatches({
 function Chips<T extends string>({ options, value, onPick, label }: { options: StyleOption<T>[]; value: T; onPick: (v: T) => void; label: string }) {
   return (
     <div className="cz-row">
-      <span className="cz-label">{label}</span>
-      <div className="cz-chips" role="radiogroup" aria-label={label}>
+      <span className="cz-label">{tx(label)}</span>
+      <div className="cz-chips" role="radiogroup" aria-label={tx(label)}>
         {options.map((o) => (
           <button
             key={o.id}
@@ -183,7 +184,7 @@ function Chips<T extends string>({ options, value, onPick, label }: { options: S
             className={`cz-chip${value === o.id ? ' active' : ''}`}
             onClick={() => onPick(o.id)}
           >
-            {o.label}
+            {tx(o.label)}
           </button>
         ))}
       </div>
@@ -194,7 +195,7 @@ function Chips<T extends string>({ options, value, onPick, label }: { options: S
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="cz-row cz-toggle">
-      <span className="cz-label">{label}</span>
+      <span className="cz-label">{tx(label)}</span>
       <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
@@ -214,6 +215,7 @@ export function CharacterCustomizer() {
   const [tab, setTab] = useState<Tab>('body');
   const [clip, setClip] = useState<HumanClip>('Idle');
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  useLang();
 
   useEffect(() => {
     if (open) {
@@ -235,16 +237,16 @@ export function CharacterCustomizer() {
   const focus = tab === 'hair' ? 'head' : 'body';
 
   return (
-    <div className="customizer-backdrop" role="dialog" aria-modal="true" aria-label="Customize worker">
+    <div className="customizer-backdrop" role="dialog" aria-modal="true" aria-label={tx("Customize worker")}>
       <div className="customizer-card">
         <Preview appearance={draft} focus={focus} clip={clip} />
         <div className="customizer-panel">
           <div className="modal-header customizer-header">
             <div>
-              <h2>CUSTOMIZE WORKER</h2>
-              <p className="modal-sub">Looks only. No effect on gameplay.</p>
+              <h2>{tx("CUSTOMIZE WORKER")}</h2>
+              <p className="modal-sub">{tx("Looks only. No effect on gameplay.")}</p>
             </div>
-            <button type="button" className="modal-close-btn" onClick={() => close(false)} aria-label="Cancel">
+            <button type="button" className="modal-close-btn" onClick={() => close(false)} aria-label={tx("Cancel")}>
               <X size={20} />
             </button>
           </div>
@@ -259,7 +261,7 @@ export function CharacterCustomizer() {
                 className={`cz-tab${tab === t.id ? ' active' : ''}`}
                 onClick={() => setTab(t.id)}
               >
-                {t.label}
+                {tx(t.label)}
               </button>
             ))}
           </div>
@@ -278,7 +280,7 @@ export function CharacterCustomizer() {
                 />
                 <Swatches label="Skin tone" colors={SKIN_TONES} value={draft.skinTone} onPick={(c) => set('skinTone', c)} />
                 <div className="cz-row">
-                  <span className="cz-label">Grime: {GRIME_LABELS[draft.grime]}</span>
+                  <span className="cz-label">{tx("Grime: {0}", [tx(GRIME_LABELS[draft.grime])])}</span>
                   <input
                     type="range"
                     min={0}
@@ -286,7 +288,7 @@ export function CharacterCustomizer() {
                     step={1}
                     value={draft.grime}
                     onChange={(e) => set('grime', Number(e.target.value) as GrimeLevel)}
-                    aria-label="Grime level"
+                    aria-label={tx("Grime level")}
                   />
                 </div>
                 <Chips<HumanClip>
@@ -307,7 +309,7 @@ export function CharacterCustomizer() {
               <>
                 <Chips label="Hairstyle" options={HAIR_STYLES} value={draft.hair} onPick={(v) => set('hair', v)} />
                 {draft.headwear !== 'none' && draft.hair !== 'bald' && draft.hair !== 'buzz' && (
-                  <p className="cz-note">Tucked under your headwear. Take it off in Gear to see the full style.</p>
+                  <p className="cz-note">{tx("Tucked under your headwear. Take it off in Gear to see the full style.")}</p>
                 )}
                 <Swatches label="Hair colour" colors={NATURAL_HAIR_COLORS} value={draft.hairColor} onPick={(c) => set('hairColor', c)} />
                 <Swatches label="Dyed" colors={DYED_HAIR_COLORS} value={draft.hairColor} onPick={(c) => set('hairColor', c)} />
@@ -342,13 +344,13 @@ export function CharacterCustomizer() {
                 <Toggle label="Name patch" value={draft.namePatch} onChange={(v) => set('namePatch', v)} />
                 {draft.namePatch && (
                   <label className="cz-row">
-                    <span className="cz-label">Name</span>
+                    <span className="cz-label">{tx("Name")}</span>
                     <input
                       className="cz-text"
                       type="text"
                       maxLength={NAME_MAX}
                       value={draft.nameText}
-                      placeholder="YOUR NAME"
+                      placeholder={tx("YOUR NAME")}
                       onChange={(e) => set('nameText', sanitizeName(e.target.value))}
                     />
                   </label>
@@ -369,7 +371,7 @@ export function CharacterCustomizer() {
                   }
                 >
                   <Crown size={16} />
-                  <span>Owner&apos;s set: gold hard hat, owner&apos;s vest, gold gloves</span>
+                  <span>{tx("Owner's set: gold hard hat, owner's vest, gold gloves")}</span>
                   {!ownsPass && <Lock size={13} />}
                 </button>
                 <Chips label="Headwear" options={HEADWEAR_STYLES} value={draft.headwear} onPick={(v) => set('headwear', v)} />
@@ -394,15 +396,15 @@ export function CharacterCustomizer() {
           <div className="cz-actions">
             <button type="button" className="menu-btn" onClick={() => setDraft(normalizeAppearance({ ...(Math.random() < 0.5 ? randomYardWorkerAppearance() : randomCustomerAppearance()), nameText: draft.nameText, namePatch: draft.namePatch }))}>
               <Dices size={18} />
-              <span>Random</span>
+              <span>{tx("Random")}</span>
             </button>
             <button type="button" className="menu-btn" onClick={() => setDraft({ ...DEFAULT_PLAYER_APPEARANCE })}>
               <RotateCcw size={18} />
-              <span>Reset</span>
+              <span>{tx("Reset")}</span>
             </button>
             <button type="button" className="menu-btn primary" onClick={() => close(true)}>
               <Check size={18} />
-              <span>Done</span>
+              <span>{tx("Done")}</span>
             </button>
           </div>
         </div>

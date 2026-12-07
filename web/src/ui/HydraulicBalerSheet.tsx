@@ -1,3 +1,4 @@
+import { tx, useLang } from '../i18n/strings';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -37,6 +38,7 @@ const PRESSURE_OPTIONS: Array<{ psi: 1800 | 2400 | 3000; label: string }> = [
 
 export function HydraulicBalerSheet() {
   const t = useT();
+  useLang();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.balerModalOpen);
@@ -89,7 +91,7 @@ export function HydraulicBalerSheet() {
     : 0;
 
   const statusText = hasFault
-    ? `FAULT: ${hb.faultState.toUpperCase()}`
+    ? tx("FAULT: {0}", [hb.faultState.toUpperCase()])
     : hb.ramPhase === 'extending'
       ? t('baler.statusCompressing')
       : hb.ramPhase === 'retracting'
@@ -298,7 +300,7 @@ export function HydraulicBalerSheet() {
             <span>{t('baler.step3')}</span>
             <span className="tabular" style={{ color: hb.currentPressurePsi >= 2900 ? '#f87171' : '#4ade80' }}>
               <Gauge size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {Math.round(hb.currentPressurePsi)} PSI{' '}
+              {Math.round(hb.currentPressurePsi)}{' '}{tx("PSI")}{' '}
               <StatusCue level={hb.currentPressurePsi >= 2900 ? 'warn' : 'ok'} />
             </span>
           </div>
@@ -332,17 +334,17 @@ export function HydraulicBalerSheet() {
           {preview && (
             <div className="yield-preview-grid tabular" style={{ marginTop: 8, marginBottom: 0 }}>
               <div className="yield-box">
-                <span>BALE WT / EST</span>
+                <span>{tx("BALE WT / EST")}</span>
                 <strong style={{ color: '#bae6fd' }}>
                   {fmtKg(preview.finishedWeightKg, 1)} (${previewBaleValue.toFixed(0)})
                 </strong>
               </div>
               <div className="yield-box">
-                <span>GRADE</span>
+                <span>{tx("GRADE")}</span>
                 <strong>{preview.compressionQuality.split(' ')[0]}</strong>
               </div>
               <div className="yield-box">
-                <span>PEAK PSI</span>
+                <span>{tx("PEAK PSI")}</span>
                 <strong
                   style={{
                     color:

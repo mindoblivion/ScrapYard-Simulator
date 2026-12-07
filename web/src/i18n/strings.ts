@@ -1,11 +1,18 @@
 import { useGameStore } from '../sim/store';
 import type { LanguageCode } from '../sim/saveSystem';
+import { ES_CONTENT } from './contentEs';
 
 /**
  * UI string table. English is the source; Spanish is the first translation.
- * Covered: title screen, pause menu, settings, HUD chrome, EOD/Ledger,
- * Forklift HUD, Career/Objectives/Achievements, Help, Customer Deals,
- * Vehicles, and Machine stations. A missing key falls back to English.
+ * Keyed strings (below) cover the title screen, pause menu, settings, HUD
+ * chrome, EOD/Ledger, Forklift HUD, Career/Objectives/Achievements, Help,
+ * Customer Deals, Vehicles and Machine stations. Everything else (remaining
+ * machine-sheet text, shift guide steps, help, jobs & achievements, toasts,
+ * HUD prompts) goes through tx(): the English source text is the key into
+ * contentEs.ts, with {0}, {1} placeholders for values. Strings built in the
+ * sim (toasts, daily-job labels) are matched against those placeholder
+ * patterns at render time with txAuto(). A missing entry falls back to English;
+ * i18nCoverage.test.ts fails when a visible string has no Spanish entry.
  */
 const en = {
   // title
@@ -117,7 +124,7 @@ const en = {
   'set.highContrast': 'High-contrast HUD',
   // language
   'set.language': 'Language',
-  'set.langNote': 'Menus, HUD, settings, customer deals, vehicles and machine panels are translated.',
+  'set.langNote': 'Menus, HUD, settings, customer deals, vehicles, machine panels, the shift guide, help, jobs, achievements and messages are translated.',
   // data
   'data.export': 'Export save (JSON)',
   'data.import': 'Import save (JSON)',
@@ -630,7 +637,7 @@ const es: Partial<Record<StringKey, string>> = {
   'set.reduceMotion': 'Reducir movimiento y sacudidas',
   'set.highContrast': 'HUD de alto contraste',
   'set.language': 'Idioma',
-  'set.langNote': 'Menús, HUD, ajustes, tratos con clientes, vehículos y paneles de máquinas están traducidos.',
+  'set.langNote': 'Menús, HUD, ajustes, tratos con clientes, vehículos, paneles de máquinas, guía del turno, ayuda, trabajos, logros y mensajes están traducidos.',
   'data.export': 'Exportar partida (JSON)',
   'data.import': 'Importar partida (JSON)',
   'data.reset': 'Borrar todo el progreso',
@@ -1047,4 +1054,96 @@ export function translate(lang: LanguageCode | undefined, key: StringKey, vars?:
 export function useT() {
   const lang = useGameStore((s) => s.settings.language ?? 'en');
   return (key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
+}
+
+/* ------------------------------------------------------------------ */
+/* Source-text translation (machine sheets, guide, help, jobs, toasts)  */
+/* ------------------------------------------------------------------ */
+
+export type TxArg = string | number;
+
+const CONTENT: Record<LanguageCode, Record<string, string>> = { en: {}, es: ES_CONTENT };
+
+/** The language currently selected in settings (read once, not subscribed). */
+export function currentLang(): LanguageCode {
+  return useGameStore.getState().settings.language ?? 'en';
+}
+
+/** Subscribe a component to the language so its tx() calls re-render on a switch. */
+export function useLang(): LanguageCode {
+  return useGameStore((s) => s.settings.language ?? 'en');
+}
+
+function fill(s: string, args: readonly TxArg[] | undefined, lang: LanguageCode): string {
+  if (!args || args.length === 0) return s;
+  return s.replace(/\{(\d+)\}/g, (m, i) => {
+    const v = args[Number(i)];
+    if (v === undefined) return m;
+    return typeof v === 'string' && lang !== 'en' ? txAutoIn(lang, v) : String(v);
+  });
+}
+
+/** Translate English source text for a language; {0}… are filled from args. */
+export function txIn(lang: LanguageCode, text: string, args?: readonly TxArg[]): string {
+  const hit = CONTENT[lang]?.[text];
+  return fill(hit ?? text, args, lang);
+}
+
+/** tx('Load wire') / tx('Loaded {0} kg', [kg]) in the current language. */
+export function tx(text: string, args?: readonly TxArg[]): string {
+  return txIn(currentLang(), text, args);
+}
+
+type Pattern = { re: RegExp; es: string };
+const patternCache: Partial<Record<LanguageCode, Pattern[]>> = {};
+function patterns(lang: LanguageCode): Pattern[] {
+  const cached = patternCache[lang];
+  if (cached) return cached;
+  const list = Object.entries(CONTENT[lang] ?? {})
+    .filter(([k]) => /\{\d+\}/.test(k))
+    // most literal text first, so "Sold {0} item(s) for +${1}" beats "{0} {1}"
+    .sort((a, b) => b[0].replace(/\{\d+\}/g, '').length - a[0].replace(/\{\d+\}/g, '').length)
+    .map(([k, es]) => {
+      const order: number[] = [];
+      const src = k
+        .split(/(\{\d+\})/)
+        .map((part) => {
+          const m = /^\{(\d+)\}$/.exec(part);
+          if (m) {
+            order.push(Number(m[1]));
+            return '([\\s\\S]+?)';
+          }
+          return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        })
+        .join('');
+      const re = new RegExp(`^${src}$`);
+      // remap capture order -> placeholder index
+      return { re, es: es.replace(/\{(\d+)\}/g, (_m, i) => `{@${order.indexOf(Number(i))}}`) };
+    });
+  patternCache[lang] = list;
+  return list;
+}
+
+/**
+ * Translate a finished string built elsewhere (a toast, a daily-job label):
+ * exact entry first, then the placeholder patterns, translating each captured
+ * value too (material names, station names). Unknown text stays English.
+ */
+export function txAutoIn(lang: LanguageCode, text: string): string {
+  if (lang === 'en' || !text) return text;
+  const table = CONTENT[lang] ?? {};
+  if (table[text] !== undefined) return table[text];
+  for (const p of patterns(lang)) {
+    const m = p.re.exec(text);
+    if (!m) continue;
+    return p.es.replace(/\{@(\d+)\}/g, (_x, i) => {
+      const v = m[Number(i) + 1] ?? '';
+      return table[v] ?? v;
+    });
+  }
+  return text;
+}
+
+export function txAuto(text: string): string {
+  return txAutoIn(currentLang(), text);
 }

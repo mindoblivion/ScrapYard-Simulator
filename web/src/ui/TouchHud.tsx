@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
@@ -54,6 +55,7 @@ export function TouchHud({
   dropPointRef: React.MutableRefObject<[number, number, number] | null>;
 }) {
   const t = useT();
+  useLang();
   const cash = useGameStore((s) => s.cash);
   const reputation = useGameStore((s) => s.reputation);
   const dayNumber = useGameStore((s) => s.dayNumber);
@@ -259,7 +261,7 @@ export function TouchHud({
           st.setPassStoreOpen(true, 'handler');
         } else {
           st.updateSettings({ autoSort: !st.settings.autoSort });
-          st.showToast(st.settings.autoSort ? 'Auto-sort conveyor OFF' : 'Auto-sort conveyor ON: loose clean scrap goes to its bin');
+          st.showToast(st.settings.autoSort ? tx("Auto-sort conveyor OFF") : tx("Auto-sort conveyor ON: loose clean scrap goes to its bin"));
         }
         return;
       }
@@ -685,15 +687,15 @@ export function TouchHud({
 
   let targetTitle: string | null = null;
   let targetSubtitle: string | null = null;
-  let primaryBtnLabel = heldItem ? 'PLACE' : equippedTool === 'magnet' ? 'MAGNET' : 'INTERACT';
+  let primaryBtnLabel = heldItem ? tx("PLACE") : equippedTool === 'magnet' ? tx("MAGNET") : tx("INTERACT");
   let primaryBtnActive = Boolean(heldItem);
   let showInspectBtn = false;
 
   if (hoveredTarget?.kind === 'customer' && activeCustomer) {
     const ask = activeCustomer.currentCounterPrice ?? activeCustomer.askingPrice;
     targetTitle = `${activeCustomer.name} (${activeCustomer.personalityLabel})`;
-    targetSubtitle = `${activeCustomer.deliveryLabel} · Asking $${ask.toFixed(2)}`;
-    primaryBtnLabel = 'DEAL';
+    targetSubtitle = tx("{0} · Asking ${1}", [activeCustomer.deliveryLabel, ask.toFixed(2)]);
+    primaryBtnLabel = tx("DEAL");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'scrap') {
     const targetItem = items.find((i) => i.id === hoveredTarget.itemId);
@@ -702,11 +704,11 @@ export function TouchHud({
       if (targetItem.owner === 'customer_offer') {
         const claimed = targetItem.claimedGrade ?? targetItem.grade;
         const spec = activeCustomer?.items.find((s) => s.itemId === targetItem.id);
-        targetTitle = `DELIVERY: Claimed ${MATERIAL_REGISTRY[claimed].shortLabel}`;
+        targetTitle = tx("DELIVERY: Claimed {0}", [MATERIAL_REGISTRY[claimed].shortLabel]);
         targetSubtitle =
           targetItem.zone === 'scale'
-            ? `Scaled Weight: ${fmtKg(targetItem.weightKg, 1)} · ${spec?.magnetChecked ? (spec.magnetResult === 'magnetic' ? 'MAGNETIC!' : 'Non-Ferrous') : 'Untested'}`
-            : `Weigh on scale or inspect with Magnet/Visual`;
+            ? tx("Scaled Weight: {0} · {1}", [fmtKg(targetItem.weightKg, 1), spec?.magnetChecked ? (spec.magnetResult === 'magnetic' ? 'MAGNETIC!' : 'Non-Ferrous') : 'Untested'])
+            : tx("Weigh on scale or inspect with Magnet/Visual");
       } else {
         const def = MATERIAL_REGISTRY[targetItem.grade];
         const val = computeEffectiveItemResaleValue(
@@ -723,30 +725,30 @@ export function TouchHud({
             wireCondition: targetItem.wireCondition,
           }
         );
-        targetTitle = `${targetItem.partMeta ? targetItem.partMeta.label : def.name}${targetItem.sortedBonus ? ' [SORTED +15%]' : ''}`;
+        targetTitle = `${targetItem.partMeta ? targetItem.partMeta.label : def.name}${targetItem.sortedBonus ? tx(" [SORTED +15%]") : ''}`;
         const wireHint =
           targetItem.grade === 'insulated_copper_wire' && targetItem.wireCondition
             ? ` · ${icwGradeLabel(targetItem.wireCondition)}`
             : '';
         const baleHint =
           targetItem.grade === 'aluminum_bale' && targetItem.baleMeta
-            ? ` · ${targetItem.baleMeta.compressionQuality} (${targetItem.baleMeta.dimensionsCm.join('×')}cm)`
+            ? tx(" · {0} ({1}cm)", [targetItem.baleMeta.compressionQuality, targetItem.baleMeta.dimensionsCm.join('×')])
             : '';
         const ingotHint = targetItem.ingotMeta
-          ? ` · ${targetItem.ingotMeta.purityPct.toFixed(1)}% Purity (${targetItem.ingotMeta.qualityGrade})`
+          ? tx(" · {0}% Purity ({1})", [targetItem.ingotMeta.purityPct.toFixed(1), targetItem.ingotMeta.qualityGrade])
           : '';
         const partHint = targetItem.partMeta
-          ? ` · Cond ${targetItem.partMeta.conditionPct}%`
+          ? tx(" · Cond {0}%", [targetItem.partMeta.conditionPct])
           : '';
         const trend = getMarketTrendBadge(targetItem.grade, marketMultipliers);
-        const hotHint = trend.status === 'hot' && trend.label ? ` · ${trend.label}` : '';
-        targetSubtitle = `${fmtKg(targetItem.weightKg, 1)} · Est. $${val.toFixed(2)}${hotHint}${wireHint}${baleHint}${ingotHint}${partHint}`;
+        const hotHint = trend.status === 'hot' && trend.label ? ` · ${txAuto(trend.label)}` : '';
+        targetSubtitle = tx("{0} · Est. ${1}{2}{3}{4}{5}", [fmtKg(targetItem.weightKg, 1), val.toFixed(2), hotHint + wireHint, baleHint, ingotHint, partHint]);
       }
       if (equippedTool === 'magnet') {
-        primaryBtnLabel = 'TEST';
+        primaryBtnLabel = tx("TEST");
         primaryBtnActive = true;
       } else if (!heldItem) {
-        primaryBtnLabel = 'GRAB';
+        primaryBtnLabel = tx("GRAB");
         primaryBtnActive = true;
       }
     }
@@ -754,310 +756,310 @@ export function TouchHud({
     heldItem &&
     (hoveredTarget?.kind === 'scale_sell' || hoveredTarget?.kind === 'scale_clear')
   ) {
-    targetTitle = 'PLATFORM SCALE';
-    targetSubtitle = 'Put what you are carrying on the deck, then tap SELL';
-    primaryBtnLabel = 'PLACE';
+    targetTitle = tx("PLATFORM SCALE");
+    targetSubtitle = tx("Put what you are carrying on the deck, then tap SELL");
+    primaryBtnLabel = tx("PLACE");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'scale_sell') {
-    targetTitle = 'PLATFORM SCALE: WEIGH & SELL';
+    targetTitle = tx("PLATFORM SCALE: WEIGH & SELL");
     targetSubtitle =
       scaleSummary.customerCheckCount > 0 && scaleSummary.playerCount === 0
-        ? `Verifying delivery weight (${fmtKg(scaleSummary.totalWeightKg, 1)})`
+        ? tx("Verifying delivery weight ({0})", [fmtKg(scaleSummary.totalWeightKg, 1)])
         : scaleSummary.playerCount > 0
-          ? `${fmtKg(scaleSummary.totalWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}${scaleContractMatch ? ` · Order +${scaleContractMatch.bonusPct}%` : ''}`
+          ? `${fmtKg(scaleSummary.totalWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}${scaleContractMatch ? tx(" · Order +{0}%", [scaleContractMatch.bonusPct]) : ''}`
           : hotGrades.length > 0
-            ? `Drop scrap on deck · Hot: ${MATERIAL_REGISTRY[hotGrades[0].grade].shortLabel} +${hotGrades[0].deltaPct}%`
-            : 'Drop scrap onto scale deck first';
-    primaryBtnLabel = 'SELL';
+            ? tx("Drop scrap on deck · Hot: {0} +{1}%", [MATERIAL_REGISTRY[hotGrades[0].grade].shortLabel, hotGrades[0].deltaPct])
+            : tx("Drop scrap onto scale deck first");
+    primaryBtnLabel = tx("SELL");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'scale_clear') {
-    targetTitle = 'CLEAR SCALE DECK';
-    targetSubtitle = 'Unload items back onto yard apron';
-    primaryBtnLabel = 'CLEAR';
+    targetTitle = tx("CLEAR SCALE DECK");
+    targetSubtitle = tx("Unload items back onto yard apron");
+    primaryBtnLabel = tx("CLEAR");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'gate_bell') {
-    targetTitle = 'YARD GATE DELIVERY BELL';
+    targetTitle = tx("YARD GATE DELIVERY BELL");
     targetSubtitle = activeCustomer
-      ? `${activeCustomer.name} is at receiving pad`
-      : 'Call next customer delivery to gate';
-    primaryBtnLabel = 'CALL';
+      ? tx("{0} is at receiving pad", [activeCustomer.name])
+      : tx("Call next customer delivery to gate");
+    primaryBtnLabel = tx("CALL");
     primaryBtnActive = !activeCustomer;
   } else if (hoveredTarget?.kind === 'stripper_feed') {
-    targetTitle = 'WIRE STRIPPER INTAKE CHUTE';
+    targetTitle = tx("WIRE STRIPPER INTAKE CHUTE");
     if (heldItem) {
       targetSubtitle =
         heldItem.grade === 'insulated_copper_wire'
-          ? `Feed ${fmtKg(heldItem.weightKg, 1)} wire spool into stripper`
-          : 'Only insulated copper wire can enter this chute';
-      primaryBtnLabel = 'FEED';
+          ? tx("Feed {0} wire spool into stripper", [fmtKg(heldItem.weightKg, 1)])
+          : tx("Only insulated copper wire can enter this chute");
+      primaryBtnLabel = tx("FEED");
       primaryBtnActive = true;
     } else if (wireStripper.loadedWire) {
-      targetSubtitle = `${WIRE_CONDITION_SPECS[wireStripper.loadedWire.wireCondition].label} loaded (${Math.round(wireStripper.progress * 100)}%)`;
-      primaryBtnLabel = 'PANEL';
+      targetSubtitle = tx("{0} loaded ({1}%)", [WIRE_CONDITION_SPECS[wireStripper.loadedWire.wireCondition].label, Math.round(wireStripper.progress * 100)]);
+      primaryBtnLabel = tx("PANEL");
       primaryBtnActive = true;
     } else {
-      targetSubtitle = 'Carry Insulated Copper Wire here or open workstation panel';
-      primaryBtnLabel = 'PANEL';
+      targetSubtitle = tx("Carry Insulated Copper Wire here or open workstation panel");
+      primaryBtnLabel = tx("PANEL");
       primaryBtnActive = true;
     }
   } else if (hoveredTarget?.kind === 'stripper_blade') {
-    targetTitle = `BLADE GAP WHEEL (${wireStripper.bladeSetting}/5)`;
+    targetTitle = tx("BLADE GAP WHEEL ({0}/5)", [wireStripper.bladeSetting]);
     targetSubtitle =
       wireStripper.status === 'running'
-        ? 'Stop machine before adjusting blade gap'
-        : 'Tap to step blade gap setting 1–5';
-    primaryBtnLabel = 'GAP';
+        ? tx("Stop machine before adjusting blade gap")
+        : tx("Tap to step blade gap setting 1–5");
+    primaryBtnLabel = tx("GAP");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'stripper_panel') {
-    targetTitle = 'WIRE STRIPPER CONTROL PANEL';
+    targetTitle = tx("WIRE STRIPPER CONTROL PANEL");
     targetSubtitle =
       wireStripper.status === 'jammed'
-        ? 'JAMMED — Open panel to clear feed rollers'
+        ? tx("JAMMED — Open panel to clear feed rollers")
         : wireStripper.status === 'estop'
-          ? 'E-STOP ENGAGED — Open panel to reset'
+          ? tx("E-STOP ENGAGED — Open panel to reset")
           : wireStripper.loadedWire
             ? `${wireStripper.status.toUpperCase()} · ${Math.round(wireStripper.progress * 100)}%`
-            : 'Open controls, speed & yield telemetry';
-    primaryBtnLabel = 'OPERATE';
+            : tx("Open controls, speed & yield telemetry");
+    primaryBtnLabel = tx("OPERATE");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'stripper_estop') {
-    targetTitle = 'EMERGENCY STOP BUTTON';
+    targetTitle = tx("EMERGENCY STOP BUTTON");
     targetSubtitle =
       wireStripper.status === 'estop'
-        ? 'E-STOP locked — tap to reset machine safety'
-        : 'Immediately halts rollers & locks out motor';
-    primaryBtnLabel = wireStripper.status === 'estop' ? 'RESET' : 'E-STOP';
+        ? tx("E-STOP locked — tap to reset machine safety")
+        : tx("Immediately halts rollers & locks out motor");
+    primaryBtnLabel = wireStripper.status === 'estop' ? tx("RESET") : tx("E-STOP");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'stripper_collect_copper') {
-    targetTitle = 'BARE COPPER CATCH TRAY';
+    targetTitle = tx("BARE COPPER CATCH TRAY");
     targetSubtitle =
       wireStripper.uncollectedCopperKg > 0.05
         ? `${fmtKg(wireStripper.uncollectedCopperKg, 2)} #1 Bare Bright Copper ready`
-        : 'Tray empty — strip insulated wire first';
-    primaryBtnLabel = 'COLLECT';
+        : tx("Tray empty — strip insulated wire first");
+    primaryBtnLabel = tx("COLLECT");
     primaryBtnActive = wireStripper.uncollectedCopperKg > 0.05 && !heldItem;
   } else if (hoveredTarget?.kind === 'stripper_collect_insulation') {
-    targetTitle = 'PVC INSULATION WASTE BIN';
+    targetTitle = tx("PVC INSULATION WASTE BIN");
     targetSubtitle =
       wireStripper.uncollectedInsulationKg > 0.05
-        ? `${fmtKg(wireStripper.uncollectedInsulationKg, 2)} stripped PVC ready`
-        : 'Waste bin empty';
-    primaryBtnLabel = 'COLLECT';
+        ? tx("{0} stripped PVC ready", [fmtKg(wireStripper.uncollectedInsulationKg, 2)])
+        : tx("Waste bin empty");
+    primaryBtnLabel = tx("COLLECT");
     primaryBtnActive = wireStripper.uncollectedInsulationKg > 0.05 && !heldItem;
   } else if (hoveredTarget?.kind === 'baler_door') {
-    targetTitle = 'BALER CHAMBER LOADING DOOR';
+    targetTitle = tx("BALER CHAMBER LOADING DOOR");
     targetSubtitle = hydraulicBaler.doorLocked
-      ? 'Door locked — unlock mechanical latch first'
+      ? tx("Door locked — unlock mechanical latch first")
       : hydraulicBaler.doorState === 'open'
-        ? 'Tap to close upper loading door'
-        : 'Tap to open chamber loading door';
-    primaryBtnLabel = hydraulicBaler.doorState === 'open' ? 'CLOSE' : 'OPEN';
+        ? tx("Tap to close upper loading door")
+        : tx("Tap to open chamber loading door");
+    primaryBtnLabel = hydraulicBaler.doorState === 'open' ? tx("CLOSE") : tx("OPEN");
     primaryBtnActive = !hydraulicBaler.doorLocked && hydraulicBaler.ramPosition <= 0.05;
   } else if (hoveredTarget?.kind === 'baler_lock') {
-    targetTitle = 'MECHANICAL DOOR SAFETY LATCH';
+    targetTitle = tx("MECHANICAL DOOR SAFETY LATCH");
     targetSubtitle = hydraulicBaler.doorLocked
-      ? 'Locked & interlock armed — tap to unlock'
+      ? tx("Locked & interlock armed — tap to unlock")
       : hydraulicBaler.doorState === 'closed'
-        ? 'Tap to engage chamber lock latch'
-        : 'Close loading door before locking';
-    primaryBtnLabel = hydraulicBaler.doorLocked ? 'UNLOCK' : 'LOCK';
+        ? tx("Tap to engage chamber lock latch")
+        : tx("Close loading door before locking");
+    primaryBtnLabel = hydraulicBaler.doorLocked ? tx("UNLOCK") : tx("LOCK");
     primaryBtnActive =
       hydraulicBaler.doorLocked || hydraulicBaler.doorState === 'closed';
   } else if (hoveredTarget?.kind === 'baler_chamber') {
     const loadSummary = getBalerLoadSummary(hydraulicBaler.loadedItems);
-    targetTitle = `BALER CHAMBER (${loadSummary.totalWeightKg.toFixed(1)} / ${fmtKg(BALER_CONFIG.maxCapacityKg, 0)})`;
+    targetTitle = tx("BALER CHAMBER ({0} / {1})", [loadSummary.totalWeightKg.toFixed(1), fmtKg(BALER_CONFIG.maxCapacityKg, 0)]);
     if (heldItem) {
       const canLoad =
         heldItem.grade === 'aluminum_can' || heldItem.grade === 'aluminum_sheet';
       targetSubtitle = canLoad
-        ? `Load ${fmtKg(heldItem.weightKg, 1)} ${MATERIAL_REGISTRY[heldItem.grade].shortLabel} into hopper`
-        : 'Baler only accepts Aluminum Cans & Aluminum Sheet';
-      primaryBtnLabel = 'LOAD';
+        ? tx("Load {0} {1} into hopper", [fmtKg(heldItem.weightKg, 1), MATERIAL_REGISTRY[heldItem.grade].shortLabel])
+        : tx("Baler only accepts Aluminum Cans & Aluminum Sheet");
+      primaryBtnLabel = tx("LOAD");
       primaryBtnActive = true;
     } else {
       targetSubtitle =
         hydraulicBaler.loadedItems.length > 0
-          ? `${loadSummary.itemCount} pcs loaded — open control panel to compress`
-          : 'Open door & load Aluminum Cans/Sheet, or open panel';
-      primaryBtnLabel = 'PANEL';
+          ? tx("{0} pcs loaded — open control panel to compress", [loadSummary.itemCount])
+          : tx("Open door & load Aluminum Cans/Sheet, or open panel");
+      primaryBtnLabel = tx("PANEL");
       primaryBtnActive = true;
     }
   } else if (hoveredTarget?.kind === 'baler_panel') {
-    targetTitle = 'HYDRAULIC BALER CONTROL CABINET';
+    targetTitle = tx("HYDRAULIC BALER CONTROL CABINET");
     targetSubtitle =
       hydraulicBaler.faultState !== 'none'
-        ? `FAULT: ${hydraulicBaler.faultState.toUpperCase()} — Open panel to resolve`
-        : `${hydraulicBaler.hydraulicPowerOn ? 'HPU ON' : 'HPU OFF'} · ${Math.round(hydraulicBaler.currentPressurePsi)} PSI · Ram ${Math.round(hydraulicBaler.ramPosition * 100)}%`;
-    primaryBtnLabel = 'OPERATE';
+        ? tx("FAULT: {0} — Open panel to resolve", [hydraulicBaler.faultState.toUpperCase()])
+        : tx("{0} · {1} PSI · Ram {2}%", [hydraulicBaler.hydraulicPowerOn ? 'HPU ON' : 'HPU OFF', Math.round(hydraulicBaler.currentPressurePsi), Math.round(hydraulicBaler.ramPosition * 100)]);
+    primaryBtnLabel = tx("OPERATE");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'baler_estop') {
-    targetTitle = 'BALER EMERGENCY STOP';
+    targetTitle = tx("BALER EMERGENCY STOP");
     targetSubtitle =
       hydraulicBaler.faultState === 'estop'
-        ? 'E-STOP locked — tap to reset pump lockout'
-        : 'Immediately halts hydraulic pump & locks ram';
-    primaryBtnLabel = hydraulicBaler.faultState === 'estop' ? 'RESET' : 'E-STOP';
+        ? tx("E-STOP locked — tap to reset pump lockout")
+        : tx("Immediately halts hydraulic pump & locks ram");
+    primaryBtnLabel = hydraulicBaler.faultState === 'estop' ? tx("RESET") : tx("E-STOP");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'baler_discharge') {
-    targetTitle = 'BALE DISCHARGE GATE';
+    targetTitle = tx("BALE DISCHARGE GATE");
     targetSubtitle = hydraulicBaler.uncollectedBale
       ? hydraulicBaler.dischargeOpen
-        ? 'Gate open — collect strapped aluminum bale'
-        : 'Tap to open lower discharge chute'
-      : 'No finished bale in discharge chute';
-    primaryBtnLabel = hydraulicBaler.dischargeOpen ? 'CLOSE' : 'OPEN';
+        ? tx("Gate open — collect strapped aluminum bale")
+        : tx("Tap to open lower discharge chute")
+      : tx("No finished bale in discharge chute");
+    primaryBtnLabel = hydraulicBaler.dischargeOpen ? tx("CLOSE") : tx("OPEN");
     primaryBtnActive =
       Boolean(hydraulicBaler.uncollectedBale || hydraulicBaler.dischargeOpen) &&
       !hydraulicBaler.doorLocked &&
       hydraulicBaler.ramPosition <= 0.05;
   } else if (hoveredTarget?.kind === 'baler_collect_bale') {
     const bale = hydraulicBaler.uncollectedBale;
-    targetTitle = 'FINISHED ALUMINUM BALE';
+    targetTitle = tx("FINISHED ALUMINUM BALE");
     targetSubtitle = bale
-      ? `${fmtKg(bale.totalWeightKg, 1)} · ${bale.compressionQuality} · Tap to collect`
-      : 'No bale ready';
-    primaryBtnLabel = 'COLLECT';
+      ? tx("{0} · {1} · Tap to collect", [fmtKg(bale.totalWeightKg, 1), bale.compressionQuality])
+      : tx("No bale ready");
+    primaryBtnLabel = tx("COLLECT");
     primaryBtnActive = Boolean(bale) && !heldItem;
   } else if (hoveredTarget?.kind === 'crusher_platform') {
-    targetTitle = 'VEHICLE CRUSHER LOADING SLED';
+    targetTitle = tx("VEHICLE CRUSHER LOADING SLED");
     targetSubtitle = vehicleCrusher.loadedShell
       ? `${vehicleCrusher.loadedShell.modelName} loaded`
-      : 'Load staged stripped vehicle shell onto sled';
-    primaryBtnLabel = 'CRUSHER';
+      : tx("Load staged stripped vehicle shell onto sled");
+    primaryBtnLabel = tx("CRUSHER");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'crusher_guards') {
-    targetTitle = 'SAFETY SIDE GUARDS';
-    targetSubtitle = vehicleCrusher.guardsClosed ? 'Guards closed & interlocked' : 'Guards open — tap to close';
-    primaryBtnLabel = vehicleCrusher.guardsClosed ? 'OPEN' : 'CLOSE';
+    targetTitle = tx("SAFETY SIDE GUARDS");
+    targetSubtitle = vehicleCrusher.guardsClosed ? tx("Guards closed & interlocked") : tx("Guards open — tap to close");
+    primaryBtnLabel = vehicleCrusher.guardsClosed ? tx("OPEN") : tx("CLOSE");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'crusher_panel') {
-    targetTitle = 'INDUSTRIAL CRUSHER CONTROL PANEL';
+    targetTitle = tx("INDUSTRIAL CRUSHER CONTROL PANEL");
     targetSubtitle = vehicleCrusher.faultState !== 'none'
-      ? `FAULT: ${vehicleCrusher.faultState.toUpperCase()}`
-      : `${vehicleCrusher.hydraulicPowerOn ? 'HPU ON' : 'HPU OFF'} · ${Math.round(vehicleCrusher.currentPressurePsi)} PSI`;
-    primaryBtnLabel = 'OPERATE';
+      ? tx("FAULT: {0}", [vehicleCrusher.faultState.toUpperCase()])
+      : tx("{0} · {1} PSI", [vehicleCrusher.hydraulicPowerOn ? 'HPU ON' : 'HPU OFF', Math.round(vehicleCrusher.currentPressurePsi)]);
+    primaryBtnLabel = tx("OPERATE");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'crusher_estop') {
-    targetTitle = 'CRUSHER EMERGENCY STOP';
-    targetSubtitle = vehicleCrusher.faultState === 'estop' ? 'E-stop active — tap to reset' : 'Emergency stop switch';
-    primaryBtnLabel = vehicleCrusher.faultState === 'estop' ? 'RESET' : 'E-STOP';
+    targetTitle = tx("CRUSHER EMERGENCY STOP");
+    targetSubtitle = vehicleCrusher.faultState === 'estop' ? tx("E-stop active — tap to reset") : tx("Emergency stop switch");
+    primaryBtnLabel = vehicleCrusher.faultState === 'estop' ? tx("RESET") : tx("E-STOP");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'crusher_discharge') {
-    targetTitle = 'FRONT DISCHARGE GATE';
-    targetSubtitle = vehicleCrusher.dischargeOpen ? 'Gate open — ready for collection/separation' : 'Gate closed';
-    primaryBtnLabel = vehicleCrusher.dischargeOpen ? 'CLOSE' : 'OPEN';
+    targetTitle = tx("FRONT DISCHARGE GATE");
+    targetSubtitle = vehicleCrusher.dischargeOpen ? tx("Gate open — ready for collection/separation") : tx("Gate closed");
+    primaryBtnLabel = vehicleCrusher.dischargeOpen ? tx("CLOSE") : tx("OPEN");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'crusher_collect_output') {
-    targetTitle = 'CRUSHED VEHICLE CUBE';
+    targetTitle = tx("CRUSHED VEHICLE CUBE");
     targetSubtitle = vehicleCrusher.uncollectedOutput
       ? `${vehicleCrusher.uncollectedOutput.compressionLabel} (${fmtKg(vehicleCrusher.uncollectedOutput.crushedWeightKg, 0)})`
-      : 'No output ready';
-    primaryBtnLabel = 'COLLECT';
+      : tx("No output ready");
+    primaryBtnLabel = tx("COLLECT");
     primaryBtnActive = Boolean(vehicleCrusher.uncollectedOutput) && !heldItem;
   } else if (hoveredTarget?.kind === 'crusher_separator_bench') {
-    targetTitle = 'OUTPUT SEPARATION BENCH';
+    targetTitle = tx("OUTPUT SEPARATION BENCH");
     targetSubtitle = vehicleCrusher.uncollectedOutput
-      ? 'Tap to separate crushed shell into individual metals & ASR residue'
-      : 'No crushed shell on sled to separate';
-    primaryBtnLabel = 'SEPARATE';
+      ? tx("Tap to separate crushed shell into individual metals & ASR residue")
+      : tx("No crushed shell on sled to separate");
+    primaryBtnLabel = tx("SEPARATE");
     primaryBtnActive = Boolean(vehicleCrusher.uncollectedOutput);
   } else if (hoveredTarget?.kind === 'vehicle_intake_call') {
-    targetTitle = 'VEHICLE INTAKE CALL POST';
+    targetTitle = tx("VEHICLE INTAKE CALL POST");
     targetSubtitle = activeVehicle
-      ? `${activeVehicle.modelName} active — tap to open Vehicle Sheet`
-      : 'Summon seller driving a salvage sedan to Intake Pad';
-    primaryBtnLabel = activeVehicle ? 'VEHICLE' : 'CALL CAR';
+      ? tx("{0} active — tap to open Vehicle Sheet", [activeVehicle.modelName])
+      : tx("Summon seller driving a salvage sedan to Intake Pad");
+    primaryBtnLabel = activeVehicle ? tx("VEHICLE") : tx("CALL CAR");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'vehicle_seller' && activeVehicle) {
     const ask = activeVehicle.seller.currentCounterPrice ?? activeVehicle.seller.askingPrice;
     targetTitle = `${activeVehicle.seller.name} (${activeVehicle.seller.personalityLabel})`;
-    targetSubtitle = `${activeVehicle.modelName} · Asking $${ask.toFixed(0)}`;
-    primaryBtnLabel = 'OFFER';
+    targetSubtitle = tx("{0} · Asking ${1}", [activeVehicle.modelName, ask.toFixed(0)]);
+    primaryBtnLabel = tx("OFFER");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'vehicle_inspect' && activeVehicle) {
     const rec = activeVehicle.inspection[hoveredTarget.zone];
-    targetTitle = `INSPECT ZONE: ${rec.label.toUpperCase()}`;
+    targetTitle = tx("INSPECT ZONE: {0}", [rec.label.toUpperCase()]);
     targetSubtitle = rec.inspected
       ? `${rec.conditionPct}% · ${rec.hiddenDefectFound ?? rec.summary}`
-      : 'Tap to inspect zone & uncover true condition';
-    primaryBtnLabel = rec.inspected ? 'DEAL' : 'INSPECT';
+      : tx("Tap to inspect zone & uncover true condition");
+    primaryBtnLabel = rec.inspected ? tx("DEAL") : tx("INSPECT");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'vehicle_part' && activeVehicle) {
     const comp = activeVehicle.components.find((c) => c.id === hoveredTarget.componentId);
     showInspectBtn = true;
-    targetTitle = comp ? `STAGE ${comp.stage}: ${comp.label}` : 'VEHICLE PART';
+    targetTitle = comp ? tx("STAGE {0}: {1}", [comp.stage, comp.label]) : tx("VEHICLE PART");
     targetSubtitle = dismantlingJob
-      ? `Working on ${dismantlingJob.label} (${Math.round(dismantlingJob.progress * 100)}%)...`
+      ? tx("Working on {0} ({1}%)...", [dismantlingJob.label, Math.round(dismantlingJob.progress * 100)])
       : comp
-        ? `${fmtKg(comp.weightKg, 1)} · Cond ${comp.conditionPct}% · Tap to remove or open sheet`
-        : 'Tap to dismantle';
-    primaryBtnLabel = 'STRIP';
+        ? tx("{0} · Cond {1}% · Tap to remove or open sheet", [fmtKg(comp.weightKg, 1), comp.conditionPct])
+        : tx("Tap to dismantle");
+    primaryBtnLabel = tx("STRIP");
     primaryBtnActive = !dismantlingJob;
   } else if (hoveredTarget?.kind === 'vehicle_body' && activeVehicle) {
     targetTitle = `${activeVehicle.modelName} (#${activeVehicle.vinShort})`;
     targetSubtitle =
       activeVehicle.location === 'intake_pad'
-        ? 'Open Vehicle Panel to move sedan into Dismantling Bay'
-        : `Shell ${fmtKg(activeVehicle.shellRemainingWeightKg, 0)} · Open Dismantling Bay Panel`;
-    primaryBtnLabel = 'BAY UI';
+        ? tx("Open Vehicle Panel to move sedan into Dismantling Bay")
+        : tx("Shell {0} · Open Dismantling Bay Panel", [fmtKg(activeVehicle.shellRemainingWeightKg, 0)]);
+    primaryBtnLabel = tx("BAY UI");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'fluid_station') {
-    targetTitle = 'HAZMAT FLUID RECOVERY STATION';
+    targetTitle = tx("HAZMAT FLUID RECOVERY STATION");
     if (activeVehicle?.owner === 'player' && activeVehicle.location === 'dismantling_bay') {
       if (!activeVehicle.fluids.oilDrained) {
-        targetSubtitle = `Drain ${activeVehicle.fluids.engineOilLiters}L Engine Oil (-$8 / +$14 oil recycle)`;
-        primaryBtnLabel = 'OIL';
+        targetSubtitle = tx("Drain {0}L Engine Oil (-$8 / +$14 oil recycle)", [activeVehicle.fluids.engineOilLiters]);
+        primaryBtnLabel = tx("OIL");
       } else if (!activeVehicle.fluids.coolantDrained) {
-        targetSubtitle = `Drain ${activeVehicle.fluids.coolantLiters}L Coolant (-$10 hazmat disposal)`;
-        primaryBtnLabel = 'COOLANT';
+        targetSubtitle = tx("Drain {0}L Coolant (-$10 hazmat disposal)", [activeVehicle.fluids.coolantLiters]);
+        primaryBtnLabel = tx("COOLANT");
       } else {
-        targetSubtitle = 'All vehicle fluids safely recovered';
-        primaryBtnLabel = 'BAY UI';
+        targetSubtitle = tx("All vehicle fluids safely recovered");
+        primaryBtnLabel = tx("BAY UI");
       }
       primaryBtnActive = true;
     } else {
-      targetSubtitle = 'Move purchased vehicle into Dismantling Bay to drain fluids';
-      primaryBtnLabel = activeVehicle ? 'BAY UI' : 'READY';
+      targetSubtitle = tx("Move purchased vehicle into Dismantling Bay to drain fluids");
+      primaryBtnLabel = activeVehicle ? tx("BAY UI") : tx("READY");
       primaryBtnActive = Boolean(activeVehicle);
     }
   } else if (hoveredTarget?.kind === 'forklift_seat') {
-    targetTitle = 'INDUSTRIAL DIESEL FORKLIFT (1,600 KG)';
-    targetSubtitle = `Operator Cab · Fuel ${forklift.fuelLiters.toFixed(1)}L · Cond ${Math.round(forklift.conditionPct)}%`;
-    primaryBtnLabel = 'DRIVE';
+    targetTitle = tx("INDUSTRIAL DIESEL FORKLIFT (1,600 KG)");
+    targetSubtitle = tx("Operator Cab · Fuel {0}L · Cond {1}%", [forklift.fuelLiters.toFixed(1), Math.round(forklift.conditionPct)]);
+    primaryBtnLabel = tx("DRIVE");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'forklift_fuel') {
     const needed = Math.max(0, 45.0 - forklift.fuelLiters);
     const cost = needed * 1.85;
-    targetTitle = 'FORKLIFT DIESEL FUEL PORT';
+    targetTitle = tx("FORKLIFT DIESEL FUEL PORT");
     targetSubtitle =
       needed > 0.5
-        ? `Need +${needed.toFixed(1)} L diesel (-$${cost.toFixed(2)})`
-        : 'Diesel fuel tank is full (45.0 L)';
-    primaryBtnLabel = 'REFUEL';
+        ? tx("Need +{0} L diesel (-${1})", [needed.toFixed(1), cost.toFixed(2)])
+        : tx("Diesel fuel tank is full (45.0 L)");
+    primaryBtnLabel = tx("REFUEL");
     primaryBtnActive = needed > 0.5;
   } else if (hoveredTarget?.kind === 'foundry_hatch') {
-    targetTitle = 'FURNACE CHARGING HATCH';
+    targetTitle = tx("FURNACE CHARGING HATCH");
     targetSubtitle = foundry.doorLocked
-      ? 'Unlock safety latch before opening hatch'
+      ? tx("Unlock safety latch before opening hatch")
       : foundry.hatchOpen
-        ? 'Tap to close induction furnace hatch'
-        : 'Tap to open furnace hatch for charging';
-    primaryBtnLabel = foundry.hatchOpen ? 'CLOSE' : 'OPEN';
+        ? tx("Tap to close induction furnace hatch")
+        : tx("Tap to open furnace hatch for charging");
+    primaryBtnLabel = foundry.hatchOpen ? tx("CLOSE") : tx("OPEN");
     primaryBtnActive =
       !foundry.doorLocked &&
       (foundry.cyclePhase === 'idle' || foundry.cyclePhase === 'charging');
   } else if (hoveredTarget?.kind === 'foundry_lock') {
-    targetTitle = 'FURNACE SAFETY INTERLOCK LATCH';
+    targetTitle = tx("FURNACE SAFETY INTERLOCK LATCH");
     targetSubtitle = foundry.doorLocked
-      ? 'Sealed & interlocked — tap to unlock'
+      ? tx("Sealed & interlocked — tap to unlock")
       : foundry.hatchOpen
-        ? 'Close charging hatch before locking latch'
-        : 'Tap to lock crucible hatch for heating';
-    primaryBtnLabel = foundry.doorLocked ? 'UNLOCK' : 'LOCK';
+        ? tx("Close charging hatch before locking latch")
+        : tx("Tap to lock crucible hatch for heating");
+    primaryBtnLabel = foundry.doorLocked ? tx("UNLOCK") : tx("LOCK");
     primaryBtnActive = foundry.doorLocked || !foundry.hatchOpen;
   } else if (hoveredTarget?.kind === 'foundry_charge') {
     const loadedKg = foundry.loadedItems.reduce((a, i) => a + i.weightKg, 0);
-    targetTitle = `FOUNDRY CHARGING PAD (${fmtKg(loadedKg, 1)} / ${fmtKg(FOUNDRY_CONFIG.maxCapacityKg, 0)})`;
+    targetTitle = tx("FOUNDRY CHARGING PAD ({0} / {1})", [fmtKg(loadedKg, 1), fmtKg(FOUNDRY_CONFIG.maxCapacityKg, 0)]);
     if (heldItem) {
       const eligible =
         heldItem.grade === 'bare_bright_copper' ||
@@ -1066,86 +1068,86 @@ export function TouchHud({
         heldItem.grade === 'aluminum_sheet' ||
         heldItem.grade === 'aluminum_can';
       targetSubtitle = eligible
-        ? `Charge ${fmtKg(heldItem.weightKg, 1)} ${MATERIAL_REGISTRY[heldItem.grade].shortLabel} into furnace`
-        : 'Only separated Bare Copper, Copper Pipe, or Aluminum scrap fits furnace';
-      primaryBtnLabel = 'CHARGE';
+        ? tx("Charge {0} {1} into furnace", [fmtKg(heldItem.weightKg, 1), MATERIAL_REGISTRY[heldItem.grade].shortLabel])
+        : tx("Only separated Bare Copper, Copper Pipe, or Aluminum scrap fits furnace");
+      primaryBtnLabel = tx("CHARGE");
       primaryBtnActive = true;
     } else {
       targetSubtitle = foundry.stream
-        ? `${foundry.stream.toUpperCase()} stream active · Open Foundry Panel`
-        : 'Carry Copper/Aluminum here, fork container, or open panel';
-      primaryBtnLabel = 'PANEL';
+        ? tx("{0} stream active · Open Foundry Panel", [foundry.stream.toUpperCase()])
+        : tx("Carry Copper/Aluminum here, fork container, or open panel");
+      primaryBtnLabel = tx("PANEL");
       primaryBtnActive = true;
     }
   } else if (hoveredTarget?.kind === 'foundry_panel') {
-    targetTitle = 'INDUSTRIAL FOUNDRY CONTROL CONSOLE';
+    targetTitle = tx("INDUSTRIAL FOUNDRY CONTROL CONSOLE");
     targetSubtitle =
       foundry.faultState !== 'none'
-        ? `FAULT: ${foundry.faultState.toUpperCase()} — Open panel to resolve`
-        : `${foundry.powerOn ? 'POWER ON' : 'STANDBY'} · ${Math.round(foundry.temperatureC)}°C · ${foundry.cyclePhase.toUpperCase()}`;
-    primaryBtnLabel = 'OPERATE';
+        ? tx("FAULT: {0} — Open panel to resolve", [foundry.faultState.toUpperCase()])
+        : `${foundry.powerOn ? tx("POWER ON") : tx("STANDBY")} · ${Math.round(foundry.temperatureC)}°C · ${foundry.cyclePhase.toUpperCase()}`;
+    primaryBtnLabel = tx("OPERATE");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'foundry_estop') {
-    targetTitle = 'FOUNDRY EMERGENCY STOP';
+    targetTitle = tx("FOUNDRY EMERGENCY STOP");
     targetSubtitle =
       foundry.faultState === 'estop'
-        ? 'E-STOP engaged — tap to reset lockout'
-        : 'Immediately kills induction power & safeguards crucible';
-    primaryBtnLabel = foundry.faultState === 'estop' ? 'RESET' : 'E-STOP';
+        ? tx("E-STOP engaged — tap to reset lockout")
+        : tx("Immediately kills induction power & safeguards crucible");
+    primaryBtnLabel = foundry.faultState === 'estop' ? tx("RESET") : tx("E-STOP");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'foundry_pour') {
-    targetTitle = 'MOLTEN CRUCIBLE POUR SPOUT';
+    targetTitle = tx("MOLTEN CRUCIBLE POUR SPOUT");
     targetSubtitle =
       foundry.cyclePhase === 'molten_ready'
-        ? `Tap to pour molten ${foundry.stream?.toUpperCase() ?? 'metal'} into moulds`
-        : 'Open Foundry Panel to heat batch to molten ready';
-    primaryBtnLabel = foundry.cyclePhase === 'molten_ready' ? 'POUR' : 'PANEL';
+        ? tx("Tap to pour molten {0} into moulds", [foundry.stream?.toUpperCase() ?? 'metal'])
+        : tx("Open Foundry Panel to heat batch to molten ready");
+    primaryBtnLabel = foundry.cyclePhase === 'molten_ready' ? tx("POUR") : tx("PANEL");
     primaryBtnActive = true;
   } else if (
     hoveredTarget?.kind === 'foundry_moulds' ||
     hoveredTarget?.kind === 'foundry_collect_ingots'
   ) {
-    targetTitle = 'CASTING MOULDS & COOLING PALLET';
+    targetTitle = tx("CASTING MOULDS & COOLING PALLET");
     targetSubtitle =
       foundry.cyclePhase === 'ingots_ready' && foundry.activeBatchOutput
-        ? `Tap to collect ${foundry.activeBatchOutput.ingotCount} ${foundry.activeBatchOutput.stream.toUpperCase()} ingot(s) (${fmtKg(foundry.activeBatchOutput.totalIngotsKg, 1)})`
+        ? tx("Tap to collect {0} {1} ingot(s) ({2})", [foundry.activeBatchOutput.ingotCount, foundry.activeBatchOutput.stream.toUpperCase(), fmtKg(foundry.activeBatchOutput.totalIngotsKg, 1)])
         : foundry.cyclePhase === 'cooling'
-          ? `Ingots cooling (${Math.round(foundry.temperatureC)}°C)...`
-          : 'No finished ingots on moulds';
-    primaryBtnLabel = foundry.cyclePhase === 'ingots_ready' ? 'COLLECT' : 'PANEL';
+          ? tx("Ingots cooling ({0}°C)...", [Math.round(foundry.temperatureC)])
+          : tx("No finished ingots on moulds");
+    primaryBtnLabel = foundry.cyclePhase === 'ingots_ready' ? tx("COLLECT") : tx("PANEL");
     primaryBtnActive =
       foundry.cyclePhase === 'ingots_ready' ||
       hoveredTarget.kind === 'foundry_moulds';
   } else if (hoveredTarget?.kind === 'material_handler') {
-    targetTitle = 'MATERIAL HANDLER MH-22 (YARD OWNER PASS)';
+    targetTitle = tx("MATERIAL HANDLER MH-22 (YARD OWNER PASS)");
     if (!ownsPass) {
-      targetSubtitle = "Owner's equipment: grapple-feed the baler, magnet steel to the scale";
-      primaryBtnLabel = 'VIEW PASS';
+      targetSubtitle = tx("Owner's equipment: grapple-feed the baler, magnet steel to the scale");
+      primaryBtnLabel = tx("VIEW PASS");
       primaryBtnActive = true;
     } else {
       targetSubtitle =
         handlerMode === 'grapple'
-          ? 'GRAPPLE: loads loose aluminum into the open baler'
-          : 'MAGNET: lifts loose steel within reach onto the scale';
-      primaryBtnLabel = handlerMode === 'grapple' ? 'GRAPPLE' : 'MAGNET';
+          ? tx("GRAPPLE: loads loose aluminum into the open baler")
+          : tx("MAGNET: lifts loose steel within reach onto the scale");
+      primaryBtnLabel = handlerMode === 'grapple' ? tx("GRAPPLE") : tx("MAGNET");
       primaryBtnActive = true;
     }
   } else if (hoveredTarget?.kind === 'auto_sort') {
-    targetTitle = 'AUTO-SORT CONVEYOR (YARD OWNER PASS)';
+    targetTitle = tx("AUTO-SORT CONVEYOR (YARD OWNER PASS)");
     targetSubtitle = !ownsPass
-      ? "Owner's equipment: sorts loose clean scrap into the bins"
+      ? tx("Owner's equipment: sorts loose clean scrap into the bins")
       : autoSortOn
-        ? 'Running: one loose clean piece every few seconds'
-        : 'Stopped: tap to start sorting loose scrap';
-    primaryBtnLabel = !ownsPass ? 'VIEW PASS' : autoSortOn ? 'STOP' : 'START';
+        ? tx("Running: one loose clean piece every few seconds")
+        : tx("Stopped: tap to start sorting loose scrap");
+    primaryBtnLabel = !ownsPass ? tx("VIEW PASS") : autoSortOn ? tx("STOP") : tx("START");
     primaryBtnActive = true;
   } else if (hoveredTarget?.kind === 'foundry_collect_residue') {
-    targetTitle = 'FOUNDRY SLAG & DROSS DRUM';
+    targetTitle = tx("FOUNDRY SLAG & DROSS DRUM");
     targetSubtitle =
       foundry.uncollectedResidueKg >= 0.05
-        ? `${fmtKg(foundry.uncollectedResidueKg, 2)} dross residue ready to collect`
-        : 'Slag catch drum empty';
-    primaryBtnLabel = 'COLLECT';
+        ? tx("{0} dross residue ready to collect", [fmtKg(foundry.uncollectedResidueKg, 2)])
+        : tx("Slag catch drum empty");
+    primaryBtnLabel = tx("COLLECT");
     primaryBtnActive = foundry.uncollectedResidueKg >= 0.05;
   }
 
@@ -1162,7 +1164,7 @@ export function TouchHud({
         <ForkliftHud />
         {toastMessage && (
           <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`}>
-            {toastMessage}
+            {txAuto(toastMessage)}
           </div>
         )}
       </div>
@@ -1193,17 +1195,16 @@ export function TouchHud({
             type="button"
             className="stat-pill career-pill"
             onClick={() => setCareerModalOpen(true)}
-            aria-label={`Career: level ${career.level}, ${career.rank.title}. Open career ladder.`}
+            aria-label={tx("Career: level {0}, {1}. Open career ladder.", [career.level, career.rank.title])}
             title={`${career.rank.title} — ${career.rank.blurb}${
               career.payoutBonusPct > 0
-                ? ` (+${(career.payoutBonusPct * 100).toFixed(0)}% sale bonus)`
+                ? tx(" (+{0}% sale bonus)", [(career.payoutBonusPct * 100).toFixed(0)])
                 : ''
             }`}
           >
             <span className="career-badge">{career.rank.glyph}</span>
             <span className="career-stack">
-              <span className="career-title">
-                LV {career.level}
+              <span className="career-title">{tx("LV")}{' '}{career.level}
                 <span className="career-rank-name"> · {career.rank.title}</span>
               </span>
               <span className="career-track">
@@ -1224,7 +1225,7 @@ export function TouchHud({
             type="button"
             className={`stat-pill end-shift-pill ${shiftTimeRemainingSec <= 0 || endShiftArmed ? 'urgent' : ''}`}
             onClick={onEndShiftTap}
-            aria-label={endShiftArmed ? 'Tap again to end the shift' : 'End shift'}
+            aria-label={endShiftArmed ? tx("Tap again to end the shift") : tx("End shift")}
           >
             <Sunset size={14} />
             <span>{endShiftArmed ? t('hud.endShiftConfirm') : t('hud.endShift')}</span>
@@ -1257,10 +1258,10 @@ export function TouchHud({
               <Car size={14} />
               <span className="tabular">
                 {activeVehicle.owner === 'seller_offer'
-                  ? `Car · $${(activeVehicle.seller.currentCounterPrice ?? activeVehicle.seller.askingPrice).toFixed(0)}`
+                  ? tx("Car · ${0}", [(activeVehicle.seller.currentCounterPrice ?? activeVehicle.seller.askingPrice).toFixed(0)])
                   : activeVehicle.location === 'intake_pad'
-                    ? 'Car · Tow Bay'
-                    : `Bay · ${activeVehicle.recoveredItemIds.length}/${activeVehicle.components.filter((c) => c.present).length}`}
+                    ? tx("Car · Tow Bay")
+                    : tx("Bay · {0}/{1}", [activeVehicle.recoveredItemIds.length, activeVehicle.components.filter((c) => c.present).length])}
               </span>
             </button>
           )}
@@ -1271,7 +1272,7 @@ export function TouchHud({
             type="button"
             className="hud-icon-btn"
             onClick={cycleCameraMode}
-            aria-label="Switch camera view"
+            aria-label={tx("Switch camera view")}
           >
             <Camera size={18} />
             <span className="btn-mini-label">{cameraMode.toUpperCase()}</span>
@@ -1280,7 +1281,7 @@ export function TouchHud({
             type="button"
             className="hud-icon-btn"
             onClick={() => setLedgerModalOpen(true)}
-            aria-label="Open market ledger"
+            aria-label={tx("Open market ledger")}
           >
             <ClipboardList size={18} />
             <span className="btn-mini-label">
@@ -1292,7 +1293,7 @@ export function TouchHud({
             className="hud-icon-btn"
             data-testid="hud-pause"
             onClick={() => setPauseMenuOpen(true)}
-            aria-label="Pause menu"
+            aria-label={tx("Pause menu")}
           >
             <Pause size={18} />
           </button>
@@ -1303,14 +1304,14 @@ export function TouchHud({
         <div className="shift-guide-card" data-testid="shift-guide">
           <div className="shift-guide-head">
             <span className="shift-guide-badge tabular">
-              <CheckCircle2 size={13} /> STEP {guide.activeIndex + 1} OF {shiftSteps.length}
+              <CheckCircle2 size={13} />{' '}{tx("STEP")}{' '}{guide.activeIndex + 1}{' '}{tx("OF")}{' '}{shiftSteps.length}
             </span>
             <span className="shift-guide-tools">
               <button
                 type="button"
                 className="shift-guide-icon"
                 onClick={() => setGuideExpanded((v) => !v)}
-                aria-label={guideExpanded ? 'Hide all guide steps' : 'Show all guide steps'}
+                aria-label={guideExpanded ? tx("Hide all guide steps") : tx("Show all guide steps")}
               >
                 {guideExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </button>
@@ -1318,7 +1319,7 @@ export function TouchHud({
                 type="button"
                 className="shift-guide-icon"
                 onClick={() => setHelpOpen(true)}
-                aria-label="Open controls and help"
+                aria-label={tx("Open controls and help")}
               >
                 <CircleHelp size={14} />
               </button>
@@ -1326,15 +1327,15 @@ export function TouchHud({
                 type="button"
                 className="shift-guide-icon"
                 onClick={dismissShiftGuide}
-                aria-label="Dismiss shift guide"
+                aria-label={tx("Dismiss shift guide")}
               >
                 <X size={14} />
               </button>
             </span>
           </div>
-          <div className="shift-guide-title">{activeShiftStep.label}</div>
+          <div className="shift-guide-title">{tx(activeShiftStep.label)}</div>
           <div className="shift-guide-hint">
-            {inputMode === 'touch' ? activeShiftStep.hintTouch : activeShiftStep.hintKeys}
+            {tx(inputMode === 'touch' ? activeShiftStep.hintTouch : activeShiftStep.hintKeys)}
           </div>
           <GuideWaypointMeter stepId={activeShiftStep.id} waypoint={activeShiftStep.waypoint} />
           {guideExpanded && (
@@ -1344,7 +1345,7 @@ export function TouchHud({
                   key={st.id}
                   className={st.done ? 'done' : i === guide.activeIndex ? 'active' : ''}
                 >
-                  {st.done ? '✓' : `${i + 1}.`} {st.label}
+                  {st.done ? '✓' : `${i + 1}.`} {tx(st.label)}
                 </li>
               ))}
             </ol>
@@ -1356,9 +1357,9 @@ export function TouchHud({
           type="button"
           className="shift-guide-pill tabular"
           onClick={dismissShiftGuide}
-          aria-label="Show shift guide"
+          aria-label={tx("Show shift guide")}
         >
-          <CheckCircle2 size={13} /> GUIDE {completedStepsCount}/{shiftSteps.length}
+          <CheckCircle2 size={13} />{' '}{tx("GUIDE")}{' '}{completedStepsCount}/{shiftSteps.length}
         </button>
       )}
 
@@ -1368,36 +1369,36 @@ export function TouchHud({
         <div className="held-banner">
           <PackageOpen size={16} />
           <span>
-            CARRY:{' '}
+            {tx("CARRY:")}{' '}
             {heldItem.partMeta
               ? heldItem.partMeta.label
               : MATERIAL_REGISTRY[heldItem.claimedGrade ?? heldItem.grade].shortLabel}{' '}
             →{' '}
             {heldItem.partMeta
-              ? 'Parts Rack or Scale'
+              ? tx("Parts Rack or Scale")
               : heldItem.grade === 'copper_ingot' || heldItem.grade === 'aluminum_ingot'
-                ? 'Scale (Premium Ingot)'
+                ? tx("Scale (Premium Ingot)")
                 : heldItem.grade === 'foundry_slag'
-                  ? 'Scale (Byproduct)'
+                  ? tx("Scale (Byproduct)")
                   : (heldItem.grade === 'bare_bright_copper' || heldItem.grade === 'copper_pipe') &&
                       heldItem.owner !== 'customer_offer'
-                    ? 'Foundry, Copper Bin (+15%), or Scale'
+                    ? tx("Foundry, Copper Bin (+15%), or Scale")
                     : heldItem.grade === 'aluminum_bale'
-                      ? 'Foundry, Bale Pallet, or Scale'
+                      ? tx("Foundry, Bale Pallet, or Scale")
                       : (heldItem.grade === 'aluminum_can' || heldItem.grade === 'aluminum_sheet') &&
                           heldItem.owner !== 'customer_offer'
-                        ? 'Baler, Foundry, Al. Bin (+15%), or Scale'
+                        ? tx("Baler, Foundry, Al. Bin (+15%), or Scale")
                         : heldItem.grade === 'insulated_copper_wire' &&
                             heldItem.owner !== 'customer_offer'
-                          ? 'Wire Stripper or Scale'
-                          : 'Aim at Scale or Bin & PLACE'}
+                          ? tx("Wire Stripper or Scale")
+                          : tx("Aim at Scale or Bin & PLACE")}
           </span>
         </div>
       )}
 
       {toastMessage && (
         <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`}>
-          {toastMessage}
+          {txAuto(toastMessage)}
         </div>
       )}
 
@@ -1473,7 +1474,7 @@ export function TouchHud({
               useGameStore.getState().setHandlerMode(handlerMode === 'grapple' ? 'magnet' : 'grapple')
             }
           >
-            <span>{handlerMode === 'grapple' ? 'USE MAGNET' : 'USE GRAPPLE'}</span>
+            <span>{handlerMode === 'grapple' ? tx("USE MAGNET") : tx("USE GRAPPLE")}</span>
           </button>
         )}
         {showInspectBtn && (
@@ -1483,7 +1484,7 @@ export function TouchHud({
             onClick={handleSecondaryInspect}
           >
             <Eye size={16} />
-            <span>INSPECT</span>
+            <span>{tx("INSPECT")}</span>
             {inputMode === 'keys' && <span className="key-chip">V</span>}
           </button>
         )}
@@ -1500,9 +1501,9 @@ export function TouchHud({
       </div>
       {!hasMoved && showHints && (
         <>
-          {inputMode === 'touch' && <div className="control-ghost move">MOVE</div>}
+          {inputMode === 'touch' && <div className="control-ghost move">{tx("MOVE")}</div>}
           <div className="control-ghost look">
-            {inputMode === 'touch' ? '← DRAG TO LOOK →' : 'W A S D TO WALK · DRAG MOUSE TO LOOK'}
+            {inputMode === 'touch' ? tx("← DRAG TO LOOK →") : tx("W A S D TO WALK · DRAG MOUSE TO LOOK")}
           </div>
         </>
       )}

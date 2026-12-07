@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -37,6 +38,7 @@ import { fmtKg } from './units';
 
 export function FoundrySheet() {
   const t = useT();
+  useLang();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.foundryModalOpen);
@@ -133,7 +135,7 @@ export function FoundrySheet() {
       : 0;
 
   const statusText = hasFault
-    ? `FAULT: ${foundry.faultState.toUpperCase()}`
+    ? tx("FAULT: {0}", [foundry.faultState.toUpperCase()])
     : foundry.cyclePhase === 'heating'
       ? t('foundry.statusHeating')
       : foundry.cyclePhase === 'molten_ready'
@@ -229,10 +231,10 @@ export function FoundrySheet() {
           <div className="warning-strip">
             <AlertTriangle size={18} />
             <div style={{ flex: 1 }}>
-              <strong>FOUNDRY FAULT: {foundry.faultState.toUpperCase()}</strong>
+              <strong>{tx("FOUNDRY FAULT:")}{' '}{foundry.faultState.toUpperCase()}</strong>
               <div>
-                {foundry.faultReason ??
-                  'Resolve fault condition before operating foundry.'}
+                {(foundry.faultReason && txAuto(foundry.faultReason)) ??
+                  tx("Resolve fault condition before operating foundry.")}
               </div>
             </div>
             {foundry.faultState === 'estop' && (
@@ -382,16 +384,16 @@ export function FoundrySheet() {
             <div className="loaded-wire-row" style={{ marginBottom: 8 }}>
               <div>
                 <strong>
-                  {foundry.loadedItems.length} lot(s) charged ·{' '}
+                  {foundry.loadedItems.length}{' '}{tx("lot(s) charged ·")}{' '}
                   {fmtKg(loadedKg, 1)} ({foundry.stream?.toUpperCase()})
                 </strong>
                 <small>
                   {foundry.loadedItems
                     .slice(0, 3)
-                    .map((i) => `${i.label} (${i.weightKg.toFixed(1)}kg)`)
+                    .map((i) => tx("{0} ({1}kg)", [i.label, i.weightKg.toFixed(1)]))
                     .join(' · ')}
                   {foundry.loadedItems.length > 3
-                    ? ` +${foundry.loadedItems.length - 3} more`
+                    ? tx(" +{0} more", [foundry.loadedItems.length - 3])
                     : ''}
                 </small>
               </div>
@@ -401,9 +403,7 @@ export function FoundrySheet() {
                   className="step-btn"
                   style={{ padding: '0 10px' }}
                   onClick={unloadLastFoundryItem}
-                >
-                  UNLOAD LAST
-                </button>
+                >{tx("UNLOAD LAST")}</button>
               )}
             </div>
           )}
@@ -450,14 +450,14 @@ export function FoundrySheet() {
                             {fmtKg(item.weightKg, 1)}
                           </strong>
                           <small>
-                            {itemStream === 'copper' ? 'Cu Stream' : 'Al Stream'}
+                            {itemStream === 'copper' ? tx("Cu Stream") : tx("Al Stream")}
                             {(itemStream === 'copper'
                               ? copperIngotTrend.status === 'hot'
                               : aluminumIngotTrend.status === 'hot') && (
-                              <span className="hot-inline-tag">INGOT HOT</span>
+                              <span className="hot-inline-tag">{tx("INGOT HOT")}</span>
                             )}
-                            {contamPct > 0 ? ` · ${contamPct}% contam` : ' · Clean'}
-                            {item.zone === 'foundry_charge' ? ' · On Charge Pad' : ''}
+                            {contamPct > 0 ? tx(" · {0}% contam", [contamPct]) : tx(" · Clean")}
+                            {item.zone === 'foundry_charge' ? tx(" · On Charge Pad") : ''}
                           </small>
                         </div>
                         <button
@@ -479,8 +479,7 @@ export function FoundrySheet() {
                   })}
                   {yardCandidates.length > 24 && (
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', padding: '4px 0' }}>
-                      +{yardCandidates.length - 24} more items in yard (move priority scrap to Charge Pad)
-                    </div>
+                      +{yardCandidates.length - 24}{' '}{tx("more items in yard (move priority scrap to Charge Pad)")}</div>
                   )}
                 </div>
               )}
@@ -498,7 +497,7 @@ export function FoundrySheet() {
                 style={{ verticalAlign: 'middle', marginRight: 4 }}
               />
               {Math.round(foundry.temperatureC)}°C /{' '}
-              {Math.round(foundry.targetTempC)}°C (Melt {streamCfg.meltTempC}°C)
+              {Math.round(foundry.targetTempC)}{tx("°C (Melt")}{' '}{streamCfg.meltTempC}°C)
             </span>
           </div>
 
@@ -516,9 +515,9 @@ export function FoundrySheet() {
             <div className="speed-grid" style={{ flex: 1 }}>
               {(
                 [
-                  [streamCfg.economyTempC, `Eco ${streamCfg.economyTempC}°C`],
-                  [streamCfg.optimalTempC, `Opt ${streamCfg.optimalTempC}°C`],
-                  [streamCfg.highTempC, `Max ${streamCfg.highTempC}°C`],
+                  [streamCfg.economyTempC, tx("Eco {0}°C", [streamCfg.economyTempC])],
+                  [streamCfg.optimalTempC, tx("Opt {0}°C", [streamCfg.optimalTempC])],
+                  [streamCfg.highTempC, tx("Max {0}°C", [streamCfg.highTempC])],
                 ] as Array<[number, string]>
               ).map(([tempVal, label]) => (
                 <button
@@ -537,22 +536,20 @@ export function FoundrySheet() {
           {(preview || foundry.activeBatchOutput) && (
             <div className="yield-preview-grid tabular" style={{ marginBottom: 0 }}>
               <div className="yield-box">
-                <span>INGOT OUTPUT</span>
+                <span>{tx("INGOT OUTPUT")}</span>
                 <strong style={{ color: '#fdba74' }}>
                   {(
                     preview?.finishedIngotsKg ??
                     foundry.activeBatchOutput?.totalIngotsKg ??
                     0
-                  ).toFixed(2)}{' '}
-                  kg (
-                  {preview?.ingotCount ??
+                  ).toFixed(2)}{' '}{tx("kg (")}{preview?.ingotCount ??
                     foundry.activeBatchOutput?.ingotCount ??
                     0}
                   x)
                 </strong>
               </div>
               <div className="yield-box">
-                <span>PURITY / GRADE</span>
+                <span>{tx("PURITY / GRADE")}</span>
                 <strong style={{ color: '#4ade80' }}>
                   {(
                     preview?.purityPct ??
@@ -563,14 +560,13 @@ export function FoundrySheet() {
                 </strong>
               </div>
               <div className="yield-box">
-                <span>SLAG / LOSS</span>
+                <span>{tx("SLAG / LOSS")}</span>
                 <strong style={{ color: '#cbd5e1' }}>
                   {(
                     preview?.recoverableResidueKg ??
                     foundry.activeBatchOutput?.recoverableResidueKg ??
                     0
-                  ).toFixed(2)}
-                  kg /{' '}
+                  ).toFixed(2)}{tx("kg /")}{' '}
                   {(
                     preview?.accountedProcessLossKg ??
                     foundry.activeBatchOutput?.accountedProcessLossKg ??
@@ -581,10 +577,10 @@ export function FoundrySheet() {
               </div>
               <div className="yield-box">
                 <span>
-                  EST VALUE / COST
+                  {tx("EST VALUE / COST")}
                   {activeIngotTrend.label && (
                     <span className={`trend-badge ${activeIngotTrend.status}`}>
-                      {activeIngotTrend.label}
+                      {txAuto(activeIngotTrend.label)}
                     </span>
                   )}
                 </span>
@@ -608,7 +604,7 @@ export function FoundrySheet() {
             <span>{t('foundry.step3')}</span>
             <span className="tabular">
               {foundry.cyclePhase === 'molten_ready'
-                ? '100% MOLTEN'
+                ? tx("100% MOLTEN")
                 : `${Math.round(foundry.phaseProgress * 100)}%`}
             </span>
           </div>

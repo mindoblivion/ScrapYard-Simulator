@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -39,6 +40,7 @@ const SPEED_OPTIONS: Array<{ value: 1 | 2 | 3; label: string }> = [
 
 export function WireStripperSheet() {
   const t = useT();
+  useLang();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const open = useGameStore((s) => s.stripperModalOpen);
@@ -233,8 +235,7 @@ export function WireStripperSheet() {
                 className={
                   preview.bladeEfficiencyPct >= 95 ? 'clue-ok tabular' : 'clue-warn tabular'
                 }
-              >
-                Efficiency {preview.bladeEfficiencyPct}%
+              >{tx("Efficiency")}{' '}{preview.bladeEfficiencyPct}%
               </span>
             )}
           </div>
@@ -255,8 +256,7 @@ export function WireStripperSheet() {
           <div className="section-title-row" style={{ marginTop: 10 }}>
             <span>{t('strip.speedTitle')}</span>
             {preview && (
-              <span className="clue-muted tabular">
-                Est. {preview.durationSec.toFixed(1)}s · Power -${preview.powerCost.toFixed(2)}
+              <span className="clue-muted tabular">{tx("Est.")}{' '}{preview.durationSec.toFixed(1)}{tx("s · Power -$")}{preview.powerCost.toFixed(2)}
               </span>
             )}
           </div>
@@ -277,7 +277,7 @@ export function WireStripperSheet() {
           {preview && preview.willJamAtProgress !== null && ws.jamClearedCount === 0 && (
             <div className="jam-risk-hint">
               <ShieldAlert size={14} />
-              <span>Risk: {preview.jamReason}</span>
+              <span>{tx("Risk:")}{' '}{preview.jamReason && txAuto(preview.jamReason)}</span>
             </div>
           )}
         </div>

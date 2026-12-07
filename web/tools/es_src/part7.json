@@ -1,0 +1,510 @@
+[
+ [
+  1182,
+  "IZQ."
+ ],
+ [
+  1183,
+  "FRENO"
+ ],
+ [
+  1184,
+  "DER."
+ ],
+ [
+  1185,
+  "ALTURA HORQUILLAS"
+ ],
+ [
+  1186,
+  "INCLINACIÓN MÁSTIL"
+ ],
+ [
+  1187,
+  "HORAS"
+ ],
+ [
+  1188,
+  "ELEVAR"
+ ],
+ [
+  1189,
+  "INCLINAR"
+ ],
+ [
+  1190,
+  "¿Salir del juego?"
+ ],
+ [
+  1191,
+  "¿Dejar el depósito?"
+ ],
+ [
+  1192,
+  "Tu progreso se guarda en este dispositivo."
+ ],
+ [
+  1193,
+  "Seguir jugando"
+ ],
+ [
+  1194,
+  "Salir del juego"
+ ],
+ [
+  1195,
+  "VENTAS EN BÁSCULA"
+ ],
+ [
+  1196,
+  "METAL VENDIDO"
+ ],
+ [
+  1197,
+  "Trabajos de hoy {0}/{1} · Logros {2}"
+ ],
+ [
+  1198,
+  "¿El depósito es tuyo?"
+ ],
+ [
+  1199,
+  "El Pase de Dueño del Depósito, opcional, añade una grúa de manipulación de materiales, equipo de dueño, un segundo depósito y ayudantes. La carrera completa sigue siendo gratis."
+ ],
+ [
+  1200,
+  "Listo para cobrar — sigue jugando"
+ ],
+ [
+  1201,
+  "Campaña completada"
+ ],
+ [
+  1202,
+  "Todos los objetivos cobrados. El depósito es tuyo."
+ ],
+ [
+  1203,
+  "Ver rango de carrera y bono de pago"
+ ],
+ [
+  1204,
+  "Arrastra para girar"
+ ],
+ [
+  1205,
+  "{0} (dueño)"
+ ],
+ [
+  1206,
+  "{0} (Pase de Dueño)"
+ ],
+ [
+  1207,
+  "Personalizar trabajador"
+ ],
+ [
+  1208,
+  "PERSONALIZAR TRABAJADOR"
+ ],
+ [
+  1209,
+  "Solo apariencia. No afecta al juego."
+ ],
+ [
+  1210,
+  "Cancelar"
+ ],
+ [
+  1211,
+  "Suciedad: {0}"
+ ],
+ [
+  1212,
+  "Nivel de suciedad"
+ ],
+ [
+  1213,
+  "Queda bajo tu gorro o casco. Quítatelo en Equipo para ver el peinado completo."
+ ],
+ [
+  1214,
+  "Nombre"
+ ],
+ [
+  1215,
+  "TU NOMBRE"
+ ],
+ [
+  1216,
+  "Conjunto de dueño: casco dorado, chaleco de dueño, guantes dorados"
+ ],
+ [
+  1217,
+  "Aleatorio"
+ ],
+ [
+  1218,
+  "Restablecer"
+ ],
+ [
+  1219,
+  "Listo"
+ ],
+ [
+  1220,
+  "Cuerpo"
+ ],
+ [
+  1221,
+  "Pelo y cara"
+ ],
+ [
+  1222,
+  "Ropa"
+ ],
+ [
+  1223,
+  "Equipo"
+ ],
+ [
+  1224,
+  "Limpio"
+ ],
+ [
+  1225,
+  "Polvoriento"
+ ],
+ [
+  1226,
+  "Mugriento"
+ ],
+ [
+  1227,
+  "Asqueroso"
+ ],
+ [
+  1228,
+  "Tipo de cuerpo"
+ ],
+ [
+  1229,
+  "Masculino"
+ ],
+ [
+  1230,
+  "Femenino"
+ ],
+ [
+  1231,
+  "Tono de piel"
+ ],
+ [
+  1232,
+  "Pose de vista previa"
+ ],
+ [
+  1233,
+  "De pie"
+ ],
+ [
+  1234,
+  "Cargar"
+ ],
+ [
+  1235,
+  "Sentado"
+ ],
+ [
+  1236,
+  "Peinado"
+ ],
+ [
+  1237,
+  "Color de pelo"
+ ],
+ [
+  1238,
+  "Teñido"
+ ],
+ [
+  1239,
+  "Vello facial"
+ ],
+ [
+  1240,
+  "Vello facial del color del pelo"
+ ],
+ [
+  1241,
+  "Color del vello facial"
+ ],
+ [
+  1242,
+  "Overol (de una pieza)"
+ ],
+ [
+  1243,
+  "Color del overol"
+ ],
+ [
+  1244,
+  "Parte de arriba"
+ ],
+ [
+  1245,
+  "Color de arriba"
+ ],
+ [
+  1246,
+  "Pantalón"
+ ],
+ [
+  1247,
+  "Color del pantalón"
+ ],
+ [
+  1248,
+  "Calzado"
+ ],
+ [
+  1249,
+  "Color de las botas"
+ ],
+ [
+  1250,
+  "Parche con nombre"
+ ],
+ [
+  1251,
+  "Gorro o casco"
+ ],
+ [
+  1252,
+  "Color del gorro o casco"
+ ],
+ [
+  1253,
+  "Gafas"
+ ],
+ [
+  1254,
+  "Tinte de lentes"
+ ],
+ [
+  1255,
+  "Orejeras"
+ ],
+ [
+  1256,
+  "Color de orejeras"
+ ],
+ [
+  1257,
+  "Chaleco reflectante"
+ ],
+ [
+  1258,
+  "Color del chaleco"
+ ],
+ [
+  1259,
+  "Guantes de trabajo"
+ ],
+ [
+  1260,
+  "Color de guantes"
+ ],
+ [
+  1261,
+  "Cinturón de herramientas"
+ ],
+ [
+  1262,
+  "Calvo"
+ ],
+ [
+  1263,
+  "Pañuelo"
+ ],
+ [
+  1264,
+  "Gorro de lana"
+ ],
+ [
+  1265,
+  "Peto de trabajo"
+ ],
+ [
+  1266,
+  "Botas negras"
+ ],
+ [
+  1267,
+  "Americana"
+ ],
+ [
+  1268,
+  "Melena corta"
+ ],
+ [
+  1269,
+  "Rapado"
+ ],
+ [
+  1270,
+  "Pantalón cargo de trabajo"
+ ],
+ [
+  1271,
+  "Afeitado"
+ ],
+ [
+  1272,
+  "Sombrero vaquero"
+ ],
+ [
+  1273,
+  "Top corto"
+ ],
+ [
+  1274,
+  "Rizado"
+ ],
+ [
+  1275,
+  "Camisa de campo"
+ ],
+ [
+  1276,
+  "Bailarinas"
+ ],
+ [
+  1277,
+  "Barba completa"
+ ],
+ [
+  1278,
+  "Perilla"
+ ],
+ [
+  1279,
+  "Casco"
+ ],
+ [
+  1280,
+  "Zapatillas altas"
+ ],
+ [
+  1281,
+  "Sudadera con capucha"
+ ],
+ [
+  1282,
+  "Vaqueros"
+ ],
+ [
+  1283,
+  "Botas de cuero"
+ ],
+ [
+  1284,
+  "Mocasines"
+ ],
+ [
+  1285,
+  "Largo"
+ ],
+ [
+  1286,
+  "Cresta"
+ ],
+ [
+  1287,
+  "Bigote"
+ ],
+ [
+  1288,
+  "Ninguno"
+ ],
+ [
+  1289,
+  "Botas de plataforma"
+ ],
+ [
+  1290,
+  "Coleta"
+ ],
+ [
+  1291,
+  "Vaqueros rotos"
+ ],
+ [
+  1292,
+  "Gafas de seguridad"
+ ],
+ [
+  1293,
+  "Barba corta"
+ ],
+ [
+  1294,
+  "Pantalón corto"
+ ],
+ [
+  1295,
+  "Sin mangas"
+ ],
+ [
+  1296,
+  "Peinado hacia atrás"
+ ],
+ [
+  1297,
+  "Pantalón ajustado"
+ ],
+ [
+  1298,
+  "Zapatillas"
+ ],
+ [
+  1299,
+  "Botas con puntera de acero"
+ ],
+ [
+  1300,
+  "Barba de tres días"
+ ],
+ [
+  1301,
+  "Camiseta"
+ ],
+ [
+  1302,
+  "Botas altas"
+ ],
+ [
+  1303,
+  "Pantalón de vestir"
+ ],
+ [
+  1304,
+  "Gorra de camionero"
+ ],
+ [
+  1305,
+  "Gorro de soldador"
+ ],
+ [
+  1306,
+  "Gafas de soldar (subidas)"
+ ],
+ [
+  1307,
+  "Vaqueros de trabajo"
+ ],
+ [
+  1308,
+  "Camisa de trabajo"
+ ]
+]

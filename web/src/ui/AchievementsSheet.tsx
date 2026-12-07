@@ -1,3 +1,4 @@
+import { tx, txAuto, useLang } from '../i18n/strings';
 import { useMemo, useState } from 'react';
 import { CalendarCheck, Lock, Trophy, X } from 'lucide-react';
 import { useGameStore } from '../sim/store';
@@ -13,6 +14,7 @@ import { useT } from '../i18n/strings';
 /** Daily jobs (3 per in-game day) + achievements, opened from the pause menu. */
 export function AchievementsSheet() {
   const t = useT();
+  useLang();
   const open = useGameStore((s) => s.achievementsOpen);
   const [tab, setTab] = useState<'daily' | 'achievements'>('daily');
   const progression = useGameStore((s) => s.progression);
@@ -62,7 +64,7 @@ export function AchievementsSheet() {
               <h2>{t('achievements.title')}</h2>
               <p className="modal-sub">{t('achievements.sub')}</p>
             </div>
-            <button type="button" className="modal-close-btn" onClick={close} aria-label="Close jobs and achievements">
+            <button type="button" className="modal-close-btn" onClick={close} aria-label={tx("Close jobs and achievements")}>
               <X size={20} />
             </button>
           </div>
@@ -90,7 +92,7 @@ export function AchievementsSheet() {
 
           {tab === 'daily' && (
             <div className="price-list" data-testid="daily-jobs">
-              {jobs.length === 0 && <div className="empty-log">New jobs arrive with the next shift.</div>}
+              {jobs.length === 0 && <div className="empty-log">{tx("New jobs arrive with the next shift.")}</div>}
               {jobs.map((j) => {
                 const done = j.completed;
                 const prog = done ? j.target : dailyJobProgress(j, metrics);
@@ -99,8 +101,8 @@ export function AchievementsSheet() {
                   <div key={j.id} className={`contract-card ${done ? 'job-done' : ''}`}>
                     <div className="contract-head">
                       <div>
-                        <strong>{j.label}</strong>
-                        <small>{j.hint}</small>
+                        <strong>{txAuto(j.label)}</strong>
+                        <small>{tx(j.hint)}</small>
                       </div>
                       <span className={`contract-badge ${done ? 'done' : ''}`}>
                         {done ? t('achievements.paid') : `+$${j.rewardCash} · +${j.rewardXp} XP`}
@@ -130,15 +132,15 @@ export function AchievementsSheet() {
                   <div key={a.id} className={`achievement-card ${got ? 'got' : ''}`}>
                     <span className="achievement-icon">{got ? <Trophy size={16} /> : <Lock size={14} />}</span>
                     <div>
-                      <strong>{a.title}</strong>
-                      <small>{a.description}</small>
+                      <strong>{tx(a.title)}</strong>
+                      <small>{tx(a.description)}</small>
                       {!got && (
                         <div className="contract-bar" style={{ marginTop: 5 }}>
                           <div className="contract-bar-fill" style={{ width: `${pct}%` }} />
                         </div>
                       )}
                     </div>
-                    <span className="achievement-xp">{got ? 'EARNED' : `+${a.rewardXp} XP`}</span>
+                    <span className="achievement-xp">{got ? tx("EARNED") : tx("+{0} XP", [a.rewardXp])}</span>
                   </div>
                 );
               })}
