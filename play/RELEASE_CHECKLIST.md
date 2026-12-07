@@ -59,15 +59,16 @@ Billing Library — upload to the internal or closed track first):
 - Then apply for production access (Dashboard → "Apply for production") and answer the questions about
   the test.
 
-## 8. Privacy policy URL 🧑
-Play needs a public URL (not a GitHub file view behind a login). Easiest options:
-- GitHub Pages: enable Pages on the repo (Settings → Pages → deploy from `main`, `/` root) and use
-  `https://mindoblivion.github.io/ScrapYard-Simulator/play/PRIVACY_POLICY` — Pages renders Markdown via
-  Jekyll; or copy the text into a Google Doc / Google Sites page and "Publish to web".
+## 8. Privacy policy URL ✅
+- Live at **https://mindoblivion.github.io/scrapyard-privacy/** (public repo `mindoblivion/scrapyard-privacy`,
+  GitHub Pages, verified HTTP 200 on Dec 7, 2026). Paste this URL into Play Console → App content → Privacy policy.
+- `play/PRIVACY_POLICY.md` here is kept identical to the published page (last updated Dec 6, 2026). If you
+  edit one, update the other.
 - The policy's contact address is mindoblivion101@gmail.com.
 
 ## 9. Pre-launch checks ✅ / 🧑
-- ✅ No INTERNET permission, no ads/analytics SDKs, only VIBRATE + Billing.
+- ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
+  merges in INTERNET + ACCESS_NETWORK_STATE (disclosed in the privacy policy, unused by the game).
 - ✅ Landscape game (`sensorLandscape`), edge-to-edge with safe-area insets.
 - ✅ Back button: closes the top sheet → pause → "Leave the yard?" confirm.
 - ✅ Autosave on background (onPause) and two rotating save copies per slot.
