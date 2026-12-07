@@ -1,8 +1,17 @@
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
+  /* Safe area = the larger of the browser's env() inset and the inset the
+     Android host bridges in (MainActivity sets --android-safe-*: system bars,
+     display cutout / punch-hole, and the gesture-nav home strip). Older
+     Android WebViews report env() as 0 even when edge-to-edge, newer ones
+     report the same value, so max() never counts an inset twice. */
+  --android-safe-top: 0px;
+  --android-safe-right: 0px;
+  --android-safe-bottom: 0px;
+  --android-safe-left: 0px;
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--android-safe-top));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--android-safe-right));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-safe-bottom));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--android-safe-left));
   --bg-dark: #14181d;
   --panel-bg: rgba(18, 23, 29, 0.86);
   --panel-border: rgba(255, 255, 255, 0.12);
@@ -1338,7 +1347,7 @@ body,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: env(safe-area-inset-top, 10px) env(safe-area-inset-right, 12px) env(safe-area-inset-bottom, 12px) env(safe-area-inset-left, 12px);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   z-index: 40;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   user-select: none;
@@ -2752,9 +2761,12 @@ body,
   color: rgba(255, 255, 255, 0.72);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
+/* MOVE sits inside the stick ring, under the knob (ring: 118px at 22px from the
+   corner), so it no longer stacks on the objective chip above the ring. */
 .control-ghost.move {
-  left: calc(36px + var(--safe-left));
-  bottom: calc(150px + var(--safe-bottom));
+  left: calc(81px + var(--safe-left));
+  bottom: calc(30px + var(--safe-bottom));
+  transform: translateX(-50%);
 }
 .control-ghost.look {
   right: 28%;
@@ -2763,7 +2775,8 @@ body,
 }
 .hud-root.left-handed .control-ghost.move {
   left: auto;
-  right: calc(36px + var(--safe-right));
+  right: calc(81px + var(--safe-right));
+  transform: translateX(50%);
 }
 .hud-root.left-handed .control-ghost.look {
   right: auto;
@@ -3227,12 +3240,15 @@ body,
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+/* Bottom-centre, under the tool belt (which sits 24px up), and below the sheet
+   backdrop (z 28) so an open sheet covers it instead of the counter sitting on
+   the sheet's top border or on the top HUD row. */
 .fps-counter {
   position: absolute;
-  top: calc(var(--safe-top) + 4px);
+  bottom: calc(var(--safe-bottom) + 3px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 70;
+  z-index: 27;
   pointer-events: none;
   padding: 2px 8px;
   border-radius: 6px;
@@ -3712,6 +3728,19 @@ body,
 .hud-root.left-handed .objective-chip {
   left: auto;
   right: calc(22px + var(--safe-right));
+}
+
+/* Short landscape screens (phones, and any notch/status-bar inset): the shift
+   guide card and the chip above the stick don't both fit in the left column, so
+   while the guide card is open the chip moves to the right edge, under the
+   top-right buttons (the centre is kept for the CARRYING banner and toasts). */
+@media (max-height: 520px) {
+  .hud-root:not(.left-handed):has(.shift-guide-card) .objective-chip {
+    bottom: auto;
+    left: auto;
+    top: calc(var(--hud-top-h, 46px) + 18px + var(--safe-top));
+    right: calc(12px + var(--safe-right));
+  }
 }
 
 /* Very short landscape phones: tuck the chip closer to the stick. */
