@@ -1,8 +1,11 @@
 # Play Console — Data safety answers
 
 Section: **App content → Data safety**. These answers match the build on `main` (no analytics, no ads,
-no networking libraries, no INTERNET permission; only Google Play Billing). Re-check them if a library is
-added later.
+no networking code of its own; only Google Play Billing). The merged manifest does contain INTERNET and
+ACCESS_NETWORK_STATE, added transitively by Play Billing 8.3.0 via
+`com.google.android.datatransport:transport-backend-cct`; the game itself never uses them, and data that
+Google Play's own billing services handle is not declared by the developer. Re-check these answers if a
+library is added later.
 
 ## Data collection and security
 

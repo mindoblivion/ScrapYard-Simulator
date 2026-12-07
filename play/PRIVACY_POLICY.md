@@ -1,6 +1,6 @@
 # Privacy Policy — Scrap Yard Simulator
 
-_Last updated: December 3, 2026_
+_Last updated: December 6, 2026_
 
 Scrap Yard Simulator ("the game") is made by an independent developer, mindoblivion ("we", "us").
 This policy explains what happens to your information when you play the game on Android.
@@ -31,13 +31,17 @@ that is governed by your Google account settings.
 
 ## Network access
 
-The game itself does not connect to the internet and does not request the INTERNET permission. The only
-outside service it talks to is the Google Play Store app on your phone, for in-app purchases.
+The game itself does not connect to the internet: everything it needs is inside the app, and your saves
+never leave your device. The app's permission list does show network access (INTERNET and
+ACCESS_NETWORK_STATE). Those permissions are added by the Google Play Billing Library, which the game uses
+only for the optional Yard Owner Pass; Google's library talks to Google Play under
+[Google's Privacy Policy](https://policies.google.com/privacy).
 
 ## Permissions
 
 - **Vibrate** — for optional haptic feedback (can be turned off in Settings).
-- **Google Play billing** — added by the Google Play Billing Library to support the optional purchase.
+- **Google Play billing, network access and network state** — added by the Google Play Billing Library
+  to support the optional purchase. The game does not use them for anything else.
 
 ## Children
 
