@@ -16,8 +16,10 @@ must do it in a console or on his machine.
 2. Add GitHub secrets (repo → Settings → Secrets and variables → Actions):
    - `KEYSTORE_BASE64` = `base64 -w0 my-upload-key.jks`
    - `STORE_PASSWORD`, `KEY_PASSWORD`
-3. Run **Actions → Android release build → Run workflow** (set `version_code`, e.g. `1`, and
-   `version_name`, e.g. `1.0.0`). Download the `scrapyard-release-aab-*` artifact.
+3. Run **Actions → Android release build → Run workflow**. Leave `version_code` **blank**
+   (defaults to run number + 100, always increasing) or always set it explicitly higher than
+   the last upload — don't mix the two. `version_name` blank = `1.0.0` default.
+   Download the `scrapyard-release-aab-*` artifact (AAB + R8 mapping; keep both).
 4. In Play Console, when you upload the first AAB, accept **Play App Signing** (Google keeps the app
    signing key; your key above is only the upload key). If the upload key is ever lost, request an
    upload-key reset in Play Console.
