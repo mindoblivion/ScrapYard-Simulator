@@ -49,6 +49,9 @@ function DropPreviewMarker({
   );
 }
 
+/** Half-width of the sun's shadow box, in metres, centred on the player. */
+const SHADOW_BOX_HALF = 18;
+
 /**
  * Sun, sky fill and distance haze. Default preset is a warm late-afternoon sun
  * low in the sky (long, soft shadows); the optional overcast preset (code flag,
@@ -77,13 +80,23 @@ function ShiftAtmosphere() {
   const vd = viewDistanceParams(viewDistance);
   const fogScale = vd.fogFar / 185;
   const dist = 70;
+  const camera = useThree((s) => s.camera);
 
-  useEffect(() => {
+  // The shadow map covers a box around the player instead of the whole yard:
+  // the same 1024 px then spans ~36 m instead of 80 m, so contact shadows are
+  // roughly twice as sharp for exactly the same per-frame cost. The box centre
+  // is snapped to the shadow texel grid, otherwise the edges of every shadow
+  // crawl as the player walks.
+  const shadowTexel = (SHADOW_BOX_HALF * 2) / shadowSize;
+  useFrame(() => {
     const l = lightRef.current;
     if (!l) return;
-    l.target.position.set(0, 0, -1);
+    const cx = Math.round(camera.position.x / shadowTexel) * shadowTexel;
+    const cz = Math.round(camera.position.z / shadowTexel) * shadowTexel;
+    l.target.position.set(cx, 0, cz);
     l.target.updateMatrixWorld();
-  }, []);
+    l.position.set(cx + sun[0] * dist, sun[1] * dist - 1, cz + sun[2] * dist - 1);
+  });
 
   return (
     <>
@@ -105,10 +118,10 @@ function ShiftAtmosphere() {
         shadow-blurSamples={tier === 'high' ? 12 : 8}
         shadow-camera-near={2}
         shadow-camera-far={150}
-        shadow-camera-left={-40}
-        shadow-camera-right={40}
-        shadow-camera-top={40}
-        shadow-camera-bottom={-40}
+        shadow-camera-left={-SHADOW_BOX_HALF}
+        shadow-camera-right={SHADOW_BOX_HALF}
+        shadow-camera-top={SHADOW_BOX_HALF}
+        shadow-camera-bottom={-SHADOW_BOX_HALF}
       />
     </>
   );
@@ -141,9 +154,10 @@ function FrameLimiter({ fps }: { fps: number }) {
 
 /**
  * Low tier only: stop small meshes (bolts, cans, knobs, small scrap pieces,
- * machine trim) from rendering into the shadow map. At 1024 px over the 80 m
- * sun frustum a shadow texel is ~8 cm, so casters under ~0.8 m leave only a
- * small soft blob, yet each one is a full extra draw call in the shadow pass. Research
+ * machine trim) from rendering into the shadow map. At 1024 px over the 36 m
+ * player-following sun box a shadow texel is ~3.5 cm, so casters under ~0.5 m
+ * leave only a small soft blob, yet each one is a full extra draw call in the
+ * shadow pass. Research
  * (Firecrawl run 46553391137: digitalstrategyforce.com, threejsroadmap.com
  * "Draw Calls: The Silent Killer") ranks draw-call count as the main mobile
  * WebGL cost. Large casters (sheds, stacks, machines, forklift, people) keep
@@ -178,6 +192,47 @@ function LowTierShadowPruner({ enabled }: { enabled: boolean }) {
       pruned.clear();
     };
   }, [scene, enabled]);
+  return null;
+}
+
+/**
+ * Trades resolution for smoothness on phones that cannot hold 60 fps: after a
+ * slow 2 s window the render scale steps down (never below 0.75), and it creeps
+ * back up once frames are fast again. Only runs in the 60 fps mode — the 30 fps
+ * mode is paced deliberately and must not be mistaken for a slow GPU.
+ */
+function AdaptiveResolution({
+  enabled,
+  onScale,
+}: {
+  enabled: boolean;
+  onScale: (scale: number) => void;
+}) {
+  const acc = useRef({ time: 0, frames: 0, scale: 1, emitted: 1 });
+  useFrame((_, delta) => {
+    const s = acc.current;
+    if (!enabled) {
+      if (s.scale !== 1) {
+        s.scale = 1;
+        s.emitted = 1;
+        onScale(1);
+      }
+      return;
+    }
+    s.time += delta;
+    s.frames += 1;
+    if (s.time < 2) return;
+    const avg = s.time / s.frames;
+    s.time = 0;
+    s.frames = 0;
+    const next =
+      avg > 0.021 ? Math.max(0.75, s.scale - 0.12) : avg < 0.0175 ? Math.min(1, s.scale + 0.06) : s.scale;
+    s.scale = next;
+    if (Math.abs(next - s.emitted) > 0.001) {
+      s.emitted = next;
+      onScale(next);
+    }
+  });
   return null;
 }
 
@@ -261,7 +316,8 @@ export function GameCanvas({
     };
   }, []);
 
-  const maxDpr = (tier === 'low' ? 1 : tier === 'medium' ? 1.25 : 1.5) * renderScale;
+  const [autoScale, setAutoScale] = useState(1);
+  const maxDpr = (tier === 'low' ? 1 : tier === 'medium' ? 1.25 : 1.5) * renderScale * autoScale;
   const dpr: [number, number] = [Math.min(1, maxDpr), maxDpr];
 
   return (
@@ -273,7 +329,9 @@ export function GameCanvas({
       frameloop={hostPaused ? 'never' : fpsCap === 30 ? 'demand' : 'always'}
       camera={{ fov, near: 0.1, far: 220, position: [-3.5, 1.65, 13] }}
       gl={{
-        antialias: true,
+        // Medium/high render through the post chain's own multisampled target,
+        // so a multisampled default framebuffer would be pure overhead there.
+        antialias: tier === 'low',
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.0,
@@ -310,6 +368,7 @@ export function GameCanvas({
       }}
     >
       <RendererTuning />
+      <AdaptiveResolution enabled={fpsCap === 60 && tier !== 'low' && !hostPaused} onScale={setAutoScale} />
       <LowTierShadowPruner enabled={tier === 'low'} />
       {fpsCap === 30 && !hostPaused && <FrameLimiter fps={30} />}
       <ShiftAtmosphere />

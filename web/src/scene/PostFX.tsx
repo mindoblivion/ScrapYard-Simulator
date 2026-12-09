@@ -6,6 +6,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { GfxTier } from './quality';
 
 /**
@@ -98,7 +99,7 @@ const RealismShader = {
 export function PostFX({ tier }: { tier: GfxTier }) {
   const { gl, scene, camera, size } = useThree();
 
-  const { composer, grade } = useMemo(() => {
+  const { composer, grade, bloom } = useMemo(() => {
     const requestedSamples = tier === 'high' ? 4 : 2;
     const maxSamples = gl.capabilities.isWebGL2 ? Math.max(0, gl.capabilities.maxSamples ?? 0) : 0;
     const renderTarget = new THREE.WebGLRenderTarget(1, 1, {
@@ -107,6 +108,12 @@ export function PostFX({ tier }: { tier: GfxTier }) {
     });
     const comp = new EffectComposer(gl, renderTarget);
     comp.addPass(new RenderPass(scene, camera));
+    // Bloom on the HDR frame before tone mapping, so only genuinely bright
+    // things (molten metal, sparks, the foundry beacon, sun glint on steel)
+    // glow. Rendered at half resolution — the glow is soft, so the lost detail
+    // is invisible and it costs a quarter of the fill.
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), tier === 'high' ? 0.45 : 0.32, 0.5, 0.9);
+    comp.addPass(bloom);
     if (tier === 'high') {
       const ao = new GTAOPass(scene, camera, 1, 1);
       ao.updateGtaoMaterial({
@@ -122,7 +129,7 @@ export function PostFX({ tier }: { tier: GfxTier }) {
     const gradePass = new ShaderPass(RealismShader);
     comp.addPass(gradePass);
     comp.addPass(new OutputPass());
-    return { composer: comp, grade: gradePass };
+    return { composer: comp, grade: gradePass, bloom };
   }, [gl, scene, camera, tier]);
 
   const metricsRef = useRef({ dpr: 0, width: 0, height: 0 });
@@ -150,6 +157,9 @@ export function PostFX({ tier }: { tier: GfxTier }) {
       metrics.height = size.height;
       composer.setPixelRatio(dpr);
       composer.setSize(size.width, size.height);
+      // composer.setSize() forwards the full resolution to every pass; keep the
+      // bloom buffers at half of it.
+      bloom.setSize((size.width * dpr) / 2, (size.height * dpr) / 2);
       const res = grade.uniforms.uResolution.value as THREE.Vector2;
       res.set(size.width * dpr, size.height * dpr);
     }
