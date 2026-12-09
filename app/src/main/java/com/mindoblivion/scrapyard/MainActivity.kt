@@ -369,6 +369,17 @@ private fun ScrapYardWebHost(
 
             webViewClient =
                 object : WebViewClient() {
+                  // The JS bridge (billing, save export) must only ever be reachable
+                  // from the bundled game. Block navigation anywhere else: the game
+                  // is fully offline and has no external links by design.
+                  override fun shouldOverrideUrlLoading(
+                      view: WebView?,
+                      request: WebResourceRequest?,
+                  ): Boolean {
+                    val url = request?.url ?: return true
+                    return url.host != "appassets.androidplatform.net"
+                  }
+
                   override fun shouldInterceptRequest(
                       view: WebView?,
                       request: WebResourceRequest,
