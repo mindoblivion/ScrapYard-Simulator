@@ -1,0 +1,105 @@
+# Scrap Yard Simulator — Walter's remaining steps (Dec 8, 2026)
+
+Everything code-side is done and verified (tests 287/287, listing checker OK,
+CI builds debug APK always + signed AAB when secrets exist). What's left is
+yours only: the upload key, GitHub secrets, Play Console, and testers.
+**Never send keystore passwords or the keystore file in chat, and never commit
+them** (`.gitignore` already blocks `*.jks`/`*.keystore`).
+
+## 1. Create the upload keystore (once, on your machine)
+
+Needs a JDK (`keytool`). Alias **must** be `upload` — it's fixed in
+`app/build.gradle.kts`:
+
+```
+keytool -genkeypair -v -keystore my-upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+- It asks for a **keystore password**, your name/org details (any values), then
+  a **key password** for `upload` (can be same or different — record both).
+- Save both passwords in your password manager. Back up `my-upload-key.jks`
+  in two places (e.g. password-manager attachment + offline USB).
+- This is only the *upload* key: Google holds the real app signing key
+  (Play App Signing, step 4). If this key is lost, Play support can reset it.
+
+## 2. Add the 3 GitHub secrets
+
+Repo `mindoblivion/ScrapYard-Simulator` → **Settings → Secrets and variables →
+Actions → New repository secret**. Exact names:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | base64 of `my-upload-key.jks` (below) |
+| `STORE_PASSWORD` | keystore password from step 1 |
+| `KEY_PASSWORD` | `upload` key password from step 1 |
+
+Base64, one line, copied straight to clipboard:
+
+- macOS/Linux/Git Bash: `base64 -w0 my-upload-key.jks` (macOS: `base64 -i my-upload-key.jks | tr -d '\n'`)
+- PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("my-upload-key.jks")) | Set-Clipboard`
+
+All three or none: the workflow now **fails loudly** if only some are set
+(it used to silently skip the AAB). With none set it still builds a debug APK
+and verifies the release bundle with a throwaway key that is never uploaded.
+
+## 3. Run the release workflow + download the AAB
+
+**Actions → Android release build → Run workflow** (branch `main`).
+
+- `version_code`: **leave blank** (run number + 100, always increasing), or
+  always set it explicitly higher than your last upload. Don't mix the two.
+- `version_name`: blank = `1.0.0`.
+- When green, download artifact **`scrapyard-release-aab-<code>`** — contains
+  the signed `.aab` + R8 `mapping.txt`. Keep both; note the code number.
+- Also grab `scrapyard-debug-apk-<code>` if you want a sideload build
+  (each run uses a fresh debug key, so uninstall any previous debug install
+  first or Android will refuse the update).
+
+## 4. Play Console — create the app (mindoblivion101@gmail.com)
+
+- **Create app**: name `Scrap Yard Simulator`, default language English (US),
+  **Game**, **Free**, accept declarations. Package name is locked to
+  `com.mindoblivion.scrapyard` by the first AAB upload — permanent.
+- **App content** forms, answers in `play/DATA_SAFETY.md` + `play/CONTENT_RATING.md`:
+  privacy policy `https://mindoblivion.github.io/scrapyard-privacy/`,
+  ads = **No**, app access = no restrictions, content rating questionnaire
+  (Everyone expected, in-app purchases declared), target audience **13+**,
+  data safety = **no data collected or shared**, advertising ID = **No**,
+  financial features = none.
+- **Main store listing**: paste title/short/full from `play/STORE_LISTING.md`,
+  category **Simulation**, contact email mindoblivion101@gmail.com; upload
+  `play/assets/icon_512.png`, `feature_graphic_1024x500.png`, screenshots
+  `01`–`07`. Add a **Spanish** listing from `play/STORE_LISTING_ES.md`
+  (same art). Screenshot 04 shows $4.99 — keep that price or retake it.
+
+## 5. First upload = closed test (starts the 14-day clock)
+
+- **Testing → Closed testing → Create track**, upload the AAB, and when
+  prompted accept **Play App Signing** (Google generates the app signing key;
+  your step-1 key stays the upload key).
+- Add **12+ testers** (email list or Google Group), send the opt-in link.
+  Personal accounts need 12 testers opted in for **14 continuous days**
+  before you can apply for production access — start this as early as you
+  can; the build can be updated during the test.
+- Check the **pre-launch report** (crashes/ANRs/accessibility) after upload.
+- Playtest on one low-end phone (Graphics → Low) and one recent phone —
+  your fun gate. Install via the closed-track link, not the debug APK.
+
+## 6. In-app product: Yard Owner Pass
+
+Needs a payments profile and an uploaded build first (step 5 covers it).
+
+- **Monetize → Products → In-app products → Create**: Product ID exactly
+  **`yard_owner_pass`** (matches code; cannot be reused once created),
+  one-time product, price **$4.99** suggested, then **Activate**.
+- **Settings → License testing**: add yourself + testers (test cards, no charge).
+- Verify: buy → pass unlocks 2nd save slot; kill/reopen → still owned;
+  refund in Order management → pass gone on next resume; slow test card →
+  "Payment pending" then unlocks; Restore Purchases on a second device.
+
+## 7. Production
+
+After 14 days: Dashboard → **Apply for production**, answer the test
+questions, then staged rollout (e.g. 20% → 100%), watching Android vitals.
+Every later upload: run the workflow again (blank version_code), upload the
+new AAB to the track, keep its `mapping.txt`.
