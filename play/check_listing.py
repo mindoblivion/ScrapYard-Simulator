@@ -40,5 +40,9 @@ for f, size in sorted(expect.items()):
     if f != "icon_512.png":  # Play: feature graphic + screenshots are 24-bit, no alpha, <=8MB
         if os.path.getsize(p) > 8*1024*1024: fails.append(f"{f} over 8MB")
         if got and png_has_alpha(p): fails.append(f"{f} has alpha channel")
+for name in ("STORE_LISTING.md", "STORE_LISTING_ES.md"):
+    text = open(os.path.join(ROOT, "play", name), encoding="utf-8").read().lower()
+    for bad in ("real money", "dinero de verdad", "controller-friendly", "con teclado y mando"):
+        if bad in text: fails.append(f"{name}: inaccurate claim {bad!r} (no real-money earnings; no gamepad support in code)")
 print("FAIL:", *fails, sep="\n") if fails else print("OK")
 sys.exit(1 if fails else 0)

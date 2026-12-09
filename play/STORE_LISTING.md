@@ -17,7 +17,7 @@ Run a gritty scrapyard: buy junk, strip wire, bale, crush cars and cast ingots.
 
 ## Full description (max 4000)
 ```
-Turn rusty junk into real money in Scrap Yard Simulator, a hands-on 3D yard sim built for phones.
+Turn rusty junk into in-game profit in Scrap Yard Simulator, a hands-on 3D yard sim built for phones.
 
 Start as a day-one Scrap Hand with $1,200 and an empty apron. Grab scrap, sort it into the right bins for a purity bonus, weigh it on the platform scale and sell it while the market is hot. Ring the gate bell and haggle with walk-in customers, but test their loads with your magnet first: not every "copper" is copper.
 
@@ -37,7 +37,7 @@ GROW YOUR YARD
 • Customize your worker: hair, beard, coveralls, hi-vis, hard hats and more.
 
 MADE FOR MOBILE
-• Smooth touch controls with an on-screen guide for your first shift. Keyboard and controller-friendly layout too.
+• Smooth touch controls with an on-screen guide for your first shift. Keyboard-friendly layout too.
 • Graphics settings for older phones, a 30 FPS battery saver and full offline play.
 • No ads. No timers. No energy bars. Your progress saves on your device.
 

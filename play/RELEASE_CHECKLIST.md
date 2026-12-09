@@ -79,3 +79,19 @@ Billing Library — upload to the internal or closed track first):
 
 ## 10. Production rollout 🧑
 Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%, ANR < 0.47%), then 100%.
+
+## 11. Policy audit notes (Dec 8, 2026)
+- ✅ IAP: Play Billing only (no external payment links anywhere); in-app price is Play's
+  localized `formattedPrice` — the buy button stays disabled on Android until Play returns
+  a price. One-time, non-consumable, non-random; acknowledge + pending + restore handled.
+- 🧑 Screenshot 04 shows $4.99: set the product price to $4.99 or retake that screenshot
+  before submitting (listing art must match the real price).
+- ✅ No ads, no advertising ID, no analytics/crash SDKs, no accounts (account-deletion
+  form N/A; in-app "New Yard"/erase + uninstall delete local data).
+- ✅ No gambling/simulated gambling, no loot boxes or paid chance: market/customer
+  randomness is free gameplay, never sold; simulated-gambling declaration = No.
+- ✅ Target audience 13+ (not Families); content rating Everyone expected with IAP declared.
+- ✅ WebView navigation locked to bundled assets, so the JS billing/save bridge can never
+  be reached by a remote page; no external links in the game.
+- Listing accuracy: no real-money earnings claim, no controller claim (keyboard only) —
+  guarded by `play/check_listing.py`.
