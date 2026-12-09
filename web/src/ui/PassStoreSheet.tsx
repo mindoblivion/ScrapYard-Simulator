@@ -81,6 +81,11 @@ export function PassStoreSheet() {
             })}
           </ul>
 
+          {ent.platform === 'android' && !price && !ent.pending && !ent.message && (
+            <div className="pass-message" role="status">
+              {t('pass.unavailable')}
+            </div>
+          )}
           {ent.message && (
             <div className="pass-message" role="status">
               {ent.message}
@@ -95,7 +100,7 @@ export function PassStoreSheet() {
                 type="button"
                 className="menu-btn primary pass-buy"
                 data-testid="pass-buy"
-                disabled={ent.busy || ent.pending}
+                disabled={ent.busy || ent.pending || (ent.platform === 'android' && !price)}
                 onClick={() => purchaseYardOwnerPass()}
               >
                 {ent.busy ? <Loader2 size={18} className="spin" /> : <Crown size={18} />}
