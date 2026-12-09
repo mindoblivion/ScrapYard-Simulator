@@ -17,7 +17,7 @@ bundled models are the two human kits in `public/models/humans/` (below).
 | Name patch texture | Canvas-drawn at runtime, this repository | Same as the project |
 | Zone signs, sorting-bin cue plates (shape + symbol + name), floor stencils | Canvas-drawn at runtime, this repository | Same as the project |
 | Sound effects and haptic patterns (scale, cash, level-up, achievement, machines, UI) | Synthesised at runtime with the Web Audio API (`src/sim/audio.ts`), no audio files | Same as the project |
-| UI icons | lucide-react 0.468.0 | ISC |
+| UI icons | lucide-react 0.468.0 | ISC (approved by Walter 2026-12-09) |
 | Store art (`play/assets/`: screenshots, feature graphic, icon, key art) | Rendered from the game itself, this repository | Same as the project |
 
 ## Human kit processing tools
@@ -42,7 +42,7 @@ The GLBs are built offline, never at runtime:
 | @react-three/fiber 8 | MIT |
 | framer-motion 11 | MIT |
 | zustand 5 | MIT |
-| lucide-react 0.468 | ISC |
+| lucide-react 0.468 | ISC (approved by Walter 2026-12-09) |
 | AndroidX (core, activity, webkit, splashscreen, fragment, Compose) | Apache 2.0 |
 | Google Play Billing Library | Android Software Development Kit License |
 
