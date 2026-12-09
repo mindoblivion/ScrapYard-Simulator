@@ -30,7 +30,7 @@ permissions:
 
 concurrency:
   group: android-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false  # never cancel a release build mid-flight
 
 jobs:
   build:
@@ -38,9 +38,29 @@ jobs:
     timeout-minutes: 45
     env:
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+      HAS_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
+      HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Validate signing secrets are all-or-none
+        # Partial secrets used to fall through to the throwaway-key path silently,
+        # producing no AAB and no error. Fail loudly instead (names only, no values).
+        run: |
+          n=0
+          [ "$HAS_KEYSTORE_BASE64" = "true" ] && n=$((n+1)) || echo "missing secret: KEYSTORE_BASE64"
+          [ "$HAS_STORE_PASSWORD" = "true" ] && n=$((n+1)) || echo "missing secret: STORE_PASSWORD"
+          [ "$HAS_KEY_PASSWORD" = "true" ] && n=$((n+1)) || echo "missing secret: KEY_PASSWORD"
+          if [ "$n" -ne 0 ] && [ "$n" -ne 3 ]; then
+            echo "::error::Signing secrets are partially set ($n/3). Set all three or none."
+            exit 1
+          fi
+          echo "signing secrets: $n/3"
+
+      - name: Check store listing + assets
+        run: python3 play/check_listing.py
 
       - name: Resolve version
         id: version
@@ -56,6 +76,7 @@ jobs:
           case "$code" in (*[!0-9]*|'') echo "version_code must be an integer" >&2; exit 1;; esac
           name="${IN_NAME:-}"
           if [ -z "$name" ] && [ "$REF_TYPE" = "tag" ]; then name="${REF_NAME#v}"; fi
+          case "$name" in (*[!A-Za-z0-9._+-]*) echo "version_name has illegal characters" >&2; exit 1;; esac
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "versionCode=$code versionName=${name:-<gradle.properties default>}"
@@ -85,7 +106,7 @@ jobs:
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -n1)
-          yes | "$SDKM" --licenses > /dev/null || true
+          yes | "$SDKM" --licenses > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Set up Gradle
@@ -98,18 +119,24 @@ jobs:
             -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK + unit tests
+        env:
+          V_CODE: ${{ steps.version.outputs.code }}
+          V_NAME: ${{ steps.version.outputs.name }}
         run: |
           chmod +x gradlew
-          ./gradlew --stacktrace assembleDebug testDebugUnitTest \
-            -PVERSION_CODE=${{ steps.version.outputs.code }} \
-            ${{ steps.version.outputs.name != '' && format('-PVERSION_NAME={0}', steps.version.outputs.name) || '' }}
+          args=("-PVERSION_CODE=$V_CODE")
+          [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
+          ./gradlew --stacktrace assembleDebug testDebugUnitTest "${args[@]}" 
 
       - name: Decode upload keystore
         if: env.HAS_KEYSTORE == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload-key.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload-key.jks"
+          keytool -list -keystore "$RUNNER_TEMP/upload-key.jks" -alias upload -storepass:env STORE_PASSWORD > /dev/null \
+            || { echo "::error::Decoded keystore unreadable, wrong STORE_PASSWORD, or alias is not 'upload'"; exit 1; }
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-key.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release AAB
@@ -117,22 +144,33 @@ jobs:
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          V_CODE: ${{ steps.version.outputs.code }}
+          V_NAME: ${{ steps.version.outputs.name }}
         run: |
-          ./gradlew --stacktrace bundleRelease \
-            -PVERSION_CODE=${{ steps.version.outputs.code }} \
-            ${{ steps.version.outputs.name != '' && format('-PVERSION_NAME={0}', steps.version.outputs.name) || '' }}
+          args=("-PVERSION_CODE=$V_CODE")
+          [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
+          ./gradlew --stacktrace bundleRelease "${args[@]}" 
 
       - name: No upload key configured - verify the release build with a throwaway key
         # Proves R8/minify + bundling work before the real key exists. The bundle is NOT uploaded.
         if: env.HAS_KEYSTORE != 'true'
+        env:
+          V_CODE: ${{ steps.version.outputs.code }}
         run: |
           echo "::notice::KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD not set - debug APK only. Add the secrets to get a signed release AAB."
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias upload \
             -keypass throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI throwaway"
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
-            ./gradlew --stacktrace bundleRelease -PVERSION_CODE=${{ steps.version.outputs.code }}
+            ./gradlew --stacktrace bundleRelease "-PVERSION_CODE=$V_CODE"
           ls -la app/build/outputs/bundle/release/
-          rm -f "$RUNNER_TEMP/throwaway.jks" app/build/outputs/bundle/release/*.aab
+          # AAB stays for the signature/16KB checks below; it is never uploaded
+          # (upload step is gated on HAS_KEYSTORE) and cleanup deletes it.
+
+      - name: Verify AAB signature + 16 KB page-size alignment
+        run: |
+          aab=$(ls app/build/outputs/bundle/release/*.aab)
+          jarsigner -verify "$aab"
+          python3 scripts/check_16kb.py "$aab"
 
       - name: Upload R8 mapping
         if: always()
@@ -164,4 +202,6 @@ jobs:
 
       - name: Clean up keystore
         if: always()
-        run: rm -f "$RUNNER_TEMP/upload-key.jks"
+        run: |
+          rm -f "$RUNNER_TEMP/upload-key.jks" "$RUNNER_TEMP/throwaway.jks"
+          if [ "$HAS_KEYSTORE" != "true" ]; then rm -f app/build/outputs/bundle/release/*.aab; fi
