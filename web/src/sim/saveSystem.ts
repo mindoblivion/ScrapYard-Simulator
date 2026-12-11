@@ -780,10 +780,6 @@ export function pickNewestValidSave(candidates: unknown[]): SaveCandidatePick {
   return { payload: best, index: bestIdx, usedBackup: best !== null && firstPresentIdx >= 0 && bestIdx > firstPresentIdx };
 }
 
-function isValidAt(c: unknown[], i: number): boolean {
-  return parseStoredSave(c[i]) !== null;
-}
-
 /** Set by loadLatestSave when the newest copy was damaged and a backup was used. */
 let lastLoadUsedBackup = false;
 export function lastLoadRecoveredFromBackup(): boolean {
