@@ -7,7 +7,7 @@ import {
   stateFromSaveData,
   useGameStore,
 } from '../store';
-import { computeSaveChecksum, createSavePayload, SAVE_SCHEMA_VERSION, validateSavePayload } from '../saveSystem';
+import { computeSaveChecksum, createSavePayload, pickNewestValidSave, SAVE_SCHEMA_VERSION, validateSavePayload } from '../saveSystem';
 
 describe('Scrap Yard Simulator Headless Core', () => {
   beforeEach(async () => {
@@ -108,6 +108,43 @@ describe('Scrap Yard Simulator Headless Core', () => {
       .getState()
       .items.find((i) => i.id === copper!.id);
     expect(sortedCopper?.sortedBonus).toBe(true);
+  });
+
+  it('flags recovery when a newer inactive save beats the active save by timestamp', () => {
+    const makePayload = (cash: number, savedAtIso: string) => {
+      const data = { cash, items: [] };
+      return {
+        schemaVersion: SAVE_SCHEMA_VERSION,
+        savedAtIso,
+        checksum: computeSaveChecksum(data),
+        data,
+      };
+    };
+    const activeCopy = makePayload(100, '2026-12-11T10:00:00.000Z');
+    const newerInactiveCopy = makePayload(250, '2026-12-11T10:01:00.000Z');
+
+    const picked = pickNewestValidSave([activeCopy, null, newerInactiveCopy]);
+
+    expect(picked.payload?.data.cash).toBe(250);
+    expect(picked.index).toBe(2);
+    expect(picked.usedBackup).toBe(true);
+  });
+
+  it('flags recovery when the primary save is corrupt and a backup is selected', () => {
+    const data = { cash: 400, items: [] };
+    const backup = {
+      schemaVersion: SAVE_SCHEMA_VERSION,
+      savedAtIso: '2026-12-11T10:00:00.000Z',
+      checksum: computeSaveChecksum(data),
+      data,
+    };
+    const corruptPrimary = { ...backup, checksum: 'bad-checksum' };
+
+    const picked = pickNewestValidSave([corruptPrimary, backup]);
+
+    expect(picked.payload?.data.cash).toBe(400);
+    expect(picked.index).toBe(1);
+    expect(picked.usedBackup).toBe(true);
   });
 
   it('migrates a valid v10 save to v11 without resetting player XP or market rates', () => {
