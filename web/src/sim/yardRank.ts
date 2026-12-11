@@ -162,7 +162,13 @@ export function normalizeDailyStreak(raw: unknown): DailyStreakState {
   if (!raw || typeof raw !== 'object') return createInitialDailyStreak();
   const r = raw as Partial<DailyStreakState>;
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
-  const date = typeof r.lastClaimDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.lastClaimDate) ? r.lastClaimDate : null;
+  // Reject impossible calendar dates (2026-02-31) too: daysBetween would
+  // silently roll them into the next month and skew the streak gap.
+  const rawDate = typeof r.lastClaimDate === 'string' ? r.lastClaimDate : null;
+  const date =
+    rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) && localDateKey(new Date(`${rawDate}T12:00:00`)) === rawDate
+      ? rawDate
+      : null;
   return { lastClaimDate: date, streak: n(r.streak), best: Math.max(n(r.best), n(r.streak)) };
 }
 
