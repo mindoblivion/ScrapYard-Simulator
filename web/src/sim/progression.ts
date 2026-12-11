@@ -471,8 +471,24 @@ export function normalizeProgression(raw: unknown, metrics: ProgressMetrics): Pr
     ? r.achievements.filter((a) => a && known.has(a.id) && typeof a.day === 'number')
     : [];
   const dj = r.dailyJobs;
+  const finiteNonNeg = (v: unknown, cap: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(v, cap) : null;
+  const validJobs =
+    dj && Array.isArray(dj.jobs)
+      ? dj.jobs.filter((j) => {
+          if (!j || typeof j.id !== 'string' || typeof j.kind !== 'string') return false;
+          const target = finiteNonNeg(j.target, 100000);
+          return (
+            target !== null && target > 0 &&
+            finiteNonNeg(j.baseline, 1e9) !== null &&
+            finiteNonNeg(j.rewardCash, 1000) !== null &&
+            finiteNonNeg(j.rewardXp, 500) !== null &&
+            typeof j.completed === 'boolean'
+          );
+        })
+      : [];
   const dailyJobs =
-    dj && typeof dj.day === 'number' && Array.isArray(dj.jobs)
+    dj && typeof dj.day === 'number' && Number.isFinite(dj.day) && validJobs.length === (dj.jobs?.length ?? -1)
       ? dj
       : generateDailyJobs(metrics.dayNumber, metrics);
   return { dailyJobs, achievements };
