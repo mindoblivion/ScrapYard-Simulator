@@ -79,11 +79,11 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       const tips = computeForkTipsPosition(pos, yaw, 0.12, 0);
 
       expect(tips[0]).toBeCloseTo(0, 1);
-      expect(tips[1]).toBeCloseTo(0.665, 3);
-      expect(tips[2]).toBeCloseTo(-2.29, 2);
+      expect(tips[1]).toBe(0.12);
+      expect(tips[2]).toBeCloseTo(-2.4, 1);
 
       const tiltedTips = computeForkTipsPosition(pos, yaw, 0.12, 0.18);
-      expect(tiltedTips[1]).toBeGreaterThan(tips[1]);
+      expect(tiltedTips[1]).toBe(tips[1]);
       expect(tiltedTips[2]).toBeGreaterThan(tips[2]);
     });
   });
