@@ -459,6 +459,27 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(updated.items[0].zone).toBe('forklift_forks');
     });
 
+    it('preserves the carried load when its item records are missing', () => {
+      useGameStore.setState({
+        items: [],
+        forklift: {
+          ...createInitialForkliftState(),
+          isMounted: true,
+          carriedLoad: {
+            loadType: 'pallet_bales',
+            itemIds: ['missing-bale'],
+            label: 'Missing Bale',
+            totalWeightKg: 200,
+            dimensionsCm: [120, 60, 100],
+          },
+        },
+      });
+
+      const deposited = useGameStore.getState().depositCarriedLoadFromForklift();
+      expect(deposited).toBe(false);
+      expect(useGameStore.getState().forklift.carriedLoad?.itemIds).toEqual(['missing-bale']);
+    });
+
     it('deposits carried load directly onto Platform Scale deck for weighing/selling', () => {
       const bales: ScrapItemState[] = [
         {
