@@ -1,12 +1,12 @@
 {
   "name": "scrap-yard-simulator",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:android": "tsc -b && vite build --outDir ../app/src/main/assets/web --emptyOutDir",
+    "build:android": "tsc -b && vite build --outDir ../app/src/main/assets/web --emptyOutDir && node -e \"require('node:fs').rmSync('../app/src/main/assets/web/icon-512.png',{force:true})\"",
     "preview": "vite preview",
     "test": "vitest run"
   },
