@@ -5347,26 +5347,29 @@ export const useGameStore = create<GameState>((set, get) => ({
     const scaleTaken: Array<[number, number]> = state.items
       .filter((i) => i.zone === 'scale' && !load.itemIds.includes(i.id))
       .map((i) => [i.position[0], i.position[2]]);
-    const updatedItems = state.items.map((i, idx) => {
-      if (load.itemIds.includes(i.id) && targetZone === 'scale') {
+    const updatedItems = state.items.map((i) => {
+      const loadIndex = load.itemIds.indexOf(i.id);
+      if (loadIndex < 0) return i;
+      if (targetZone === 'scale') {
         const slot = nextScaleSlot(scaleTaken);
         scaleTaken.push([slot[0], slot[2]]);
         return { ...i, zone: targetZone, position: slot };
       }
-      if (load.itemIds.includes(i.id)) {
-        const offsetX = targetZone === 'foundry_ingot_pallet' ? ((idx % 3) - 1) * 0.32 : 0;
-        const offsetZ = targetZone === 'foundry_ingot_pallet' ? (Math.floor(idx / 3) % 2) * 0.32 - 0.16 : 0;
-        return {
-          ...i,
-          zone: targetZone,
-          position: [
-            Math.round((targetPos[0] + offsetX) * 100) / 100,
-            targetPos[1],
-            Math.round((targetPos[2] + offsetZ) * 100) / 100,
-          ] as [number, number, number],
-        };
-      }
-      return i;
+      const offsetX =
+        targetZone === 'foundry_ingot_pallet' ? ((loadIndex % 3) - 1) * 0.32 : 0;
+      const offsetZ =
+        targetZone === 'foundry_ingot_pallet'
+          ? (Math.floor(loadIndex / 3) % 2) * 0.32 - 0.16
+          : 0;
+      return {
+        ...i,
+        zone: targetZone,
+        position: [
+          Math.round((targetPos[0] + offsetX) * 100) / 100,
+          targetPos[1],
+          Math.round((targetPos[2] + offsetZ) * 100) / 100,
+        ] as [number, number, number],
+      };
     });
 
     set({
