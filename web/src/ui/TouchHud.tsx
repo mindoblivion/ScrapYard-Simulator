@@ -766,7 +766,7 @@ export function TouchHud({
       scaleSummary.customerCheckCount > 0 && scaleSummary.playerCount === 0
         ? tx("Verifying delivery weight ({0})", [fmtKg(scaleSummary.totalWeightKg, 1)])
         : scaleSummary.playerCount > 0
-          ? `${fmtKg(scaleSummary.totalWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}${scaleContractMatch ? tx(" · Order +{0}%", [scaleContractMatch.bonusPct]) : ''}`
+          ? `${fmtKg(scaleSummary.playerWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}${scaleContractMatch ? tx(" · Order +{0}%", [scaleContractMatch.bonusPct]) : ''}`
           : hotGrades.length > 0
             ? tx("Drop scrap on deck · Hot: {0} +{1}%", [MATERIAL_REGISTRY[hotGrades[0].grade].shortLabel, hotGrades[0].deltaPct])
             : tx("Drop scrap onto scale deck first");
@@ -1163,7 +1163,7 @@ export function TouchHud({
         />
         <ForkliftHud />
         {toastMessage && (
-          <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`}>
+          <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`} role="status" aria-live="polite">
             {txAuto(toastMessage)}
           </div>
         )}
@@ -1397,7 +1397,7 @@ export function TouchHud({
       )}
 
       {toastMessage && (
-        <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`}>
+        <div className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`} role="status" aria-live="polite">
           {txAuto(toastMessage)}
         </div>
       )}

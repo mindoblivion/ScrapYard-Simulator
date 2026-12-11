@@ -7,7 +7,7 @@ import {
   restoreYardOwnerPass,
   useEntitlements,
 } from '../sim/entitlements';
-import { useT, type StringKey } from '../i18n/strings';
+import { txAuto, useT, type StringKey } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
 
 const PASS_FEAT_KEYS: Record<string, { title: StringKey; detail: StringKey }> = {
@@ -81,14 +81,14 @@ export function PassStoreSheet() {
             })}
           </ul>
 
-          {ent.platform === 'android' && !price && !ent.pending && !ent.message && (
+          {ent.platform === 'android' && !price && !ent.pending && !ent.message && !ent.messageKey && (
             <div className="pass-message" role="status">
               {t('pass.unavailable')}
             </div>
           )}
-          {ent.message && (
+          {(ent.messageKey || ent.message) && (
             <div className="pass-message" role="status">
-              {ent.message}
+              {ent.messageKey ? t(ent.messageKey) : txAuto(ent.message ?? '')}
             </div>
           )}
 

@@ -21,7 +21,7 @@ import type { GameSettings, GfxSetting, LanguageCode, ViewDistance, WeightUnit }
 import { AUTOSAVE_INTERVALS, resetSection, type SettingsSection } from '../sim/settingsModel';
 import { AnimatedSheet } from './AnimatedSheet';
 import { PassControls } from './PassStoreSheet';
-import { useT, type StringKey } from '../i18n/strings';
+import { tx, useT, type StringKey } from '../i18n/strings';
 import privacyPolicy from '../../../play/PRIVACY_POLICY.md?raw';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
@@ -60,6 +60,10 @@ const LICENSES: Array<[string, string]> = [
   ['Sound effects & music — synthesised at runtime, this game', 'Project licence'],
   ['three.js, React Three Fiber, React, zustand, framer-motion', 'MIT'],
   ['lucide-react icons', 'ISC'],
+  ['AndroidX libraries', 'Apache 2.0'],
+  ['Google Play Billing Library', 'Android SDK licence'],
+  ['ieee754 (transitive)', 'BSD-3-Clause'],
+  ['tslib (transitive)', '0BSD'],
 ];
 
 /* ---------------- small controls ---------------- */
@@ -164,6 +168,9 @@ export function SettingsSheet() {
   const inGame = useGameStore((s) => s.initialized && !s.titleScreenOpen);
   const saveSlot = useGameStore((s) => s.saveSlot);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  const entBusy = useEntitlements((s) => s.busy);
+  const entMessage = useEntitlements((s) => s.message);
+  const entMessageKey = useEntitlements((s) => s.messageKey);
   const t = useT();
   const [tab, setTab] = useState<Tab>('audio');
   const [resetStep, setResetStep] = useState(0);
@@ -258,9 +265,9 @@ export function SettingsSheet() {
                 {KEY_BINDINGS.map(([k, a]) => (
                   <tr key={k}>
                     <td>
-                      <kbd>{k}</kbd>
+                      <kbd>{tx(k)}</kbd>
                     </td>
-                    <td>{a}</td>
+                    <td>{tx(a)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -311,10 +318,10 @@ export function SettingsSheet() {
                 onClick={() => useGameStore.getState().setPassStoreOpen(true, inGame ? 'pause' : 'title')}
               >
                 <span>
-                  <Crown size={12} /> 2x shift speed · Auto-sort conveyor
+                  <Crown size={12} /> {tx("2x shift speed · Auto-sort conveyor")}
                 </span>
                 <span className="locked-chip">
-                  <Lock size={12} /> Yard Owner Pass
+                  <Lock size={12} /> {tx("Yard Owner Pass")}
                 </span>
               </button>
             )}
@@ -409,9 +416,9 @@ export function SettingsSheet() {
               <tbody>
                 {LICENSES.map(([a, l]) => (
                   <tr key={a}>
-                    <td>{a}</td>
+                    <td>{tx(a)}</td>
                     <td>
-                      <b>{l}</b>
+                      <b>{tx(l)}</b>
                     </td>
                   </tr>
                 ))}
@@ -422,11 +429,16 @@ export function SettingsSheet() {
                 <Info size={16} />
                 <span>{t('about.privacy')}</span>
               </button>
-              <button type="button" className="menu-btn" data-testid="about-restore" onClick={() => restoreYardOwnerPass()}>
+              <button type="button" className="menu-btn" data-testid="about-restore" disabled={entBusy} onClick={() => restoreYardOwnerPass()}>
                 <RotateCcw size={16} />
                 <span>{t('about.restore')}</span>
               </button>
             </div>
+            {(entMessageKey || entMessage) && (
+              <p className="setting-note" role="status" data-testid="about-restore-status">
+                {entMessageKey ? t(entMessageKey) : entMessage}
+              </p>
+            )}
             {showPrivacy && (
               <pre className="privacy-text" data-testid="privacy-text">
                 {privacyPolicy.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '')}

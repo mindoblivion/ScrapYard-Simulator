@@ -10,7 +10,7 @@ import {
 } from '../sim/saveSystem';
 import { getCareerProgress } from '../sim/career';
 import { audioEngine } from '../sim/audio';
-import { useT } from '../i18n/strings';
+import { tx, useT } from '../i18n/strings';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
@@ -23,6 +23,7 @@ export function TitleScreen() {
   const ownsPass = useEntitlements((s) => s.ownsPass);
   const startFromTitle = useGameStore((s) => s.startFromTitle);
   const [slots, setSlots] = useState<SaveSlotSummary[] | null>(null);
+  const [slotsFailed, setSlotsFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmSlot, setConfirmSlot] = useState<SaveSlot | null>(null);
   const lastSlot = getLastUsedSaveSlot();
@@ -30,9 +31,20 @@ export function TitleScreen() {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([readSaveSlotSummary(1), readSaveSlotSummary(2)]).then((r) => {
-      if (alive) setSlots(r);
-    });
+    void Promise.all([readSaveSlotSummary(1), readSaveSlotSummary(2)])
+      .then((r) => {
+        if (alive) setSlots(r);
+      })
+      .catch(() => {
+        // A storage read failure must not leave the title on "Opening the
+        // gate…" forever: offer a fresh yard and say what happened.
+        if (!alive) return;
+        setSlotsFailed(true);
+        setSlots([
+          { slot: 1, exists: false },
+          { slot: 2, exists: false },
+        ]);
+      });
     return () => {
       alive = false;
     };
@@ -42,8 +54,12 @@ export function TitleScreen() {
     if (busy) return;
     audioEngine.unlock();
     setBusy(true);
-    const ok = await startFromTitle(slot, fresh);
-    if (!ok) setBusy(false);
+    try {
+      const ok = await startFromTitle(slot, fresh);
+      if (!ok) setBusy(false);
+    } catch {
+      setBusy(false);
+    }
   };
 
   const continueSlot =
@@ -76,8 +92,13 @@ export function TitleScreen() {
         <p className="title-tagline">{t('title.tagline')}</p>
 
         <div className="title-actions">
+          {slotsFailed && (
+            <div className="title-loading" role="alert">
+              {tx("Could not read your save slots. You can still start a new yard.")}
+            </div>
+          )}
           {slots === null ? (
-            <div className="title-loading">{t('title.opening')}</div>
+            <div className="title-loading" role="status">{t('title.opening')}</div>
           ) : continueSlot ? (
             <button
               type="button"

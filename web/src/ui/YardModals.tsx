@@ -37,7 +37,7 @@ import {
 import { useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
 import { fmtKg } from './units';
-import { useT } from '../i18n/strings';
+import { tx, txAuto, useT } from '../i18n/strings';
 
 export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
@@ -131,6 +131,9 @@ export function YardModals() {
         >
           <motion.div
             className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('eod.title', { day: endOfDaySummary.dayCompleted })}
             initial={motionInitial}
             animate={motionAnimate}
             exit={motionExit}
@@ -280,6 +283,9 @@ export function YardModals() {
         >
           <motion.div
             className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('ledger.title')}
             initial={motionInitial}
             animate={motionAnimate}
             exit={motionExit}
@@ -541,16 +547,16 @@ export function YardModals() {
                     <div key={rec.id} className="purchase-row">
                       <div>
                         <strong>
-                          Day {rec.dayNumber} · {rec.customerName}
+                          {tx("Day {0} · {1}", [rec.dayNumber, rec.customerName])}
                         </strong>
                         <small>
-                          {MATERIAL_REGISTRY[rec.primaryGrade].shortLabel} ·{' '}
-                          {fmtKg(rec.totalWeightKg, 1)} · {rec.avgContaminationPct}% contam
+                          {txAuto(MATERIAL_REGISTRY[rec.primaryGrade].shortLabel)} ·{' '}
+                          {fmtKg(rec.totalWeightKg, 1)} · {tx("{0}% contam", [rec.avgContaminationPct])}
                         </small>
                         <small>
-                          Ask ${rec.askingPrice.toFixed(2)} →{' '}
+                          {tx("Ask ${0} →", [rec.askingPrice.toFixed(2)])}{' '}
                           {rec.outcome === 'purchased'
-                            ? `Paid $${rec.finalPrice.toFixed(2)} (Est. Resale $${rec.estimatedResaleValue.toFixed(2)})`
+                            ? tx("Paid ${0} (Est. Resale ${1})", [rec.finalPrice.toFixed(2), rec.estimatedResaleValue.toFixed(2)])
                             : t('ledger.declined')}
                         </small>
                       </div>
@@ -583,16 +589,16 @@ export function YardModals() {
                     <div key={vrec.id} className="purchase-row">
                       <div>
                         <strong>
-                          Day {vrec.dayNumber} · {vrec.modelName} ({vrec.overallConditionPct}%)
+                          {tx("Day {0} · {1} ({2}%)", [vrec.dayNumber, vrec.modelName, vrec.overallConditionPct])}
                         </strong>
                         <small>
-                          {vrec.sellerName} · {vrec.recoveredPartsCount} parts ·{' '}
-                          {vrec.shellCompleted ? 'Shell Staged' : 'Active Bay'}
+                          {vrec.sellerName} · {tx("{0} parts", [vrec.recoveredPartsCount])} ·{' '}
+                          {vrec.shellCompleted ? tx("Shell Staged") : tx("Active Bay")}
                         </small>
                         <small>
                           {vrec.outcome === 'purchased'
-                            ? `Paid $${vrec.purchasePrice.toFixed(0)} + Exp $${(vrec.dismantlingExpenses + vrec.disposalExpenses).toFixed(0)} · Rev $${vrec.revenueFromSoldParts.toFixed(0)} (Est. $${vrec.estimatedRecoveryValue.toFixed(0)})`
-                            : `Rejected (Est. Value $${vrec.estimatedRecoveryValue.toFixed(0)})`}
+                            ? tx("Paid ${0} + Exp ${1} · Rev ${2} (Est. ${3})", [vrec.purchasePrice.toFixed(0), (vrec.dismantlingExpenses + vrec.disposalExpenses).toFixed(0), vrec.revenueFromSoldParts.toFixed(0), vrec.estimatedRecoveryValue.toFixed(0)])
+                            : tx("Rejected (Est. Value ${0})", [vrec.estimatedRecoveryValue.toFixed(0)])}
                         </small>
                       </div>
                       <div className="price-val tabular">
@@ -628,6 +634,9 @@ export function YardModals() {
         >
           <motion.div
             className="modal-card pause-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('pause.title')}
             data-testid="pause-menu"
             initial={motionInitial}
             animate={motionAnimate}
