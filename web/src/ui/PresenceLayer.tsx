@@ -14,6 +14,7 @@ export function PresenceLayer({ style, ...props }: HTMLMotionProps<'div'>) {
   return (
     <motion.div
       {...props}
+      aria-hidden={isPresent ? undefined : true}
       data-exiting={isPresent ? undefined : 'true'}
       style={isPresent ? style : { ...style, pointerEvents: 'none' }}
     />

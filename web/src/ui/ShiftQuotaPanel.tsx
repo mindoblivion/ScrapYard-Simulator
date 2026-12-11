@@ -1,5 +1,5 @@
 import type { EndOfDaySummary } from '../sim/simulatorSystems';
-import { useT } from '../i18n/strings';
+import { tx, txAuto, useT } from '../i18n/strings';
 import './juiceV1.css';
 
 /**
@@ -15,7 +15,7 @@ export function ShiftQuotaPanel({ summary }: { summary: EndOfDaySummary }) {
   return (
     <div className="eod-ledger-rows" data-testid="shift-quota">
       <div className="eod-row">
-        <span className="eod-stars" aria-label={`${stars} of 3 stars`}>
+        <span className="eod-stars" aria-label={tx("{0} of 3 stars", [stars])}>
           {[1, 2, 3].map((i) => (
             <span key={i} className={`star ${i <= stars ? 'on' : ''}`} aria-hidden>
               ★
@@ -32,9 +32,9 @@ export function ShiftQuotaPanel({ summary }: { summary: EndOfDaySummary }) {
       {summary.yardRankTitle && (
         <div className="eod-row">
           <span className="eod-rank">
-            {t('eod.yardRank')} · {summary.yardRankTitle} · {summary.totalStars ?? 0}★
+            {t('eod.yardRank')} · {txAuto(summary.yardRankTitle)} · {summary.totalStars ?? 0}★
             {summary.nextRankTitle && summary.nextRankStars != null
-              ? ` · ${summary.nextRankStars - (summary.totalStars ?? 0)}★ → ${summary.nextRankTitle}`
+              ? ` · ${summary.nextRankStars - (summary.totalStars ?? 0)}★ → ${txAuto(summary.nextRankTitle)}`
               : ''}
           </span>
           <strong className="tabular">
