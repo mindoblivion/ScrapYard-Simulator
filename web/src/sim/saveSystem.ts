@@ -774,7 +774,10 @@ export function pickNewestValidSave(candidates: unknown[]): SaveCandidatePick {
       bestIdx = i;
     }
   });
-  return { payload: best, index: bestIdx, usedBackup: best !== null && firstPresentIdx >= 0 && !isValidAt(candidates, firstPresentIdx) };
+  // Any selected copy after the first present slot is a recovery path. This
+  // includes a newer valid inactive IndexedDB copy written just before a crash
+  // prevented the active-slot marker from flipping.
+  return { payload: best, index: bestIdx, usedBackup: best !== null && firstPresentIdx >= 0 && bestIdx > firstPresentIdx };
 }
 
 function isValidAt(c: unknown[], i: number): boolean {
