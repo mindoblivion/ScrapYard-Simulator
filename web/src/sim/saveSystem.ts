@@ -636,7 +636,8 @@ function isObj(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 }
 function fin(v: unknown, fallback: number): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+  // `+ 0` normalizes -0 (JSON round-trips it to 0, breaking deep equality).
+  return typeof v === 'number' && Number.isFinite(v) ? v + 0 : fallback;
 }
 function nonNeg(v: unknown, fallback = 0, cap = Number.MAX_SAFE_INTEGER): number {
   const n = fin(v, fallback);

@@ -213,7 +213,7 @@ export function generateMarketForecast(
         : cur < 0.9
           ? 0.1 + Math.random() * 0.16
           : (Math.random() - 0.35) * 0.24;
-    const deltaPct = Math.round(rawDelta * 100);
+    const deltaPct = Math.round(rawDelta * 100) + 0; // +0: never -0 (JSON/save round-trip)
     const label = MATERIAL_REGISTRY[grade].shortLabel;
     const headline =
       deltaPct >= 12
