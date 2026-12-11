@@ -2,8 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Haptics only. Play Billing adds com.android.vending.BILLING from its own manifest.
-         No INTERNET permission: the game ships fully offline inside the APK. -->
+    <!-- Haptics only, declared here. Play Billing merges in BILLING, INTERNET and
+         ACCESS_NETWORK_STATE from its own manifest (disclosed in the privacy policy);
+         the game itself ships fully offline and makes no network calls of its own. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
