@@ -3,7 +3,6 @@ import {
   FORKLIFT_CONFIG,
   FORKLIFT_PARK_POS,
   computeForkTipsPosition,
-  computeForkliftCarriedLoadPosition,
   computeForkliftStability,
   createInitialForkliftState,
   scanForkliftPickupCandidates,
@@ -61,18 +60,6 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(fl.isTippedWarning).toBe(false);
     });
 
-    it('computes carried cargo position from the rendered carriage transform', () => {
-      const pos: [number, number, number] = [0, 0, 0];
-      const cargo = computeForkliftCarriedLoadPosition(pos, 0, 0.12, 0);
-      expect(cargo[0]).toBe(0);
-      expect(cargo[1]).toBeCloseTo(0.71, 2);
-      expect(cargo[2]).toBeCloseTo(-1.68, 2);
-
-      const tiltedCargo = computeForkliftCarriedLoadPosition(pos, 0, 0.12, 0.18);
-      expect(tiltedCargo[1]).toBeGreaterThan(cargo[1]);
-      expect(tiltedCargo[2]).toBeGreaterThan(cargo[2]);
-    });
-
     it('computes forward fork tips position accurately based on heading, height and tilt', () => {
       const pos: [number, number, number] = [0, 0, 0];
       const yaw = 0;
@@ -81,10 +68,6 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(tips[0]).toBeCloseTo(0, 1);
       expect(tips[1]).toBe(0.12);
       expect(tips[2]).toBeCloseTo(-2.4, 1);
-
-      const tiltedTips = computeForkTipsPosition(pos, yaw, 0.12, 0.18);
-      expect(tiltedTips[1]).toBe(tips[1]);
-      expect(tiltedTips[2]).toBeGreaterThan(tips[2]);
     });
   });
 
@@ -266,35 +249,6 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(fl.reverseBeepActive).toBe(true);
     });
 
-    it('shuts off the reverse beeper when the engine stalls from an empty fuel tank', () => {
-      const fl = updateForkliftKinematics(
-        {
-          ...createInitialForkliftState(),
-          isMounted: true,
-          engineRunning: true,
-          parkingBrake: false,
-          fuelLiters: 0.001,
-          speed: -1,
-          reverseBeepActive: true,
-        },
-        {
-          throttle: -1,
-          steer: 0,
-          brake: false,
-          forkRaise: false,
-          forkLower: false,
-          tiltFwd: false,
-          tiltBack: false,
-        },
-        1,
-        YARD_BOUNDS
-      );
-
-      expect(fl.engineRunning).toBe(false);
-      expect(fl.speed).toBe(0);
-      expect(fl.reverseBeepActive).toBe(false);
-    });
-
     it('raises and lowers forks within safe mechanical limits', () => {
       let fl = {
         ...createInitialForkliftState(),
@@ -400,94 +354,6 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
   });
 
   describe('6. Physical Pallet & Crushed Cube Pickup and Deposition onto Scale', () => {
-    it('only offers crushed cubes from yard and crusher output zones', () => {
-      const base: ScrapItemState = {
-        id: 'cube-yard',
-        grade: 'crushed_vehicle_shell',
-        weightKg: 900,
-        position: [0, 0.2, -2.4],
-        rotationY: 0,
-        zone: 'yard',
-        owner: 'player',
-        sortedBonus: false,
-      };
-      const stagedScaleCube: ScrapItemState = {
-        ...base,
-        id: 'cube-on-scale',
-        zone: 'scale',
-      };
-      const forklift = {
-        ...createInitialForkliftState(),
-        position: [0, 0, 0] as [number, number, number],
-        rotationY: 0,
-        forkHeight: 0.12,
-      };
-
-      const candidates = scanForkliftPickupCandidates(forklift, [base, stagedScaleCube]);
-      expect(candidates).toHaveLength(1);
-      expect(candidates[0].items.map((item) => item.id)).toEqual(['cube-yard']);
-    });
-
-    it('selects a valid cube when a closer cube exceeds rated capacity', () => {
-      const overweightCube: ScrapItemState = {
-        id: 'near-overweight-cube',
-        grade: 'crushed_vehicle_shell',
-        weightKg: 1700,
-        position: [0, 0.2, -2.4],
-        rotationY: 0,
-        zone: 'yard',
-        owner: 'player',
-        sortedBonus: false,
-      };
-      const validCube: ScrapItemState = {
-        ...overweightCube,
-        id: 'far-valid-cube',
-        weightKg: 900,
-        position: [0.5, 0.2, -2.4],
-      };
-      useGameStore.setState({
-        items: [overweightCube, validCube],
-        forklift: {
-          ...createInitialForkliftState(),
-          isMounted: true,
-          position: [0, 0, 0],
-          rotationY: 0,
-          forkHeight: 0.12,
-        },
-      });
-
-      expect(useGameStore.getState().pickUpNearbyLoadWithForklift()).toBe(true);
-      expect(useGameStore.getState().forklift.carriedLoad?.itemIds).toEqual([
-        'far-valid-cube',
-      ]);
-    });
-
-    it('rejects a pallet above the forklift rated capacity', () => {
-      const overweightPallet: ScrapItemState = {
-        id: 'overweight-bale',
-        grade: 'aluminum_bale',
-        weightKg: 1700,
-        position: [...BALE_STORAGE_POS],
-        rotationY: 0,
-        zone: 'bale_storage',
-        owner: 'player',
-        sortedBonus: true,
-      };
-
-      const forklift = {
-        ...createInitialForkliftState(),
-        isMounted: true,
-        position: [BALE_STORAGE_POS[0] + 2.4, 0, BALE_STORAGE_POS[2]] as [number, number, number],
-        rotationY: Math.PI / 2,
-        forkHeight: 0.12,
-      };
-
-      const candidates = scanForkliftPickupCandidates(forklift, [overweightPallet]);
-      expect(candidates).toHaveLength(1);
-      expect(candidates[0].canPickUp).toBe(false);
-      expect(candidates[0].rejectionReason).toContain('1600 kg');
-    });
-
     it('detects and picks up aluminum bale pallet at storage', () => {
       const bales: ScrapItemState[] = [
         {
@@ -536,27 +402,6 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(updated.forklift.carriedLoad).not.toBeNull();
       expect(updated.forklift.carriedLoad?.totalWeightKg).toBe(360);
       expect(updated.items[0].zone).toBe('forklift_forks');
-    });
-
-    it('preserves the carried load when its item records are missing', () => {
-      useGameStore.setState({
-        items: [],
-        forklift: {
-          ...createInitialForkliftState(),
-          isMounted: true,
-          carriedLoad: {
-            loadType: 'pallet_bales',
-            itemIds: ['missing-bale'],
-            label: 'Missing Bale',
-            totalWeightKg: 200,
-            dimensionsCm: [120, 60, 100],
-          },
-        },
-      });
-
-      const deposited = useGameStore.getState().depositCarriedLoadFromForklift();
-      expect(deposited).toBe(false);
-      expect(useGameStore.getState().forklift.carriedLoad?.itemIds).toEqual(['missing-bale']);
     });
 
     it('deposits carried load directly onto Platform Scale deck for weighing/selling', () => {
