@@ -7,6 +7,7 @@ import { TouchHud } from './ui/TouchHud';
 import { YardModals } from './ui/YardModals';
 import { TitleScreen } from './ui/TitleScreen';
 import { ExitConfirm } from './ui/ExitConfirm';
+import { PanelErrorBoundary } from './ui/PanelErrorBoundary';
 import { useGameStore, type GameState } from './sim/store';
 import { handleHostBack } from './ui/hostBack';
 import { initEntitlements, useEntitlements } from './sim/entitlements';
@@ -71,7 +72,11 @@ function LazySheet({
     if (open) setEverOpened(true);
   }, [open]);
   if (!everOpened) return null;
-  return <Suspense fallback={null}>{children}</Suspense>;
+  return (
+    <PanelErrorBoundary>
+      <Suspense fallback={null}>{children}</Suspense>
+    </PanelErrorBoundary>
+  );
 }
 
 export function App() {
@@ -92,6 +97,16 @@ export function App() {
       }
     });
   }, []);
+
+  const inGameForKeys = initialized && !titleScreenOpen;
+  useEffect(() => {
+    if (inGameForKeys) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') handleHostBack();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inGameForKeys]);
 
   useEffect(() => {
     window.__onHostBackPressed = handleHostBack;
@@ -203,9 +218,11 @@ export function App() {
     <main className={shellClass}>
       {inGame ? (
         <>
-          <Suspense fallback={null}>
-            <GameCanvas dropPointRef={dropPointRef} />
-          </Suspense>
+          <PanelErrorBoundary>
+            <Suspense fallback={null}>
+              <GameCanvas dropPointRef={dropPointRef} />
+            </Suspense>
+          </PanelErrorBoundary>
           <LoadingOverlay />
           <TouchHud dropPointRef={dropPointRef} />
           <LazySheet selectOpen={(s) => s.negotiationModalOpen}>
