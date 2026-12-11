@@ -110,6 +110,22 @@ describe('Scrap Yard Simulator Headless Core', () => {
     expect(sortedCopper?.sortedBonus).toBe(true);
   });
 
+  it('flags recovery when only the inactive IndexedDB copy survives', () => {
+    const data = { cash: 725, items: [] };
+    const inactiveCopy = {
+      schemaVersion: SAVE_SCHEMA_VERSION,
+      savedAtIso: '2026-12-11T10:00:00.000Z',
+      checksum: computeSaveChecksum(data),
+      data,
+    };
+
+    const picked = pickNewestValidSave([null, null, inactiveCopy, null]);
+
+    expect(picked.payload?.data.cash).toBe(725);
+    expect(picked.index).toBe(2);
+    expect(picked.usedBackup).toBe(true);
+  });
+
   it('flags recovery when a newer inactive save beats the active save by timestamp', () => {
     const makePayload = (cash: number, savedAtIso: string) => {
       const data = { cash, items: [] };
