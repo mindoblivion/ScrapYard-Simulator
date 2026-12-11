@@ -5235,7 +5235,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('No compatible pallets or crushed cubes in front of forks.');
       return false;
     }
-    const best = candidates[0];
+    // Prefer the nearest load that can actually be lifted. A closer but
+    // overweight/misaligned item must not block a valid load behind it.
+    const best = candidates.find((candidate) => candidate.canPickUp) ?? candidates[0];
     if (!best.canPickUp) {
       state.showToast(best.rejectionReason ?? 'Cannot pick up load — check alignment and height.');
       return false;
