@@ -7,7 +7,10 @@ must do it in a console or on his machine.
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
   first bundle is uploaded to Play Console; matches the Kotlin namespace.
 
-## 2. Upload key + Play App Signing 🧑
+## 2. Upload key + Play App Signing — deferred until upload time
+No signing keys or GitHub signing secrets are to be created or configured during development. This is intentional. The CI workflow continues to build and verify with a temporary key, but it does not publish a release AAB artifact until the real upload key is configured.
+
+When Walter is ready to upload:
 1. Create an upload key (alias must be `upload`, it is fixed in `app/build.gradle.kts`):
    ```
    keytool -genkeypair -v -keystore my-upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
