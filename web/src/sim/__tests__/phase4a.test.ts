@@ -383,6 +383,32 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
   });
 
   describe('6. Physical Pallet & Crushed Cube Pickup and Deposition onto Scale', () => {
+    it('rejects a pallet above the forklift rated capacity', () => {
+      const overweightPallet: ScrapItemState = {
+        id: 'overweight-bale',
+        grade: 'aluminum_bale',
+        weightKg: 1700,
+        position: [...BALE_STORAGE_POS],
+        rotationY: 0,
+        zone: 'bale_storage',
+        owner: 'player',
+        sortedBonus: true,
+      };
+
+      const forklift = {
+        ...createInitialForkliftState(),
+        isMounted: true,
+        position: [BALE_STORAGE_POS[0] + 2.4, 0, BALE_STORAGE_POS[2]] as [number, number, number],
+        rotationY: Math.PI / 2,
+        forkHeight: 0.12,
+      };
+
+      const candidates = scanForkliftPickupCandidates(forklift, [overweightPallet]);
+      expect(candidates).toHaveLength(1);
+      expect(candidates[0].canPickUp).toBe(false);
+      expect(candidates[0].rejectionReason).toContain('1600 kg');
+    });
+
     it('detects and picks up aluminum bale pallet at storage', () => {
       const bales: ScrapItemState[] = [
         {
