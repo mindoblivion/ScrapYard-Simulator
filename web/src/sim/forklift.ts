@@ -100,8 +100,8 @@ export function createInitialForkliftState(): ForkliftState {
 }
 
 /**
- * World position of the physical fork tips. Offsets mirror the nested
- * mast/carriage/fork groups in IndustrialForklift.tsx, then apply mast tilt.
+ * Gameplay reference point for fork-tip reach and pickup alignment.
+ * forkHeight is the hydraulic carriage height measured from the yard floor.
  */
 export function computeForkTipsPosition(
   forkliftPos: [number, number, number],
@@ -109,22 +109,12 @@ export function computeForkTipsPosition(
   forkHeight: number,
   mastTilt: number
 ): [number, number, number] {
-  const mastPivotY = 0.45;
-  const mastPivotForward = 0.98;
-  const carriageY = 0.08;
-  const forkTipY = 0.015;
-  const forkTipZ = -0.08 - 0.05 - 1.18;
-  const localY = forkHeight + carriageY + forkTipY;
-  const tiltedY = localY * Math.cos(mastTilt) - forkTipZ * Math.sin(mastTilt);
-  const tiltedZ = localY * Math.sin(mastTilt) + forkTipZ * Math.cos(mastTilt);
-  const fwdDist = mastPivotForward - tiltedZ;
+  const fwdDist = 1.25 + FORKLIFT_CONFIG.forkLengthM * Math.cos(mastTilt);
   const sinY = Math.sin(forkliftYaw);
   const cosY = Math.cos(forkliftYaw);
-
   const fx = forkliftPos[0] - sinY * fwdDist;
-  const fy = forkliftPos[1] + mastPivotY + tiltedY;
   const fz = forkliftPos[2] - cosY * fwdDist;
-
+  const fy = forkliftPos[1] + forkHeight;
   return [Math.round(fx * 100) / 100, Math.round(fy * 100) / 100, Math.round(fz * 100) / 100];
 }
 
