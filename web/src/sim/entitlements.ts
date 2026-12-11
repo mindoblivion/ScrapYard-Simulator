@@ -36,9 +36,22 @@ export interface BillingUpdate {
   owned: boolean;
   pending: boolean;
   available: boolean;
-  price?: string;
+  /** Play's localized formattedPrice; explicit null clears a stale price. */
+  price?: string | null;
   message?: string;
 }
+
+export type PassMessageKey =
+  | 'pass.msg.thanks'
+  | 'pass.msg.pending'
+  | 'pass.msg.restored'
+  | 'pass.msg.pendingStill'
+  | 'pass.msg.notFound'
+  | 'pass.msg.cancelled'
+  | 'pass.msg.unavailable'
+  | 'pass.msg.storeError'
+  | 'pass.msg.priceUnavailable'
+  | 'pass.msg.soldInApp';
 
 export interface EntitlementState {
   ownsPass: boolean;
@@ -49,8 +62,11 @@ export interface EntitlementState {
   platform: 'android' | 'web';
   mock: MockMode;
   busy: boolean;
-  /** Short player-facing status line for the store card ("Purchase cancelled"...). */
+  /** Short player-facing status line for the store card ("Purchase cancelled"...).
+   *  `messageKey` is the localized form the UI renders; `message` is its English
+   *  source (tests / fallback). Raw Play debug messages are never shown. */
   message: string | null;
+  messageKey: PassMessageKey | null;
 }
 
 export const PASS_FEATURES: Array<{ id: string; title: string; detail: string }> = [
@@ -110,10 +126,15 @@ export function parseMockMode(search: string): MockMode {
 
 /** Pure reducer for a native billing update (exported for tests). */
 export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): EntitlementState {
+  // Ignore updates for any other product: they must never grant/revoke the pass
+  // or overwrite its price.
+  if (u.productId && u.productId !== PASS_PRODUCT_ID) return prev;
   const next: EntitlementState = {
     ...prev,
     storeAvailable: u.available,
-    price: u.price ?? prev.price,
+    // An explicit null (native always sends the field) clears a stale price so
+    // the buy button re-gates instead of showing a price Play no longer offers.
+    price: 'price' in u ? (u.price ?? null) : prev.price,
     pending: u.pending,
     busy: false,
   };
@@ -126,32 +147,34 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     next.ownsPass = true;
     next.source = 'play';
   }
+  const setMsg = (key: PassMessageKey | null, en: string | null) => {
+    next.messageKey = key;
+    next.message = en;
+  };
   switch (u.event) {
     case 'purchase':
-      next.message = u.owned
-        ? 'Thanks for supporting the yard! The Yard Owner Pass is active.'
-        : u.pending
-          ? 'Payment pending. The pass unlocks as soon as Google Play confirms it.'
-          : null;
+      if (u.owned) setMsg('pass.msg.thanks', 'Thanks for supporting the yard! The Yard Owner Pass is active.');
+      else if (u.pending) setMsg('pass.msg.pending', 'Payment pending. The pass unlocks as soon as Google Play confirms it.');
+      else setMsg(null, null);
       break;
     case 'restore':
       if (prev.busy) {
-        next.message = u.owned
-          ? 'Purchase restored. The Yard Owner Pass is active.'
-          : u.pending
-            ? 'Payment still pending with Google Play.'
-            : 'No Yard Owner Pass found on this Google account.';
+        if (u.owned) setMsg('pass.msg.restored', 'Purchase restored. The Yard Owner Pass is active.');
+        else if (u.pending) setMsg('pass.msg.pendingStill', 'Payment still pending with Google Play.');
+        else setMsg('pass.msg.notFound', 'No Yard Owner Pass found on this Google account.');
       }
       break;
     case 'cancelled':
-      next.message = 'Purchase cancelled.';
+      setMsg('pass.msg.cancelled', 'Purchase cancelled.');
       break;
     case 'unavailable':
-      next.message = prev.busy ? 'Google Play is not available right now.' : prev.message;
+      if (prev.busy) setMsg('pass.msg.unavailable', 'Google Play is not available right now.');
       break;
     case 'purchase_error':
     case 'restore_error':
-      next.message = u.message ? `Store error: ${u.message}` : 'Store error. Please try again.';
+    case 'product_error':
+      // Never surface Play's raw debugMessage to players.
+      if (prev.busy || u.event !== 'product_error') setMsg('pass.msg.storeError', 'Store error. Please try again.');
       break;
     default:
       break;
@@ -192,6 +215,7 @@ function initialState(): EntitlementState {
     mock,
     busy: false,
     message: null,
+    messageKey: null,
   };
 }
 
@@ -232,9 +256,19 @@ export function initEntitlements(): void {
 
 export function purchaseYardOwnerPass(): void {
   const s = useEntitlements.getState();
-  if (s.ownsPass) return;
+  if (s.ownsPass || s.busy || s.pending) return;
   if (s.platform === 'android') {
-    useEntitlements.setState({ busy: true, message: null });
+    // Price gate (defense in depth under the disabled button): never launch
+    // Play's flow until Play itself has returned the real localized price.
+    if (!s.price) {
+      useEntitlements.setState({
+        messageKey: 'pass.msg.priceUnavailable',
+        message: 'Price unavailable right now. Check your connection and try again.',
+      });
+      window.AndroidBridge?.billingRestore?.();
+      return;
+    }
+    useEntitlements.setState({ busy: true, message: null, messageKey: null });
     window.AndroidBridge?.billingPurchase?.();
     // Safety net: never leave the button spinning if Play never answers.
     window.setTimeout(() => {
@@ -248,18 +282,21 @@ export function purchaseYardOwnerPass(): void {
       ownsPass: true,
       source: 'mock',
       message: 'Test purchase complete (browser mock). The Yard Owner Pass is active.',
+      messageKey: null,
     });
     return;
   }
   useEntitlements.setState({
     message: 'The Yard Owner Pass is sold through Google Play in the Android app.',
+    messageKey: 'pass.msg.soldInApp',
   });
 }
 
 export function restoreYardOwnerPass(): void {
   const s = useEntitlements.getState();
   if (s.platform === 'android') {
-    useEntitlements.setState({ busy: true, message: null });
+    if (s.busy) return;
+    useEntitlements.setState({ busy: true, message: null, messageKey: null });
     window.AndroidBridge?.billingRestore?.();
     window.setTimeout(() => {
       if (useEntitlements.getState().busy) useEntitlements.setState({ busy: false });
@@ -271,5 +308,6 @@ export function restoreYardOwnerPass(): void {
     ownsPass: owns,
     source: owns ? (s.mock === 'owned' ? 'mock' : 'cache') : 'none',
     message: owns ? 'Purchase restored. The Yard Owner Pass is active.' : 'No Yard Owner Pass found.',
+    messageKey: owns ? 'pass.msg.restored' : 'pass.msg.notFound',
   });
 }
