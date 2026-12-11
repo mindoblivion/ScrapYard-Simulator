@@ -548,6 +548,42 @@ describe('Phase 4B — Copper & Aluminum Foundry, Smelting, Casting & Logistics'
       expect(scaled).toHaveLength(2);
     });
 
+    it('keeps finished ingot pallets on the forks when positioned over the charge pad', () => {
+      const ingot = makeYardItem({
+        id: 'finished-ingot',
+        grade: 'aluminum_ingot',
+        weightKg: 18,
+        zone: 'forklift_forks',
+      });
+      useGameStore.setState({
+        items: [ingot],
+        forklift: {
+          ...createInitialForkliftState(),
+          position: [
+            FOUNDRY_CHARGE_PAD_POS[0],
+            0,
+            FOUNDRY_CHARGE_PAD_POS[2] + 2.4,
+          ],
+          rotationY: 0,
+          forkHeight: 0.14,
+          carriedLoad: {
+            loadType: 'ingot_pallet',
+            itemIds: ['finished-ingot'],
+            label: 'Finished Aluminum Ingot',
+            totalWeightKg: 18,
+            dimensionsCm: [120, 48, 100],
+            ingotStream: 'aluminum',
+            ingotCount: 1,
+          },
+        },
+      });
+
+      expect(useGameStore.getState().depositCarriedLoadFromForklift()).toBe(false);
+      const after = useGameStore.getState();
+      expect(after.forklift.carriedLoad?.itemIds).toEqual(['finished-ingot']);
+      expect(after.items[0].zone).toBe('forklift_forks');
+    });
+
     it('loads feedstock container staged by forklift onto Foundry Charge Pad directly into crucible', () => {
       const stagedCan = makeYardItem({
         id: 'pad_al_1',
