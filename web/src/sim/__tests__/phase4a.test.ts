@@ -400,6 +400,34 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
   });
 
   describe('6. Physical Pallet & Crushed Cube Pickup and Deposition onto Scale', () => {
+    it('only offers crushed cubes from yard and crusher output zones', () => {
+      const base: ScrapItemState = {
+        id: 'cube-yard',
+        grade: 'crushed_vehicle_shell',
+        weightKg: 900,
+        position: [0, 0.2, -2.4],
+        rotationY: 0,
+        zone: 'yard',
+        owner: 'player',
+        sortedBonus: false,
+      };
+      const stagedScaleCube: ScrapItemState = {
+        ...base,
+        id: 'cube-on-scale',
+        zone: 'scale',
+      };
+      const forklift = {
+        ...createInitialForkliftState(),
+        position: [0, 0, 0] as [number, number, number],
+        rotationY: 0,
+        forkHeight: 0.12,
+      };
+
+      const candidates = scanForkliftPickupCandidates(forklift, [base, stagedScaleCube]);
+      expect(candidates).toHaveLength(1);
+      expect(candidates[0].items.map((item) => item.id)).toEqual(['cube-yard']);
+    });
+
     it('rejects a pallet above the forklift rated capacity', () => {
       const overweightPallet: ScrapItemState = {
         id: 'overweight-bale',
