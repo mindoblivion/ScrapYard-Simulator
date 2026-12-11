@@ -428,6 +428,40 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(candidates[0].items.map((item) => item.id)).toEqual(['cube-yard']);
     });
 
+    it('selects a valid cube when a closer cube exceeds rated capacity', () => {
+      const overweightCube: ScrapItemState = {
+        id: 'near-overweight-cube',
+        grade: 'crushed_vehicle_shell',
+        weightKg: 1700,
+        position: [0, 0.2, -2.4],
+        rotationY: 0,
+        zone: 'yard',
+        owner: 'player',
+        sortedBonus: false,
+      };
+      const validCube: ScrapItemState = {
+        ...overweightCube,
+        id: 'far-valid-cube',
+        weightKg: 900,
+        position: [0.5, 0.2, -2.4],
+      };
+      useGameStore.setState({
+        items: [overweightCube, validCube],
+        forklift: {
+          ...createInitialForkliftState(),
+          isMounted: true,
+          position: [0, 0, 0],
+          rotationY: 0,
+          forkHeight: 0.12,
+        },
+      });
+
+      expect(useGameStore.getState().pickUpNearbyLoadWithForklift()).toBe(true);
+      expect(useGameStore.getState().forklift.carriedLoad?.itemIds).toEqual([
+        'far-valid-cube',
+      ]);
+    });
+
     it('rejects a pallet above the forklift rated capacity', () => {
       const overweightPallet: ScrapItemState = {
         id: 'overweight-bale',
