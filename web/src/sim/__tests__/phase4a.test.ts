@@ -249,6 +249,35 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(fl.reverseBeepActive).toBe(true);
     });
 
+    it('shuts off the reverse beeper when the engine stalls from an empty fuel tank', () => {
+      const fl = updateForkliftKinematics(
+        {
+          ...createInitialForkliftState(),
+          isMounted: true,
+          engineRunning: true,
+          parkingBrake: false,
+          fuelLiters: 0.001,
+          speed: -1,
+          reverseBeepActive: true,
+        },
+        {
+          throttle: -1,
+          steer: 0,
+          brake: false,
+          forkRaise: false,
+          forkLower: false,
+          tiltFwd: false,
+          tiltBack: false,
+        },
+        1,
+        YARD_BOUNDS
+      );
+
+      expect(fl.engineRunning).toBe(false);
+      expect(fl.speed).toBe(0);
+      expect(fl.reverseBeepActive).toBe(false);
+    });
+
     it('raises and lowers forks within safe mechanical limits', () => {
       let fl = {
         ...createInitialForkliftState(),
