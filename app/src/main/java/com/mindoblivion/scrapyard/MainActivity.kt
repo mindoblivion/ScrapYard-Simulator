@@ -377,7 +377,7 @@ private fun ScrapYardWebHost(
                       request: WebResourceRequest?,
                   ): Boolean {
                     val url = request?.url ?: return true
-                    return url.host != "appassets.androidplatform.net"
+                    return url.scheme != "https" || url.host != "appassets.androidplatform.net"
                   }
 
                   override fun shouldInterceptRequest(

@@ -55,7 +55,9 @@ class BillingManager(
       o.put("owned", owned)
       o.put("pending", pending)
       o.put("available", available)
-      if (price != null) o.put("price", price)
+      // Always send price (explicit null when Play has not returned one) so the
+      // game can clear a stale price and re-gate the buy button.
+      o.put("price", price ?: JSONObject.NULL)
       if (message != null) o.put("message", message)
       return o.toString()
     }
@@ -96,7 +98,7 @@ class BillingManager(
               queryProduct()
               queryOwned("restore")
             } else {
-              report("unavailable", result.debugMessage)
+              report("unavailable")
             }
           }
 
@@ -114,7 +116,9 @@ class BillingManager(
       start()
       return
     }
-    if (passDetails == null) queryProduct()
+    // Re-query whenever we lack a usable price (product was inactive / query
+    // failed / offer missing), so Restore also recovers the price gate.
+    if (price() == null) queryProduct()
     queryOwned(event)
   }
 
@@ -136,7 +140,7 @@ class BillingManager(
             detailsResult.productDetailsList.firstOrNull { it.productId == PASS_PRODUCT_ID }
         report("product")
       } else {
-        report("product_error", result.debugMessage)
+        report("product_error")
       }
     }
   }
@@ -148,15 +152,17 @@ class BillingManager(
       if (result.responseCode == BillingClient.BillingResponseCode.OK) {
         applyPurchases(purchases, event, authoritative = true)
       } else {
-        report("restore_error", result.debugMessage)
+        report("restore_error")
       }
     }
   }
 
   fun launchPurchase(activity: Activity) {
     val details = passDetails
-    if (!client.isReady || details == null) {
-      report("purchase_error", "Store not ready. Check your connection and try again.")
+    // Price gate: never launch Play's flow before Play returned the real
+    // localized price the player was shown.
+    if (!client.isReady || details == null || price() == null) {
+      report("purchase_error")
       refresh()
       return
     }
@@ -176,7 +182,7 @@ class BillingManager(
             .build()
     val result = client.launchBillingFlow(activity, flow)
     if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-      report("purchase_error", result.debugMessage)
+      report("purchase_error")
     }
   }
 
@@ -186,7 +192,7 @@ class BillingManager(
           applyPurchases(purchases ?: emptyList(), "purchase", authoritative = false)
       BillingClient.BillingResponseCode.USER_CANCELED -> report("cancelled")
       BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> queryOwned("restore")
-      else -> report("purchase_error", result.debugMessage)
+      else -> report("purchase_error")
     }
   }
 
@@ -220,7 +226,7 @@ class BillingManager(
     client.acknowledgePurchase(params) { result ->
       if (result.responseCode != BillingClient.BillingResponseCode.OK) {
         // Will be retried on the next resume / restore query (still unacknowledged).
-        report("ack_error", result.debugMessage)
+        report("ack_error")
       }
     }
   }
