@@ -3,6 +3,8 @@ import {
   SCALE_ZONE,
   SORTING_BINS,
   calculateScaleSummary,
+  buildSaveData,
+  stateFromSaveData,
   useGameStore,
 } from '../store';
 import { createSavePayload, validateSavePayload } from '../saveSystem';
@@ -10,6 +12,52 @@ import { createSavePayload, validateSavePayload } from '../saveSystem';
 describe('Scrap Yard Simulator Headless Core', () => {
   beforeEach(async () => {
     await useGameStore.getState().resetNewGame();
+  });
+
+  it('repositions a valid carried load onto the forklift after save hydration', () => {
+    const state = useGameStore.getState();
+    const cargo = { ...state.items[0], id: 'saved-forklift-cargo', zone: 'forklift_forks' as const };
+    const forklift = {
+      ...state.forklift,
+      position: [3, 0, -4] as [number, number, number],
+      rotationY: 0.35,
+      forkHeight: 0.82,
+      mastTilt: 0.12,
+      carriedLoad: {
+        loadType: 'crushed_cube' as const,
+        itemIds: [cargo.id],
+        label: 'Saved test cargo',
+        totalWeightKg: 500,
+        dimensionsCm: [210, 50, 140] as [number, number, number],
+      },
+    };
+    const payload = buildSaveData({ ...state, forklift, items: [cargo] });
+    const restored = stateFromSaveData(payload);
+    const restoredCargo = restored.items?.find((item) => item.id === cargo.id);
+
+    expect(restored.forklift?.carriedLoad?.itemIds).toEqual([cargo.id]);
+    expect(restoredCargo?.zone).toBe('forklift_forks');
+    expect(restoredCargo?.position).not.toEqual(cargo.position);
+    expect(restoredCargo?.rotationY).toBe(forklift.rotationY);
+  });
+
+  it('preserves incomplete carried-load records during save hydration', () => {
+    const state = useGameStore.getState();
+    const forklift = {
+      ...state.forklift,
+      carriedLoad: {
+        loadType: 'crushed_cube' as const,
+        itemIds: ['missing-saved-cargo'],
+        label: 'Incomplete saved cargo',
+        totalWeightKg: 500,
+        dimensionsCm: [210, 50, 140] as [number, number, number],
+      },
+    };
+    const payload = buildSaveData({ ...state, forklift, items: [] });
+    const restored = stateFromSaveData(payload);
+
+    expect(restored.forklift?.carriedLoad?.itemIds).toEqual(['missing-saved-cargo']);
+    expect(restored.items).toEqual([]);
   });
 
   it('picks up scrap, places onto scale, and sells for profit', () => {
