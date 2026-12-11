@@ -21,7 +21,7 @@ When Walter is ready to upload:
    - `STORE_PASSWORD`, `KEY_PASSWORD`
 3. Run **Actions → Android release build → Run workflow**. Leave `version_code` **blank**
    (defaults to run number + 100, always increasing) or always set it explicitly higher than
-   the last upload — don't mix the two. `version_name` blank = `1.0.0` default.
+   the last upload — don't mix the two. `version_name` blank = `2.0` (current `DEFAULT_VERSION_NAME` in `gradle.properties`).
    Download the `scrapyard-release-aab-*` artifact (AAB + R8 mapping; keep both).
 4. In Play Console, when you upload the first AAB, accept **Play App Signing** (Google keeps the app
    signing key; your key above is only the upload key). If the upload key is ever lost, request an
