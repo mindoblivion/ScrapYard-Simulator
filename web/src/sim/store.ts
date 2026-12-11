@@ -763,6 +763,30 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     lifetimeStats,
   });
   const appearance = normalizeAppearance(d.playerAppearance);
+  const restoredForklift = d.forklift ?? createInitialForkliftState();
+  const restoredItems = d.items ?? [];
+  const carriedIds = restoredForklift.carriedLoad?.itemIds ?? [];
+  const carriedRecords = restoredItems.filter((item) => carriedIds.includes(item.id));
+  // Keep saved cargo attached to the restored carriage. If records are missing,
+  // leave the original data untouched so the deposit safeguard can protect it.
+  const reconciledItems =
+    carriedIds.length > 0 && carriedRecords.length === carriedIds.length
+      ? restoredItems.map((item) => {
+          if (!carriedIds.includes(item.id)) return item;
+          const [x, y, z] = computeForkliftCarriedLoadPosition(
+            restoredForklift.position,
+            restoredForklift.rotationY,
+            restoredForklift.forkHeight,
+            restoredForklift.mastTilt
+          );
+          return {
+            ...item,
+            zone: 'forklift_forks' as const,
+            position: [x, y, z] as [number, number, number],
+            rotationY: restoredForklift.rotationY,
+          };
+        })
+      : restoredItems;
   return {
     cash: d.cash,
     reputation: d.reputation,
@@ -777,7 +801,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     equippedTool: d.equippedTool ?? 'hands',
     heldItemId: d.heldItemId,
     marketMultipliers: d.marketMultipliers,
-    items: d.items,
+    items: reconciledItems,
     activeCustomer: d.activeCustomer ?? null,
     purchaseHistory: d.purchaseHistory ?? [],
     wireStripper: d.wireStripper ?? createInitialWireStripperState(),
@@ -787,7 +811,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     stagedShells: d.stagedShells ?? [],
     vehicleHistory: d.vehicleHistory ?? [],
     vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
-    forklift: d.forklift ?? createInitialForkliftState(),
+    forklift: restoredForklift,
     foundry: d.foundry ?? createInitialFoundryState(),
     upgrades,
     contracts: d.contracts ?? generateContractsForDay(d.dayNumber, d.reputation),
