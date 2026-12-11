@@ -3,6 +3,7 @@ import {
   FORKLIFT_CONFIG,
   FORKLIFT_PARK_POS,
   computeForkTipsPosition,
+  computeForkliftCarriedLoadPosition,
   computeForkliftStability,
   createInitialForkliftState,
   scanForkliftPickupCandidates,
@@ -60,14 +61,30 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(fl.isTippedWarning).toBe(false);
     });
 
+    it('computes carried cargo position from the rendered carriage transform', () => {
+      const pos: [number, number, number] = [0, 0, 0];
+      const cargo = computeForkliftCarriedLoadPosition(pos, 0, 0.12, 0);
+      expect(cargo[0]).toBe(0);
+      expect(cargo[1]).toBeCloseTo(0.71, 2);
+      expect(cargo[2]).toBeCloseTo(-1.68, 2);
+
+      const tiltedCargo = computeForkliftCarriedLoadPosition(pos, 0, 0.12, 0.18);
+      expect(tiltedCargo[1]).toBeGreaterThan(cargo[1]);
+      expect(tiltedCargo[2]).toBeGreaterThan(cargo[2]);
+    });
+
     it('computes forward fork tips position accurately based on heading, height and tilt', () => {
       const pos: [number, number, number] = [0, 0, 0];
       const yaw = 0;
       const tips = computeForkTipsPosition(pos, yaw, 0.12, 0);
 
       expect(tips[0]).toBeCloseTo(0, 1);
-      expect(tips[1]).toBe(0.12);
-      expect(tips[2]).toBeCloseTo(-2.4, 1);
+      expect(tips[1]).toBeCloseTo(0.665, 3);
+      expect(tips[2]).toBeCloseTo(-2.29, 2);
+
+      const tiltedTips = computeForkTipsPosition(pos, yaw, 0.12, 0.18);
+      expect(tiltedTips[1]).toBeGreaterThan(tips[1]);
+      expect(tiltedTips[2]).toBeGreaterThan(tips[2]);
     });
   });
 
