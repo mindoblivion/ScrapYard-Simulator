@@ -5274,6 +5274,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('No load carried on forks to deposit.');
       return false;
     }
+    const carriedItems = state.items.filter((item) => load.itemIds.includes(item.id));
+    if (load.itemIds.length === 0 || carriedItems.length !== load.itemIds.length) {
+      state.showToast('Cannot deposit: carried load data is incomplete. The load has been kept on the forks.');
+      return false;
+    }
     const [fx, _fy, fz] = computeForkTipsPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
     const onScale = isPointInsideScale(fx, fz);
     const onBaleStorage = Math.hypot(fx - BALE_STORAGE_POS[0], fz - BALE_STORAGE_POS[2]) <= 1.25;
