@@ -39,7 +39,7 @@ body,
   overflow: hidden;
   background: var(--bg-dark);
   color: var(--text-main);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   touch-action: none;
 }
 
@@ -4105,4 +4105,67 @@ body,
   color: #bbf7d0;
   font-size: calc(10.5px * var(--text-scale, 1));
   font-weight: 600;
+}
+
+/* ---------------- UI/UX + i18n audit pass (2026-12-11) ---------------- */
+/* Keyboard / switch focus was invisible: no :focus style existed anywhere,
+   so tabbing through sheets and menus showed nothing. */
+:focus-visible {
+  outline: 3px solid var(--amber-bright);
+  outline-offset: 2px;
+}
+[role='dialog']:focus,
+[role='alertdialog']:focus {
+  outline: none;
+}
+/* Touch targets under the 44px floor (WCAG 2.5.8 / platform guidance):
+   forklift pills were ~27px tall, customizer tabs ~30px, step/blade
+   buttons 40px, the shift-guide close 28px, settings selects 40px. */
+.forklift-btn-pill,
+.cz-tab,
+.step-btn,
+.blade-btn,
+.setting-row select {
+  min-height: 44px;
+}
+.shift-guide-close {
+  position: relative;
+}
+.shift-guide-close::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.objective-chip {
+  min-height: 44px;
+}
+/* Spanish labels run up to ~2x the English (e.g. CONFIRMAR BLOQUEO,
+   INCLINACIÓN MÁSTIL): let button text wrap instead of clipping/overflowing
+   its pill on narrow landscape phones. */
+.menu-btn,
+.tab-btn,
+.forklift-sys-btn,
+.forklift-touch-btn,
+.forklift-btn-pill,
+.tool-pill,
+.cz-tab,
+.settings-tab {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-align: center;
+}
+.settings-tab {
+  text-align: left;
+}
+.tool-pill {
+  min-width: 64px;
+}
+/* Sheets sized in vh can slide under mobile browser chrome / gesture bars;
+   dvh tracks the visible viewport where supported. */
+.modal-card {
+  max-height: 90dvh;
+}
+.negotiation-sheet {
+  max-height: 82dvh;
 }
