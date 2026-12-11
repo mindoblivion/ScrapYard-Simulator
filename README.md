@@ -19,7 +19,7 @@ Saves stay on the device (IndexedDB with a localStorage backup).
 ## Requirements
 
 - Node 20+ and npm (web game)
-- JDK 17 and the Android SDK (API 35) for the app; Gradle comes from the wrapper
+- JDK 17 and Android SDK platform 36 for the app; Gradle comes from the wrapper
 
 ## Build and run (web)
 
@@ -49,7 +49,7 @@ away).
 ```bash
 cd web && npm run build:android    # bundles the game into app/src/main/assets/web
 cd .. && ./gradlew :app:assembleDebug        # debug APK
-./gradlew :app:bundleRelease -PVERSION_CODE=<n> -PVERSION_NAME=1.0.0   # release AAB (needs signing config)
+./gradlew :app:bundleRelease -PVERSION_CODE=<n> -PVERSION_NAME=2.0   # signed release AAB (needs upload key)
 ```
 
 Defaults for `versionCode` / `versionName` live in `gradle.properties`
@@ -62,14 +62,19 @@ Defaults for `versionCode` / `versionName` live in `gradle.properties`
 the app, and produces:
 
 - a debug APK (always), and
-- a signed release AAB, R8-minified, with its mapping uploaded and checked by
-  `scripts/verify-r8-mapping.sh`. With no upload key configured it signs with
-  a throwaway key so the release path is still verified.
+- a signed release AAB only when all three upload-key secrets are configured;
+  its R8 mapping is uploaded and checked by `scripts/verify-r8-mapping.sh`.
+
+Without the upload-key secrets, CI builds the debug APK and temporarily builds a
+throwaway-key AAB to verify release shrinking, signature integrity and 16 KB
+alignment. That temporary AAB is deleted and is **not** uploaded as an artifact
+or suitable for Google Play. Upload signing is intentionally deferred until the
+first Play submission.
 
 Run it from the Actions tab (**Run workflow**, optional `version_code` and
 `version_name`), by pushing a `v*` tag (`versionName` = the tag without `v`),
-or by pushing to `play-release`. Upload-key secrets: `KEYSTORE_BASE64`,
-`STORE_PASSWORD`, `KEY_PASSWORD` (alias `upload`).
+or by pushing to `play-release`. Upload-key secrets (configure only when preparing the Play upload):
+`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD` (alias `upload`).
 
 Before a Play upload, walk through `play/RELEASE_CHECKLIST.md`.
 
