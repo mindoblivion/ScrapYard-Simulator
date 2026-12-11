@@ -5312,6 +5312,19 @@ export const useGameStore = create<GameState>((set, get) => ({
     const onFoundryCharge = isPointInsideFoundryChargePad(fx, fz);
     const onFoundryCooling = isPointInsideFoundryCoolingRack(fx, fz);
 
+    // Finished ingots and non-ferrous-ineligible material must never be
+    // staged as furnace feedstock. Keep the load on the forks so the operator
+    // can move it to the correct destination instead of stranding it.
+    if (
+      onFoundryCharge &&
+      carriedItems.some(
+        (item) => !getStreamForGrade(item.grade) || item.contaminationType === 'iron_core'
+      )
+    ) {
+      state.showToast('This load is not furnace feedstock. Move it to the cooling rack or another storage area.');
+      return false;
+    }
+
     let targetZone: ScrapItemState['zone'] = 'yard';
     let targetPos: [number, number, number] = [
       Math.round(fx * 100) / 100,
