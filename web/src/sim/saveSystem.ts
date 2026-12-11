@@ -777,7 +777,10 @@ export function pickNewestValidSave(candidates: unknown[]): SaveCandidatePick {
   // Any selected copy after the first present slot is a recovery path. This
   // includes a newer valid inactive IndexedDB copy written just before a crash
   // prevented the active-slot marker from flipping.
-  return { payload: best, index: bestIdx, usedBackup: best !== null && firstPresentIdx >= 0 && bestIdx > firstPresentIdx };
+  const usedBackup =
+    best !== null &&
+    (bestIdx >= 2 || (bestIdx === 1 && firstPresentIdx === 0));
+  return { payload: best, index: bestIdx, usedBackup };
 }
 
 /** Set by loadLatestSave when the newest copy was damaged and a backup was used. */
