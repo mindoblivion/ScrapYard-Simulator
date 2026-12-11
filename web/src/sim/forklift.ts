@@ -444,6 +444,7 @@ export function updateForkliftKinematics(
         fuelLiters: 0,
         operatingHours,
         conditionPct,
+        reverseBeepActive: false,
       };
     }
   }
