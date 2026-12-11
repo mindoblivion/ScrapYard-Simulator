@@ -304,6 +304,7 @@ describe('entitlements', () => {
     mock: null,
     busy: false,
     message: null,
+    messageKey: null,
   };
 
   it('a successful Play restore is the source of truth (grants and revokes)', () => {
@@ -327,6 +328,23 @@ describe('entitlements', () => {
     expect(pending.pending).toBe(true);
     expect(pending.message).toMatch(/pending/i);
     expect(applyBillingUpdate(base, { event: 'cancelled', owned: false, pending: false, available: true }).message).toMatch(/cancel/i);
+  });
+
+  it('explicit null price clears a stale price; other products are ignored', () => {
+    const priced = { ...base, price: '$4.99' };
+    expect(applyBillingUpdate(priced, { event: 'product', owned: false, pending: false, available: true, price: null }).price).toBeNull();
+    // Absent price field (old payloads) keeps the last known price.
+    expect(applyBillingUpdate(priced, { event: 'state', owned: false, pending: false, available: true }).price).toBe('$4.99');
+    const other = applyBillingUpdate(priced, { event: 'restore', productId: 'some_other_product', owned: true, pending: false, available: true, price: '$0.99' });
+    expect(other.ownsPass).toBe(false);
+    expect(other.price).toBe('$4.99');
+  });
+
+  it('store errors are generic and localized, never raw Play debug text', () => {
+    const err = applyBillingUpdate({ ...base, busy: true }, { event: 'purchase_error', owned: false, pending: false, available: true, message: 'Billing service unavailable on device.' });
+    expect(err.message).toBe('Store error. Please try again.');
+    expect(err.messageKey).toBe('pass.msg.storeError');
+    expect(applyBillingUpdate(base, { event: 'cancelled', owned: false, pending: false, available: true }).messageKey).toBe('pass.msg.cancelled');
   });
 
   it('browser mock flags', () => {
