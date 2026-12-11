@@ -58,7 +58,8 @@ describe('save recovery', () => {
     const pick = pickNewestValidSave([older, JSON.stringify(newer), null, null]);
     expect(pick.payload?.data.cash).toBe(200);
     expect(pick.index).toBe(1);
-    expect(pick.usedBackup).toBe(false);
+    // A newer valid copy outside the active slot is still a recovery path.
+    expect(pick.usedBackup).toBe(true);
   });
 
   it('falls back to the backup when the latest copy is truncated', () => {
