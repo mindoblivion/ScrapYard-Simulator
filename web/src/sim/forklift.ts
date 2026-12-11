@@ -48,7 +48,6 @@ export interface ForkliftState {
 
 export const FORKLIFT_CONFIG = {
   ratedCapacityKg: 1600,
-  maxOverloadSafeKg: 1850,
   maxForwardSpeed: 4.8, // m/s (~17.2 km/h)
   maxReverseSpeed: 3.2, // m/s (~11.5 km/h)
   accelerationRate: 3.5, // m/s^2
@@ -202,7 +201,7 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.28) {
       canPickUp = false;
       rejectionReason = `Fork height misaligned (${fy.toFixed(2)}m) — lower forks to pallet slots (~0.12m)`;
-    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (totalWeightKg > FORKLIFT_CONFIG.ratedCapacityKg) {
       canPickUp = false;
       rejectionReason = `Pallet load (${totalWeightKg.toFixed(0)} kg) exceeds forklift rated capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
     }
@@ -245,7 +244,7 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.25) {
       canPickUp = false;
       rejectionReason = `Fork height too high (${fy.toFixed(2)}m) — lower forks to ground level`;
-    } else if (cube.weightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (cube.weightKg > FORKLIFT_CONFIG.ratedCapacityKg) {
       canPickUp = false;
       rejectionReason = `Cube weight (${cube.weightKg.toFixed(0)} kg) exceeds capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
     }
@@ -329,7 +328,7 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.28) {
       canPickUp = false;
       rejectionReason = `Fork height misaligned (${fy.toFixed(2)}m) — lower forks to pallet (~0.14m)`;
-    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (totalWeightKg > FORKLIFT_CONFIG.ratedCapacityKg) {
       canPickUp = false;
       rejectionReason = `Ingot pallet (${totalWeightKg.toFixed(0)} kg) exceeds forklift capacity (${FORKLIFT_CONFIG.ratedCapacityKg} kg)`;
     }
@@ -378,7 +377,7 @@ export function scanForkliftPickupCandidates(
     } else if (heightDelta > 0.28) {
       canPickUp = false;
       rejectionReason = `Lower forks to Charge Container slots (~0.14m)`;
-    } else if (totalWeightKg > FORKLIFT_CONFIG.maxOverloadSafeKg) {
+    } else if (totalWeightKg > FORKLIFT_CONFIG.ratedCapacityKg) {
       canPickUp = false;
       rejectionReason = `Container weight (${totalWeightKg.toFixed(0)} kg) exceeds capacity`;
     }
