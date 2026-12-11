@@ -533,6 +533,16 @@ const en = {
   'pass.craneHead': 'Crane head',
   'pass.craneGrapple': 'Grapple: aluminum to baler',
   'pass.craneMagnet': 'Magnet: steel to scale',
+  'pass.msg.thanks': 'Thanks for supporting the yard! The Yard Owner Pass is active.',
+  'pass.msg.pending': 'Payment pending. The pass unlocks as soon as Google Play confirms it.',
+  'pass.msg.restored': 'Purchase restored. The Yard Owner Pass is active.',
+  'pass.msg.pendingStill': 'Payment still pending with Google Play.',
+  'pass.msg.notFound': 'No Yard Owner Pass found on this Google account.',
+  'pass.msg.cancelled': 'Purchase cancelled.',
+  'pass.msg.unavailable': 'Google Play is not available right now.',
+  'pass.msg.storeError': 'Store error. Please try again.',
+  'pass.msg.priceUnavailable': 'Price unavailable right now. Check your connection and try again.',
+  'pass.msg.soldInApp': 'The Yard Owner Pass is sold through Google Play in the Android app.',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -1041,6 +1051,16 @@ const es: Partial<Record<StringKey, string>> = {
   'pass.craneHead': 'Cabezal de grúa',
   'pass.craneGrapple': 'Garra: aluminio a prensa',
   'pass.craneMagnet': 'Imán: acero a báscula',
+  'pass.msg.thanks': '¡Gracias por apoyar el depósito! El Pase de Dueño está activo.',
+  'pass.msg.pending': 'Pago pendiente. El pase se desbloquea en cuanto Google Play lo confirme.',
+  'pass.msg.restored': 'Compra restaurada. El Pase de Dueño está activo.',
+  'pass.msg.pendingStill': 'El pago sigue pendiente en Google Play.',
+  'pass.msg.notFound': 'No se encontró el Pase de Dueño en esta cuenta de Google.',
+  'pass.msg.cancelled': 'Compra cancelada.',
+  'pass.msg.unavailable': 'Google Play no está disponible ahora mismo.',
+  'pass.msg.storeError': 'Error de la tienda. Inténtalo de nuevo.',
+  'pass.msg.priceUnavailable': 'Precio no disponible ahora mismo. Comprueba tu conexión e inténtalo de nuevo.',
+  'pass.msg.soldInApp': 'El Pase de Dueño se vende a través de Google Play en la app de Android.',
 };
 
 export const STRINGS: Record<LanguageCode, Partial<Record<StringKey, string>>> = { en, es };
