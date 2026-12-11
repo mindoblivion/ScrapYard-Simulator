@@ -29,7 +29,7 @@ import {
 } from '../sim/foundry';
 import { isPointInsideScale, useGameStore } from '../sim/store';
 import { fmtKg } from './units';
-import { tx, useT } from '../i18n/strings';
+import { tx, txAuto, useLang, useT } from '../i18n/strings';
 
 /**
  * Read a store value at most every `ms` milliseconds. The forklift object and
@@ -51,6 +51,7 @@ function useThrottledStore<T>(select: (s: ReturnType<typeof useGameStore.getStat
 }
 
 export function ForkliftHud() {
+  useLang();
   const t = useT();
   const throttled = useThrottledStore((s) => s.forklift);
   const engineRunning = useGameStore((s) => s.forklift.engineRunning);
@@ -98,13 +99,13 @@ export function ForkliftHud() {
     });
   }, [isMounted, carriedLoad, items, foundryReady, balerReady, crusherReady, marketMultipliers, contracts]);
 
-  if (!forklift.isMounted) return null;
-
   // Scan for pickup candidates when forks are empty
   const candidates = useMemo(() => {
     if (forklift.carriedLoad) return [];
     return scanForkliftPickupCandidates(forklift, items);
   }, [throttled, carriedLoad, items]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!forklift.isMounted) return null;
 
   const bestCandidate = candidates.length > 0 ? candidates[0] : null;
 
@@ -186,7 +187,7 @@ export function ForkliftHud() {
               <div className="forklift-gauge-val">
                 {speedKmh.toFixed(1)} <span className="forklift-gauge-unit">km/h</span>
               </div>
-              <div className="forklift-gauge-sub">{gearLabel} ({forklift.speed.toFixed(1)} m/s)</div>
+              <div className="forklift-gauge-sub">{tx(gearLabel)} ({forklift.speed.toFixed(1)} m/s)</div>
             </div>
           </div>
 
@@ -195,10 +196,10 @@ export function ForkliftHud() {
             <Package size={16} className="forklift-gauge-icon" />
             <div className="forklift-gauge-body">
               <div className="forklift-gauge-val">
-                {loadKg > 0 ? `${fmtKg(loadKg, 0)}` : 'EMPTY'}
+                {loadKg > 0 ? `${fmtKg(loadKg, 0)}` : tx("EMPTY")}
               </div>
               <div className="forklift-gauge-sub">
-                {loadPct}% of 1,600 kg rated
+                {tx("{0}% of 1,600 kg rated", [loadPct])}
               </div>
             </div>
           </div>
@@ -217,10 +218,10 @@ export function ForkliftHud() {
             />
             <div className="forklift-gauge-body">
               <div className="forklift-gauge-val">
-                {forklift.stabilityScorePct}% STABLE
+                {tx("{0}% STABLE", [forklift.stabilityScorePct])}
               </div>
               <div className="forklift-gauge-sub">
-                {forklift.isTippedWarning ? 'TIPPING WARNING!' : 'CG within safety zone'}
+                {forklift.isTippedWarning ? tx("TIPPING WARNING!") : tx("CG within safety zone")}
               </div>
             </div>
           </div>
@@ -233,7 +234,7 @@ export function ForkliftHud() {
                 {forklift.fuelLiters.toFixed(1)} L
               </div>
               <div className="forklift-gauge-sub">
-                {Math.round((forklift.fuelLiters / FORKLIFT_CONFIG.fuelCapacityLiters) * 100)}% Diesel
+                {Math.round((forklift.fuelLiters / FORKLIFT_CONFIG.fuelCapacityLiters) * 100)}% {tx("Diesel")}
               </div>
             </div>
           </div>
@@ -245,7 +246,7 @@ export function ForkliftHud() {
             type="button"
             className="forklift-btn-pill"
             onClick={() => setHelpOpen(true)}
-            aria-label="Open controls and help"
+            aria-label={tx("Open controls and help")}
           >
             <CircleHelp size={15} />
             <span>{t('forklift.help')}</span>
@@ -254,16 +255,16 @@ export function ForkliftHud() {
             type="button"
             className="forklift-btn-pill"
             onClick={cycleForkliftCamera}
-            title="Cycle Camera View"
+            title={tx("Cycle Camera View")} aria-label={tx("Cycle Camera View")}
           >
             <Camera size={15} />
-            <span>CAM: {cameraMode.toUpperCase()}</span>
+            <span>{tx("CAM: {0}", [tx(cameraMode.toUpperCase())])}</span>
           </button>
           <button
             type="button"
             className="forklift-btn-pill btn-dismount"
             onClick={dismountForklift}
-            title="Dismount Forklift"
+            title={tx("Dismount Forklift")}
           >
             <LogOut size={15} />
             <span>{t('forklift.exitCab')}</span>
@@ -281,25 +282,25 @@ export function ForkliftHud() {
               <Package size={18} className="load-icon" />
               <div className="load-title-box">
                 <span className="load-title">
-                  {forklift.carriedLoad.label}
+                  {txAuto(forklift.carriedLoad.label)}
                   {loadSignals.hotLabel && (
-                    <span className="trend-badge hot">{loadSignals.hotLabel}</span>
+                    <span className="trend-badge hot">{txAuto(loadSignals.hotLabel)}</span>
                   )}
                   {loadSignals.matchingContract && (
                     <span className="trend-badge hot">
-                      Order +{loadSignals.matchingContract.bonusPct}%
+                      {tx("Order +{0}%", [loadSignals.matchingContract.bonusPct])}
                     </span>
                   )}
                 </span>
                 <span className="load-details tabular">
-                  Total Weight: {fmtKg(forklift.carriedLoad.totalWeightKg, 0)}
-                  {carriedScaleValue > 0 ? ` · Est. $${carriedScaleValue.toFixed(2)}` : ''}
+                  {tx("Total Weight: {0}", [fmtKg(forklift.carriedLoad.totalWeightKg, 0)])}
+                  {carriedScaleValue > 0 ? tx(" · Est. ${0}", [carriedScaleValue.toFixed(2)]) : ''}
                   {isOverScale
-                    ? ' · ON PLATFORM SCALE DECK!'
+                    ? tx(" · ON PLATFORM SCALE DECK!")
                     : isOverFoundryCharge
-                      ? ' · OVER FOUNDRY CHARGING PAD!'
+                      ? tx(" · OVER FOUNDRY CHARGING PAD!")
                       : isOverFoundryCooling
-                        ? ' · OVER FOUNDRY COOLING PALLET!'
+                        ? tx(" · OVER FOUNDRY COOLING PALLET!")
                         : ''}
                 </span>
               </div>
@@ -316,12 +317,12 @@ export function ForkliftHud() {
               <ArrowDown size={18} />
               <span>
                 {isOverScale
-                  ? `DEPOSIT ONTO SCALE (+$${carriedScaleValue.toFixed(2)}) [E]`
+                  ? tx("DEPOSIT ONTO SCALE (+${0}) [E]", [carriedScaleValue.toFixed(2)])
                   : isOverFoundryCharge
-                    ? 'STAGE ONTO FOUNDRY CHARGE PAD [E]'
+                    ? tx("STAGE ONTO FOUNDRY CHARGE PAD [E]")
                     : isOverFoundryCooling
-                      ? 'RETURN TO FOUNDRY COOLING PALLET [E]'
-                      : 'DEPOSIT LOAD ONTO GROUND [E]'}
+                      ? tx("RETURN TO FOUNDRY COOLING PALLET [E]")
+                      : tx("DEPOSIT LOAD ONTO GROUND [E]")}
               </span>
             </button>
           </div>
@@ -330,10 +331,10 @@ export function ForkliftHud() {
             <div className="forklift-load-header">
               <Package size={18} className="load-icon" />
               <div className="load-title-box">
-                <span className="load-title">Target: {bestCandidate.label}</span>
+                <span className="load-title">{tx("Target: {0}", [txAuto(bestCandidate.label)])}</span>
                 <span className="load-details">
-                  Dist: {bestCandidate.distanceToForks.toFixed(2)}m · Height: {bestCandidate.heightDelta.toFixed(2)}m
-                  {bestCandidate.rejectionReason && ` (${bestCandidate.rejectionReason})`}
+                  {tx("Dist: {0}m · Height: {1}m", [bestCandidate.distanceToForks.toFixed(2), bestCandidate.heightDelta.toFixed(2)])}
+                  {bestCandidate.rejectionReason && ` (${txAuto(bestCandidate.rejectionReason)})`}
                 </span>
               </div>
             </div>
@@ -346,15 +347,15 @@ export function ForkliftHud() {
               <ArrowUp size={18} />
               <span>
                 {bestCandidate.canPickUp
-                  ? `PICK UP ${bestCandidate.label.toUpperCase()} [E]`
-                  : (bestCandidate.rejectionReason ?? 'ALIGN FORKS TO PICK UP')}
+                  ? tx("PICK UP {0} [E]", [txAuto(bestCandidate.label).toUpperCase()])
+                  : (bestCandidate.rejectionReason ? txAuto(bestCandidate.rejectionReason) : tx("ALIGN FORKS TO PICK UP"))}
               </span>
             </button>
           </div>
         ) : (
           <div className="forklift-load-status idle-load">
             <span className="idle-hint" data-testid="forklift-next-hint">
-              {forkliftNextActionHint(forklift)}
+              {txAuto(forkliftNextActionHint(forklift))}
             </span>
             {dispatchNotices.length > 0 && (
               <div className="forklift-dispatch-strip" data-testid="forklift-dispatch-strip">
@@ -362,8 +363,8 @@ export function ForkliftHud() {
                   <span key={n.key} className="forklift-dispatch-chip tabular">
                     <Package size={12} />
                     <span>
-                      {n.label} · {n.zoneHint}
-                      {n.urgentTag ? ` · ${n.urgentTag}` : ''}
+                      {txAuto(n.label)} · {txAuto(n.zoneHint)}
+                      {n.urgentTag ? ` · ${txAuto(n.urgentTag)}` : ''}
                     </span>
                   </span>
                 ))}
@@ -387,7 +388,7 @@ export function ForkliftHud() {
               className="forklift-touch-btn btn-forward"
               {...bindAxis('moveY', 1)}
             >
-              <span>FWD</span>
+              <span>{tx("FWD")}</span>
               <span className="key-hint">[W]</span>
             </button>
             <div className="grid-cell" />
@@ -406,7 +407,7 @@ export function ForkliftHud() {
               {...bindInput('brake', true)}
             >
               <span>{tx("BRAKE")}</span>
-              <span className="key-hint">[SPACE]</span>
+              <span className="key-hint">{tx("[SPACE]")}</span>
             </button>
             <button
               type="button"
@@ -423,7 +424,7 @@ export function ForkliftHud() {
               className="forklift-touch-btn btn-reverse"
               {...bindAxis('moveY', -1)}
             >
-              <span>REV</span>
+              <span>{tx("REV")}</span>
               <span className="key-hint">[S]</span>
             </button>
             <div className="grid-cell" />
@@ -495,7 +496,7 @@ export function ForkliftHud() {
                 onClick={serviceForklift}
               >
                 <Wrench size={18} />
-                <span>SERVICE ($65)</span>
+                <span>{tx("SERVICE (${0})", [FORKLIFT_CONFIG.serviceCostBase])}</span>
               </button>
             )}
           </div>
@@ -513,7 +514,7 @@ export function ForkliftHud() {
                 {...bindInput('forkRaise', true)}
               >
                 <ArrowUp size={20} />
-                <span>RAISE [R]</span>
+                <span>{tx("RAISE [R]")}</span>
               </button>
               <button
                 type="button"
@@ -521,7 +522,7 @@ export function ForkliftHud() {
                 {...bindInput('forkLower', true)}
               >
                 <ArrowDown size={20} />
-                <span>LOWER [F]</span>
+                <span>{tx("LOWER [F]")}</span>
               </button>
             </div>
 
@@ -532,14 +533,14 @@ export function ForkliftHud() {
                 className="forklift-touch-btn btn-hydro"
                 {...bindInput('mastTiltBack', true)}
               >
-                <span>BACK [T]</span>
+                <span>{tx("BACK [T]")}</span>
               </button>
               <button
                 type="button"
                 className="forklift-touch-btn btn-hydro"
                 {...bindInput('mastTiltFwd', true)}
               >
-                <span>FWD [G]</span>
+                <span>{tx("FWD [G]")}</span>
               </button>
             </div>
           </div>

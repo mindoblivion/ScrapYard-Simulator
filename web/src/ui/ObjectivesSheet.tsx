@@ -94,7 +94,7 @@ export function ObjectivesSheet() {
               type="button"
               className="modal-close-btn"
               onClick={() => setObjectivesOpen(false)}
-              aria-label="Close objectives"
+              aria-label={tx("Close objectives")}
             >
               <X size={20} />
             </button>

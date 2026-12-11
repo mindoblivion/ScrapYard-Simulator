@@ -1,6 +1,7 @@
 import { ArrowUp } from 'lucide-react';
 import { GUIDE_STEP_REWARDS, computeWaypointBearing } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
+import { tx, useLang } from '../i18n/strings';
 
 /**
  * One compact line under the shift-guide step: a direction arrow + distance to
@@ -15,6 +16,7 @@ export function GuideWaypointMeter({
   stepId: string;
   waypoint: [number, number, number] | null;
 }) {
+  useLang();
   const pos = useGameStore((s) => s.playerPosition);
   const yaw = useGameStore((s) => s.playerYaw);
   const mounted = useGameStore((s) => s.forklift.isMounted);
@@ -28,9 +30,9 @@ export function GuideWaypointMeter({
   return (
     <div className="shift-guide-meter tabular">
       {!mounted && bearing && (
-        <span className={`guide-bearing${near ? ' near' : ''}`} aria-label="Waypoint direction">
+        <span className={`guide-bearing${near ? ' near' : ''}`} aria-label={tx("Waypoint direction")}>
           {near ? (
-            'HERE'
+            tx("HERE")
           ) : (
             <>
               <ArrowUp
@@ -44,7 +46,7 @@ export function GuideWaypointMeter({
         </span>
       )}
       {reward && !claimed && (
-        <span className="guide-reward" aria-label="Step reward">
+        <span className="guide-reward" aria-label={tx("Step reward")}>
           +${reward.cash} · +{reward.xp} XP
         </span>
       )}

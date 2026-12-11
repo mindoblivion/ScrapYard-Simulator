@@ -106,9 +106,9 @@ export function JuiceLayer() {
       )}
       {sale && sale.ev.kind === 'bigsale' && (
         <div className={`bigsale-burst t${sale.ev.tier}`} data-testid="bigsale" role="status">
-          <div className="bigsale-label">{sale.ev.label}</div>
-          <div className="bigsale-amount tabular">+${sale.ev.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-          <div className="bigsale-kg tabular">{sale.ev.kg.toFixed(1)} kg across the scale</div>
+          <div className="bigsale-label">{txAuto(sale.ev.label)}</div>
+          <div className="bigsale-amount tabular">+${sale.ev.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          <div className="bigsale-kg tabular">{tx("{0} kg across the scale", [sale.ev.kg.toFixed(1)])}</div>
         </div>
       )}
       <div className="juice-cards" aria-live="polite">
@@ -136,11 +136,11 @@ export function JuiceLayer() {
             <div key={id} className="juice-card daily" data-testid="daily-toast">
               <CalendarCheck size={22} />
               <div>
-                <small>{ev.streak > 1 ? `DAILY BONUS · ${ev.streak}-DAY STREAK` : 'DAILY BONUS'}</small>
+                <small>{ev.streak > 1 ? tx("DAILY BONUS · {0}-DAY STREAK", [ev.streak]) : tx("DAILY BONUS")}</small>
                 <strong>
                   +${ev.cash} · +{ev.xp} XP
                 </strong>
-                <span className="streak-dots" aria-label={`Streak day ${Math.min(ev.streak, 7)} of 7`}>
+                <span className="streak-dots" aria-label={tx("Streak day {0} of 7", [Math.min(ev.streak, 7)])}>
                   {Array.from({ length: 7 }, (_, i) => (
                     <i key={i} className={i < Math.min(ev.streak, 7) ? 'on' : ''} />
                   ))}

@@ -73,7 +73,7 @@ export function CareerSheet() {
               type="button"
               className="modal-close-btn"
               onClick={() => setCareerModalOpen(false)}
-              aria-label="Close career panel"
+              aria-label={tx("Close career panel")}
             >
               <X size={20} />
             </button>

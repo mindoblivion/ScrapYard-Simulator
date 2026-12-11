@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { renderStats } from '../scene/renderStats';
+import { tx, useLang } from '../i18n/strings';
 
 /**
  * In-game loading bar shown while the yard boots: worker models download
@@ -8,6 +9,7 @@ import { renderStats } from '../scene/renderStats';
  * shaders. Fades out once both are done (or after 25 s, whatever happens).
  */
 export function LoadingOverlay() {
+  useLang();
   const [progress, setProgress] = useState(0.1);
   const [done, setDone] = useState(false);
   const [gone, setGone] = useState(false);
@@ -55,9 +57,9 @@ export function LoadingOverlay() {
 
   if (gone) return null;
   return (
-    <div className={`loading-overlay ${done ? 'done' : ''}`} data-testid="loading-overlay" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
+    <div className={`loading-overlay ${done ? 'done' : ''}`} data-testid="loading-overlay" role="progressbar" aria-label={tx("Opening the yard…")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} aria-valuetext={`${Math.round(progress * 100)}%`}>
       <img src="./title_badge.png" alt="" className="loading-badge" />
-      <div className="loading-label">Opening the yard…</div>
+      <div className="loading-label">{tx("Opening the yard…")}</div>
       <div className="loading-track">
         <div className="loading-fill" style={{ width: `${Math.round(progress * 100)}%` }} />
       </div>
