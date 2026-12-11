@@ -28,6 +28,14 @@ const TX_FILES = [
   'ObjectivesSheet',
   'CharacterCustomizer',
   'ObjectiveTracker',
+  // Files that used to hardcode English outside tx() (2026-12-11 UI/i18n audit):
+  'LoadingOverlay',
+  'GuideWaypointMeter',
+  'ShiftQuotaPanel',
+  'SettingsSheet',
+  'YardModals',
+  'TitleScreen',
+  'PanelErrorBoundary',
 ];
 
 function txLiterals(src: string): string[] {
@@ -72,6 +80,10 @@ describe('i18n: English and Spanish coverage', () => {
       const lits = txLiterals(src);
       // HelpSheet's fixed labels use keyed t(); its data rows go through tx(variable).
       if (f !== 'HelpSheet') expect(lits.length, `${f} has no tx() strings`).toBeGreaterThan(0);
+      // No hardcoded English aria-label/title either: screen-reader text is UI text.
+      for (const m of src.matchAll(/(?:aria-label|title)="([^"]*[A-Za-z]{2}[^"]*)"/g)) {
+        missing.push(`${f}: hardcoded aria/title "${m[1]}"`);
+      }
       total += lits.length;
       for (const s of lits) if (ES_CONTENT[s] === undefined) missing.push(`${f}: ${s}`);
     }
@@ -113,12 +125,12 @@ describe('i18n: English and Spanish coverage', () => {
     }
   });
 
-  it('toast templates in the store have Spanish (new ones may land untranslated; keep this above 90%)', async () => {
+  it('every toast template in the store has Spanish', async () => {
     const src = await readSource('../../sim/store.ts');
     const toasts = toastTemplates(src).filter((t) => /[A-Za-z]{2,}/.test(t));
     const missing = toasts.filter((t) => ES_CONTENT[t] === undefined);
     expect(toasts.length).toBeGreaterThan(150);
-    expect(missing.length / toasts.length, `untranslated toasts:\n${missing.join('\n')}`).toBeLessThan(0.1);
+    expect(missing, `untranslated toasts:\n${missing.join('\n')}`).toEqual([]);
   });
 
   it('finished strings translate through their placeholder pattern, values included', () => {
