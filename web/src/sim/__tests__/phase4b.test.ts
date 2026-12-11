@@ -416,6 +416,60 @@ describe('Phase 4B — Copper & Aluminum Foundry, Smelting, Casting & Logistics'
   });
 
   describe('6. Forklift Logistics Integration (Ingot Pallets & Charge Pad)', () => {
+    it('lays returned ingots out by their pallet order, independent of other yard items', () => {
+      const filler = makeYardItem({
+        id: 'unrelated-yard-item',
+        grade: 'aluminum_can',
+        weightKg: 2,
+      });
+      const ingotA = makeYardItem({
+        id: 'returned-ingot-a',
+        grade: 'aluminum_ingot',
+        weightKg: 18,
+        zone: 'forklift_forks',
+      });
+      const ingotB = makeYardItem({
+        id: 'returned-ingot-b',
+        grade: 'aluminum_ingot',
+        weightKg: 17,
+        zone: 'forklift_forks',
+      });
+      useGameStore.setState({
+        items: [filler, ingotA, ingotB],
+        forklift: {
+          ...createInitialForkliftState(),
+          position: [FOUNDRY_COOLING_RACK_POS[0], 0, FOUNDRY_COOLING_RACK_POS[2] + 2.4],
+          rotationY: 0,
+          carriedLoad: {
+            loadType: 'ingot_pallet',
+            itemIds: [ingotA.id, ingotB.id],
+            label: 'Returned ingot pallet',
+            totalWeightKg: 35,
+            dimensionsCm: [120, 60, 100],
+            ingotStream: 'aluminum',
+            ingotCount: 2,
+          },
+        },
+      });
+
+      expect(useGameStore.getState().depositCarriedLoadFromForklift()).toBe(true);
+      const returned = useGameStore
+        .getState()
+        .items.filter((item) => item.zone === 'foundry_ingot_pallet')
+        .sort((a, b) => a.id.localeCompare(b.id));
+
+      expect(returned[0].position).toEqual([
+        FOUNDRY_COOLING_RACK_POS[0] - 0.32,
+        0.24,
+        FOUNDRY_COOLING_RACK_POS[2] - 0.16,
+      ]);
+      expect(returned[1].position).toEqual([
+        FOUNDRY_COOLING_RACK_POS[0],
+        0.24,
+        FOUNDRY_COOLING_RACK_POS[2] - 0.16,
+      ]);
+    });
+
     it('picks up an ingot pallet from Foundry Cooling Rack and deposits it onto Platform Scale', () => {
       const ingotA = makeYardItem({
         id: 'ing_fk_1',
