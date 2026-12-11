@@ -7,7 +7,7 @@ import {
   stateFromSaveData,
   useGameStore,
 } from '../store';
-import { createSavePayload, validateSavePayload } from '../saveSystem';
+import { computeSaveChecksum, createSavePayload, SAVE_SCHEMA_VERSION, validateSavePayload } from '../saveSystem';
 
 describe('Scrap Yard Simulator Headless Core', () => {
   beforeEach(async () => {
@@ -108,6 +108,33 @@ describe('Scrap Yard Simulator Headless Core', () => {
       .getState()
       .items.find((i) => i.id === copper!.id);
     expect(sortedCopper?.sortedBonus).toBe(true);
+  });
+
+  it('migrates a valid v10 save to v11 without resetting player XP or market rates', () => {
+    const legacyData = {
+      cash: 2450,
+      xp: 875,
+      items: [],
+      marketMultipliers: { aluminum_can: 1.35 },
+    };
+    const legacyPayload = {
+      schemaVersion: 10,
+      savedAtIso: '2026-12-01T12:00:00.000Z',
+      checksum: computeSaveChecksum(legacyData),
+      data: legacyData,
+    };
+
+    const migrated = validateSavePayload(legacyPayload);
+
+    expect(migrated).not.toBeNull();
+    expect(migrated?.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
+    expect(migrated?.data.cash).toBe(2450);
+    expect(migrated?.data.xp).toBe(875);
+    expect(migrated?.data.shiftStartXp).toBe(875);
+    expect(migrated?.data.marketMultipliers.aluminum_can).toBe(1.35);
+    expect(migrated?.data.marketMultipliers.copper_pipe).toBe(1);
+    expect(migrated?.data.yardRank).toBeDefined();
+    expect(migrated?.data.dailyStreak).toBeDefined();
   });
 
   it('spawns walk-in delivery lots at gate and validates save checksums', () => {
