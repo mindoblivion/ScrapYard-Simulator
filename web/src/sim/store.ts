@@ -122,7 +122,6 @@ import {
 import {
   FORKLIFT_CONFIG,
   computeForkTipsPosition,
-  computeForkliftCarriedLoadPosition,
   createInitialForkliftState,
   scanForkliftPickupCandidates,
   updateForkliftKinematics,
@@ -484,6 +483,8 @@ export interface GameState {
   returnToOffice: () => void;
   endOfDayModalOpen: boolean;
   endOfDaySummary: EndOfDaySummary | null;
+  /** Day whose shift bell already paid stars/bonus/upkeep (null = not ended). */
+  shiftEndedDay: number | null;
 
   /* ---- Release: title/settings/achievements/pass, progression, premium ---- */
   /** Title / continue screen (shown at launch and from "Main Menu"). */
@@ -544,7 +545,7 @@ export interface GameState {
   persistNow: () => Promise<void>;
   exportSave: () => Promise<boolean>;
   importSave: () => Promise<boolean>;
-  resetNewGame: () => Promise<void>;
+  resetNewGame: (opts?: { eraseStored?: boolean }) => Promise<void>;
 
   setPlayerTransform: (pos: [number, number, number], yaw: number, pitch: number) => void;
   setCameraMode: (mode: CameraMode) => void;
@@ -740,6 +741,8 @@ export function buildSaveData(s: GameState): SaveDataV11 {
     shiftStartXp: s.shiftStartXp,
     yardRank: s.yardRank,
     dailyStreak: s.dailyStreak,
+    shiftEndedDay: s.shiftEndedDay,
+    endOfDaySummary: s.endOfDaySummary,
   };
 }
 
@@ -748,13 +751,43 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
   // Re-anchor positions from saves made before the zoned yard layout
   const d = relayoutSavedState(raw);
   const lifetimeStats = normalizeLifetimeStats(d.lifetimeStats);
-  const upgrades = d.upgrades ?? createInitialUpgrades();
+  // Economy scalars from a save are clamped to the ranges live play can
+  // produce, so a corrupt/imported save cannot poison cash with NaN/Infinity
+  // or grant out-of-range upgrade levels / market multipliers.
+  const nonNeg = (v: unknown, fallback = 0) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+  const cash = Math.round(nonNeg(d.cash) * 100) / 100;
+  const xp = Math.floor(nonNeg(d.xp));
+  const dayNumber = Math.max(1, Math.floor(nonNeg(d.dayNumber, 1)));
+  const rawUpgrades = (d.upgrades ?? {}) as Record<string, unknown>;
+  const upgrades = createInitialUpgrades();
+  for (const spec of UPGRADE_SPECS) {
+    upgrades[spec.id] = Math.min(spec.maxLevel, Math.floor(nonNeg(rawUpgrades[spec.id])));
+  }
+  const marketMultipliers = { ...DEFAULT_MULTIPLIERS };
+  for (const def of MATERIAL_LIST) {
+    const m = d.marketMultipliers?.[def.id];
+    if (typeof m === 'number' && Number.isFinite(m)) {
+      marketMultipliers[def.id] = Math.max(0.75, Math.min(1.48, m));
+    }
+  }
+  const items = (d.items ?? []).map((it) => ({
+    ...it,
+    weightKg: nonNeg(it.weightKg),
+    contaminationRate: Math.min(0.75, nonNeg(it.contaminationRate)),
+  }));
+  const shiftEndedDay =
+    typeof raw.shiftEndedDay === 'number' && raw.shiftEndedDay === dayNumber ? dayNumber : null;
+  const endOfDaySummary =
+    shiftEndedDay !== null && raw.endOfDaySummary && raw.endOfDaySummary.dayCompleted === dayNumber
+      ? raw.endOfDaySummary
+      : null;
   const metrics = computeMetrics({
-    totalKgSold: d.totalKgSold,
-    totalSalesCount: d.totalSalesCount,
-    dayNumber: d.dayNumber,
-    cash: d.cash,
-    xp: d.xp,
+    totalKgSold: nonNeg(d.totalKgSold),
+    totalSalesCount: Math.floor(nonNeg(d.totalSalesCount)),
+    dayNumber,
+    cash,
+    xp,
     wireStripper: d.wireStripper ?? createInitialWireStripperState(),
     hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
     vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
@@ -763,45 +796,21 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     lifetimeStats,
   });
   const appearance = normalizeAppearance(d.playerAppearance);
-  const restoredForklift = d.forklift ?? createInitialForkliftState();
-  const restoredItems = d.items ?? [];
-  const carriedIds = restoredForklift.carriedLoad?.itemIds ?? [];
-  const carriedRecords = restoredItems.filter((item) => carriedIds.includes(item.id));
-  // Keep saved cargo attached to the restored carriage. If records are missing,
-  // leave the original data untouched so the deposit safeguard can protect it.
-  const reconciledItems =
-    carriedIds.length > 0 && carriedRecords.length === carriedIds.length
-      ? restoredItems.map((item) => {
-          if (!carriedIds.includes(item.id)) return item;
-          const [x, y, z] = computeForkliftCarriedLoadPosition(
-            restoredForklift.position,
-            restoredForklift.rotationY,
-            restoredForklift.forkHeight,
-            restoredForklift.mastTilt
-          );
-          return {
-            ...item,
-            zone: 'forklift_forks' as const,
-            position: [x, y, z] as [number, number, number],
-            rotationY: restoredForklift.rotationY,
-          };
-        })
-      : restoredItems;
   return {
-    cash: d.cash,
-    reputation: d.reputation,
-    xp: d.xp,
-    dayNumber: d.dayNumber,
-    totalKgSold: d.totalKgSold,
-    totalSalesCount: d.totalSalesCount,
+    cash,
+    reputation: nonNeg(d.reputation),
+    xp,
+    dayNumber,
+    totalKgSold: nonNeg(d.totalKgSold),
+    totalSalesCount: Math.floor(nonNeg(d.totalSalesCount)),
     playerPosition: d.playerPosition,
     playerYaw: d.playerYaw,
     playerPitch: d.playerPitch,
     cameraMode: d.cameraMode,
     equippedTool: d.equippedTool ?? 'hands',
     heldItemId: d.heldItemId,
-    marketMultipliers: d.marketMultipliers,
-    items: reconciledItems,
+    marketMultipliers,
+    items,
     activeCustomer: d.activeCustomer ?? null,
     purchaseHistory: d.purchaseHistory ?? [],
     wireStripper: d.wireStripper ?? createInitialWireStripperState(),
@@ -811,10 +820,10 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     stagedShells: d.stagedShells ?? [],
     vehicleHistory: d.vehicleHistory ?? [],
     vehicleCrusher: d.vehicleCrusher ?? createInitialVehicleCrusherState(),
-    forklift: restoredForklift,
+    forklift: d.forklift ?? createInitialForkliftState(),
     foundry: d.foundry ?? createInitialFoundryState(),
     upgrades,
-    contracts: d.contracts ?? generateContractsForDay(d.dayNumber, d.reputation),
+    contracts: d.contracts ?? generateContractsForDay(dayNumber, nonNeg(d.reputation)),
     shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
     dailyStats: d.dailyStats ?? createEmptyDailyStats(),
     marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
@@ -826,7 +835,13 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     progression: normalizeProgression(d.progression, metrics),
     claimedObjectives: normalizeClaimedObjectives(d.claimedObjectives),
     shiftStartXp:
-      typeof raw.shiftStartXp === 'number' && raw.shiftStartXp <= d.xp ? raw.shiftStartXp : d.xp,
+      typeof raw.shiftStartXp === 'number' && Number.isFinite(raw.shiftStartXp) &&
+      raw.shiftStartXp >= 0 && raw.shiftStartXp <= xp
+        ? raw.shiftStartXp
+        : xp,
+    shiftEndedDay,
+    endOfDaySummary,
+    endOfDayModalOpen: endOfDaySummary !== null,
     yardRank: normalizeYardRank(raw.yardRank),
     dailyStreak: normalizeDailyStreak(raw.dailyStreak),
   };
@@ -895,13 +910,17 @@ export function calculateScaleSummary(
   count: number;
   playerCount: number;
   customerCheckCount: number;
+  /** All weight on the deck, including a customer's not-yet-bought lot. */
   totalWeightKg: number;
+  /** Player-owned weight only: what a sale actually pays XP/kg credit for. */
+  playerWeightKg: number;
   estimatedValue: number;
 } {
   let count = 0;
   let playerCount = 0;
   let customerCheckCount = 0;
   let totalWeightKg = 0;
+  let playerWeightKg = 0;
   let estimatedValue = 0;
 
   for (const item of items) {
@@ -912,6 +931,7 @@ export function calculateScaleSummary(
         customerCheckCount += 1;
       } else {
         playerCount += 1;
+        playerWeightKg += item.weightKg;
         estimatedValue += computeEffectiveItemResaleValue(
           item.grade,
           item.weightKg,
@@ -936,6 +956,7 @@ export function calculateScaleSummary(
     playerCount,
     customerCheckCount,
     totalWeightKg: Math.round(totalWeightKg * 10) / 10,
+    playerWeightKg: Math.round(playerWeightKg * 10) / 10,
     estimatedValue: Math.round(estimatedValue * 100) / 100,
   };
 }
@@ -1137,6 +1158,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   playerTeleportSeq: 0,
   endOfDayModalOpen: false,
   endOfDaySummary: null,
+  shiftEndedDay: null,
   titleScreenOpen: true,
   settingsOpen: false,
   achievementsOpen: false,
@@ -1478,6 +1500,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   endCurrentShift: () => {
     const s = get();
+    if (s.shiftEndedDay === s.dayNumber && s.endOfDaySummary) {
+      // Bell already paid this shift (report was closed, or save reloaded):
+      // reopen the same report instead of grading/paying it a second time.
+      set({ endOfDayModalOpen: true, pauseMenuOpen: false, ledgerModalOpen: false });
+      return;
+    }
     const activeMachinesCount =
       (s.wireStripper.totalProcessedKg > 0 ? 1 : 0) +
       (s.hydraulicBaler.totalBalesProduced > 0 ? 1 : 0) +
@@ -1542,6 +1570,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         forecast,
       },
       endOfDayModalOpen: true,
+      shiftEndedDay: s.dayNumber,
       pauseMenuOpen: false,
       ledgerModalOpen: false,
     });
@@ -1573,6 +1602,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   startNextShift: () => {
     const s = get();
+    if (!s.endOfDaySummary || s.shiftEndedDay !== s.dayNumber) return;
     const forecast =
       s.endOfDaySummary?.forecast ??
       s.marketForecast ??
@@ -1600,6 +1630,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
       endOfDayModalOpen: false,
       endOfDaySummary: null,
+      shiftEndedDay: null,
       shiftStartXp: s.xp,
     });
     s.showToast(`Day ${nextDay} shift open! Market prices & mill contracts updated.`);
@@ -1670,19 +1701,29 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const saved = await loadLatestSave(getActiveSaveSlot());
     if (saved) {
-      const next = stateFromSaveData(saved.data);
-      audioEngine.setEnabled(next.settings!.soundEnabled);
-      audioEngine.applySettings(next.settings!);
-      set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
-      get().showToast(
-        lastLoadRecoveredFromBackup()
-          ? 'Your latest save was damaged, so the previous backup was restored'
-          : 'Yard progress restored'
-      );
-    } else {
-      await get().resetNewGame();
-      set({ initialized: true });
+      try {
+        const next = stateFromSaveData(saved.data);
+        audioEngine.setEnabled(next.settings!.soundEnabled);
+        audioEngine.applySettings(next.settings!);
+        set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
+        get().showToast(
+          lastLoadRecoveredFromBackup()
+            ? 'Your latest save was damaged, so the previous backup was restored'
+            : 'Yard progress restored'
+        );
+        return;
+      } catch {
+        // A save that validates but cannot be applied must not soft-lock the
+        // title screen. Start fresh in memory; the stored copies are kept
+        // (eraseStored: false) so nothing is destroyed by a load failure.
+        await get().resetNewGame({ eraseStored: false });
+        set({ initialized: true });
+        get().showToast('Your saved yard could not be loaded, so a fresh yard was started');
+        return;
+      }
     }
+    await get().resetNewGame({ eraseStored: false });
+    set({ initialized: true });
   },
 
   persistNow: async () => {
@@ -1695,7 +1736,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get();
     const payload: SavePayload = createSavePayload(buildSaveData(s));
     const ok = await getPlatformBridge().exportSaveJson(
-      `scrapyard_day${s.dayNumber}.json`,
+      `scrapyard_slot${s.saveSlot}_day${s.dayNumber}_${new Date().toISOString().slice(0, 10)}.json`,
       JSON.stringify(payload, null, 2)
     );
     get().showToast(ok ? 'Save exported to JSON' : 'Save export cancelled');
@@ -1731,7 +1772,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  resetNewGame: async () => {
+  resetNewGame: async (opts) => {
+    // An explicit reset/erase must remove the stored copies too, not just
+    // overwrite the newest one: the rotation/_prev backups would otherwise
+    // still hold the erased yard and could resurrect it (e.g. if the device
+    // clock moved backwards, making the old copies look newest). Callers
+    // that merely fall back to a fresh yard after a failed/absent load pass
+    // eraseStored: false so a load failure never destroys stored data.
+    if (opts?.eraseStored !== false) await clearSaveSlot(get().saveSlot);
     set({
       cash: 1200,
       reputation: 10,
@@ -1771,6 +1819,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       endOfDayModalOpen: false,
       playerTeleportSeq: get().playerTeleportSeq + 1,
       endOfDaySummary: null,
+      shiftEndedDay: null,
       customizerOpen: false,
       lastSaleReceipt: null,
       lastInspection: null,
@@ -2095,7 +2144,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const hasHotSurgeSale = playerItemsOnScale.some(
       (i) => (state.marketMultipliers[i.grade] ?? 1) >= 1.12
     );
-    const xpEarned = Math.max(5, Math.round(summary.totalWeightKg * 2));
+    const xpEarned = Math.max(5, Math.round(summary.playerWeightKg * 2));
     const repGain = Math.max(1, Math.round(playerItemsOnScale.length * 0.8));
 
     audioEngine.playCashRegister();
@@ -2195,7 +2244,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       cash: Math.round((state.cash + totalPayout) * 100) / 100,
       xp: nextXp,
       reputation: state.reputation + finalRepGain,
-      totalKgSold: Math.round((state.totalKgSold + summary.totalWeightKg) * 10) / 10,
+      totalKgSold: Math.round((state.totalKgSold + summary.playerWeightKg) * 10) / 10,
       totalSalesCount: nextSalesCount,
       lifetimeStats: bumpLifetime(addSoldKg(state.lifetimeStats, playerItemsOnScale), {
         millContractsDone: contractEval.completedTitles.length,
@@ -2208,14 +2257,14 @@ export const useGameStore = create<GameState>((set, get) => ({
         ...state.dailyStats,
         grossSales: Math.round((state.dailyStats.grossSales + totalPayout) * 100) / 100,
         itemsSoldCount: state.dailyStats.itemsSoldCount + summary.playerCount,
-        kgSold: Math.round((state.dailyStats.kgSold + summary.totalWeightKg) * 10) / 10,
+        kgSold: Math.round((state.dailyStats.kgSold + summary.playerWeightKg) * 10) / 10,
         contractsCompleted:
           state.dailyStats.contractsCompleted + contractEval.completedTitles.length,
       },
       lastSaleReceipt: {
         id: nextSalesCount,
         count: summary.playerCount,
-        weightKg: summary.totalWeightKg,
+        weightKg: summary.playerWeightKg,
         payout: totalPayout,
         sortedBonusApplied,
       },
@@ -4460,6 +4509,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('Purchase vehicle before finalizing shell');
       return false;
     }
+    if (v.shellCompleted) {
+      state.showToast('Shell already certified — move it to Shell Staging');
+      return false;
+    }
 
     const remainingImportant = v.components.filter(
       (c) => c.present && !c.removed && (c.stage === 'A' || c.stage === 'B')
@@ -5235,9 +5288,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('No compatible pallets or crushed cubes in front of forks.');
       return false;
     }
-    // Prefer the nearest load that can actually be lifted. A closer but
-    // overweight/misaligned item must not block a valid load behind it.
-    const best = candidates.find((candidate) => candidate.canPickUp) ?? candidates[0];
+    const best = candidates[0];
     if (!best.canPickUp) {
       state.showToast(best.rejectionReason ?? 'Cannot pick up load — check alignment and height.');
       return false;
@@ -5252,7 +5303,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playForkliftClunk();
     haptic(28);
 
-    const [fx, fy, fz] = computeForkliftCarriedLoadPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
+    const [fx, fy, fz] = computeForkTipsPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
 
     const updatedItems = state.items.map((i) => {
       if (best.items.some((b) => b.id === i.id)) {
@@ -5301,29 +5352,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast('No load carried on forks to deposit.');
       return false;
     }
-    const carriedItems = state.items.filter((item) => load.itemIds.includes(item.id));
-    if (load.itemIds.length === 0 || carriedItems.length !== load.itemIds.length) {
-      state.showToast('Cannot deposit: carried load data is incomplete. The load has been kept on the forks.');
-      return false;
-    }
     const [fx, _fy, fz] = computeForkTipsPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
     const onScale = isPointInsideScale(fx, fz);
     const onBaleStorage = Math.hypot(fx - BALE_STORAGE_POS[0], fz - BALE_STORAGE_POS[2]) <= 1.25;
     const onFoundryCharge = isPointInsideFoundryChargePad(fx, fz);
     const onFoundryCooling = isPointInsideFoundryCoolingRack(fx, fz);
-
-    // Finished ingots and non-ferrous-ineligible material must never be
-    // staged as furnace feedstock. Keep the load on the forks so the operator
-    // can move it to the correct destination instead of stranding it.
-    if (
-      onFoundryCharge &&
-      carriedItems.some(
-        (item) => !getStreamForGrade(item.grade) || item.contaminationType === 'iron_core'
-      )
-    ) {
-      state.showToast('This load is not furnace feedstock. Move it to the cooling rack or another storage area.');
-      return false;
-    }
 
     let targetZone: ScrapItemState['zone'] = 'yard';
     let targetPos: [number, number, number] = [
@@ -5362,29 +5395,26 @@ export const useGameStore = create<GameState>((set, get) => ({
     const scaleTaken: Array<[number, number]> = state.items
       .filter((i) => i.zone === 'scale' && !load.itemIds.includes(i.id))
       .map((i) => [i.position[0], i.position[2]]);
-    const updatedItems = state.items.map((i) => {
-      const loadIndex = load.itemIds.indexOf(i.id);
-      if (loadIndex < 0) return i;
-      if (targetZone === 'scale') {
+    const updatedItems = state.items.map((i, idx) => {
+      if (load.itemIds.includes(i.id) && targetZone === 'scale') {
         const slot = nextScaleSlot(scaleTaken);
         scaleTaken.push([slot[0], slot[2]]);
         return { ...i, zone: targetZone, position: slot };
       }
-      const offsetX =
-        targetZone === 'foundry_ingot_pallet' ? ((loadIndex % 3) - 1) * 0.32 : 0;
-      const offsetZ =
-        targetZone === 'foundry_ingot_pallet'
-          ? (Math.floor(loadIndex / 3) % 2) * 0.32 - 0.16
-          : 0;
-      return {
-        ...i,
-        zone: targetZone,
-        position: [
-          Math.round((targetPos[0] + offsetX) * 100) / 100,
-          targetPos[1],
-          Math.round((targetPos[2] + offsetZ) * 100) / 100,
-        ] as [number, number, number],
-      };
+      if (load.itemIds.includes(i.id)) {
+        const offsetX = targetZone === 'foundry_ingot_pallet' ? ((idx % 3) - 1) * 0.32 : 0;
+        const offsetZ = targetZone === 'foundry_ingot_pallet' ? (Math.floor(idx / 3) % 2) * 0.32 - 0.16 : 0;
+        return {
+          ...i,
+          zone: targetZone,
+          position: [
+            Math.round((targetPos[0] + offsetX) * 100) / 100,
+            targetPos[1],
+            Math.round((targetPos[2] + offsetZ) * 100) / 100,
+          ] as [number, number, number],
+        };
+      }
+      return i;
     });
 
     set({
@@ -5487,7 +5517,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     let updatedItems = state.items;
     if (updated.carriedLoad) {
-      const [fx, fy, fz] = computeForkliftCarriedLoadPosition(
+      const [fx, fy, fz] = computeForkTipsPosition(
         updated.position,
         updated.rotationY,
         updated.forkHeight,
@@ -5498,7 +5528,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (itemIds.includes(i.id)) {
           return {
             ...i,
-            position: [fx, fy, fz],
+            position: [fx, fy + 0.12, fz],
             rotationY: updated.rotationY,
           };
         }
