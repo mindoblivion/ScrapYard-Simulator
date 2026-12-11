@@ -122,6 +122,7 @@ import {
 import {
   FORKLIFT_CONFIG,
   computeForkTipsPosition,
+  computeForkliftCarriedLoadPosition,
   createInitialForkliftState,
   scanForkliftPickupCandidates,
   updateForkliftKinematics,
@@ -5225,7 +5226,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     audioEngine.playForkliftClunk();
     haptic(28);
 
-    const [fx, fy, fz] = computeForkTipsPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
+    const [fx, fy, fz] = computeForkliftCarriedLoadPosition(cur.position, cur.rotationY, cur.forkHeight, cur.mastTilt);
 
     const updatedItems = state.items.map((i) => {
       if (best.items.some((b) => b.id === i.id)) {
@@ -5444,7 +5445,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     let updatedItems = state.items;
     if (updated.carriedLoad) {
-      const [fx, fy, fz] = computeForkTipsPosition(
+      const [fx, fy, fz] = computeForkliftCarriedLoadPosition(
         updated.position,
         updated.rotationY,
         updated.forkHeight,
@@ -5455,7 +5456,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (itemIds.includes(i.id)) {
           return {
             ...i,
-            position: [fx, fy + 0.12, fz],
+            position: [fx, fy, fz],
             rotationY: updated.rotationY,
           };
         }
