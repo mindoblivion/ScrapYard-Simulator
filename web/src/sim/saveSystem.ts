@@ -43,6 +43,7 @@ import {
   generateContractsForDay,
   generateMarketForecast,
   SHIFT_DURATION_SECONDS,
+  type EndOfDaySummary,
   type MarketForecastItem,
   type MillContract,
   type ShiftDailyStats,
@@ -368,6 +369,12 @@ export interface SaveDataV11 extends SaveDataV10 {
   yardRank?: YardRankState;
   /** Daily bonus streak (normalized on load). */
   dailyStreak?: DailyStreakState;
+  /** Day whose shift bell already paid out (stars/bonus/upkeep). Optional:
+   *  absent in older saves. Prevents re-ending the same shift for a second
+   *  payout after closing the report or reloading. */
+  shiftEndedDay?: number | null;
+  /** The paid shift's report, so a reload reopens it instead of re-grading. */
+  endOfDaySummary?: EndOfDaySummary | null;
 }
 
 export interface SavePayload {
@@ -377,30 +384,40 @@ export interface SavePayload {
   data: SaveDataV11;
 }
 
-function normalizeMultipliers(raw: Record<string, number>): Record<MetalGradeId, number> {
+function validMultiplier(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0
+    ? Math.max(0.1, Math.min(10, v))
+    : 1.0;
+}
+
+function normalizeMultipliers(
+  raw: Record<string, number> | null | undefined
+): Record<MetalGradeId, number> {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const m = (k: string) => validMultiplier(r[k]);
   return {
-    aluminum_can: raw.aluminum_can ?? 1.0,
-    aluminum_sheet: raw.aluminum_sheet ?? 1.0,
-    aluminum_bale: raw.aluminum_bale ?? 1.0,
-    copper_pipe: raw.copper_pipe ?? 1.0,
-    ferrous_steel: raw.ferrous_steel ?? 1.0,
-    brass_valve: raw.brass_valve ?? 1.0,
-    insulated_copper_wire: raw.insulated_copper_wire ?? 1.0,
-    bare_bright_copper: raw.bare_bright_copper ?? 1.0,
-    insulation_waste: raw.insulation_waste ?? 1.0,
-    auto_battery: raw.auto_battery ?? 1.0,
-    catalytic_converter: raw.catalytic_converter ?? 1.0,
-    engine_block: raw.engine_block ?? 1.0,
-    transmission_unit: raw.transmission_unit ?? 1.0,
-    alternator_starter: raw.alternator_starter ?? 1.0,
-    wheel_tire: raw.wheel_tire ?? 1.0,
-    crushed_vehicle_shell: raw.crushed_vehicle_shell ?? 1.0,
-    shred_residue: raw.shred_residue ?? 1.0,
-    copper_ingot: raw.copper_ingot ?? 1.0,
-    aluminum_ingot: raw.aluminum_ingot ?? 1.0,
-    foundry_slag: raw.foundry_slag ?? 1.0,
-    stainless_steel: raw.stainless_steel ?? 1.0,
-    copper_radiator: raw.copper_radiator ?? 1.0,
+    aluminum_can: m('aluminum_can'),
+    aluminum_sheet: m('aluminum_sheet'),
+    aluminum_bale: m('aluminum_bale'),
+    copper_pipe: m('copper_pipe'),
+    ferrous_steel: m('ferrous_steel'),
+    brass_valve: m('brass_valve'),
+    insulated_copper_wire: m('insulated_copper_wire'),
+    bare_bright_copper: m('bare_bright_copper'),
+    insulation_waste: m('insulation_waste'),
+    auto_battery: m('auto_battery'),
+    catalytic_converter: m('catalytic_converter'),
+    engine_block: m('engine_block'),
+    transmission_unit: m('transmission_unit'),
+    alternator_starter: m('alternator_starter'),
+    wheel_tire: m('wheel_tire'),
+    crushed_vehicle_shell: m('crushed_vehicle_shell'),
+    shred_residue: m('shred_residue'),
+    copper_ingot: m('copper_ingot'),
+    aluminum_ingot: m('aluminum_ingot'),
+    foundry_slag: m('foundry_slag'),
+    stainless_steel: m('stainless_steel'),
+    copper_radiator: m('copper_radiator'),
   };
 }
 
@@ -513,9 +530,9 @@ export function migrateV8ToV9(v8Data: SaveDataV8): SaveDataV9 {
     ...v8Data,
     marketMultipliers,
     settings: {
-      ...v8Data.settings,
-      invertY: v8Data.settings.invertY ?? false,
-      leftHandedHud: v8Data.settings.leftHandedHud ?? false,
+      ...(v8Data.settings ?? ({} as GameSettings)),
+      invertY: v8Data.settings?.invertY ?? false,
+      leftHandedHud: v8Data.settings?.leftHandedHud ?? false,
     },
     upgrades: createInitialUpgrades(),
     contracts: generateContractsForDay(v8Data.dayNumber, v8Data.reputation),
@@ -593,7 +610,233 @@ function finalizeMigratedV10(
   };
 }
 
-export function validateSavePayload(raw: unknown): SavePayload | null {
+/* ------------------------------------------------------------------ */
+/* Load-time sanitizing                                                */
+/*                                                                     */
+/* The checksum catches accidental corruption, but a checksum-valid    */
+/* save can still be malformed: an imported file, a hand-built save,   */
+/* or an IndexedDB copy (structured clone preserves NaN/Infinity,      */
+/* which JSON.stringify in the checksum renders as null, so a NaN      */
+/* field passes the checksum and then poisons every later save).       */
+/* sanitizeSaveData repairs only invalid values; a well-formed save    */
+/* is returned unchanged (same reference), so the format never moves.  */
+/* ------------------------------------------------------------------ */
+
+const GRADE_IDS = new Set(Object.keys(normalizeMultipliers(null)));
+const ITEM_ZONES = new Set([
+  'yard', 'scale', 'bin', 'receiving', 'bale_storage', 'parts_rack',
+  'crusher_output', 'forklift_forks', 'foundry_charge', 'foundry_ingot_pallet',
+]);
+const CAMERA_MODES = new Set(['fps', 'tps', 'overview', 'forks']);
+/** Generous caps: far above anything reachable in play, below overflow. */
+const MAX_CASH = 1e12;
+const MAX_ITEM_WEIGHT_KG = 100_000;
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+function fin(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+function nonNeg(v: unknown, fallback = 0, cap = Number.MAX_SAFE_INTEGER): number {
+  const n = fin(v, fallback);
+  return Math.max(0, Math.min(cap, n));
+}
+function vec3(v: unknown): [number, number, number] | null {
+  if (!Array.isArray(v) || v.length < 3) return null;
+  const [x, y, z] = v;
+  if (![x, y, z].every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1000)) {
+    return null;
+  }
+  return [x as number, y as number, z as number];
+}
+
+/** Replace NaN/Infinity anywhere in the tree with 0 (copy-on-write). */
+function scrubNonFinite(value: unknown): unknown {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (Array.isArray(value)) {
+    let changed = false;
+    const out = value.map((v) => {
+      const c = scrubNonFinite(v);
+      if (c !== v) changed = true;
+      return c;
+    });
+    return changed ? out : value;
+  }
+  if (isObj(value)) {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      const c = scrubNonFinite(v);
+      if (c !== v) changed = true;
+      out[k] = c;
+    }
+    return changed ? out : value;
+  }
+  return value;
+}
+
+/**
+ * Machine state from a save, with any missing/wrong-typed field taken from
+ * the machine's initial state. Extra fields from a newer build are kept.
+ */
+function mergeMachineState<T extends object>(initial: T, raw: unknown): T {
+  if (!isObj(raw)) return initial;
+  const out: Record<string, unknown> = { ...raw };
+  for (const [k, iv] of Object.entries(initial as Record<string, unknown>)) {
+    const rv = raw[k];
+    if (typeof iv === 'number' && !(typeof rv === 'number' && Number.isFinite(rv))) out[k] = iv;
+    else if (typeof iv === 'boolean' && typeof rv !== 'boolean') out[k] = iv;
+    else if (typeof iv === 'string' && typeof rv !== 'string') out[k] = iv;
+    else if (Array.isArray(iv) && !Array.isArray(rv)) out[k] = [...iv];
+    else if (
+      iv === null &&
+      rv !== null &&
+      rv !== undefined &&
+      typeof rv !== 'string' &&
+      !isObj(rv) &&
+      !Array.isArray(rv)
+    )
+      out[k] = null;
+    else if (k === 'position' && !vec3(rv)) out[k] = iv;
+  }
+  return out as T;
+}
+
+function sanitizeItems(raw: unknown): ScrapItemState[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: ScrapItemState[] = [];
+  for (const entry of raw) {
+    if (!isObj(entry)) continue;
+    const id = entry.id;
+    if (typeof id !== 'string' || !id || seen.has(id)) continue;
+    if (typeof entry.grade !== 'string' || !GRADE_IDS.has(entry.grade)) continue;
+    const weightKg = fin(entry.weightKg, 0);
+    if (weightKg <= 0) continue;
+    const position = vec3(entry.position);
+    if (!position) continue;
+    seen.add(id);
+    out.push({
+      ...(entry as unknown as ScrapItemState),
+      weightKg: Math.min(MAX_ITEM_WEIGHT_KG, weightKg),
+      position,
+      rotationY: fin(entry.rotationY, 0),
+      zone: (typeof entry.zone === 'string' && ITEM_ZONES.has(entry.zone)
+        ? entry.zone
+        : 'yard') as ScrapItemState['zone'],
+      sortedBonus: entry.sortedBonus === true,
+      ...(typeof entry.contaminationRate === 'number'
+        ? { contaminationRate: Math.max(0, Math.min(1, entry.contaminationRate)) }
+        : {}),
+    });
+  }
+  return out;
+}
+
+function objArray<T>(raw: unknown): T[] {
+  return Array.isArray(raw) ? (raw.filter(isObj) as T[]) : [];
+}
+function stringArray(raw: unknown): string[] | undefined {
+  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : undefined;
+}
+
+/**
+ * Repair a checksum-valid save whose fields are malformed. Returns null only
+ * when the yard itself is unrecoverable (non-finite cash); everything else
+ * falls back to a safe default so one bad field cannot brick the save.
+ */
+export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
+  if (!isObj(data) || typeof data.cash !== 'number' || !Number.isFinite(data.cash)) return null;
+  const d = scrubNonFinite(data) as SaveDataV11;
+  const items = sanitizeItems(d.items);
+  const itemIds = new Set(items.map((i) => i.id));
+  const upgradesRaw = isObj(d.upgrades) ? (d.upgrades as unknown as Record<string, unknown>) : {};
+  const upgrades = { ...createInitialUpgrades() } as unknown as Record<string, number>;
+  for (const k of Object.keys(upgrades)) {
+    upgrades[k] = Math.floor(nonNeg(upgradesRaw[k], 0, 99));
+  }
+  const dailyRaw = isObj(d.dailyStats) ? (d.dailyStats as unknown as Record<string, unknown>) : {};
+  const dailyStats = { ...createEmptyDailyStats() } as unknown as Record<string, number>;
+  for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k]);
+
+  const clean: SaveDataV11 = {
+    ...d,
+    cash: Math.max(-MAX_CASH, Math.min(MAX_CASH, d.cash)),
+    reputation: fin(d.reputation, 10),
+    xp: nonNeg(d.xp, 0, 1e9),
+    dayNumber: Math.max(1, Math.floor(fin(d.dayNumber, 1))),
+    totalKgSold: nonNeg(d.totalKgSold, 0, MAX_CASH),
+    totalSalesCount: Math.floor(nonNeg(d.totalSalesCount, 0, 1e9)),
+    playerPosition: vec3(d.playerPosition) ?? [-7.5, 0, 11.8],
+    playerYaw: fin(d.playerYaw, 0),
+    playerPitch: Math.max(-1.5, Math.min(1.5, fin(d.playerPitch, -0.08))),
+    cameraMode: (CAMERA_MODES.has(d.cameraMode) ? d.cameraMode : 'fps') as CameraMode,
+    equippedTool: d.equippedTool === 'magnet' ? 'magnet' : 'hands',
+    heldItemId:
+      typeof d.heldItemId === 'string' && itemIds.has(d.heldItemId) ? d.heldItemId : null,
+    marketMultipliers: normalizeMultipliers(d.marketMultipliers),
+    items,
+    activeCustomer: isObj(d.activeCustomer)
+      ? { ...d.activeCustomer, position: vec3(d.activeCustomer.position) ?? [0, 0, 0] }
+      : null,
+    purchaseHistory: objArray(d.purchaseHistory),
+    wireStripper: mergeMachineState(createInitialWireStripperState(), d.wireStripper),
+    hydraulicBaler: mergeMachineState(createInitialHydraulicBalerState(), d.hydraulicBaler),
+    activeVehicle: isObj(d.activeVehicle)
+      ? { ...d.activeVehicle, position: vec3(d.activeVehicle.position) ?? [0, 0, 0] }
+      : null,
+    dismantlingJob: isObj(d.dismantlingJob) ? d.dismantlingJob : null,
+    stagedShells: objArray<Record<string, unknown>>(d.stagedShells).map((s) => ({
+      ...s,
+      position: vec3(s.position) ?? [0, 0, 0],
+    })) as SaveDataV11['stagedShells'],
+    vehicleHistory: objArray(d.vehicleHistory),
+    vehicleCrusher: mergeMachineState(createInitialVehicleCrusherState(), d.vehicleCrusher),
+    forklift: mergeMachineState(createInitialForkliftState(), d.forklift),
+    foundry: mergeMachineState(createInitialFoundryState(), d.foundry),
+    upgrades: upgrades as unknown as UpgradeLevels,
+    contracts: objArray<Record<string, unknown>>(d.contracts)
+      .filter((c) => typeof c.targetGrade === 'string' && GRADE_IDS.has(c.targetGrade))
+      .map((c) => ({
+        ...c,
+        targetKg: Math.max(1, fin(c.targetKg, 1)),
+        deliveredKg: nonNeg(c.deliveredKg),
+        bonusPct: fin(c.bonusPct, 0),
+        repReward: fin(c.repReward, 0),
+        daysLeft: Math.floor(fin(c.daysLeft, 1)),
+        completed: c.completed === true,
+      })) as SaveDataV11['contracts'],
+    shiftTimeRemainingSec: Math.max(
+      0,
+      Math.min(SHIFT_DURATION_SECONDS, fin(d.shiftTimeRemainingSec, SHIFT_DURATION_SECONDS))
+    ),
+    dailyStats: dailyStats as unknown as ShiftDailyStats,
+    marketForecast: objArray<Record<string, unknown>>(d.marketForecast)
+      .filter((f) => typeof f.grade === 'string' && GRADE_IDS.has(f.grade))
+      .map((f) => ({ ...f, deltaPct: fin(f.deltaPct, 0) })) as SaveDataV11['marketForecast'],
+    shiftGuideDismissed: d.shiftGuideDismissed === true,
+    guideRewardsClaimed: stringArray(d.guideRewardsClaimed),
+    guideFlags: stringArray(d.guideFlags),
+    settings: isObj(d.settings) ? d.settings : ({} as GameSettings),
+    shiftStartXp:
+      typeof d.shiftStartXp === 'number' && Number.isFinite(d.shiftStartXp)
+        ? Math.max(0, d.shiftStartXp)
+        : undefined,
+  };
+  // A well-formed save must come back untouched: if every repaired field is
+  // already identical to the input, keep the original object (and checksum).
+  const unchanged =
+    d === data &&
+    (Object.keys(clean) as Array<keyof SaveDataV11>).every((k) => {
+      const a = clean[k];
+      const b = (data as SaveDataV11)[k];
+      return a === b || JSON.stringify(a) === JSON.stringify(b);
+    });
+  return unchanged ? data : clean;
+}
+
+function validateSavePayloadInner(raw: unknown): SavePayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const candidate = raw as {
     schemaVersion?: number;
@@ -611,7 +854,12 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
   }
 
   const dataObj = candidate.data as Partial<SaveDataV11>;
-  if (typeof dataObj.cash !== 'number' || !Array.isArray(dataObj.items)) {
+  if (
+    !Number.isInteger(candidate.schemaVersion) ||
+    typeof dataObj.cash !== 'number' ||
+    !Number.isFinite(dataObj.cash) ||
+    !Array.isArray(dataObj.items)
+  ) {
     return null;
   }
 
@@ -698,6 +946,15 @@ export function validateSavePayload(raw: unknown): SavePayload | null {
   return candidate as SavePayload;
 }
 
+export function validateSavePayload(raw: unknown): SavePayload | null {
+  const payload = validateSavePayloadInner(raw);
+  if (!payload) return null;
+  const clean = sanitizeSaveData(payload.data);
+  if (!clean) return null;
+  if (clean === payload.data) return payload;
+  return { ...payload, data: clean, checksum: computeSaveChecksum(clean) };
+}
+
 function openSaveDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
@@ -758,29 +1015,45 @@ export interface SaveCandidatePick {
  * "oldest backup"; corrupt / truncated / wrong-checksum copies are skipped.
  * Pure, so the recovery rules are unit-tested.
  */
-export function pickNewestValidSave(candidates: unknown[]): SaveCandidatePick {
+/**
+ * A save stamped far in the future means the device clock was moved forward
+ * when it was written (then corrected). Trusting that stamp would make the
+ * future copy win over every later real save until real time catches up --
+ * progress would roll back on every launch. Such a copy is treated as
+ * undated: it still loads when it is the only readable copy, but any
+ * normally-dated copy beats it. (No offline earnings exist to farm; the
+ * daily streak separately refuses backwards clock moves.)
+ */
+export const SAVE_FUTURE_SKEW_MS = 60_000;
+
+function saveTimestampMs(p: SavePayload, nowMs: number): number {
+  const t = Date.parse(p.savedAtIso ?? '');
+  if (!Number.isFinite(t) || t > nowMs + SAVE_FUTURE_SKEW_MS) return 0;
+  return t;
+}
+
+export function pickNewestValidSave(
+  candidates: unknown[],
+  nowMs: number = Date.now()
+): SaveCandidatePick {
   let best: SavePayload | null = null;
   let bestIdx = -1;
-  let firstPresentIdx = -1;
+  let bestT = -1;
   candidates.forEach((raw, i) => {
     if (raw === null || raw === undefined) return;
-    if (firstPresentIdx < 0) firstPresentIdx = i;
     const p = parseStoredSave(raw);
     if (!p) return;
-    const t = Date.parse(p.savedAtIso ?? '') || 0;
-    const bt = best ? Date.parse(best.savedAtIso ?? '') || 0 : -1;
-    if (!best || t > bt) {
+    const t = saveTimestampMs(p, nowMs);
+    if (!best || t > bestT) {
       best = p;
       bestIdx = i;
+      bestT = t;
     }
   });
-  // Any selected copy after the first present slot is a recovery path. This
-  // includes a newer valid inactive IndexedDB copy written just before a crash
-  // prevented the active-slot marker from flipping.
-  const usedBackup =
-    best !== null &&
-    (bestIdx >= 2 || (bestIdx === 1 && firstPresentIdx === 0));
-  return { payload: best, index: bestIdx, usedBackup };
+  // Candidates 0/1 are the "latest" copies (IndexedDB primary, localStorage
+  // fallback); 2/3 are the backups (other rotation slot, _prev). Picking a
+  // backup means the latest copies were missing or unreadable.
+  return { payload: best, index: bestIdx, usedBackup: best !== null && bestIdx >= 2 };
 }
 
 /** Set by loadLatestSave when the newest copy was damaged and a backup was used. */
@@ -798,9 +1071,29 @@ export function lastLoadRecoveredFromBackup(): boolean {
  *  - localStorage: the previous copy is kept as `_prev` before the new one is
  *    written, so even a damaged latest copy has a backup next to it.
  */
-export async function saveToStorage(
+/**
+ * Saves and clears run one at a time, in call order. Autosave triggers
+ * overlap (action debounce, periodic timer, host pause, erase), and two
+ * interleaved writes could otherwise rotate the A/B copies out of order --
+ * an older payload landing after a newer one, or after an erase.
+ */
+let storageQueue: Promise<void> = Promise.resolve();
+function enqueueStorageOp(op: () => Promise<void>): Promise<void> {
+  const run = storageQueue.then(op, op);
+  storageQueue = run.catch(() => undefined);
+  return run;
+}
+
+export function saveToStorage(
   payload: SavePayload,
   slot: SaveSlot = activeSlot
+): Promise<void> {
+  return enqueueStorageOp(() => saveToStorageNow(payload, slot));
+}
+
+async function saveToStorageNow(
+  payload: SavePayload,
+  slot: SaveSlot
 ): Promise<void> {
   const keys = slotKeys(slot);
   const serialized = JSON.stringify(payload);
@@ -816,15 +1109,17 @@ export async function saveToStorage(
     // Ignore localStorage quota failures
   }
 
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openSaveDb();
+    db = await openSaveDb();
     const lastIndexRaw = localStorage.getItem(keys.activeMeta);
     const nextIndex = lastIndexRaw === '0' ? 1 : 0;
     await idbPut(db, keys.rotation[nextIndex], payload);
     localStorage.setItem(keys.activeMeta, String(nextIndex));
-    db.close();
   } catch {
     // localStorage fallback already persisted
+  } finally {
+    db?.close();
   }
 }
 
@@ -882,7 +1177,11 @@ export async function readSaveSlotSummary(slot: SaveSlot): Promise<SaveSlotSumma
 }
 
 /** Erase one slot (both rotation copies and the fallback). */
-export async function clearSaveSlot(slot: SaveSlot = activeSlot): Promise<void> {
+export function clearSaveSlot(slot: SaveSlot = activeSlot): Promise<void> {
+  return enqueueStorageOp(() => clearSaveSlotNow(slot));
+}
+
+async function clearSaveSlotNow(slot: SaveSlot): Promise<void> {
   const keys = slotKeys(slot);
   try {
     localStorage.removeItem(keys.fallback);
