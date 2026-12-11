@@ -252,7 +252,7 @@ export function scanForkliftPickupCandidates(
   const crushedCubes = allItems.filter(
     (i) =>
       i.grade === 'crushed_vehicle_shell' &&
-      i.zone !== 'forklift_forks' &&
+      (i.zone === 'yard' || i.zone === 'crusher_output') &&
       i.owner !== 'customer_offer'
   );
 
