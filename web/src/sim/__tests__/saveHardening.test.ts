@@ -144,7 +144,7 @@ describe('vehicle save round trips', () => {
       }] as never,
       vehicleCrusher: {
         ...buildSaveData(useGameStore.getState()).vehicleCrusher,
-        cyclePhase: 'discharge',
+        cyclePhase: 'idle',
         loadedShell: { id: 'vehicle-loaded-sentinel' },
         uncollectedOutput: {
           vehicleId: 'vehicle-output-sentinel',
