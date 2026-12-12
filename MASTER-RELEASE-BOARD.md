@@ -55,7 +55,8 @@ Engineering:
 - [ ] Dispatch the Android release workflow once (throwaway mode if production secrets are not configured) to verify minified R8 bridge retention, release APK/AAB signing and 16 KB checks end-to-end.
 - [ ] Build and verify a production-key AAB through the release workflow after the owner confirms the original upload key and configures the four signing secrets.
 
-Physical-device — owner acceptance:
+Physical-device — owner acceptance (detailed checklist: [`play/DEVICE-ACCEPTANCE.md`](https://github.com/mindoblivion/ScrapYard-Simulator/blob/main/play/DEVICE-ACCEPTANCE.md)):
+- [x] Add full physical-device acceptance checklist covering S24 + lower-end device, core machinery, forklift, vehicle processing, save/lifecycle, Yard Owner Pass purchase/refund and screenshot capture.
 - [ ] Install release-signed build on a recent Android phone.
 - [ ] Test first shift, all core jobs/machines, forklift, vehicle dismantling/crushing, foundry and progression.
 - [ ] Test autosave, two-copy recovery, force-stop/relaunch and Android backup behavior.
