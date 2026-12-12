@@ -371,6 +371,37 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     });
   });
 
+  it('drops duplicate restored record IDs and forecast grades', () => {
+    const data = baseData();
+    data.purchaseHistory = [
+      { id: 'duplicate-purchase', primaryGrade: 'ferrous_steel', personality: 'regular', outcome: 'purchased' },
+      { id: 'duplicate-purchase', primaryGrade: 'copper_pipe', personality: 'regular', outcome: 'rejected' },
+      { id: 'unique-purchase', primaryGrade: 'copper_pipe', personality: 'regular', outcome: 'purchased' },
+    ] as never;
+    data.contracts = [
+      { id: 'duplicate-contract', targetGrade: 'ferrous_steel' },
+      { id: 'duplicate-contract', targetGrade: 'copper_pipe' },
+      { id: 'unique-contract', targetGrade: 'copper_pipe' },
+    ] as never;
+    data.marketForecast = [
+      { grade: 'ferrous_steel', deltaPct: 5, headline: 'First' },
+      { grade: 'ferrous_steel', deltaPct: -5, headline: 'Duplicate' },
+      { grade: 'copper_pipe', deltaPct: 2, headline: 'Copper' },
+    ] as never;
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.purchaseHistory.map((entry) => entry.id)).toEqual([
+      'duplicate-purchase', 'unique-purchase',
+    ]);
+    expect(repaired!.data.contracts.map((entry) => entry.id)).toEqual([
+      'duplicate-contract', 'unique-contract',
+    ]);
+    expect(repaired!.data.marketForecast.map((entry) => entry.grade)).toEqual([
+      'ferrous_steel', 'copper_pipe',
+    ]);
+  });
+
   it('sanitizes nested metadata on restored scrap items', () => {
     const data = baseData();
     const baseItem = data.items[0];
