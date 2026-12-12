@@ -18,7 +18,7 @@
 |---:|---|---|---|---|---|
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Main CI passed; PR #64 merged | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Four harnesses, Android build and rehearsal AAB/16 KB gates passed | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
-| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Native Gradle release gates added; run 48988597130 pending | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
+| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Web + native Android CI passed (JDK 21, Gradle tests/lint/APK/AAB); offline-manifest assertion added next | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 All test suites pass; push/PR CI now runs full `test:all` plus smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed on current-main docs reconciliation | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | Native Android game; first release CI being established | 🟠 Android CI added; first Gradle run in progress | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
@@ -89,7 +89,8 @@ Play Console:
 - [x] Add native CI: Capacitor sync, Android unit tests, release lint, debug APK and release AAB build, plus Firebase-offline asset assertion.
 - [x] Diagnose first native CI failure: Capacitor 8.6 compiles with Java 21; JDK 17 produced `invalid source release: 21`.
 - [x] Correct CI toolchain to JDK 21.
-- [ ] Confirm corrected native CI run 48988976184 passes; fix any further failures.
+- [x] Corrected native CI run 48989155789 passed: web typecheck/build, Android-only sync, Firebase-offline bundle assertion, Gradle unit tests, release lint, debug APK and release AAB build.
+- [x] Add a follow-up CI assertion that the merged release manifest contains no INTERNET permission; verify the new run after commit 88d25872.
 - [ ] Build production-key AAB and verify signer.
 - [ ] Complete device acceptance: mission flow, controls, vehicle damage/repair, saves, performance and lifecycle.
 - [ ] Complete listing, declarations, assets, testing and rollout.
@@ -153,7 +154,7 @@ A game cannot be marked upload-ready until all are true:
 |---|---|---|---|
 | 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699 | All release harnesses/build/signature/alignment checks passed; rehearsal key only |
-| 2026-12-12 | USA Commander | Commit 904049b7 adds native Gradle CI; first run exposed JDK 17 vs Capacitor 8 Java 21 requirement. Commit 00232df6 switches CI to JDK 21. | First run failed for toolchain mismatch; corrected run 48988976184 queued |
+| 2026-12-12 | USA Commander | Native CI first exposed JDK 17 vs Capacitor 8 Java 21 requirement. JDK 21 correction passed in run 48989155789; listing draft added. Commit 88d25872 adds merged-manifest no-INTERNET gate. | Native build/test/lint/AAB pass; offline-manifest assertion run pending |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; confirmed current environment gate after main reconciliation. | Run 48988775027 passed |
 | 2026-12-12 | Bloomline | Added first Android CI with JVM tests, lint, debug APK, CI-only signed AAB; replaced stale README with current game/release status. | Run 48988871363 in progress |
