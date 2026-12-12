@@ -113,7 +113,7 @@ jobs:
             >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload research files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firecrawl-research-${{ github.run_number }}
           path: research/
