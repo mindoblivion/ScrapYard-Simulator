@@ -36,11 +36,14 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     expect(useGameStore.getState().upgrades.stripper_motor).toBe(1);
     expect(useGameStore.getState().cash).toBeCloseTo(2000 - lv1Cost, 2);
     expect(useGameStore.getState().xp).toBe(25);
-    expect(useGameStore.getState().dailyStats.operatingExpenses).toBeCloseTo(lv1Cost, 2);
+    expect(useGameStore.getState().dailyStats.operatingExpenses).toBe(0);
+    expect(useGameStore.getState().dailyStats.capitalInvestments).toBeCloseTo(lv1Cost, 2);
 
     expect(useGameStore.getState().purchaseUpgrade('stripper_motor')).toBe(true);
     expect(useGameStore.getState().purchaseUpgrade('stripper_motor')).toBe(true);
     expect(useGameStore.getState().upgrades.stripper_motor).toBe(spec.maxLevel);
+    expect(useGameStore.getState().dailyStats.operatingExpenses).toBe(0);
+    expect(useGameStore.getState().dailyStats.capitalInvestments).toBe(960);
 
     // Reject beyond max level
     expect(useGameStore.getState().purchaseUpgrade('stripper_motor')).toBe(false);
