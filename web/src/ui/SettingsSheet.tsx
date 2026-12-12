@@ -23,6 +23,7 @@ import { AnimatedSheet } from './AnimatedSheet';
 import { PassControls } from './PassStoreSheet';
 import { tx, useT, type StringKey } from '../i18n/strings';
 import privacyPolicy from '../../../play/PRIVACY_POLICY.md?raw';
+import privacyPolicyEs from '../../../play/PRIVACY_POLICY_ES.md?raw';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
@@ -441,7 +442,7 @@ export function SettingsSheet() {
             )}
             {showPrivacy && (
               <pre className="privacy-text" data-testid="privacy-text">
-                {privacyPolicy.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '')}
+                {(s.language === 'es' ? privacyPolicyEs : privacyPolicy).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '')}
               </pre>
             )}
             <p className="setting-note">{t('about.contact')}</p>

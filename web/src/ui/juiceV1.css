@@ -56,8 +56,8 @@
 .eod-stars .star { font-size: calc(20px * var(--text-scale, 1)); color: rgba(255, 255, 255, 0.2); line-height: 1; }
 .eod-stars .star.on { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.6); }
 .eod-rank { font-size: calc(12px * var(--text-scale, 1)); opacity: 0.9; }
-.objective-chip-quota { font-size: 10px; line-height: 1.1; color: var(--text-muted, #cbd5e1); white-space: nowrap; }
+.objective-chip-quota { font-size: calc(11px * var(--text-scale, 1)); line-height: 1.15; color: var(--text-muted, #cbd5e1); overflow-wrap: anywhere; }
 .objective-chip-quota .q-stars { color: #fbbf24; letter-spacing: 1px; }
 .objective-chip-quota .q-off { color: rgba(255, 255, 255, 0.22); }
-.objective-chip-contract { font-size: 9.5px; line-height: 1.15; color: #93c5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.objective-chip-contract { font-size: calc(11px * var(--text-scale, 1)); line-height: 1.15; color: #93c5fd; overflow-wrap: anywhere; }
 .objective-chip-contract.urgent { color: #fbbf24; font-weight: 700; }

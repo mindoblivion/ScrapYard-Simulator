@@ -97,7 +97,7 @@ function Preview({ appearance, focus, clip }: { appearance: CharacterAppearance;
       onPointerCancel={() => (drag.current = null)}
     >
       <Canvas
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         shadows
         camera={{ fov: 30, position: [0, 1.25, 3.1], near: 0.05, far: 30 }}
         gl={{ antialias: true, powerPreference: 'low-power' }}
