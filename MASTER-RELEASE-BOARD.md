@@ -20,7 +20,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
-| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Previous Node24 CI run 49010838246 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests; latest workflow-comment validation run 49011532375 is in progress | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
+| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Latest Node24 CI run 49012285258 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests after the release APK workflow and physical-device checklist updates | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Previous Node24/JDK21 web + native CI passed; release workflow now additionally verifies APK signer matches the expected upload certificate (run 49012444456 pending) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 49011283341 passed full `test:all` and smoke after release/device documentation refresh | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
@@ -34,7 +34,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
 **Current main:** PR #64 merged; subsequent release-board/checklist documentation commits are on main  
-**Latest completed CI:** [run 49010838246](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49010838246); newer run 49011532375 is verifying the final workflow header-only change.
+**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed.
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
