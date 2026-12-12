@@ -981,7 +981,7 @@ function sanitizeCrushedShellMeta(raw: unknown): CrushedVehicleShellMeta | null 
         : 'none',
       partConditionPct: boundedNumber(item.partConditionPct, 0, 100, 100),
     }));
-  const originalShellWeightKg = nonNeg(raw.originalShellWeightKg, 0, MAX_ITEM_WEIGHT_KG);
+  const originalShellWeightKg = nonNeg(raw.originalShellWeightKg, crushedWeightKg, MAX_ITEM_WEIGHT_KG);
   if (originalShellWeightKg <= 0) return null;
   return {
     crushedId: boundedText(raw.crushedId, `${vehicleId}-crushed`, 100),
