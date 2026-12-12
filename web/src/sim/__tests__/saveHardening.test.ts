@@ -497,7 +497,7 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
       ...data.wireStripper,
       loadedWire: {
         itemId: 'shared-machine-item',
-        wireCondition: 'bare_bright',
+        wireCondition: 'clean_wire',
         weightKg: 2,
         contaminationRate: 0,
         contaminationType: 'none',
