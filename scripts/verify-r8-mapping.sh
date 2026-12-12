@@ -13,7 +13,7 @@ for m in getPlatform vibrate exportSaveJson requestImportSaveJson billingState b
   line=$(echo "$block" | grep -E "[ .]$m\([^)]*\)(:[0-9:]+)? -> " | head -n1 || true)
   if [ -n "$line" ] && echo "$line" | grep -Eq " -> $m$"; then echo "ok   bridge.$m"; else echo "::error::bridge method $m renamed/removed: ${line:-<not in mapping>}"; fail=1; fi
 done
-for c in com.android.billingclient.api.BillingClient com.android.billingclient.api.Purchase com.android.billingclient.api.ProductDetails com.android.billingclient.api.BillingFlowParams; do
+for c in com.android.billingclient.api.BillingClient com.android.billingclient.api.BillingClientStateListener com.android.billingclient.api.BillingResult com.android.billingclient.api.Purchase com.android.billingclient.api.PurchasesUpdatedListener com.android.billingclient.api.ProductDetails com.android.billingclient.api.BillingFlowParams com.android.billingclient.api.AcknowledgePurchaseParams com.android.billingclient.api.PendingPurchasesParams com.android.billingclient.api.QueryProductDetailsParams com.android.billingclient.api.QueryPurchasesParams; do
   if grep -qF "$c -> $c:" "$MAP"; then echo "ok   $c"; else echo "::error::$c renamed/removed"; fail=1; fi
 done
 if [ $fail -ne 0 ]; then echo "--- bridge block in mapping ---"; echo "$block" | head -n 60; fi
