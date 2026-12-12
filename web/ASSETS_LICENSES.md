@@ -3,8 +3,9 @@
 All textures, the sky, decals, posters and screen images used by the 3D scene
 are generated procedurally at runtime in code (`src/scene/surfaces.ts`,
 `src/scene/pbr.ts`, `src/scene/textures.ts`, `src/scene/OfficeInterior.tsx`).
-No external image, HDRI or font files are downloaded or bundled. The only
-bundled models are the two human kits in `public/models/humans/` (below).
+No external image, HDRI or font files are downloaded or bundled. The
+bundled models are the two human kits in `public/models/humans/` and the
+six yard machines in `public/models/` (below).
 
 | Asset | Source | License |
 | --- | --- | --- |
@@ -13,12 +14,14 @@ bundled models are the two human kits in `public/models/humans/` (below).
 | Office posters / ledger screen / pegboard | Canvas-drawn text and shapes, this repository | Same as the project |
 | GTAO ambient occlusion pass | `three/examples/jsm/postprocessing/GTAOPass.js` (three.js, already a dependency) | MIT |
 | Human characters: bodies, outfits, faces, hairstyles, hard hat, cowboy hat, moustache, 62-bone rig and base clips (`public/models/humans/human_male.glb`, `human_female.glb`) | Quaternius, *Ultimate Modular Men* and *Ultimate Modular Women* packs (quaternius.com) | CC0 1.0 (public domain) |
+| Yard machines: forklift, vehicle crusher, hydraulic baler, material-handler crane, wire stripper, foundry furnace (`public/models/industrial_forklift.glb`, `vehicle_crusher_sc120.glb`, `hydraulic_baler.glb`, `material_handler_crane.glb`, `wire_stripper.glb`, `foundry_furnace.glb`) | Original low-poly rigged models built in Blender 5.2.3 by Pip (scripted geometry, flat PBR palette + procedural grime texture, one looping machine/drive clip each), 2026-12-11; meshopt-compressed (glTF-Transform, tool only). No external assets. | **Original work** — owned outright |
 | Generated parts in the same GLBs: scalp/buzz layer, stubble, goatee, short and full beards, trucker cap, beanie, bandana, welding cap, safety glasses, welding goggles, ear muffs, tool belt, separate hi-vis vest, low-tier LODs, palette UVs, Sit / Talk / CarryIdle / CarryWalk clips | Made in Blender from the Quaternius meshes and primitives by `tools/humans/build_humans.py` (this repository's asset pipeline) | CC0 1.0 (derived from CC0, released the same way) |
 | Name patch texture | Canvas-drawn at runtime, this repository | Same as the project |
 | Zone signs, sorting-bin cue plates (shape + symbol + name), floor stencils | Canvas-drawn at runtime, this repository | Same as the project |
 | Sound effects and haptic patterns (scale, cash, level-up, achievement, machines, UI) | Synthesised at runtime with the Web Audio API (`src/sim/audio.ts`), no audio files | Same as the project |
 | UI icons | lucide-react 0.468.0 | ISC (approved by Walter 2026-12-09) |
 | Store art (`play/assets/`: screenshots, feature graphic, icon, key art) | Rendered from the game itself, this repository | Same as the project |
+| Title background (`web/src/assets/title_bg.jpg`), title badge (`web/public/title_badge.png`), web/store icon (`web/public/icon-512.png`), launcher icon (`app/src/main/res/drawable/scrap_yard_icon_*.jpg` + mipmaps) | Project art for this game, this repository (title background is the HUD-free key-art render; badge/icons derived from it) | Same as the project |
 
 ## Human kit processing tools
 
@@ -44,6 +47,21 @@ The GLBs are built offline, never at runtime:
 | zustand 5 | MIT |
 | lucide-react 0.468 | ISC (approved by Walter 2026-12-09) |
 | AndroidX (core, activity, webkit, splashscreen, fragment, Compose) | Apache 2.0 |
-| Google Play Billing Library | Android Software Development Kit License |
+| Google Play Billing Library 8.3.0 | Android Software Development Kit License (Google's required Play component; not a third-party asset choice) |
+| ieee754 1.2.1 (transitive, via three.js buffer code) | BSD-3-Clause |
+| tslib 2.9.1 (transitive) | 0BSD |
 
 No fonts are bundled; the UI uses the device's system fonts.
+
+## Dependency-license sweep (2026-12-11)
+
+Checked `web/package-lock.json` (227 packages): shipped (non-dev) packages are
+27× MIT, 1× ISC (lucide-react, approved 2026-12-09), 1× BSD-3-Clause (ieee754),
+1× 0BSD (tslib). No CC BY-NC / NoDerivatives / GPL / MPL package ships.
+Dev-only packages (vite, vitest, typescript, …) are build/test tools and do not
+ship in the APK/AAB; their licenses include MIT/ISC/Apache-2.0/BSD-3-Clause and
+one CC BY 4.0 data package (caniuse-lite, via browserslist — build-time only,
+nothing of it is bundled). Blender (GPL) is likewise tool-only, above.
+No fonts are bundled (system fonts), so no OFL entry is needed. Re-run this
+sweep whenever dependencies change; the in-app Settings → About license list
+mirrors the shipped rows above.
