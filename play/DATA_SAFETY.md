@@ -15,13 +15,26 @@ library is added later.
 | Is all of the user data collected by your app encrypted in transit? | Not applicable (no data collected). If the form still asks, answer **Yes** — the only traffic is Google Play Billing, which is encrypted. |
 | Do you provide a way for users to request that their data is deleted? | Not applicable (no data collected). Saves are local; uninstalling or "New Yard" deletes them. |
 
-Because the answer to the first question is **No**, the remaining data-type pages are skipped and the
-store listing shows **"No data collected"** and **"No data shared with third parties"**.
+**Do not submit the proposed "No" answer until the billing-specific financial-info review below is completed.** If the final Play Console form treats the app's use of Play Billing and its access to the pass purchase/ownership record as collection of Purchase history, declare that data type for app functionality. Do not declare credit-card/bank-account data: the app never accesses payment credentials.
 
-### Why purchases do not count as collection
-Google Play processes the Yard Owner Pass payment. Under Play's rules, data handled by Google Play's
-billing system on Google's behalf is not "collected" by the app. The app only receives an opaque purchase
-token and the "owned" status, keeps nothing about the user, and sends nothing to any server.
+### Billing-specific review required before submitting Data Safety
+The app uses Google Play Billing and receives a purchase record/ownership result for `yard_owner_pass`.
+Google's current Android data-use guidance lists use of the Google Play Billing Library as an indicator
+under **Financial info**, including the **Purchase history** data type. Google Play's Data Safety help
+also says developers should consider whether their app collects purchase history or receives financial
+information from a payment service. The app never accesses card/bank details and sends no purchase
+record to a developer server, but the Console declaration must be checked against the exact final SDK
+behavior and Play's current form. Do not treat the "No" answer above as final until this review is done.
+
+Official guidance:
+- https://developer.android.com/privacy-and-security/declare-data-use#financial-info
+- https://support.google.com/googleplay/android-developer/answer/10787469
+
+If Play Console requires Purchase history to be declared, use **Financial info → Purchase history**
+with purpose **App functionality**; confirm whether it is collected/shared according to the actual
+Billing Library behavior. Do not claim user payment information (card/bank account), which the app never
+accesses. The app receives only the purchase token and owned state needed to unlock the pass, keeps no
+payment credentials and sends no purchase record to a developer server.
 
 ### Why local saves do not count as collection
 Data that is processed only on the device is not "collected" under the Data safety definitions. The game
