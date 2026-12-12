@@ -1,0 +1,23 @@
+# Weekly dependency update PRs. Nothing auto-merges: each PR must pass CI
+# (287 web tests + build) and, for Gradle/Billing bumps, the Android
+# release workflow's R8-mapping + 16 KB checks before merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
