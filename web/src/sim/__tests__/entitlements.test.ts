@@ -35,7 +35,7 @@ describe('Yard Owner Pass billing reducer', () => {
   it('revokes cached ownership after an authoritative restore confirms no purchase', () => {
     const next = applyBillingUpdate(state({ ownsPass: true, source: 'cache', busy: true }), {
       event: 'restore', productId: PASS_PRODUCT_ID, owned: false,
-      pending: false, available: true, price: '$4.99',
+      pending: false, available: true, authoritative: true, price: '$4.99',
     });
     expect(next.ownsPass).toBe(false);
     expect(next.source).toBe('none');
@@ -45,7 +45,7 @@ describe('Yard Owner Pass billing reducer', () => {
   it('does not revoke cached ownership when Play is unavailable', () => {
     const next = applyBillingUpdate(state({ ownsPass: true, source: 'cache' }), {
       event: 'restore', productId: PASS_PRODUCT_ID, owned: false,
-      pending: false, available: false, price: null,
+      pending: false, available: false, authoritative: true, price: null,
     });
     expect(next.ownsPass).toBe(true);
     expect(next.source).toBe('cache');
@@ -72,7 +72,7 @@ describe('Yard Owner Pass billing reducer', () => {
   it('does not revoke ownership on a non-authoritative purchase-flow update', () => {
     const next = applyBillingUpdate(state({ ownsPass: true, source: 'play' }), {
       event: 'purchase', productId: PASS_PRODUCT_ID, owned: false,
-      pending: false, available: true, price: '$4.99',
+      pending: false, available: true, authoritative: false, price: '$4.99',
     });
     expect(next.ownsPass).toBe(true);
     expect(next.source).toBe('play');
