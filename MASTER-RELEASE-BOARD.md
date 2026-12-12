@@ -20,7 +20,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
-| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 CI run 49013124185 and automatic Android release rehearsal 49013124116 are running on the final workflow commit; previous CI 49012700710 passed | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
+| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Latest standard CI 49039405368 and automatic Android release rehearsal 49039405304 are validating the 16 KB APK signing fix; standard web job has passed, Android/release jobs still running | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 CI run 49012444456 passed; manual production workflow now verifies both AAB and APK signers, but still needs a manual dispatch with owner signing secrets | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Regular CI passed full `test:all` and smoke (run 49012620929); automatic Android release rehearsal 49013560903 passed, including throwaway AAB/APK signing and R8 SaveBridge mapping guard | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
@@ -34,7 +34,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
 **Current main:** PR #64 merged; subsequent release-board/checklist documentation commits are on main  
-**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed; latest run 49012700710 passed after release-checklist edits; automatic release rehearsal 49013124116 identified APK ZIP alignment debt; run 49013928620 tests the zipalign+resign fix.
+**Latest completed standard CI:** [run 49013928624](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49013928624) passed web + Android Kotlin/JVM tests. Release rehearsal [run 49013928620](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49013928620) exposed that apksigner reset the APK's 16 KB ZIP offsets after zipalign; the workflow now passes `--alignment-preserved` and run 49039405304 is revalidating.
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
@@ -53,7 +53,8 @@ Engineering:
 - [x] TypeScript/Vite production build passed.
 - [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
 - [x] Final CI run 49012285258 passed: listing/assets validator, npm audit gate, all 357 web tests including seven new entitlement reducer tests, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
-- [ ] Confirm automatic release rehearsal run 49013928620 passes R8 bridge retention, throwaway APK/AAB signatures and 16 KB checks after the APK zipalign fix; later dispatch production mode after the owner confirms the original upload key and configures all four secrets.
+- [x] Diagnose automatic release rehearsal 49013928620: the AAB's native ELF segments passed 16 KB, but the re-signed APK ZIP offsets were no longer aligned. Android's apksigner docs confirm `--alignment-preserved` is required to preserve pre-aligned entries; applied the flag. [Official apksigner option](https://android.googlesource.com/platform/tools/apksig/+/master/src/apksigner/java/com/android/apksigner/help_sign.txt).
+- [ ] Confirm automatic release rehearsal run 49039405304 passes R8 bridge retention, throwaway APK/AAB signatures and 16 KB checks; then dispatch production mode only after owner confirms upload-key custody and configures all four secrets.
 - [ ] Build and verify a production-key AAB through the release workflow after the owner confirms the original upload key and configures the four signing secrets.
 
 Physical-device — owner acceptance (detailed checklist: [`play/DEVICE-ACCEPTANCE.md`](https://github.com/mindoblivion/ScrapYard-Simulator/blob/main/play/DEVICE-ACCEPTANCE.md)):
@@ -85,7 +86,7 @@ Engineering:
 - [x] Debug APK and minified release rehearsal APK/AAB built.
 - [x] Rehearsal signing and 16 KB native alignment passed.
 - [x] Production-key workflow added with signer-fingerprint gate.
-- [ ] Export the existing 1024×500 Canva feature graphic as PNG and commit to `store-assets/feature-graphic-1024x500.png`. Two same-title Canva designs were found; the later revision is [ScrapRush Google Play feature graphic](https://www.canva.com/d/YgFo8CQDQnHBbeD) (1024×500, title + “Hop • Slide • Scrap”). Export remains an owner-side action because the Canva connector exposes design preview/edit but not a downloadable export.
+- [ ] Export the existing 1024×500 Canva feature graphic as PNG and commit to `store-assets/feature-graphic-1024x500.png`. Two same-title designs were found; the later revision is [ScrapRush Google Play feature graphic](https://www.canva.com/d/aqJ7gH4LFRpWDPQ) (design ID `DAHdhk7yNPw`, 1024×500). Export remains an owner-side action because the connected Canva tools do not expose a file-export/download operation.
 - [ ] Configure production signing secrets only after verifying the original upload key/listing relationship.
 - [ ] Build and verify the real production-key AAB.
 
@@ -207,14 +208,14 @@ A game cannot be marked upload-ready until all are true:
 
 | Date | Repository | Change / evidence | Result |
 |---|---|---|---|
-| 2026-12-12 | Scrap Yard Simulator | PR #64 merged; hardened Play Billing authoritative-state handling, stale-price clearing, billing regression coverage, production signer fingerprint gate, release APK/AAB verification and physical-device checklist. | Run 49012285258 passed web + Android tests; docs-only run 49012700710 in progress |
-| 2026-12-12 | ScrapRush | Main release rehearsal run 48991156768; compared two stale feature branches; found and linked final Canva feature graphic design. | All release harnesses/build/signature/alignment checks passed; feature-graphic export and real device screenshots remain owner actions |
+| 2026-12-12 | Scrap Yard Simulator | PR #64 merged; hardened Play Billing authoritative-state handling, stale-price clearing, billing regression coverage, production signer fingerprint gate, release APK/AAB verification and physical-device checklist; corrected apksigner alignment preservation after the release rehearsal exposed the 16 KB ZIP offset regression. | Standard CI 49013928624 passed; run 49039405368 and release rehearsal 49039405304 are revalidating latest workflow fix |
+| 2026-12-12 | ScrapRush | Main release rehearsal run 48991156768; compared stale feature branches; located latest 1024×500 Canva feature graphic design and linked it in the store package. | CI green; feature-graphic export, production-key AAB and genuine device screenshots remain owner actions |
 | 2026-12-12 | USA Commander | Native CI exposed JDK17 vs Capacitor8 Java21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs; production workflow now verifies APK and AAB signer. | Node24/JDK21 CI run 49012444456 passed; manual production upload workflow still requires owner dispatch and signing secrets |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; automatic main release rehearsal builds APK+AAB, requires four secrets for production, checks both signers and protects R8 save bridge. | Android release rehearsal 49013560903 passed; R8 mapping confirms MainActivity, SaveBridge and exportSave preserved |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; verified old release branch absent; corrected hardware-tier regression tests and issue #575. | Run 49011007056 passed typecheck, Biome, suites, collision/combat harnesses and production build; device/policy gates remain |
-| 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore and Robolectric SDK36/JDK21 mismatch; upgraded artifact upload action to v7 and added 16 KB native alignment gate. | CI run 49011387043 passed; Pages run 48989526901 passed; asset provenance/store art remain blockers |
+| 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore and Robolectric SDK36/JDK21 mismatch; upgraded artifact upload action to v7 and added 16 KB native alignment gate; fixed APK signer verification to resolve apksigner from Android SDK build-tools. | Previous CI 49011387043 passed; run 49039414982 validating APK signer-path correction; asset provenance/store art remain blockers |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
-| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Passed: ScrapRush 48991156768; USA Commander 49012444456; Sand & Steel 49011007056; Bloomline 49011387043. Eldmere R8 rehearsal 49012859547 and Scrap Yard Simulator CI 49013124185 and automatic release rehearsal 49013124116 are running |
+| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Passed: ScrapRush 48991156768; USA Commander 49012444456; Eldmere 49014035538; Sand & Steel 49035005344. Bloomline 49039414982, Scrap Yard Simulator CI 49039405368 and release rehearsal 49039405304 are validating the latest CI corrections. |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
