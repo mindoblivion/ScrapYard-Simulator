@@ -65,6 +65,7 @@ Play Console — owner/console:
 **Latest verified CI:** [run 48988099699](https://github.com/mindoblivion/ScrapRush/actions/runs/48988099699)
 
 Engineering:
+- [x] Compare stale branches `ci/scraprush-i18n-harness-and-current-version` and `fix/release-metadata-and-ci-harnesses` against main. They are 48 and 70 commits behind respectively; their unique changes are superseded CI/README/version metadata, so no cherry-pick or merge is needed.
 - [x] Save migration, localization/accessibility, save/performance and mobile-layout harnesses passed.
 - [x] Debug APK and minified release rehearsal APK/AAB built.
 - [x] Rehearsal signing and 16 KB native alignment passed.
@@ -159,7 +160,7 @@ A game cannot be marked upload-ready until all are true:
 | Date | Repository | Change / evidence | Result |
 |---|---|---|---|
 | 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
-| 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699 | All release harnesses/build/signature/alignment checks passed; rehearsal key only |
+| 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699; compared two stale feature branches against main | All release harnesses/build/signature/alignment checks passed; branch-only changes are superseded and not merged |
 | 2026-12-12 | USA Commander | Native CI exposed JDK 17 vs Capacitor 8 Java 21 requirement; corrected run 48989155789 passed. Added no-INTERNET assertion (48989434746 passed), listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. | Final CI after signing changes: run 48989867388 pending |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; confirmed current environment gate after main reconciliation. | Run 48988775027 passed |
