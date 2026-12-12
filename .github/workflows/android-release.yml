@@ -190,10 +190,12 @@ jobs:
           python3 scripts/check_16kb.py "$aab"
           apk=$(ls app/build/outputs/apk/release/*.apk)
           test -s "$apk"
-          apksigner verify --verbose "$apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$apk"
           python3 scripts/check_16kb.py "$apk"
           if [ "$HAS_KEYSTORE" = "true" ]; then
-            apk_actual=$(apksigner verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')
+            apk_actual=$("$APKSIGNER" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')
             if [ -z "$expected" ] || [ "$apk_actual" != "$expected" ]; then
               echo "::error::Release APK signer does not match the owner-confirmed upload certificate."
               exit 1
