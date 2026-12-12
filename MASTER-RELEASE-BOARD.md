@@ -146,7 +146,7 @@ Play Console:
 - [x] First full CI run 48989679347 exposed missing local debug keystore; fixed by generating a disposable debug key.
 - [x] First CI failure: generate disposable debug keystore; second CI failure: Robolectric SDK 36 requires JDK 21, not JDK 17.
 - [x] Upgrade checkout/setup-java/setup-gradle/upload-artifact actions to Node 24-compatible releases.
-- [ ] Confirm CI run 48991057335 passes JDK21, all tests, offline manifest and 16 KB alignment; fix remaining failures.
+- [x] CI run 48991057335 completed successfully: JDK21, unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer and 16 KB alignment.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
 - [x] Confirmed Gemini/AI is not part of offline v1; removed unimplemented capability declaration and all unused Firebase/App Check/Secrets dependencies.
 - [ ] Verify package ID, signing config, assets, privacy policy, licenses and Play Console declarations.
