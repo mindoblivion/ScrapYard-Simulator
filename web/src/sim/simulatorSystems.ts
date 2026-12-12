@@ -489,7 +489,19 @@ export function applySaleToContracts(
 
   const kgByGrade: Partial<Record<MetalGradeId, number>> = {};
   for (const item of soldItems) {
-    kgByGrade[item.grade] = (kgByGrade[item.grade] ?? 0) + item.weightKg;
+    // Mill buyers pay the crushed-shell premium for consistent compaction.
+    // Older saves without crusher metadata retain their historical weight credit.
+    const compressionQuality = item.crushedShellMeta?.compressionQualityPct;
+    const contractWeightFactor =
+      item.grade === 'crushed_vehicle_shell' && compressionQuality !== undefined
+        ? compressionQuality >= 88
+          ? 1.04
+          : compressionQuality >= 70
+            ? 0.96
+            : 0.8
+        : 1;
+    kgByGrade[item.grade] =
+      (kgByGrade[item.grade] ?? 0) + item.weightKg * contractWeightFactor;
   }
 
   const marketingMult = 1 + marketingLevel * 0.1;
