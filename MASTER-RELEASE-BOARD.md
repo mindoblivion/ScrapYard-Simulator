@@ -45,6 +45,7 @@ Engineering:
 - [x] Add seven dedicated web entitlement reducer regression tests plus native JSON assertions for authoritative/pending/price states.
 - [x] Clear stale localized product price when Play Billing disconnects or product lookup fails.
 - [x] Require `UPLOAD_CERT_SHA256` and verify the production AAB signer fingerprint before the release workflow uploads its artifact.
+- [x] Review current Google Play Data Safety guidance: Billing Library usage is a Financial info/Purchase history indicator; flagged the existing blanket “No collection” draft for owner review instead of treating it as final.
 - [x] Extend the manual release workflow to build both minified release AAB and APK; verify both signatures against the owner-confirmed certificate and run the 16 KB check on both. Without production secrets, upload a clearly named disposable release-rehearsal APK for device QA only.
 - [x] npm dependency installation and security-advisory gate passed.
 - [x] Vitest suite passed.
@@ -64,7 +65,7 @@ Physical-device — owner acceptance:
 
 Play Console — owner/console:
 - [ ] Confirm upload key custody and configure all four GitHub Actions secrets (`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`, `UPLOAD_CERT_SHA256`).
-- [ ] Create app/listing and complete declarations from `play/`.
+- [ ] Create app/listing and complete declarations from `play/`; resolve the Play Billing **Financial info → Purchase history** Data Safety question before submitting the proposed no-collection answer (separate from the financial-services declaration).
 - [ ] Create/activate `yard_owner_pass` at USD 4.99; add license testers.
 - [ ] Upload production-key AAB to internal/closed testing.
 - [ ] Complete applicable closed-test requirement (12 opted-in testers for 14 continuous days if account eligibility requires it).
