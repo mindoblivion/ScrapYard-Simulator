@@ -111,7 +111,7 @@ Play Console:
 - [x] Add ephemeral CI upload key + AAB fingerprint verification so the conditional Gradle signing path is tested without production secrets.
 - [x] Final Node24/JDK21 CI run 48991165725 passed; web, native tests/lint, release APK/AAB, ephemeral signer and offline manifest all verified.
 - [x] Harden production release workflow to verify both the AAB and release APK signatures match `USA_COMMANDER_UPLOAD_CERT_SHA256` before uploading the candidate artifact.
-- [ ] Confirm workflow run 49012444456 passes the additional APK signer verification.
+- [ ] Manually dispatch `android-play-upload.yml` on `main` after the production upload key and `USA_COMMANDER_UPLOAD_CERT_SHA256` are configured; run 49012444456 was normal CI and does not exercise this manual-only upload workflow.
 - [ ] Build production-key AAB and verify signer.
 - [ ] Complete device acceptance: mission flow, controls, vehicle damage/repair, saves, performance and lifecycle.
 - [ ] Complete listing, declarations, assets, testing and rollout.
