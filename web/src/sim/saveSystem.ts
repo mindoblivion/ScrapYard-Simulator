@@ -1148,7 +1148,7 @@ function sanitizeFoundryIngotMeta(raw: unknown, grade: MetalGradeId, itemWeightK
   return {
     batchId: raw.batchId.slice(0, 100),
     stream: expectedStream,
-    totalBatchFeedstockKg: nonNeg(raw.totalBatchFeedstockKg, itemWeightKg, MAX_ITEM_WEIGHT_KG),
+    totalBatchFeedstockKg: Math.max(itemWeightKg, nonNeg(raw.totalBatchFeedstockKg, itemWeightKg, MAX_ITEM_WEIGHT_KG)),
     ingotWeightKg: itemWeightKg,
     ingotIndex,
     ingotCount,
