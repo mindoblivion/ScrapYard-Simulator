@@ -768,26 +768,19 @@ function positiveVec3(value: unknown): [number, number, number] | null {
 }
 
 function sanitizeVehicleState(raw: unknown): VehicleState | null {
-  if (
-    !isObj(raw) ||
-    typeof raw.id !== 'string' || !raw.id ||
-    typeof raw.modelName !== 'string' || !raw.modelName ||
-    !isObj(raw.seller) ||
-    !isObj(raw.inspection) ||
-    !Array.isArray(raw.components) ||
-    !isObj(raw.fluids) ||
-    !isObj(raw.shellComposition)
-  ) return null;
-  const position = vec3(raw.position);
-  if (!position) return null;
-
-  const seller = raw.seller;
+  if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const position = vec3(raw.position) ?? [0, 0, 0];
+  const seller = isObj(raw.seller) ? raw.seller : {};
+  const inspectionRaw = isObj(raw.inspection) ? raw.inspection : {};
+  const componentsRaw = Array.isArray(raw.components) ? raw.components : [];
+  const fluids = isObj(raw.fluids) ? raw.fluids : {};
+  const shell = isObj(raw.shellComposition) ? raw.shellComposition : {};
   const personality = VEHICLE_PERSONALITIES.has(String(seller.personality))
     ? seller.personality as VehicleSellerPersonality
     : 'regular_owner';
   const maxRounds = Math.floor(boundedNumber(seller.maxRounds, 1, 10, 3));
   const inspection = Object.fromEntries(VEHICLE_ZONES.map((zone) => {
-    const record = isObj(raw.inspection[zone]) ? raw.inspection[zone] as Record<string, unknown> : {};
+    const record = isObj(inspectionRaw[zone]) ? inspectionRaw[zone] as Record<string, unknown> : {};
     return [zone, {
       zone,
       label: boundedText(record.label, zone, 60),
@@ -800,7 +793,7 @@ function sanitizeVehicleState(raw: unknown): VehicleState | null {
     }];
   })) as VehicleState['inspection'];
 
-  const components = objArray<Record<string, unknown>>(raw.components)
+  const components = objArray<Record<string, unknown>>(componentsRaw)
     .filter((component) =>
       VEHICLE_COMPONENTS.has(String(component.id)) &&
       VEHICLE_STAGES.has(String(component.stage)) &&
@@ -826,8 +819,6 @@ function sanitizeVehicleState(raw: unknown): VehicleState | null {
         : {}),
     }));
 
-  const fluids = raw.fluids;
-  const shell = raw.shellComposition;
   const location = VEHICLE_LOCATIONS.has(String(raw.location))
     ? raw.location as VehicleLocation
     : 'shell_staging';
@@ -963,13 +954,15 @@ function sanitizeFoundryBatchOutput(raw: unknown): FoundryBatchOutput | null {
 }
 
 function sanitizeCrushedShellMeta(raw: unknown): CrushedVehicleShellMeta | null {
-  if (
-    !isObj(raw) ||
-    typeof raw.crushedId !== 'string' ||
-    typeof raw.vehicleId !== 'string' ||
-    !isObj(raw.recoveredBreakdown)
-  ) return null;
-  const dimensionsCm = positiveVec3(raw.dimensionsCm);
+  if (!isObj(raw)) return null;
+  const vehicleId = typeof raw.vehicleId === 'string' && raw.vehicleId
+    ? raw.vehicleId
+    : typeof raw.crushedId === 'string' && raw.crushedId ? raw.crushedId : null;
+  if (!vehicleId) return null;
+  const crushedWeightKg = nonNeg(raw.crushedWeightKg, 0, MAX_ITEM_WEIGHT_KG);
+  if (crushedWeightKg <= 0) return null;
+  const dimensionsCm = positiveVec3(raw.dimensionsCm) ?? [120, 80, 60];
+  const recoveredRaw = isObj(raw.recoveredBreakdown) ? raw.recoveredBreakdown : {};
   const outputItems = objArray<Record<string, unknown>>(raw.outputItems)
     .filter((item) =>
       typeof item.grade === 'string' &&
@@ -989,10 +982,10 @@ function sanitizeCrushedShellMeta(raw: unknown): CrushedVehicleShellMeta | null 
       partConditionPct: boundedNumber(item.partConditionPct, 0, 100, 100),
     }));
   const originalShellWeightKg = nonNeg(raw.originalShellWeightKg, 0, MAX_ITEM_WEIGHT_KG);
-  if (!dimensionsCm || !outputItems.length || originalShellWeightKg <= 0) return null;
+  if (originalShellWeightKg <= 0) return null;
   return {
-    crushedId: raw.crushedId.slice(0, 100),
-    vehicleId: raw.vehicleId.slice(0, 100),
+    crushedId: boundedText(raw.crushedId, `${vehicleId}-crushed`, 100),
+    vehicleId: vehicleId.slice(0, 100),
     modelName: boundedText(raw.modelName, 'Unknown vehicle', 100),
     vinShort: boundedText(raw.vinShort, '', 20),
     paintColor: boundedText(raw.paintColor, '#777777', 48),
@@ -1000,7 +993,7 @@ function sanitizeCrushedShellMeta(raw: unknown): CrushedVehicleShellMeta | null 
       ? raw.program as CrushedVehicleShellMeta['program']
       : 'standard_cube',
     originalShellWeightKg,
-    crushedWeightKg: Math.min(originalShellWeightKg, nonNeg(raw.crushedWeightKg, originalShellWeightKg, MAX_ITEM_WEIGHT_KG)),
+    crushedWeightKg: Math.min(originalShellWeightKg, crushedWeightKg),
     dimensionsCm,
     compressionQualityPct: boundedNumber(raw.compressionQualityPct, 0, 100, 0),
     compressionLabel: CRUSHER_COMPRESSION_LABELS.has(String(raw.compressionLabel))
@@ -1013,11 +1006,11 @@ function sanitizeCrushedShellMeta(raw: unknown): CrushedVehicleShellMeta | null 
       ? raw.contaminationType as ContaminationType
       : 'none',
     recoveredBreakdown: {
-      steelKg: nonNeg(raw.recoveredBreakdown.steelKg, 0, MAX_ITEM_WEIGHT_KG),
-      aluminumKg: nonNeg(raw.recoveredBreakdown.aluminumKg, 0, MAX_ITEM_WEIGHT_KG),
-      copperKg: nonNeg(raw.recoveredBreakdown.copperKg, 0, MAX_ITEM_WEIGHT_KG),
-      residueKg: nonNeg(raw.recoveredBreakdown.residueKg, 0, MAX_ITEM_WEIGHT_KG),
-      processLossKg: nonNeg(raw.recoveredBreakdown.processLossKg, 0, MAX_ITEM_WEIGHT_KG),
+      steelKg: nonNeg(recoveredRaw.steelKg, 0, MAX_ITEM_WEIGHT_KG),
+      aluminumKg: nonNeg(recoveredRaw.aluminumKg, 0, MAX_ITEM_WEIGHT_KG),
+      copperKg: nonNeg(recoveredRaw.copperKg, 0, MAX_ITEM_WEIGHT_KG),
+      residueKg: nonNeg(recoveredRaw.residueKg, 0, MAX_ITEM_WEIGHT_KG),
+      processLossKg: nonNeg(recoveredRaw.processLossKg, 0, MAX_ITEM_WEIGHT_KG),
     },
     outputItems,
     producedDay: Math.max(1, Math.floor(nonNeg(raw.producedDay, 1, 1e9))),
