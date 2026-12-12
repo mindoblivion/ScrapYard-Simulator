@@ -20,7 +20,7 @@ Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehi
    - `UPLOAD_CERT_SHA256` = SHA-256 fingerprint for alias `upload`; obtain it with `keytool -list -v -keystore my-upload-key.jks -alias upload` and copy the `SHA256:` value. The workflow compares both the built AAB and release APK signer fingerprints to this value and refuses to upload an artifact if either differs.
 3. Run **Actions → Android release build → Run workflow**. Leave `version_code` **blank**
    (defaults to workflow run number + 100; check that it exceeds the last Play upload) or set it explicitly higher than
-   the last upload. `version_name` blank = `1.0.0` default.
+   the last upload. `version_name` blank = `2.0` default from `gradle.properties`.
    Download the `scrapyard-release-aab-*` artifact (production-signed AAB + release APK + R8 mapping; keep all three). Use the signed release APK for physical-device acceptance; upload only the AAB to Play.
 If an AAB already exists outside Actions, do not assume it is production-signed: verify its signer with `keytool -printcert -jarfile existing.aab` and compare the SHA-256 fingerprint with the owner-confirmed upload certificate; also confirm its package ID and versionCode exceed the Play Console values. A disposable CI/rehearsal AAB must never be uploaded.
 
