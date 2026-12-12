@@ -299,6 +299,13 @@ describe('Priority Polish & Accounting Regressions', () => {
 
   it('plays queued reward toasts sequentially in the live store and clears on reset', async () => {
     useGameStore.setState({ toastMessage: null, toastKind: 'info', toastQueue: [] });
+    const previousStorage = (globalThis as { localStorage?: Storage }).localStorage;
+    const resetStorage = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (key: string) => resetStorage.get(key) ?? null,
+      setItem: (key: string, value: string) => { resetStorage.set(key, value); },
+      removeItem: (key: string) => { resetStorage.delete(key); },
+    };
     vi.useFakeTimers();
     try {
       const store = useGameStore.getState();
@@ -322,6 +329,11 @@ describe('Priority Polish & Accounting Regressions', () => {
       expect(useGameStore.getState().toastQueue).toEqual([]);
     } finally {
       vi.useRealTimers();
+      if (previousStorage === undefined) {
+        delete (globalThis as { localStorage?: unknown }).localStorage;
+      } else {
+        (globalThis as { localStorage?: unknown }).localStorage = previousStorage;
+      }
     }
   });
 

@@ -163,6 +163,26 @@ describe('storage write ordering', () => {
     expect(store.has('scrapyard_sim_fallback_v1_prev')).toBe(false);
     expect((await loadLatestSave(1))?.data.cash).toBe(1200);
   });
+
+  it('reports a failed save when both durable storage paths fail', async () => {
+    delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: () => null,
+      setItem: () => { throw new Error('storage blocked'); },
+      removeItem: () => { throw new Error('storage blocked'); },
+    };
+    expect(await saveToStorage(payloadAt('2026-12-11T12:00:00.000Z', 777), 1)).toBe(false);
+  });
+
+  it('reports slot deletion failure when storage refuses removal', async () => {
+    delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: () => 'still-present',
+      setItem: () => undefined,
+      removeItem: () => { throw new Error('storage blocked'); },
+    };
+    expect(await clearSaveSlot(1)).toBe(false);
+  });
 });
 
 describe('entitlement + streak guards', () => {

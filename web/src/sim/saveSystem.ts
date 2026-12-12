@@ -1079,49 +1079,58 @@ export function lastLoadRecoveredFromBackup(): boolean {
  * an older payload landing after a newer one, or after an erase.
  */
 let storageQueue: Promise<void> = Promise.resolve();
-function enqueueStorageOp(op: () => Promise<void>): Promise<void> {
+function enqueueStorageOp<T>(op: () => Promise<T>): Promise<T> {
   const run = storageQueue.then(op, op);
-  storageQueue = run.catch(() => undefined);
+  storageQueue = run.then(() => undefined, () => undefined);
   return run;
 }
 
 export function saveToStorage(
   payload: SavePayload,
   slot: SaveSlot = activeSlot
-): Promise<void> {
+): Promise<boolean> {
   return enqueueStorageOp(() => saveToStorageNow(payload, slot));
 }
 
+/**
+ * Returns true only when at least one durable copy was written successfully.
+ * localStorage and IndexedDB are independent fallbacks; failure of both is
+ * surfaced to the caller instead of being silently treated as a saved game.
+ */
 async function saveToStorageNow(
   payload: SavePayload,
   slot: SaveSlot
-): Promise<void> {
+): Promise<boolean> {
   const keys = slotKeys(slot);
   const serialized = JSON.stringify(payload);
+  let localOk = false;
+  let dbOk = false;
   try {
     const prev = localStorage.getItem(keys.fallback);
-    if (prev) localStorage.setItem(keys.fallbackPrev, prev);
-  } catch {
-    // Quota: the IndexedDB copies still exist
-  }
-  try {
+    if (prev) {
+      try { localStorage.setItem(keys.fallbackPrev, prev); } catch { /* previous copy is best-effort */ }
+    }
     localStorage.setItem(keys.fallback, serialized);
+    localOk = localStorage.getItem(keys.fallback) === serialized;
   } catch {
-    // Ignore localStorage quota failures
+    localOk = false;
   }
 
   let db: IDBDatabase | null = null;
   try {
     db = await openSaveDb();
-    const lastIndexRaw = localStorage.getItem(keys.activeMeta);
+    let lastIndexRaw: string | null = null;
+    try { lastIndexRaw = localStorage.getItem(keys.activeMeta); } catch { /* rotation still writes a valid copy */ }
     const nextIndex = lastIndexRaw === '0' ? 1 : 0;
     await idbPut(db, keys.rotation[nextIndex], payload);
-    localStorage.setItem(keys.activeMeta, String(nextIndex));
+    dbOk = true;
+    try { localStorage.setItem(keys.activeMeta, String(nextIndex)); } catch { /* newest-copy scan checks both rotations */ }
   } catch {
-    // localStorage fallback already persisted
+    dbOk = false;
   } finally {
     db?.close();
   }
+  return localOk || dbOk;
 }
 
 export async function loadLatestSave(slot: SaveSlot = activeSlot): Promise<SavePayload | null> {
@@ -1177,34 +1186,62 @@ export async function readSaveSlotSummary(slot: SaveSlot): Promise<SaveSlotSumma
   };
 }
 
-/** Erase one slot (both rotation copies and the fallback). */
-export function clearSaveSlot(slot: SaveSlot = activeSlot): Promise<void> {
+/** Erase one slot. True means every localStorage and IndexedDB copy is gone. */
+export function clearSaveSlot(slot: SaveSlot = activeSlot): Promise<boolean> {
   return enqueueStorageOp(() => clearSaveSlotNow(slot));
 }
 
-async function clearSaveSlotNow(slot: SaveSlot): Promise<void> {
+async function clearSaveSlotNow(slot: SaveSlot): Promise<boolean> {
   const keys = slotKeys(slot);
+  // A runtime with no localStorage API cannot contain localStorage saves.
+  // In that case the IndexedDB result alone determines whether deletion is
+  // verified (this also keeps non-browser simulation tests deterministic).
+  let localOk = false;
   try {
-    localStorage.removeItem(keys.fallback);
-    localStorage.removeItem(keys.fallbackPrev);
-    localStorage.removeItem(keys.activeMeta);
+    if (typeof localStorage === 'undefined') {
+      localOk = true;
+    } else {
+      localOk = true;
+      for (const key of [keys.fallback, keys.fallbackPrev, keys.activeMeta]) {
+        try {
+          localStorage.removeItem(key);
+          if (localStorage.getItem(key) !== null) localOk = false;
+        } catch {
+          localOk = false;
+        }
+      }
+    }
   } catch {
-    // Ignore
+    localOk = false;
   }
+
+  let dbOk = false;
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openSaveDb();
+    db = await openSaveDb();
     const tx = db.transaction(STORE_NAME, 'readwrite');
     keys.rotation.forEach((k) => tx.objectStore(STORE_NAME).delete(k));
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('IDB delete error'));
+      tx.onabort = () => reject(tx.error ?? new Error('IDB delete aborted'));
     });
-    db.close();
+    dbOk = true;
   } catch {
-    // Ignore
+    // If the browser has no IndexedDB API, this runtime cannot contain an
+    // IndexedDB save. If the API exists but opening it fails, deletion is
+    // unverified because an older database copy may still be present.
+    dbOk = typeof indexedDB === 'undefined';
+  } finally {
+    db?.close();
   }
+  return localOk && dbOk;
 }
 
-export async function clearAllSaves(): Promise<void> {
-  for (const slot of SAVE_SLOTS) await clearSaveSlot(slot);
+export async function clearAllSaves(): Promise<boolean> {
+  let allCleared = true;
+  for (const slot of SAVE_SLOTS) {
+    if (!(await clearSaveSlot(slot))) allCleared = false;
+  }
+  return allCleared;
 }
