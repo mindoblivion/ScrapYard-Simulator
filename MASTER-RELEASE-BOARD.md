@@ -16,6 +16,8 @@
 
 The linked GitHub account currently exposes seven game repositories in this release board: Scrap Yard Simulator, ScrapRush, USA Commander, Eldmere RPG, Sand & Steel, Bloomline, and Hero's Trials. The archived `123` repository is an AI Studio starter template, `Glb-files-for-military-vehicles` is an asset repository, and the privacy-policy repositories are support infrastructure, not standalone games. I did not find a repository named `Scrapyard Singularity` or `Scrap-N-Steel` in the accessible repository inventory/search; if that game lives under another owner or account, it is not included in this board yet.
 
+**Open GitHub issue audit (Dec 12, 2026):** no open issues or pull requests in Scrap Yard Simulator, ScrapRush, USA Commander, Eldmere RPG, Bloomline or Hero's Trials. Sand & Steel has only #575 (low-end performance / Play policy) and #329 (physical-device acceptance); both are correctly left open because they require real-device or Play Console evidence.
+
 ## Priority order
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
