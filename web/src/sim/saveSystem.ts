@@ -706,6 +706,51 @@ function mergeMachineState<T extends object>(initial: T, raw: unknown): T {
   return out as T;
 }
 
+function sanitizeVehicleHistory(raw: unknown): VehicleTransactionRecord[] {
+  const personalities = new Set(['regular_owner', 'urgent_seller', 'bargain_hunter', 'commercial_fleet']);
+  return objArray<Record<string, unknown>>(raw)
+    .filter((r) => typeof r.id === 'string' && typeof r.vehicleId === 'string')
+    .slice(0, 30)
+    .map((r) => {
+      const outcome = r.outcome === 'rejected' ? 'rejected' : 'purchased';
+      const purchasePrice = nonNeg(r.purchasePrice, 0, MAX_CASH);
+      const estimatedRecoveryValue = nonNeg(r.estimatedRecoveryValue, 0, MAX_CASH);
+      const dismantlingExpenses = nonNeg(r.dismantlingExpenses, 0, MAX_CASH);
+      const disposalExpenses = nonNeg(r.disposalExpenses, 0, MAX_CASH);
+      const crushingExpenses = nonNeg(r.crushingExpenses, 0, MAX_CASH);
+      const revenueFromSoldParts = nonNeg(r.revenueFromSoldParts, 0, MAX_CASH);
+      const realizedProfit = fin(
+        r.realizedProfit,
+        outcome === 'purchased'
+          ? revenueFromSoldParts - purchasePrice - dismantlingExpenses - disposalExpenses - crushingExpenses
+          : 0,
+      );
+      return {
+        ...r,
+        id: r.id as string,
+        vehicleId: r.vehicleId as string,
+        dayNumber: Math.max(1, Math.floor(nonNeg(r.dayNumber, 1, 1e9))),
+        modelName: typeof r.modelName === 'string' ? r.modelName : 'Unknown vehicle',
+        sellerName: typeof r.sellerName === 'string' ? r.sellerName : 'Unknown seller',
+        personality: (personalities.has(String(r.personality)) ? r.personality : 'regular_owner') as VehicleTransactionRecord['personality'],
+        overallConditionPct: Math.max(0, Math.min(100, fin(r.overallConditionPct, 0))),
+        purchasePrice,
+        estimatedRecoveryValue,
+        dismantlingExpenses,
+        disposalExpenses,
+        recoveredPartsCount: Math.floor(nonNeg(r.recoveredPartsCount, 0, 1e6)),
+        revenueFromSoldParts,
+        projectedProfit: fin(r.projectedProfit, 0),
+        realizedProfit,
+        outcome,
+        shellCompleted: r.shellCompleted === true,
+        crushingExpenses,
+        crushedCompleted: r.crushedCompleted === true,
+        shellRecoveredKg: nonNeg(r.shellRecoveredKg, 0, MAX_ITEM_WEIGHT_KG),
+      } as VehicleTransactionRecord;
+    });
+}
+
 function sanitizeItems(raw: unknown): ScrapItemState[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -815,7 +860,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
       ...s,
       position: vec3(s.position) ?? [0, 0, 0],
     })) as SaveDataV11['stagedShells'],
-    vehicleHistory: objArray(d.vehicleHistory),
+    vehicleHistory: sanitizeVehicleHistory(d.vehicleHistory),
     vehicleCrusher: crusher,
     forklift: mergeMachineState(createInitialForkliftState(), d.forklift),
     foundry: mergeMachineState(createInitialFoundryState(), d.foundry),
