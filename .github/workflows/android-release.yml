@@ -196,6 +196,8 @@ jobs:
       - name: Verify AAB signature, production upload certificate + 16 KB page-size alignment
         env:
           EXPECTED_CERT: ${{ secrets.UPLOAD_CERT_SHA256 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           aab=$(ls app/build/outputs/bundle/release/*.aab)
@@ -215,7 +217,25 @@ jobs:
           apk=$(ls app/build/outputs/apk/release/*.apk)
           test -s "$apk"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
+          test -x "$ZIPALIGN"
+          # Gradle signs before zip alignment. Align native-library ZIP entries to 16 KB,
+          # then re-sign with the same production or throwaway key before verifying the artifact.
+          "$ZIPALIGN" -P 16 -f 4 "$apk" "$RUNNER_TEMP/release-aligned.apk"
+          if [ "$USE_PRODUCTION_KEY" = "true" ]; then
+            signing_keystore="$RUNNER_TEMP/upload-key.jks"
+            signing_store_password="$STORE_PASSWORD"
+            signing_key_password="$KEY_PASSWORD"
+          else
+            signing_keystore="$RUNNER_TEMP/throwaway.jks"
+            signing_store_password="throwaway"
+            signing_key_password="throwaway"
+          fi
+          "$APKSIGNER" sign --ks "$signing_keystore" --ks-pass "pass:$signing_store_password" \
+            --key-pass "pass:$signing_key_password" --ks-key-alias upload \
+            --out "$RUNNER_TEMP/release-aligned-signed.apk" "$RUNNER_TEMP/release-aligned.apk"
+          mv "$RUNNER_TEMP/release-aligned-signed.apk" "$apk"
           "$APKSIGNER" verify --verbose "$apk"
           python3 scripts/check_16kb.py "$apk"
           if [ "$USE_PRODUCTION_KEY" = "true" ]; then
