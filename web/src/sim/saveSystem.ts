@@ -1231,7 +1231,7 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
 export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   if (!isObj(data) || typeof data.cash !== 'number' || !Number.isFinite(data.cash)) return null;
   const d = scrubNonFinite(data) as SaveDataV11;
-  const items = sanitizeItems(d.items);
+  let items = sanitizeItems(d.items);
   const itemIds = new Set(items.map((i) => i.id));
   const upgradesRaw = isObj(d.upgrades) ? (d.upgrades as unknown as Record<string, unknown>) : {};
   const upgrades = { ...createInitialUpgrades() } as unknown as Record<string, number>;
@@ -1258,7 +1258,28 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   crusher.totalShellsCrushed = Math.floor(nonNeg(crusher.totalShellsCrushed));
   crusher.totalCrushedKg = nonNeg(crusher.totalCrushedKg);
   crusher.totalEnergyCostPaid = nonNeg(crusher.totalEnergyCostPaid);
-  crusher.totalDisposalCostPaid = nonNeg(crusher.totalDisposalCostPaid);
+  crusher.totalDisposalCostPaid = nonNeg(crusher.totalDisposalCostPaid, 0, MAX_CASH);
+  crusher.position = vec3(crusher.position) ?? createInitialVehicleCrusherState().position;
+  crusher.platformLocked = crusher.platformLocked === true;
+  crusher.guardsClosed = crusher.guardsClosed === true;
+  crusher.dischargeOpen = crusher.dischargeOpen === true;
+  crusher.hydraulicPowerOn = crusher.hydraulicPowerOn === true;
+  crusher.faultReason = typeof crusher.faultReason === 'string' ? crusher.faultReason.slice(0, 200) : null;
+  crusher.loadedShell = sanitizeVehicleState(d.vehicleCrusher?.loadedShell);
+  crusher.transportingShell = sanitizeVehicleState(d.vehicleCrusher?.transportingShell);
+  crusher.uncollectedOutput = sanitizeCrushedShellMeta(d.vehicleCrusher?.uncollectedOutput);
+  if (crusher.loadedShell && crusher.transportingShell) crusher.transportingShell = null;
+  if (!crusher.loadedShell && ['compressing', 'compressed', 'retracting'].includes(crusher.cyclePhase)) {
+    crusher.cyclePhase = 'idle';
+    crusher.crushProgress = 0;
+    crusher.currentPressurePsi = 0;
+    crusher.hydraulicPowerOn = false;
+  }
+  if (!crusher.transportingShell && crusher.cyclePhase === 'loading') {
+    crusher.cyclePhase = 'idle';
+    crusher.transportProgress = 0;
+    crusher.platformLocked = false;
+  }
   const dailyRaw = isObj(d.dailyStats) ? (d.dailyStats as unknown as Record<string, unknown>) : {};
   const dailyStats = { ...createEmptyDailyStats() } as unknown as Record<string, number>;
   for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k]);
@@ -1290,11 +1311,66 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
 
   const baler = mergeMachineState(createInitialHydraulicBalerState(), d.hydraulicBaler);
   baler.loadedItems = sanitizeMachineLoadItems(d.hydraulicBaler?.loadedItems, new Set(['aluminum_can', 'aluminum_sheet'])) as unknown as HydraulicBalerState['loadedItems'];
+  baler.uncollectedBale = sanitizeFinishedBaleMeta(d.hydraulicBaler?.uncollectedBale);
+  baler.position = vec3(baler.position) ?? createInitialHydraulicBalerState().position;
+  baler.conditionPct = boundedNumber(baler.conditionPct, 0, 100, 100);
+  if (!['open', 'closed'].includes(baler.doorState)) baler.doorState = 'open';
+  if (!['retracted', 'extending', 'compressed', 'retracting'].includes(baler.ramPhase)) baler.ramPhase = 'retracted';
+  if (![1800, 2400, 3000].includes(baler.targetPressurePsi)) baler.targetPressurePsi = 2400;
+  if (!['none', 'estop', 'door_interlock', 'overpressure', 'overload', 'jam', 'hydraulic_low'].includes(baler.faultState)) baler.faultState = 'none';
+  baler.faultReason = typeof baler.faultReason === 'string' ? baler.faultReason.slice(0, 200) : null;
+  baler.doorLocked = baler.doorLocked === true;
+  baler.hydraulicPowerOn = baler.hydraulicPowerOn === true;
+  baler.dischargeOpen = baler.dischargeOpen === true;
+  baler.currentPressurePsi = nonNeg(baler.currentPressurePsi, 0, 5000);
+  baler.ramPosition = boundedNumber(baler.ramPosition, 0, 1, 0);
+  baler.jamClearedCount = Math.floor(nonNeg(baler.jamClearedCount, 0, 1e9));
+  baler.totalBalesProduced = Math.floor(nonNeg(baler.totalBalesProduced, 0, 1e9));
+  baler.totalBaledKg = nonNeg(baler.totalBaledKg, 0, MAX_ITEM_WEIGHT_KG);
+  baler.totalPowerCostPaid = nonNeg(baler.totalPowerCostPaid, 0, MAX_CASH);
+  if (!baler.uncollectedBale && baler.ramPhase === 'compressed') {
+    baler.ramPhase = 'retracted';
+    baler.ramPosition = 0;
+    baler.dischargeOpen = false;
+  }
+
   const foundry = mergeMachineState(createInitialFoundryState(), d.foundry);
   foundry.loadedItems = sanitizeMachineLoadItems(
     d.foundry?.loadedItems,
     new Set(['bare_bright_copper', 'copper_pipe', 'aluminum_bale', 'aluminum_sheet', 'aluminum_can'])
   ) as unknown as FoundryState['loadedItems'];
+  foundry.activeBatchOutput = sanitizeFoundryBatchOutput(d.foundry?.activeBatchOutput);
+  foundry.stream = FOUNDRY_STREAMS.has(String(foundry.stream)) ? foundry.stream : null;
+  if (!['idle', 'charging', 'heating', 'molten_ready', 'pouring', 'cooling', 'ingots_ready'].includes(foundry.cyclePhase)) foundry.cyclePhase = 'idle';
+  if (!['none', 'estop', 'hatch_interlock', 'overtemp', 'heating_interrupted', 'casting_unavailable', 'cooling_incomplete', 'low_utility', 'wear_lockout'].includes(foundry.faultState)) foundry.faultState = 'none';
+  foundry.faultReason = typeof foundry.faultReason === 'string' ? foundry.faultReason.slice(0, 200) : null;
+  foundry.hatchOpen = foundry.hatchOpen === true;
+  foundry.doorLocked = foundry.doorLocked === true;
+  foundry.powerOn = foundry.powerOn === true;
+  foundry.temperatureC = boundedNumber(foundry.temperatureC, 0, 2500, 0);
+  foundry.targetTempC = boundedNumber(foundry.targetTempC, 0, 2500, 0);
+  foundry.phaseProgress = boundedNumber(foundry.phaseProgress, 0, 1, 0);
+  foundry.currentBatchCostPaid = nonNeg(foundry.currentBatchCostPaid, 0, MAX_CASH);
+  foundry.uncollectedResidueKg = nonNeg(foundry.uncollectedResidueKg, 0, MAX_ITEM_WEIGHT_KG);
+  foundry.conditionPct = boundedNumber(foundry.conditionPct, 0, 100, 100);
+  foundry.totalBatchesCompleted = Math.floor(nonNeg(foundry.totalBatchesCompleted, 0, 1e9));
+  foundry.totalCopperIngotsKg = nonNeg(foundry.totalCopperIngotsKg, 0, MAX_ITEM_WEIGHT_KG);
+  foundry.totalAluminumIngotsKg = nonNeg(foundry.totalAluminumIngotsKg, 0, MAX_ITEM_WEIGHT_KG);
+  foundry.totalResidueKg = nonNeg(foundry.totalResidueKg, 0, MAX_ITEM_WEIGHT_KG);
+  foundry.totalOperatingCostPaid = nonNeg(foundry.totalOperatingCostPaid, 0, MAX_CASH);
+  if (!foundry.activeBatchOutput && foundry.cyclePhase === 'ingots_ready') {
+    foundry.cyclePhase = 'idle';
+    foundry.phaseProgress = 0;
+    foundry.powerOn = false;
+  }
+
+  const forklift = sanitizeForkliftState(d.forklift, items);
+  const carriedItemIds = new Set(forklift.carriedLoad?.itemIds ?? []);
+  items = items.map((item) =>
+    item.zone === 'forklift_forks' && !carriedItemIds.has(item.id)
+      ? { ...item, zone: 'yard', position: [forklift.position[0] + 0.8, 0.16, forklift.position[2] + 0.8] }
+      : item
+  );
 
   const clean: SaveDataV11 = {
     ...d,
@@ -1319,17 +1395,14 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     purchaseHistory: objArray(d.purchaseHistory),
     wireStripper,
     hydraulicBaler: baler,
-    activeVehicle: isObj(d.activeVehicle)
-      ? { ...d.activeVehicle, position: vec3(d.activeVehicle.position) ?? [0, 0, 0] }
-      : null,
+    activeVehicle: sanitizeVehicleState(d.activeVehicle),
     dismantlingJob: isObj(d.dismantlingJob) ? d.dismantlingJob : null,
-    stagedShells: objArray<Record<string, unknown>>(d.stagedShells).map((s) => ({
-      ...s,
-      position: vec3(s.position) ?? [0, 0, 0],
-    })) as SaveDataV11['stagedShells'],
+    stagedShells: objArray<Record<string, unknown>>(d.stagedShells)
+      .map((shell) => sanitizeVehicleState(shell))
+      .filter((shell): shell is VehicleState => shell !== null),
     vehicleHistory: sanitizeVehicleHistory(d.vehicleHistory),
     vehicleCrusher: crusher,
-    forklift: mergeMachineState(createInitialForkliftState(), d.forklift),
+    forklift,
     foundry,
     upgrades: upgrades as unknown as UpgradeLevels,
     contracts: objArray<Record<string, unknown>>(d.contracts)
