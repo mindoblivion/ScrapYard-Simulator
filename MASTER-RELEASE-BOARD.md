@@ -91,7 +91,7 @@ Engineering:
 - [x] Debug APK and minified release rehearsal APK/AAB built.
 - [x] Rehearsal signing and 16 KB native alignment passed.
 - [x] Production-key workflow added with signer-fingerprint gate.
-- [ ] Export the existing 1024×500 Canva feature graphic as PNG and commit to `store-assets/feature-graphic-1024x500.png`. Latest design: [ScrapRush Google Play feature graphic](https://www.canva.com/d/aqJ7gH4LFRpWDPQ) (design ID `DAHdhk7yNPw`, 1024×500). Export remains an owner-side action because the connected Canva tools do not expose a file-export/download operation.
+- [ ] Export the existing 1024×500 Canva feature graphic as PNG and commit to `store-assets/feature-graphic-1024x500.png`. Latest design: [ScrapRush Google Play feature graphic](https://www.canva.com/d/osvlL2cqY3qQXHE) (design ID `DAHdhk7yNPw`, 1024×500). Export remains an owner-side action because the connected Canva tools do not expose a file-export/download operation.
 - [ ] Configure production signing secrets only after verifying the original upload key/listing relationship.
 - [ ] Build and verify the real production-key AAB.
 
