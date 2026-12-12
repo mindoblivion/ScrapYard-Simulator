@@ -99,8 +99,8 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
 describe('vehicle save round trips', () => {
   it('preserves vehicle ownership, staged shells, crusher output and profit history', () => {
     const data = baseData({
-      activeVehicle: { id: 'vehicle-active-sentinel', modelName: 'Active test vehicle' } as never,
-      stagedShells: [{ id: 'vehicle-staged-sentinel', modelName: 'Staged test shell' }] as never,
+      activeVehicle: { id: 'vehicle-active-sentinel', modelName: 'Active test vehicle', position: [0, 0, 0] } as never,
+      stagedShells: [{ id: 'vehicle-staged-sentinel', modelName: 'Staged test shell', position: [1, 0, 1] }] as never,
       vehicleHistory: [{
         vehicleId: 'vehicle-history-sentinel',
         purchasePrice: 1250,
