@@ -147,7 +147,7 @@ describe('nested machine save sanitizing', () => {
       ...data.vehicleCrusher,
       cyclePhase: 'compressing',
       loadedShell: {
-        id: 'bad-vehicle',
+        id: 42,
         modelName: 'Broken shell',
         position: [0, 0, 0],
         seller: null,
