@@ -1772,9 +1772,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         pauseMenuOpen: false,
         playerTeleportSeq: get().playerTeleportSeq + 1,
       });
-      await get().persistNow();
-      get().showToast('Save imported successfully');
-      return true;
+      const persisted = await get().persistNow();
+      get().showToast(
+        persisted
+          ? 'Save imported successfully'
+          : 'Save imported into this session, but could not be saved to device storage. Export a backup before closing.'
+      );
+      return persisted;
     } catch {
       get().showToast('Could not parse save JSON');
       return false;
