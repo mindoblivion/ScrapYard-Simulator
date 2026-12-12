@@ -30,6 +30,8 @@ Official guidance:
 - https://developer.android.com/privacy-and-security/declare-data-use#financial-info
 - https://support.google.com/googleplay/android-developer/answer/10787469
 
+This review is separate from the Play Console **Financial features** declaration: the app offers no banking, lending, investment, insurance, or other financial service; its fictional in-game economy and one-time digital unlock do not make it a financial-services app.
+
 If Play Console requires Purchase history to be declared, use **Financial info → Purchase history**
 with purpose **App functionality**; confirm whether it is collected/shared according to the actual
 Billing Library behavior. Do not claim user payment information (card/bank account), which the app never
