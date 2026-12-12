@@ -749,6 +749,57 @@ function stringArray(raw: unknown): string[] | undefined {
  * when the yard itself is unrecoverable (non-finite cash); everything else
  * falls back to a safe default so one bad field cannot brick the save.
  */
+function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
+  if (!isObj(raw)) return null;
+  const n = (value: unknown, fallback = 0) => fin(value, fallback);
+  const optionalN = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  const forecast = objArray<Record<string, unknown>>(raw.forecast)
+    .filter((f) => typeof f.grade === 'string' && GRADE_IDS.has(f.grade))
+    .map((f) => ({
+      grade: f.grade as MetalGradeId,
+      deltaPct: fin(f.deltaPct, 0),
+      headline: typeof f.headline === 'string' ? f.headline.slice(0, 160) : '',
+    }));
+  const quota = Array.isArray(raw.quotaTargets) && raw.quotaTargets.length === 3
+    ? raw.quotaTargets.map((v) => Math.max(0, fin(v, 0))) as [number, number, number]
+    : undefined;
+  const newYardRanks = objArray<Record<string, unknown>>(raw.newYardRanks)
+    .filter((r) => typeof r.title === 'string')
+    .map((r) => ({
+      title: (r.title as string).slice(0, 80),
+      rewardCash: nonNeg(r.rewardCash, 0, MAX_CASH),
+    }));
+  return {
+    dayCompleted: Math.max(1, Math.floor(fin(raw.dayCompleted, 1))),
+    grossSales: n(raw.grossSales),
+    scrapPurchases: n(raw.scrapPurchases),
+    vehiclePurchases: n(raw.vehiclePurchases),
+    operatingExpenses: n(raw.operatingExpenses),
+    capitalInvestments: optionalN(raw.capitalInvestments),
+    upkeepCharged: n(raw.upkeepCharged),
+    netProfit: n(raw.netProfit),
+    kgSold: nonNeg(raw.kgSold),
+    contractsCompleted: Math.floor(nonNeg(raw.contractsCompleted)),
+    salesCount: optionalN(raw.salesCount),
+    xpEarnedShift: optionalN(raw.xpEarnedShift),
+    dailyJobsCompleted: optionalN(raw.dailyJobsCompleted),
+    dailyJobsTotal: optionalN(raw.dailyJobsTotal),
+    stars: optionalN(raw.stars) === undefined ? undefined : Math.max(0, Math.min(3, Math.floor(raw.stars as number))),
+    quotaTargets: quota,
+    shiftBonusCash: optionalN(raw.shiftBonusCash),
+    yardRankTitle: typeof raw.yardRankTitle === 'string' ? raw.yardRankTitle.slice(0, 80) : undefined,
+    totalStars: optionalN(raw.totalStars),
+    nextRankTitle: typeof raw.nextRankTitle === 'string' ? raw.nextRankTitle.slice(0, 80) : null,
+    nextRankStars: optionalN(raw.nextRankStars) ?? null,
+    newYardRanks,
+    profitableStreak: optionalN(raw.profitableStreak),
+    bestShiftProfit: optionalN(raw.bestShiftProfit),
+    isNewBestProfit: raw.isNewBestProfit === true,
+    forecast,
+  };
+}
+
 export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   if (!isObj(data) || typeof data.cash !== 'number' || !Number.isFinite(data.cash)) return null;
   const d = scrubNonFinite(data) as SaveDataV11;
@@ -818,6 +869,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     marketForecast: objArray<Record<string, unknown>>(d.marketForecast)
       .filter((f) => typeof f.grade === 'string' && GRADE_IDS.has(f.grade))
       .map((f) => ({ ...f, deltaPct: fin(f.deltaPct, 0) })) as SaveDataV11['marketForecast'],
+    endOfDaySummary: sanitizeEndOfDaySummary(d.endOfDaySummary),
     shiftGuideDismissed: d.shiftGuideDismissed === true,
     guideRewardsClaimed: stringArray(d.guideRewardsClaimed),
     guideFlags: stringArray(d.guideFlags),
