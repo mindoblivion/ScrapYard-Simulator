@@ -4,6 +4,8 @@ Candidate: record the exact release artifact versionName/versionCode from the An
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
 
+Latest disposable release rehearsal passed: [GitHub Actions run 49040487086](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49040487086). Download the `scrapyard-release-rehearsal-NOT-FOR-PLAY-*` APK artifact for device QA only; it is not signed with the production upload key.
+
 ## Install and identify the build
 
 - [ ] Run **Actions → Android release build** from `main`.
