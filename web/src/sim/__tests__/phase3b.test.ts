@@ -14,6 +14,7 @@ import {
 } from '../vehicleCrusher';
 import { generateIncomingVehicle, computeRemainingShellState, type VehicleState } from '../vehicles';
 import { FOUNDRY_CONFIG, calculateSmeltPreview, getFoundryTemperatureProfile } from '../foundry';
+import { computeEffectiveItemResaleValue } from '../materials';
 
 function createTestStrippedShell(seed = 100): VehicleState {
   const mults = useGameStore.getState().marketMultipliers;
@@ -166,19 +167,44 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
     expect(finishedCrusher.uncollectedOutput?.compressionLabel).toBeDefined();
   });
 
-  it('enforces atomic separation of crushed shells into sorted metals and ASR residue preventing double-selling', () => {
+  it('preserves quality when crusher output is separated and sold', () => {
     const mults = useGameStore.getState().marketMultipliers;
     const shell = createTestStrippedShell(333);
-
     const outcome = calculateCrusherOutcome(shell, 'standard_cube', 100);
     const valuation = estimateCrushedShellValues(outcome, mults);
     expect(valuation.estimatedSeparatedValue).toBeGreaterThan(0);
     expect(valuation.estimatedCubeValue).toBeGreaterThan(0);
 
-    // Test output item grades
-    const grades = outcome.outputItems.map((i) => i.grade);
-    expect(grades).toContain('ferrous_steel');
-    expect(grades).toContain('shred_residue');
+    const expectedSeparatedValue = outcome.outputItems.reduce((sum, item) => sum + computeEffectiveItemResaleValue(
+      item.grade, item.weightKg, mults, {
+        contaminationRate: item.contaminationRate,
+        contaminationType: item.contaminationType,
+        partConditionPct: item.partConditionPct,
+        sortedBonus: item.grade !== 'shred_residue' && item.contaminationRate < 0.05,
+      }
+    ), 0);
+    expect(valuation.estimatedSeparatedValue).toBe(expectedSeparatedValue);
+
+    const currentCrusher = useGameStore.getState().vehicleCrusher;
+    useGameStore.setState({ vehicleCrusher: {
+      ...currentCrusher,
+      dischargeOpen: true,
+      uncollectedOutput: {
+        crushedId: 'crushed_test', vehicleId: shell.id, modelName: shell.modelName,
+        vinShort: shell.vinShort, paintColor: shell.paintColor, program: 'standard_cube',
+        originalShellWeightKg: outcome.originalWeightKg, crushedWeightKg: outcome.crushedWeightKg,
+        dimensionsCm: outcome.dimensionsCm, compressionQualityPct: outcome.compressionQualityPct,
+        compressionLabel: outcome.compressionLabel, energyCostPaid: outcome.energyCost,
+        residueDisposalFeePaid: outcome.residueDisposalFee, contaminationRate: outcome.contaminationRate,
+        contaminationType: outcome.contaminationType, recoveredBreakdown: outcome.recoveredBreakdown,
+        outputItems: outcome.outputItems, producedDay: 1,
+        estimatedCubeValue: valuation.estimatedCubeValue, estimatedSeparatedValue: valuation.estimatedSeparatedValue,
+      },
+    }});
+    expect(useGameStore.getState().separateCrushedShellOutput()).toBe(true);
+    const separated = useGameStore.getState().items.filter(item => item.sourceVehicleId === shell.id);
+    expect(separated).toHaveLength(outcome.outputItems.length);
+    expect(separated.map(item => item.partConditionPct)).toEqual(outcome.outputItems.map(item => item.partConditionPct));
   });
 
   it('migrates save schema v5 to v6 losslessly and verifies checksums', () => {
