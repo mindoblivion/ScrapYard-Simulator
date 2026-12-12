@@ -18,7 +18,7 @@
 |---:|---|---|---|---|---|
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Main CI passed; PR #64 merged | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Four harnesses, Android build and rehearsal AAB/16 KB gates passed | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
-| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Main CI passed at 7620b105 | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
+| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Native Gradle release gates added; run 48988597130 pending | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; test debt | 🟠 CI green, but extra/unwired tests and combat test gaps need reconciliation | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed; Android/device acceptance still open | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | Native Android game; release automation gap | 🔴 No GitHub Actions workflow found; add CI and validate game loop | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
@@ -85,8 +85,9 @@ Play Console:
 
 ### Priority 3 — USA Commander
 
-- [ ] Re-audit current CI, package ID, manifest permissions, release workflow and store package.
-- [ ] Fix any source/test/build issues discovered.
+- [x] Re-audit current CI, package ID, manifest permissions, release workflow and store package.
+- [x] Fix CI gap: CI now runs Capacitor sync, Android unit tests, release lint, debug APK and release AAB build, and checks Firebase is absent from Android assets.
+- [ ] Confirm new native Android CI run 48988597130 passes; fix any failures.
 - [ ] Build production-key AAB and verify signer.
 - [ ] Complete device acceptance: mission flow, controls, vehicle damage/repair, saves, performance and lifecycle.
 - [ ] Complete listing, declarations, assets, testing and rollout.
@@ -145,5 +146,6 @@ A game cannot be marked upload-ready until all are true:
 |---|---|---|---|
 | 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699 | All release harnesses/build/signature/alignment checks passed; rehearsal key only |
+| 2026-12-12 | USA Commander | Commit 904049b7 adds Capacitor sync, Firebase-offline bundle assertion, Gradle unit tests/lint, debug APK and release AAB to CI | Run 48988597130 queued at board update |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
