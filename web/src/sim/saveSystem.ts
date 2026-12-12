@@ -1225,7 +1225,7 @@ function sanitizeCustomerDeliveryState(raw: unknown): CustomerDeliveryState | nu
       ? null
       : nonNeg(value, 0, MAX_CASH);
   return {
-    id: raw.id.slice(0, 100),
+    id: raw.id,
     name: boundedText(raw.name, 'Customer', 80),
     personality: raw.personality as CustomerDeliveryState['personality'],
     personalityLabel: boundedText(raw.personalityLabel, 'Customer', 80),
