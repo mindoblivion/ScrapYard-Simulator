@@ -20,7 +20,7 @@
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 web + native CI passed; ephemeral AAB signer and offline manifest verified (run 48991165725) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 48991173689 passed full `test:all` and smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
-| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟠 Node24 action-upgrade verification run 48991250721 queued; prior main environment gate passed | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
+| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟠 Node24 run 48991250721 passed typecheck and Biome; unit/surface, collision, combat and production-build checks are running | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 Debug key and Robolectric/JDK21 issues fixed; Node24 action-upgrade run 48991057335 is building release APK/AAB and checking 16 KB alignment | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
 
@@ -115,7 +115,8 @@ Play Console:
 - [x] Reconcile the stale 2026-11-20 state snapshot with current main; the old release/colosseum-60d branch is absent from current branch refs, so main is the only active release source.
 - [x] Point Android device acceptance at authoritative `main`; document that the old release branch no longer exists.
 - [x] Confirm current environment gate run 48988775027 passed.
-- [x] Branch audit: the old release/colosseum-60d ref is absent; all finishing-* branches are fully behind main; fix/colosseum-entry-flow is 18 ahead / 15 behind but its Colosseum routing, door panel and tests are byte-for-byte present in main; the city-camera branch is 761 commits behind and its old scene implementation is superseded. No merge candidate remains.
+- [x] Branch audit: the old release/colosseum-60d ref is absent; all finishing-* branches are fully behind main; fix/colosseum-entry-flow is 18 ahead / 15 behind but its Colosseum routing, door panel and tests are already present in main; the city-camera branch is 761 commits behind and its old scene implementation is superseded. No merge candidate remains.
+- [x] Node24 action-upgrade run 48991250721 passed typecheck and Biome; remaining suites and production build are running.
 - [ ] Keep release scope to the playable Colosseum vertical slice; do not make unbuilt roadmap features release blockers.
 - [ ] Complete Android rehearsal and physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
