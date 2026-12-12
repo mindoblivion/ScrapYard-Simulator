@@ -31,6 +31,21 @@ def elf_load_aligns(data):
             aligns.append(struct.unpack_from(endian + align_fmt, data, off + align_off)[0])
     return aligns
 
+def local_data_offset(archive_path, info):
+    # ZIP alignment padding is stored in the *local* file header extra field.
+    # zipfile.ZipInfo.extra is the central-directory extra field and may not
+    # include that padding, so using it here falsely reports aligned .so files.
+    with open(archive_path, "rb") as raw:
+        raw.seek(info.header_offset)
+        header = raw.read(30)
+    if len(header) != 30:
+        raise ValueError(f"{info.filename}: truncated local ZIP header")
+    fields = struct.unpack("<IHHHHHIIIHH", header)
+    signature, name_len, extra_len = fields[0], fields[-2], fields[-1]
+    if signature != 0x04034B50:
+        raise ValueError(f"{info.filename}: invalid local ZIP header signature")
+    return info.header_offset + 30 + name_len + extra_len
+
 def main(path):
     fails = []
     with zipfile.ZipFile(path) as z:
@@ -47,8 +62,9 @@ def main(path):
             if bad:
                 fails.append(f"{info.filename}: PT_LOAD p_align {bad} < {PAGE}")
             if info.compress_type == zipfile.ZIP_STORED:
-                # data offset = header offset + 30 + name + extra
-                data_off = info.header_offset + 30 + len(info.filename.encode()) + len(info.extra)
+                # Use the actual local-header name/extra lengths; zipfile's
+                # info.extra describes the central directory, not local padding.
+                data_off = local_data_offset(path, info)
                 if data_off % PAGE:
                     fails.append(f"{info.filename}: stored at unaligned zip offset {data_off}")
             print(f"{info.filename}: PT_LOAD aligns={aligns}")
