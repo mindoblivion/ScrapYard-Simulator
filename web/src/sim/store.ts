@@ -545,7 +545,7 @@ export interface GameState {
   persistNow: () => Promise<boolean>;
   exportSave: () => Promise<boolean>;
   importSave: () => Promise<boolean>;
-  resetNewGame: (opts?: { eraseStored?: boolean }) => Promise<void>;
+  resetNewGame: (opts?: { eraseStored?: boolean }) => Promise<boolean>;
 
   setPlayerTransform: (pos: [number, number, number], yaw: number, pitch: number) => void;
   setCameraMode: (mode: CameraMode) => void;
@@ -1225,8 +1225,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     setActiveSaveSlot(slot);
     set({ saveSlot: slot });
     if (fresh) {
-      await clearSaveSlot(slot);
-      await get().resetNewGame();
+      const resetOk = await get().resetNewGame();
+      if (!resetOk) return false;
       set({ initialized: true, titleScreenOpen: false });
     } else {
       await get().hydrateFromSave(slot);
@@ -1787,7 +1787,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     // clock moved backwards, making the old copies look newest). Callers
     // that merely fall back to a fresh yard after a failed/absent load pass
     // eraseStored: false so a load failure never destroys stored data.
-    if (opts?.eraseStored !== false) await clearSaveSlot(get().saveSlot);
+    if (opts?.eraseStored !== false) {
+      const cleared = await clearSaveSlot(get().saveSlot);
+      if (!cleared) {
+        get().showToast('Could not verify removal of all saved data. Reset was cancelled.', 'info');
+        return false;
+      }
+    }
     set({
       cash: 1200,
       reputation: 10,
@@ -1865,12 +1871,15 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
     const wasInit = get().initialized;
     set({ initialized: true });
-    await get().persistNow();
+    const saved = await get().persistNow();
     if (!wasInit) set({ initialized: false });
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = null;
     set({ toastMessage: null, toastKind: 'info', toastQueue: [] });
-    get().showToast('Started fresh Stage 1 yard');
+    get().showToast(saved
+      ? 'Started fresh Stage 1 yard'
+      : 'New yard started, but its save could not be written');
+    return true;
   },
 
   setPlayerTransform: (pos, yaw, pitch) => {
