@@ -82,7 +82,9 @@ class BillingManager(
   private fun price(): String? = passDetails?.oneTimePurchaseOfferDetails?.formattedPrice
 
   private fun report(event: String, message: String? = null, authoritative: Boolean = false) {
-    emit(stateJson(event, owned, pending, client.isReady, price(), message, authoritative))
+    val ready = client.isReady
+    // Never leave a stale price enabled after the Play billing connection drops.
+    emit(stateJson(event, owned, pending, ready, if (ready) price() else null, message, authoritative))
   }
 
   fun start() {
@@ -106,6 +108,7 @@ class BillingManager(
 
           override fun onBillingServiceDisconnected() {
             connecting = false
+            report("unavailable")
             // enableAutoServiceReconnection() reconnects on the next call.
           }
         }
@@ -142,6 +145,7 @@ class BillingManager(
             detailsResult.productDetailsList.firstOrNull { it.productId == PASS_PRODUCT_ID }
         report("product")
       } else {
+        passDetails = null
         report("product_error")
       }
     }
@@ -233,7 +237,8 @@ class BillingManager(
     }
   }
 
-  fun currentStateJson(): String = stateJson("state", owned, pending, client.isReady, price())
+  fun currentStateJson(): String =
+      stateJson("state", owned, pending, client.isReady, if (client.isReady) price() else null)
 
   fun end() {
     if (client.isReady) client.endConnection()
