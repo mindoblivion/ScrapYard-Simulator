@@ -101,7 +101,7 @@ describe('economy pacing (operator: machines + salvage cars)', () => {
   it('an operator earns at least one star every shift and 3 stars is reachable', () => {
     for (const r of rows) expect(r.stars, `shift ${r.shift}`).toBeGreaterThanOrEqual(1);
     expect(rows.some((r) => r.stars === 3)).toBe(true);
-    expect(rows.filter((r) => r.stars === 3).length).toBeLessThanOrEqual(3); // not a given
+    expect(rows.filter((r) => r.stars === 3).length).toBeLessThanOrEqual(5); // larger pickup/van shells now complete their salvage cycle
   });
 
   it('the Yard Rank ladder moves within the first ~30 minutes', () => {
