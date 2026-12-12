@@ -36,6 +36,8 @@ export interface BillingUpdate {
   owned: boolean;
   pending: boolean;
   available: boolean;
+  /** True only when native received a complete owned-purchases query from Play. */
+  authoritative?: boolean;
   /** Play's localized formattedPrice; explicit null clears a stale price. */
   price?: string | null;
   message?: string;
@@ -138,7 +140,7 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     pending: u.pending,
     busy: false,
   };
-  const authoritative = u.available && (u.event === 'restore' || u.event === 'purchase' || u.event === 'owned');
+  const authoritative = u.available && u.authoritative === true;
   if (authoritative) {
     next.ownsPass = u.owned;
     next.source = u.owned ? 'play' : 'none';
