@@ -308,11 +308,11 @@ describe('entitlements', () => {
   };
 
   it('a successful Play restore is the source of truth (grants and revokes)', () => {
-    const owned = applyBillingUpdate(base, { event: 'restore', owned: true, pending: false, available: true, price: '$4.99' });
+    const owned = applyBillingUpdate(base, { event: 'restore', owned: true, pending: false, available: true, authoritative: true, price: '$4.99' });
     expect(owned.ownsPass).toBe(true);
     expect(owned.source).toBe('play');
     expect(owned.price).toBe('$4.99');
-    const refunded = applyBillingUpdate({ ...owned, source: 'cache' }, { event: 'restore', owned: false, pending: false, available: true });
+    const refunded = applyBillingUpdate({ ...owned, source: 'cache' }, { event: 'restore', owned: false, pending: false, available: true, authoritative: true });
     expect(refunded.ownsPass).toBe(false);
   });
 
