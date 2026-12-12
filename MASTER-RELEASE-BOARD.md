@@ -20,7 +20,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
-| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Latest Node24 CI run 49010838246 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
+| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Previous Node24 CI run 49010838246 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests; latest workflow-comment validation run 49011532375 is in progress | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 web + native CI passed; ephemeral AAB signer and offline manifest verified (run 48991165725) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 49011283341 passed full `test:all` and smoke after release/device documentation refresh | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
@@ -34,7 +34,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
 **Current main:** PR #64 merged; subsequent release-board/checklist documentation commits are on main  
-**Latest verified CI:** [run 48987172138](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/48987172138)
+**Latest completed CI:** [run 49010838246](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49010838246); newer run 49011532375 is verifying the final workflow header-only change.
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
@@ -62,7 +62,7 @@ Physical-device — owner acceptance:
 - [ ] Review Play pre-launch report after first track upload.
 
 Play Console — owner/console:
-- [ ] Confirm upload key custody and configure all three GitHub Actions secrets.
+- [ ] Confirm upload key custody and configure all four GitHub Actions secrets (`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`, `UPLOAD_CERT_SHA256`).
 - [ ] Create app/listing and complete declarations from `play/`.
 - [ ] Create/activate `yard_owner_pass` at USD 4.99; add license testers.
 - [ ] Upload production-key AAB to internal/closed testing.
@@ -72,8 +72,8 @@ Play Console — owner/console:
 ### Priority 2 — ScrapRush
 
 **Repository:** `mindoblivion/ScrapRush`  
-**Current main:** `a715441e` — v1.3.6 / versionCode 23  
-**Latest verified CI:** [run 48988099699](https://github.com/mindoblivion/ScrapRush/actions/runs/48988099699)
+**Current main:** `5f805607` — v1.3.6 / versionCode 23  
+**Latest verified CI:** [run 48991156768](https://github.com/mindoblivion/ScrapRush/actions/runs/48991156768)
 
 Engineering:
 - [x] Compare stale branches `ci/scraprush-i18n-harness-and-current-version` and `fix/release-metadata-and-ci-harnesses` against main. They are 48 and 70 commits behind respectively; their unique changes are superseded CI/README/version metadata, so no cherry-pick or merge is needed.
@@ -114,7 +114,7 @@ Play Console:
 ### Priority 4 — Eldmere RPG
 
 - [x] Reconcile the previous stale test-debt warning: `save-system`, `engine-combat` and `audit-loot-progression` compile and pass in the current `test:all` gate.
-- [x] Verify current Android bundle workflow run 48991173689 and separate Playwright smoke run both passed.
+- [x] Verify current Android bundle workflow run 49011283341 and separate Playwright smoke run both passed.
 - [x] Refresh stale release/device-test docs: current CI evidence is linked; device acceptance now uses the exact workflow artifact versionCode rather than assuming the old local default 103.
 - [x] Update release documentation to match the live validated suite.
 - [x] Expand push/PR CI to run the complete `test:all` suite.
@@ -128,12 +128,12 @@ Play Console:
 - [x] Point Android device acceptance at authoritative `main`; document that the old release branch no longer exists.
 - [x] Confirm current environment gate run 48988775027 passed.
 - [x] Branch audit: the old release/colosseum-60d ref is absent; all finishing-* branches are fully behind main; fix/colosseum-entry-flow is 18 ahead / 15 behind but its Colosseum routing, door panel and tests are already present in main; the city-camera branch is 761 commits behind and its old scene implementation is superseded. No merge candidate remains.
-- [x] Node24 action-upgrade run 48991250721 passed typecheck, Biome, unit/surface, collision, combat and production-build checks.
+- [x] Node24 action-upgrade run 49011007056 passed typecheck, Biome, unit/surface, collision, combat and production-build checks, including the new hardware-tier tests.
 - [x] Re-audit open issue #575: the old DPR+CPU conjunction finding is stale; main selects Swift from either <=4 GB RAM or <=4 logical cores, independent of display density. Added tests for RAM-only, CPU-only, high-DPR-only, missing signals and explicit player override; CI run 49011007056 passed.
 - [x] Commented on issue #575 documenting the corrected detector and the still-open low-end hardware/policy gates.
 - [x] Re-read issue #329: the initial S24 install/city smoke test is complete; remaining device acceptance includes save/restart, full duel, orientation, background/resume, offline mode, sustained heat/performance, UI safe areas, creator/loading and input release checks.
 - [ ] Replace privacy-policy publisher/contact/date placeholders with verified owner details; reconcile Firebase sign-in/Drive backup/diagnostics against final dependencies and Data Safety.
-- [ ] Keep release scope to the playable Colosseum vertical slice; do not make unbuilt roadmap features release blockers.
+- [x] Keep release scope to the playable Colosseum vertical slice; unbuilt roadmap features are not release blockers.
 - [ ] Complete Android rehearsal and physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
 - [ ] Produce production-key AAB and complete store listing/declarations/assets/testing.
@@ -152,7 +152,7 @@ Play Console:
 - [x] First full CI run 48989679347 exposed missing local debug keystore; fixed by generating a disposable debug key.
 - [x] First CI failure: generate disposable debug keystore; second CI failure: Robolectric SDK 36 requires JDK 21, not JDK 17.
 - [x] Upgrade checkout/setup-java/setup-gradle/upload-artifact actions to Node 24-compatible releases.
-- [x] CI run 48991057335 completed successfully: JDK21, unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer and 16 KB alignment.
+- [x] CI run 48991057335 completed successfully: JDK21, unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer and 16 KB alignment; artifact-upload v7 verification run 49011387043 also passed.
 - [x] Upgrade Bloomline's remaining artifact-upload actions to v7; run 49011387043 passed the final action set.
 - [ ] Complete `LICENSES.md` provenance for all 7 OBJ models, both TTF fonts, biome images and launcher artwork; do not ship unverified assets.
 - [ ] Create/export Play store icon and feature graphic, then capture genuine phone screenshots from the signed build.
@@ -191,14 +191,14 @@ A game cannot be marked upload-ready until all are true:
 
 | Date | Repository | Change / evidence | Result |
 |---|---|---|---|
-| 2026-12-12 | Scrap Yard Simulator | Main CI run 49010838246; PR #64 merged; audited stale branch/PR backlog | Android + web checks passed; no open PRs or safe wholesale branch merges found |
-| 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699; compared two stale feature branches against main | All release harnesses/build/signature/alignment checks passed; branch-only changes are superseded and not merged |
+| 2026-12-12 | Scrap Yard Simulator | Main CI run 49010838246; PR #64 merged; hardened Play Billing authoritative-state handling, stale-price clearing, billing regression coverage and production signer fingerprint gate. | Run 49010838246 passed web + Android tests; workflow-comment-only run 49011532375 pending |
+| 2026-12-12 | ScrapRush | Main release rehearsal run 48991156768; compared two stale feature branches; found and linked final Canva feature graphic design. | All release harnesses/build/signature/alignment checks passed; feature-graphic export and real device screenshots remain owner actions |
 | 2026-12-12 | USA Commander | Native CI exposed JDK17 vs Capacitor8 Java21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. CI tests release signing with a disposable key and Node24 actions. | Final Node24/JDK21 CI run 48991165725 passed end-to-end |
-| 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
-| 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; verified release/colosseum-60d no longer exists; compared fix/colosseum-entry-flow, finishing branches and city-camera branch against main. | Main already contains Colosseum routing/tests; no open PRs or unmerged ready changes; run 48988775027 passed |
-| 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore, Robolectric SDK36/JDK21 mismatch and Node20 action warnings; added 16 KB native alignment gate. GitHub Pages deployment passed. | CI run 48991057335 pending; Pages run 48989526901 passed |
+| 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; corrected stale release evidence and device versionCode instructions. | Run 49011283341 passed full test:all + Playwright smoke |
+| 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; verified old release branch absent; corrected hardware-tier regression tests and issue #575. | Run 49011007056 passed typecheck, Biome, suites, collision/combat harnesses and production build; device/policy gates remain |
+| 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore and Robolectric SDK36/JDK21 mismatch; upgraded artifact upload action to v7 and added 16 KB native alignment gate. | CI run 49011387043 passed; Pages run 48989526901 passed; asset provenance/store art remain blockers |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
-| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Verified: ScrapRush 48991156768 passed; USA Commander 48991165725 passed; Eldmere 49011283341 passed. Scrap Yard Simulator 48991187675, Sand & Steel 48991250721 and Bloomline 48991057335 still running/restarting |
+| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Verified: ScrapRush 48991156768 passed; USA Commander 48991165725 passed; Eldmere 49011283341 passed; Sand & Steel 49011007056 passed; Bloomline 49011387043 passed. Scrap Yard Simulator run 49011532375 is pending |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
