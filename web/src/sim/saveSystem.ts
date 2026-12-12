@@ -761,6 +761,9 @@ const BALE_QUALITIES = new Set(['Mill Grade A', 'Standard Grade B', 'Contaminate
 const CRUSHER_PROGRAMS = new Set(['standard_cube', 'high_density_slab', 'gentle_recovery']);
 const CRUSHER_COMPRESSION_LABELS = new Set(['High-Density Slab', 'Standard Car Cube', 'Low-Compaction Bale']);
 const FORKLIFT_LOAD_TYPES = new Set(['pallet_bales', 'crushed_cube', 'scrap_container', 'ingot_pallet']);
+const CUSTOMER_PERSONALITIES = new Set(['regular', 'bargain_hunter', 'urgent_seller', 'commercial_supplier', 'unreliable_seller']);
+const CUSTOMER_STATUSES = new Set(['arriving', 'waiting', 'leaving_sold', 'leaving_rejected']);
+const PURCHASE_OUTCOMES = new Set(['purchased', 'rejected']);
 
 function boundedText(value: unknown, fallback: string, maxLength: number): string {
   return typeof value === 'string' ? value.slice(0, maxLength) : fallback;
@@ -832,7 +835,7 @@ function sanitizeVehicleState(raw: unknown): VehicleState | null {
     ? raw.variant as VehicleVariantId
     : 'sedan';
   return {
-    id: raw.id.slice(0, 100),
+    id: raw.id,
     variant,
     modelName: boundedText(raw.modelName, 'Unknown vehicle', 100),
     year: Math.floor(boundedNumber(raw.year, 1950, 2100, 2000)),
@@ -1178,6 +1181,150 @@ function sanitizePartMeta(raw: unknown): ScrapPartMeta | undefined {
   };
 }
 
+function sanitizeCustomerDeliveryState(raw: unknown): CustomerDeliveryState | null {
+  if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id ||
+      !CUSTOMER_PERSONALITIES.has(String(raw.personality)) ||
+      !CUSTOMER_STATUSES.has(String(raw.status))) return null;
+  const seen = new Set<string>();
+  const items = objArray<Record<string, unknown>>(raw.items)
+    .filter((entry) => {
+      if (typeof entry.itemId !== 'string' || !entry.itemId || seen.has(entry.itemId) ||
+          typeof entry.claimedGrade !== 'string' || !GRADE_IDS.has(entry.claimedGrade) ||
+          typeof entry.trueGrade !== 'string' || !GRADE_IDS.has(entry.trueGrade) ||
+          fin(entry.weightKg, 0) <= 0) return false;
+      seen.add(entry.itemId);
+      return true;
+    })
+    .slice(0, 20)
+    .map((entry) => ({
+      itemId: entry.itemId as string,
+      claimedGrade: entry.claimedGrade as MetalGradeId,
+      trueGrade: entry.trueGrade as MetalGradeId,
+      weightKg: nonNeg(entry.weightKg, 0, MAX_ITEM_WEIGHT_KG),
+      contaminationRate: boundedNumber(entry.contaminationRate, 0, 1, 0),
+      contaminationType: CONTAMINATION_TYPES.has(String(entry.contaminationType))
+        ? entry.contaminationType as ContaminationType
+        : 'none',
+      ...(WIRE_CONDITIONS.has(String(entry.wireCondition))
+        ? { wireCondition: entry.wireCondition as WireCondition }
+        : {}),
+      magnetChecked: entry.magnetChecked === true,
+      visualChecked: entry.visualChecked === true,
+      magnetResult: entry.magnetResult === 'magnetic' || entry.magnetResult === 'non_magnetic'
+        ? entry.magnetResult as 'magnetic' | 'non_magnetic'
+        : null,
+      visualFinding: typeof entry.visualFinding === 'string' ? entry.visualFinding.slice(0, 160) : null,
+    }));
+  if (!items.length) return null;
+  const maxRounds = Math.floor(boundedNumber(raw.maxRounds, 1, 10, 3));
+  const jacketColor = typeof raw.jacketColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.jacketColor)
+    ? raw.jacketColor
+    : '#777777';
+  const nullableCash = (value: unknown) =>
+    value === null || value === undefined || typeof value !== 'number' || !Number.isFinite(value)
+      ? null
+      : nonNeg(value, 0, MAX_CASH);
+  return {
+    id: raw.id,
+    name: boundedText(raw.name, 'Customer', 80),
+    personality: raw.personality as CustomerDeliveryState['personality'],
+    personalityLabel: boundedText(raw.personalityLabel, 'Customer', 80),
+    jacketColor,
+    deliveryLabel: boundedText(raw.deliveryLabel, 'Scrap delivery', 100),
+    urgency: boundedNumber(raw.urgency, 0, 1, 0.5),
+    patience: boundedNumber(raw.patience, 0, 1, 0.5),
+    maxRounds,
+    round: Math.floor(boundedNumber(raw.round, 0, maxRounds, 0)),
+    status: raw.status as CustomerDeliveryState['status'],
+    position: vec3(raw.position) ?? [0, 0, 0],
+    rotationY: fin(raw.rotationY, 0),
+    claimedSummary: boundedText(raw.claimedSummary, 'Mixed scrap delivery', 160),
+    claimedWeightKg: nonNeg(raw.claimedWeightKg, items.reduce((sum, item) => sum + item.weightKg, 0), MAX_ITEM_WEIGHT_KG),
+    askingPrice: nonNeg(raw.askingPrice, 0, MAX_CASH),
+    currentCounterPrice: nullableCash(raw.currentCounterPrice),
+    lastPlayerOffer: nullableCash(raw.lastPlayerOffer),
+    minAcceptablePrice: nonNeg(raw.minAcceptablePrice, 0, MAX_CASH),
+    estimatedTrueResale: nonNeg(raw.estimatedTrueResale, 0, MAX_CASH),
+    dialogue: boundedText(raw.dialogue, 'Ready to negotiate.', 500),
+    items,
+  };
+}
+
+function sanitizePurchaseHistory(raw: unknown): PurchaseRecord[] {
+  return objArray<Record<string, unknown>>(raw)
+    .filter((entry) =>
+      typeof entry.id === 'string' && entry.id.length > 0 &&
+      typeof entry.primaryGrade === 'string' && GRADE_IDS.has(entry.primaryGrade) &&
+      CUSTOMER_PERSONALITIES.has(String(entry.personality)) &&
+      PURCHASE_OUTCOMES.has(String(entry.outcome))
+    )
+    .slice(0, 100)
+    .map((entry) => ({
+      id: entry.id as string,
+      dayNumber: Math.max(1, Math.floor(nonNeg(entry.dayNumber, 1, 1e9))),
+      customerName: boundedText(entry.customerName, 'Customer', 80),
+      personality: entry.personality as PurchaseRecord['personality'],
+      deliveryLabel: boundedText(entry.deliveryLabel, 'Scrap delivery', 100),
+      totalWeightKg: nonNeg(entry.totalWeightKg, 0, MAX_ITEM_WEIGHT_KG),
+      primaryGrade: entry.primaryGrade as MetalGradeId,
+      avgContaminationPct: boundedNumber(entry.avgContaminationPct, 0, 100, 0),
+      askingPrice: nonNeg(entry.askingPrice, 0, MAX_CASH),
+      finalPrice: nonNeg(entry.finalPrice, 0, MAX_CASH),
+      estimatedResaleValue: nonNeg(entry.estimatedResaleValue, 0, MAX_CASH),
+      projectedProfit: boundedNumber(entry.projectedProfit, -MAX_CASH, MAX_CASH, 0),
+      outcome: entry.outcome as PurchaseRecord['outcome'],
+    }));
+}
+
+function sanitizeDismantlingJob(raw: unknown, activeVehicle: VehicleState | null): ActiveDismantleJob | null {
+  if (!isObj(raw) || !activeVehicle ||
+      raw.vehicleId !== activeVehicle.id ||
+      typeof raw.componentId !== 'string' || !VEHICLE_COMPONENTS.has(raw.componentId)) return null;
+  const component = activeVehicle.components.find((entry) =>
+    entry.id === raw.componentId && entry.present && !entry.removed
+  );
+  if (!component) return null;
+  return {
+    vehicleId: activeVehicle.id,
+    componentId: component.id,
+    label: boundedText(raw.label, component.label, 100),
+    progress: boundedNumber(raw.progress, 0, 1, 0),
+    durationSec: boundedNumber(raw.durationSec, 0.1, 120, component.dismantleDurationSec),
+  };
+}
+
+function sanitizeContracts(raw: unknown): MillContract[] {
+  return objArray<Record<string, unknown>>(raw)
+    .filter((entry) =>
+      typeof entry.id === 'string' && entry.id.length > 0 &&
+      typeof entry.targetGrade === 'string' && GRADE_IDS.has(entry.targetGrade)
+    )
+    .slice(0, 20)
+    .map((entry) => ({
+      id: entry.id as string,
+      buyerName: boundedText(entry.buyerName, 'Mill buyer', 80),
+      title: boundedText(entry.title, 'Material supply contract', 120),
+      targetGrade: entry.targetGrade as MetalGradeId,
+      targetKg: boundedNumber(entry.targetKg, 1, MAX_ITEM_WEIGHT_KG, 1),
+      deliveredKg: nonNeg(entry.deliveredKg, 0, MAX_ITEM_WEIGHT_KG),
+      bonusPct: boundedNumber(entry.bonusPct, 0, 100, 0),
+      repReward: nonNeg(entry.repReward, 0, MAX_CASH),
+      daysLeft: Math.floor(boundedNumber(entry.daysLeft, 0, 365, 1)),
+      completed: entry.completed === true,
+    }));
+}
+
+function sanitizeMarketForecast(raw: unknown): MarketForecastItem[] {
+  return objArray<Record<string, unknown>>(raw)
+    .filter((entry) => typeof entry.grade === 'string' && GRADE_IDS.has(entry.grade))
+    .slice(0, GRADE_IDS.size)
+    .map((entry) => ({
+      grade: entry.grade as MetalGradeId,
+      deltaPct: boundedNumber(entry.deltaPct, -100, 100, 0),
+      headline: boundedText(entry.headline, '', 160),
+    }));
+}
+
 function sanitizeItems(raw: unknown): ScrapItemState[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -1445,6 +1592,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
       : item
   );
 
+  const activeVehicle = sanitizeVehicleState(d.activeVehicle);
   const clean: SaveDataV11 = {
     ...d,
     cash: Math.max(-MAX_CASH, Math.min(MAX_CASH, d.cash)),
@@ -1462,14 +1610,12 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
       typeof d.heldItemId === 'string' && itemIds.has(d.heldItemId) ? d.heldItemId : null,
     marketMultipliers: normalizeMultipliers(d.marketMultipliers),
     items,
-    activeCustomer: isObj(d.activeCustomer)
-      ? { ...d.activeCustomer, position: vec3(d.activeCustomer.position) ?? [0, 0, 0] }
-      : null,
-    purchaseHistory: objArray(d.purchaseHistory),
+    activeCustomer: sanitizeCustomerDeliveryState(d.activeCustomer),
+    purchaseHistory: sanitizePurchaseHistory(d.purchaseHistory),
     wireStripper,
     hydraulicBaler: baler,
-    activeVehicle: sanitizeVehicleState(d.activeVehicle),
-    dismantlingJob: isObj(d.dismantlingJob) ? d.dismantlingJob : null,
+    activeVehicle,
+    dismantlingJob: sanitizeDismantlingJob(d.dismantlingJob, activeVehicle),
     stagedShells: objArray<Record<string, unknown>>(d.stagedShells)
       .map((shell) => sanitizeVehicleState(shell))
       .filter((shell): shell is VehicleState => shell !== null),
@@ -1478,25 +1624,13 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     forklift,
     foundry,
     upgrades: upgrades as unknown as UpgradeLevels,
-    contracts: objArray<Record<string, unknown>>(d.contracts)
-      .filter((c) => typeof c.targetGrade === 'string' && GRADE_IDS.has(c.targetGrade))
-      .map((c) => ({
-        ...c,
-        targetKg: Math.max(1, fin(c.targetKg, 1)),
-        deliveredKg: nonNeg(c.deliveredKg),
-        bonusPct: fin(c.bonusPct, 0),
-        repReward: fin(c.repReward, 0),
-        daysLeft: Math.floor(fin(c.daysLeft, 1)),
-        completed: c.completed === true,
-      })) as SaveDataV11['contracts'],
+    contracts: sanitizeContracts(d.contracts),
     shiftTimeRemainingSec: Math.max(
       0,
       Math.min(SHIFT_DURATION_SECONDS, fin(d.shiftTimeRemainingSec, SHIFT_DURATION_SECONDS))
     ),
     dailyStats: dailyStats as unknown as ShiftDailyStats,
-    marketForecast: objArray<Record<string, unknown>>(d.marketForecast)
-      .filter((f) => typeof f.grade === 'string' && GRADE_IDS.has(f.grade))
-      .map((f) => ({ ...f, deltaPct: fin(f.deltaPct, 0) })) as SaveDataV11['marketForecast'],
+    marketForecast: sanitizeMarketForecast(d.marketForecast),
     endOfDaySummary: sanitizeEndOfDaySummary(d.endOfDaySummary),
     shiftGuideDismissed: d.shiftGuideDismissed === true,
     guideRewardsClaimed: stringArray(d.guideRewardsClaimed),
