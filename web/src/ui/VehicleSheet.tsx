@@ -222,6 +222,18 @@ export function VehicleSheet() {
               </strong>
             </div>
             <div className="yield-box">
+              <span>{t('veh.shellEst')}</span>
+              <strong className="tabular">
+                ${valuation.recoverableShellValue.toFixed(0)}
+              </strong>
+            </div>
+            <div className="yield-box">
+              <span>{t('veh.crusherCost')}</span>
+              <strong className="tabular">
+                -${valuation.estimatedCrushingExpense.toFixed(0)}
+              </strong>
+            </div>
+            <div className="yield-box">
               <span>{t('veh.dismantleFluids')}</span>
               <strong className="tabular">
                 {(valuation.estimatedFluidNet - valuation.estimatedDismantleExpense) >= 0
