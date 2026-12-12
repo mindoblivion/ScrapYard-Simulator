@@ -706,6 +706,33 @@ function mergeMachineState<T extends object>(initial: T, raw: unknown): T {
   return out as T;
 }
 
+const CONTAMINATION_TYPES = new Set(['none', 'oil_grease', 'insulation_coat', 'iron_core']);
+const WIRE_CONDITIONS = new Set(['clean_wire', 'mixed_wire', 'heavy_insulated', 'damaged_contaminated']);
+
+function sanitizeMachineLoadItems(
+  raw: unknown,
+  allowedGrades?: Set<string>
+): Array<Record<string, unknown>> {
+  return objArray<Record<string, unknown>>(raw)
+    .filter((entry) =>
+      typeof entry.itemId === 'string' &&
+      entry.itemId.length > 0 &&
+      typeof entry.grade === 'string' &&
+      GRADE_IDS.has(entry.grade) &&
+      (!allowedGrades || allowedGrades.has(entry.grade)) &&
+      fin(entry.weightKg, 0) > 0
+    )
+    .slice(0, 12)
+    .map((entry) => ({
+      ...entry,
+      weightKg: Math.min(MAX_ITEM_WEIGHT_KG, fin(entry.weightKg, 0)),
+      contaminationRate: Math.max(0, Math.min(0.65, fin(entry.contaminationRate, 0))),
+      contaminationType: CONTAMINATION_TYPES.has(String(entry.contaminationType))
+        ? entry.contaminationType
+        : 'none',
+    }));
+}
+
 function sanitizeVehicleHistory(raw: unknown): VehicleTransactionRecord[] {
   const personalities = new Set(['regular_owner', 'urgent_seller', 'bargain_hunter', 'commercial_fleet']);
   return objArray<Record<string, unknown>>(raw)
@@ -829,6 +856,39 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   const dailyStats = { ...createEmptyDailyStats() } as unknown as Record<string, number>;
   for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k]);
 
+  const wireStripper = mergeMachineState(createInitialWireStripperState(), d.wireStripper);
+  const wireRaw = isObj(d.wireStripper) && isObj(d.wireStripper.loadedWire)
+    ? d.wireStripper.loadedWire
+    : null;
+  const validWire = wireRaw &&
+    typeof wireRaw.itemId === 'string' &&
+    WIRE_CONDITIONS.has(String(wireRaw.wireCondition)) &&
+    fin(wireRaw.weightKg, 0) > 0;
+  wireStripper.loadedWire = validWire ? {
+    itemId: wireRaw.itemId as string,
+    wireCondition: wireRaw.wireCondition as WireCondition,
+    weightKg: Math.min(MAX_ITEM_WEIGHT_KG, fin(wireRaw.weightKg, 0)),
+    contaminationRate: Math.max(0, Math.min(0.65, fin(wireRaw.contaminationRate, 0))),
+    contaminationType: CONTAMINATION_TYPES.has(String(wireRaw.contaminationType))
+      ? wireRaw.contaminationType as ContaminationType
+      : 'none',
+  } : null;
+  if (!wireStripper.loadedWire && wireStripper.status !== 'idle') {
+    wireStripper.status = 'idle';
+    wireStripper.progress = 0;
+    wireStripper.jamReason = null;
+  }
+  if (![1, 2, 3, 4, 5].includes(wireStripper.bladeSetting)) wireStripper.bladeSetting = 2;
+  if (![1, 2, 3].includes(wireStripper.feedSpeed)) wireStripper.feedSpeed = 2;
+
+  const baler = mergeMachineState(createInitialHydraulicBalerState(), d.hydraulicBaler);
+  baler.loadedItems = sanitizeMachineLoadItems(d.hydraulicBaler?.loadedItems, new Set(['aluminum_can', 'aluminum_sheet'])) as HydraulicBalerState['loadedItems'];
+  const foundry = mergeMachineState(createInitialFoundryState(), d.foundry);
+  foundry.loadedItems = sanitizeMachineLoadItems(
+    d.foundry?.loadedItems,
+    new Set(['bare_bright_copper', 'copper_pipe', 'aluminum_bale', 'aluminum_sheet', 'aluminum_can'])
+  ) as FoundryState['loadedItems'];
+
   const clean: SaveDataV11 = {
     ...d,
     cash: Math.max(-MAX_CASH, Math.min(MAX_CASH, d.cash)),
@@ -850,8 +910,8 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
       ? { ...d.activeCustomer, position: vec3(d.activeCustomer.position) ?? [0, 0, 0] }
       : null,
     purchaseHistory: objArray(d.purchaseHistory),
-    wireStripper: mergeMachineState(createInitialWireStripperState(), d.wireStripper),
-    hydraulicBaler: mergeMachineState(createInitialHydraulicBalerState(), d.hydraulicBaler),
+    wireStripper,
+    hydraulicBaler: baler,
     activeVehicle: isObj(d.activeVehicle)
       ? { ...d.activeVehicle, position: vec3(d.activeVehicle.position) ?? [0, 0, 0] }
       : null,
@@ -863,7 +923,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     vehicleHistory: sanitizeVehicleHistory(d.vehicleHistory),
     vehicleCrusher: crusher,
     forklift: mergeMachineState(createInitialForkliftState(), d.forklift),
-    foundry: mergeMachineState(createInitialFoundryState(), d.foundry),
+    foundry,
     upgrades: upgrades as unknown as UpgradeLevels,
     contracts: objArray<Record<string, unknown>>(d.contracts)
       .filter((c) => typeof c.targetGrade === 'string' && GRADE_IDS.has(c.targetGrade))
