@@ -164,6 +164,22 @@ describe('storage write ordering', () => {
     expect((await loadLatestSave(1))?.data.cash).toBe(1200);
   });
 
+  it('fresh-yard reset erases only the selected slot and preserves the other yard', async () => {
+    delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+    (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
+    await saveToStorage(payloadAt('2026-12-11T10:00:00.000Z', 111), 1);
+    await saveToStorage(payloadAt('2026-12-11T11:00:00.000Z', 222), 2);
+
+    useGameStore.setState({ saveSlot: 2 });
+    expect(await useGameStore.getState().resetNewGame()).toBe(true);
+
+    expect((await loadLatestSave(1))?.data.cash).toBe(111);
+    expect((await loadLatestSave(2))?.data.cash).toBe(1200);
+    expect(useGameStore.getState().saveSlot).toBe(2);
+    expect(useGameStore.getState().xp).toBe(0);
+    expect(useGameStore.getState().upgrades).toEqual(expect.objectContaining({}));
+  });
+
   it('reports a failed save when both durable storage paths fail', async () => {
     delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
     (globalThis as { localStorage?: unknown }).localStorage = {
