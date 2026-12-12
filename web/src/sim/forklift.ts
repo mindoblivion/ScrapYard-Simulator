@@ -475,6 +475,10 @@ export function updateForkliftKinematics(
     }
   }
 
+  // Wear gradually reduces engine response and hydraulic pump speed.
+  // Keep a 65% floor so a worn forklift remains usable until it is serviced.
+  const conditionFactor = 0.65 + 0.35 * Math.max(0, Math.min(100, state.conditionPct)) / 100;
+
   // Fork & Mast hydraulics
   let forkHeight = state.forkHeight;
   let mastTilt = state.mastTilt;
@@ -483,24 +487,24 @@ export function updateForkliftKinematics(
     if (inputs.forkRaise) {
       forkHeight = Math.min(
         FORKLIFT_CONFIG.forkMaxHeight,
-        forkHeight + FORKLIFT_CONFIG.forkLiftSpeed * dt
+        forkHeight + FORKLIFT_CONFIG.forkLiftSpeed * conditionFactor * dt
       );
     } else if (inputs.forkLower) {
       forkHeight = Math.max(
         FORKLIFT_CONFIG.forkMinHeight,
-        forkHeight - FORKLIFT_CONFIG.forkLowerSpeed * dt
+        forkHeight - FORKLIFT_CONFIG.forkLowerSpeed * conditionFactor * dt
       );
     }
 
     if (inputs.tiltFwd) {
       mastTilt = Math.max(
         FORKLIFT_CONFIG.mastMinTilt,
-        mastTilt - FORKLIFT_CONFIG.mastTiltSpeed * dt
+        mastTilt - FORKLIFT_CONFIG.mastTiltSpeed * conditionFactor * dt
       );
     } else if (inputs.tiltBack) {
       mastTilt = Math.min(
         FORKLIFT_CONFIG.mastMaxTilt,
-        mastTilt + FORKLIFT_CONFIG.mastTiltSpeed * dt
+        mastTilt + FORKLIFT_CONFIG.mastTiltSpeed * conditionFactor * dt
       );
     }
   }
@@ -520,8 +524,9 @@ export function updateForkliftKinematics(
   let speed = state.speed;
   const loadKg = state.carriedLoad?.totalWeightKg ?? 0;
   const loadPenaltyFactor = Math.max(0.5, 1 - (loadKg / FORKLIFT_CONFIG.ratedCapacityKg) * 0.35);
-  const maxFwd = FORKLIFT_CONFIG.maxForwardSpeed * loadPenaltyFactor;
-  const maxRev = -FORKLIFT_CONFIG.maxReverseSpeed * loadPenaltyFactor;
+  const driveFactor = conditionFactor * loadPenaltyFactor;
+  const maxFwd = FORKLIFT_CONFIG.maxForwardSpeed * driveFactor;
+  const maxRev = -FORKLIFT_CONFIG.maxReverseSpeed * driveFactor;
 
   if (state.engineRunning && !state.parkingBrake) {
     if (inputs.brake) {
@@ -533,11 +538,11 @@ export function updateForkliftKinematics(
       }
     } else if (inputs.throttle > 0.05) {
       // Forward throttle
-      const accel = FORKLIFT_CONFIG.accelerationRate * inputs.throttle * loadPenaltyFactor;
+      const accel = FORKLIFT_CONFIG.accelerationRate * inputs.throttle * driveFactor;
       speed = Math.min(maxFwd, speed + accel * dt);
     } else if (inputs.throttle < -0.05) {
       // Reverse throttle
-      const accel = FORKLIFT_CONFIG.accelerationRate * Math.abs(inputs.throttle) * loadPenaltyFactor;
+      const accel = FORKLIFT_CONFIG.accelerationRate * Math.abs(inputs.throttle) * driveFactor;
       speed = Math.max(maxRev, speed - accel * dt);
     } else {
       // Natural rolling friction coast
