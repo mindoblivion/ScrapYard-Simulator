@@ -268,6 +268,13 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
     const separated = useGameStore.getState().items.filter(item => item.sourceVehicleId === shell.id);
     expect(separated).toHaveLength(outcome.outputItems.length);
     expect(separated.map(item => item.partConditionPct)).toEqual(outcome.outputItems.map(item => item.partConditionPct));
+
+    // Once output is atomically transferred to yard inventory, a repeat action
+    // must not mint a second set of lots.
+    expect(useGameStore.getState().separateCrushedShellOutput()).toBe(false);
+    expect(useGameStore.getState().items.filter(item => item.sourceVehicleId === shell.id)).toHaveLength(
+      outcome.outputItems.length
+    );
   });
 
   it('migrates save schema v5 to v6 losslessly and verifies checksums', () => {
