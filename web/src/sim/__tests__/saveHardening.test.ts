@@ -177,7 +177,7 @@ describe('storage write ordering', () => {
     expect((await loadLatestSave(2))?.data.cash).toBe(1200);
     expect(useGameStore.getState().saveSlot).toBe(2);
     expect(useGameStore.getState().xp).toBe(0);
-    expect(useGameStore.getState().upgrades).toEqual(expect.objectContaining({}));
+    expect(useGameStore.getState().equippedTool).toBe('hands');
   });
 
   it('reports a failed save when both durable storage paths fail', async () => {
