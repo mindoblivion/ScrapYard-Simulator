@@ -45,12 +45,13 @@ Engineering:
 - [x] Add seven dedicated web entitlement reducer regression tests plus native JSON assertions for authoritative/pending/price states.
 - [x] Clear stale localized product price when Play Billing disconnects or product lookup fails.
 - [x] Require `UPLOAD_CERT_SHA256` and verify the production AAB signer fingerprint before the release workflow uploads its artifact.
+- [x] Extend the manual release workflow to build both minified release AAB and APK; verify both signatures against the owner-confirmed certificate and run the 16 KB check on both. Without production secrets, upload a clearly named disposable release-rehearsal APK for device QA only.
 - [x] npm dependency installation and security-advisory gate passed.
 - [x] Vitest suite passed.
 - [x] TypeScript/Vite production build passed.
 - [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
 - [x] Final CI run 49010838246 passed: listing/assets validator, npm audit gate, all 357 web tests including seven new entitlement reducer tests, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
-- [ ] Dispatch the Android release workflow once (throwaway mode if production secrets are not configured) to verify minified R8 bridge retention and 16 KB bundle checks end-to-end.
+- [ ] Dispatch the Android release workflow once (throwaway mode if production secrets are not configured) to verify minified R8 bridge retention, release APK/AAB signing and 16 KB checks end-to-end.
 - [ ] Build and verify a production-key AAB through the release workflow after the owner confirms the original upload key and configures the four signing secrets.
 
 Physical-device — owner acceptance:
