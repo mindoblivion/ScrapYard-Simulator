@@ -21,13 +21,12 @@ Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehi
 3. Run **Actions → Android release build → Run workflow**. Leave `version_code` **blank**
    (defaults to workflow run number + 100; check that it exceeds the last Play upload) or set it explicitly higher than
    the last upload. `version_name` blank = `1.0.0` default.
-   Download the `scrapyard-release-aab-*` artifact (AAB + R8 mapping; keep both).
+   Download the `scrapyard-release-aab-*` artifact (production-signed AAB + release APK + R8 mapping; keep all three). Use the signed release APK for physical-device acceptance; upload only the AAB to Play.
 4. In Play Console, when you upload the first AAB, accept **Play App Signing** (Google keeps the app
    signing key; your key above is only the upload key). If the upload key is ever lost, request an
    upload-key reset in Play Console.
 
-Without the secrets the workflow still builds and tests a **debug APK** ✅ (for sideload testing only;
-Play will not accept a debug build).
+Without the secrets the workflow builds a **debug APK** and a minified **release rehearsal APK** signed with a disposable key. The rehearsal APK is uploaded separately as `scrapyard-release-rehearsal-NOT-FOR-PLAY-*` for disposable-device smoke testing only; it cannot update a production-key install and must never be uploaded to Play. Once production secrets are configured, the release artifact contains the production-signed AAB and matching release APK.
 
 ## 3. Version codes ✅
 `versionCode` comes from the workflow input (default: workflow run number + 100) or `-PVERSION_CODE=`. The default increases with workflow runs but is not guaranteed to exceed a previously uploaded manually chosen code. Before each Play upload, check the current Play Console version code and set `version_code` explicitly to a higher value if needed.
