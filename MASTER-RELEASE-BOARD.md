@@ -20,7 +20,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
-| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Previous Node24 CI run 49012285258 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests; latest checklist/docs run 49012700710 is verifying the final release documentation | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
+| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Latest Node24 CI run 49012700710 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests after the final release checklist and Data Safety documentation updates | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 CI run 49012444456 passed; manual production workflow now verifies both AAB and APK signers, but still needs a manual dispatch with owner signing secrets | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟠 Regular CI passed full `test:all` and smoke (run 49012620929); manual Android release rehearsal run 49012859547 is checking the corrected R8 mapping guard | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
@@ -34,7 +34,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
 **Current main:** PR #64 merged; subsequent release-board/checklist documentation commits are on main  
-**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed; latest run 49012700710 is in progress after release-checklist edits.
+**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed; latest run 49012700710 also passed after release-checklist edits.
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
@@ -212,6 +212,6 @@ A game cannot be marked upload-ready until all are true:
 | 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore and Robolectric SDK36/JDK21 mismatch; upgraded artifact upload action to v7 and added 16 KB native alignment gate. | CI run 49011387043 passed; Pages run 48989526901 passed; asset provenance/store art remain blockers |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
-| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Passed: ScrapRush 48991156768; USA Commander 49012444456; Sand & Steel 49011007056; Bloomline 49011387043. Eldmere R8 rehearsal 49012859547 and Scrap Yard Simulator docs CI 49012700710 in progress |
+| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Passed: ScrapRush 48991156768; USA Commander 49012444456; Sand & Steel 49011007056; Bloomline 49011387043. Eldmere R8 rehearsal 49012859547 and Scrap Yard Simulator docs CI 49012700710 passed |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
