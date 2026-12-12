@@ -33,7 +33,7 @@ on:
       - "android/**"
       - "gradle/**"
       - "scripts/**"
-      - "play/**"
+      - "play/check_listing.py"
       - "store-assets/**"
       - "package.json"
       - "package-lock.json"
@@ -42,6 +42,7 @@ on:
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
+      - "capacitor.config.*"
       - ".github/workflows/android-release.yml"
 
 permissions:
@@ -58,7 +59,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' && secrets.UPLOAD_CERT_SHA256 != '' }}
       USE_PRODUCTION_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' && secrets.UPLOAD_CERT_SHA256 != '' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/play-release' || startsWith(github.ref, 'refs/tags/v')) }}
       HAS_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
@@ -191,7 +191,7 @@ jobs:
             ./gradlew --stacktrace bundleRelease assembleRelease "${args[@]}"
           ls -la app/build/outputs/bundle/release/
           # AAB stays for the signature/16KB checks below; it is never uploaded
-          # (upload step is gated on HAS_KEYSTORE) and cleanup deletes it.
+          # (production AAB upload is gated on USE_PRODUCTION_KEY) and cleanup deletes it.
 
       - name: Verify AAB signature, production upload certificate + 16 KB page-size alignment
         env:
