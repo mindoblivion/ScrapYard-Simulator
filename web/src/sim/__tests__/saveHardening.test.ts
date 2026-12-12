@@ -371,6 +371,84 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     });
   });
 
+  it('drops duplicate restored record IDs and forecast grades', () => {
+    const data = baseData();
+    data.purchaseHistory = [
+      { id: 'duplicate-purchase', primaryGrade: 'ferrous_steel', personality: 'regular', outcome: 'purchased' },
+      { id: 'duplicate-purchase', primaryGrade: 'copper_pipe', personality: 'regular', outcome: 'rejected' },
+      { id: 'unique-purchase', primaryGrade: 'copper_pipe', personality: 'regular', outcome: 'purchased' },
+    ] as never;
+    data.contracts = [
+      { id: 'duplicate-contract', targetGrade: 'ferrous_steel' },
+      { id: 'duplicate-contract', targetGrade: 'copper_pipe' },
+      { id: 'unique-contract', targetGrade: 'copper_pipe' },
+    ] as never;
+    data.marketForecast = [
+      { grade: 'ferrous_steel', deltaPct: 5, headline: 'First' },
+      { grade: 'ferrous_steel', deltaPct: -5, headline: 'Duplicate' },
+      { grade: 'copper_pipe', deltaPct: 2, headline: 'Copper' },
+    ] as never;
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.purchaseHistory.map((entry) => entry.id)).toEqual([
+      'duplicate-purchase', 'unique-purchase',
+    ]);
+    expect(repaired!.data.contracts.map((entry) => entry.id)).toEqual([
+      'duplicate-contract', 'unique-contract',
+    ]);
+    expect(repaired!.data.marketForecast.map((entry) => entry.grade)).toEqual([
+      'ferrous_steel', 'copper_pipe',
+    ]);
+  });
+
+  it('deduplicates vehicle history IDs and bounds guide string lists', () => {
+    const data = baseData({
+      vehicleHistory: [
+        { id: 'duplicate-history', vehicleId: 'vehicle-a' },
+        { id: 'duplicate-history', vehicleId: 'vehicle-b' },
+        { id: 'unique-history', vehicleId: 'vehicle-c' },
+      ] as never,
+      guideFlags: ['arrived', 'arrived', '', 42, ...Array.from({ length: 205 }, (_, i) => `flag-${i}`)] as never,
+      guideRewardsClaimed: ['reward-a', 'reward-a', ...Array.from({ length: 205 }, (_, i) => `reward-${i}`)] as never,
+      endOfDaySummary: {
+        dayCompleted: 1,
+        forecast: [
+          { grade: 'ferrous_steel', deltaPct: 5, headline: 'First' },
+          { grade: 'ferrous_steel', deltaPct: -5, headline: 'Duplicate' },
+          { grade: 'copper_pipe', deltaPct: 2, headline: 'Copper' },
+        ],
+      } as never,
+      shiftEndedDay: 1,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.vehicleHistory.map((entry) => entry.id)).toEqual([
+      'duplicate-history', 'unique-history',
+    ]);
+    expect(repaired!.data.guideFlags).toHaveLength(200);
+    expect(repaired!.data.guideFlags?.slice(0, 2)).toEqual(['arrived', 'flag-0']);
+    expect(repaired!.data.guideRewardsClaimed).toHaveLength(200);
+    expect(repaired!.data.endOfDaySummary?.forecast.map((entry) => entry.grade)).toEqual([
+      'ferrous_steel', 'copper_pipe',
+    ]);
+  });
+
+  it('deduplicates staged shell IDs used as React list keys', () => {
+    const shell = generateIncomingVehicle(1, 10, baseData().marketMultipliers, { seed: 17 });
+    const data = baseData({
+      stagedShells: [
+        shell,
+        { ...shell, modelName: 'Duplicate shell record' },
+        { ...shell, id: 'unique-staged-shell' },
+      ] as never,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired?.data.stagedShells.map((entry) => entry.id)).toEqual([
+      shell.id, 'unique-staged-shell',
+    ]);
+  });
+
   it('sanitizes nested metadata on restored scrap items', () => {
     const data = baseData();
     const baseItem = data.items[0];

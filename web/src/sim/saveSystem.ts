@@ -1094,8 +1094,15 @@ function sanitizeForkliftState(raw: unknown, items: ScrapItemState[]): ForkliftS
 
 function sanitizeVehicleHistory(raw: unknown): VehicleTransactionRecord[] {
   const personalities = new Set(['regular_owner', 'urgent_seller', 'bargain_hunter', 'commercial_fleet']);
+  const seenIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((r) => typeof r.id === 'string' && typeof r.vehicleId === 'string')
+    .filter((r) => {
+      if (typeof r.id !== 'string' || !r.id || typeof r.vehicleId !== 'string' || seenIds.has(r.id)) {
+        return false;
+      }
+      seenIds.add(r.id);
+      return true;
+    })
     .slice(0, 30)
     .map((r) => {
       const outcome = r.outcome === 'rejected' ? 'rejected' : 'purchased';
@@ -1251,13 +1258,17 @@ function sanitizeCustomerDeliveryState(raw: unknown): CustomerDeliveryState | nu
 }
 
 function sanitizePurchaseHistory(raw: unknown): PurchaseRecord[] {
+  const seenIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) =>
-      typeof entry.id === 'string' && entry.id.length > 0 &&
-      typeof entry.primaryGrade === 'string' && GRADE_IDS.has(entry.primaryGrade) &&
-      CUSTOMER_PERSONALITIES.has(String(entry.personality)) &&
-      PURCHASE_OUTCOMES.has(String(entry.outcome))
-    )
+    .filter((entry) => {
+      if (typeof entry.id !== 'string' || !entry.id ||
+          typeof entry.primaryGrade !== 'string' || !GRADE_IDS.has(entry.primaryGrade) ||
+          !CUSTOMER_PERSONALITIES.has(String(entry.personality)) ||
+          !PURCHASE_OUTCOMES.has(String(entry.outcome)) ||
+          seenIds.has(entry.id)) return false;
+      seenIds.add(entry.id);
+      return true;
+    })
     .slice(0, 100)
     .map((entry) => ({
       id: entry.id as string,
@@ -1294,11 +1305,15 @@ function sanitizeDismantlingJob(raw: unknown, activeVehicle: VehicleState | null
 }
 
 function sanitizeContracts(raw: unknown): MillContract[] {
+  const seenIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) =>
-      typeof entry.id === 'string' && entry.id.length > 0 &&
-      typeof entry.targetGrade === 'string' && GRADE_IDS.has(entry.targetGrade)
-    )
+    .filter((entry) => {
+      if (typeof entry.id !== 'string' || !entry.id ||
+          typeof entry.targetGrade !== 'string' || !GRADE_IDS.has(entry.targetGrade) ||
+          seenIds.has(entry.id)) return false;
+      seenIds.add(entry.id);
+      return true;
+    })
     .slice(0, 20)
     .map((entry) => ({
       id: entry.id as string,
@@ -1315,8 +1330,14 @@ function sanitizeContracts(raw: unknown): MillContract[] {
 }
 
 function sanitizeMarketForecast(raw: unknown): MarketForecastItem[] {
+  const seenGrades = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) => typeof entry.grade === 'string' && GRADE_IDS.has(entry.grade))
+    .filter((entry) => {
+      if (typeof entry.grade !== 'string' || !GRADE_IDS.has(entry.grade) ||
+          seenGrades.has(entry.grade)) return false;
+      seenGrades.add(entry.grade);
+      return true;
+    })
     .slice(0, GRADE_IDS.size)
     .map((entry) => ({
       grade: entry.grade as MetalGradeId,
@@ -1389,7 +1410,8 @@ function objArray<T>(raw: unknown): T[] {
   return Array.isArray(raw) ? (raw.filter(isObj) as T[]) : [];
 }
 function stringArray(raw: unknown): string[] | undefined {
-  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : undefined;
+  if (!Array.isArray(raw)) return undefined;
+  return Array.from(new Set(raw.filter((v): v is string => typeof v === 'string' && v.length > 0))).slice(0, 200);
 }
 
 /**
@@ -1401,8 +1423,14 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
   if (!isObj(raw)) return null;
   const optionalN = (value: unknown) =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  const seenForecastGrades = new Set<string>();
   const forecast = objArray<Record<string, unknown>>(raw.forecast)
-    .filter((f) => typeof f.grade === 'string' && GRADE_IDS.has(f.grade))
+    .filter((f) => {
+      if (typeof f.grade !== 'string' || !GRADE_IDS.has(f.grade) || seenForecastGrades.has(f.grade)) return false;
+      seenForecastGrades.add(f.grade);
+      return true;
+    })
+    .slice(0, GRADE_IDS.size)
     .map((f) => ({
       grade: f.grade as MetalGradeId,
       deltaPct: fin(f.deltaPct, 0),
@@ -1616,9 +1644,16 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     hydraulicBaler: baler,
     activeVehicle,
     dismantlingJob: sanitizeDismantlingJob(d.dismantlingJob, activeVehicle),
-    stagedShells: objArray<Record<string, unknown>>(d.stagedShells)
-      .map((shell) => sanitizeVehicleState(shell))
-      .filter((shell): shell is VehicleState => shell !== null),
+    stagedShells: (() => {
+      const seenShellIds = new Set<string>();
+      return objArray<Record<string, unknown>>(d.stagedShells)
+        .map((shell) => sanitizeVehicleState(shell))
+        .filter((shell): shell is VehicleState => {
+          if (!shell || seenShellIds.has(shell.id)) return false;
+          seenShellIds.add(shell.id);
+          return true;
+        });
+    })(),
     vehicleHistory: sanitizeVehicleHistory(d.vehicleHistory),
     vehicleCrusher: crusher,
     forklift,
