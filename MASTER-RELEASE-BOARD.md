@@ -25,7 +25,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 web + native CI passed; ephemeral AAB signer and offline manifest verified (run 48991165725) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 48991173689 passed full `test:all` and smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Node24 run 49011007056 passed typecheck, Biome, unit/surface, collision, combat, production build and startup asset checks; low-end device/policy issue #575 remains open | 🟠 Incomplete device acceptance; open issues #575 (low-end performance + policy) and #329 (full device/lifecycle acceptance) | 🟠 Signed AAB, listing, assets and Console setup remain |
-| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 Previous Node24/JDK21 CI passed all tests, release lint, debug APK/AAB, offline manifest, signer and 16 KB alignment (run 48991057335); artifact-upload v7 verification run 49011387043 is running | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
+| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟢 Node24/JDK21 run 49011387043 passed unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer, 16 KB alignment and artifact upload v7 | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
 
 ## Active work queue
@@ -153,7 +153,7 @@ Play Console:
 - [x] First CI failure: generate disposable debug keystore; second CI failure: Robolectric SDK 36 requires JDK 21, not JDK 17.
 - [x] Upgrade checkout/setup-java/setup-gradle/upload-artifact actions to Node 24-compatible releases.
 - [x] CI run 48991057335 completed successfully: JDK21, unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer and 16 KB alignment.
-- [x] Upgrade Bloomline's remaining artifact-upload actions to v7; run 49011387043 verifies the final action set.
+- [x] Upgrade Bloomline's remaining artifact-upload actions to v7; run 49011387043 passed the final action set.
 - [ ] Complete `LICENSES.md` provenance for all 7 OBJ models, both TTF fonts, biome images and launcher artwork; do not ship unverified assets.
 - [ ] Create/export Play store icon and feature graphic, then capture genuine phone screenshots from the signed build.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
