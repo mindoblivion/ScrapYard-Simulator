@@ -166,7 +166,7 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
       breakdown.residueKg +
       breakdown.processLossKg;
 
-    expect(wornOutcome.processLossKg).toBeGreaterThan(0);
+    expect(breakdown.processLossKg).toBeGreaterThan(0);
     expect(Math.abs(totalAccountedKg - wornOutcome.originalWeightKg)).toBeLessThan(1.5);
   });
 
