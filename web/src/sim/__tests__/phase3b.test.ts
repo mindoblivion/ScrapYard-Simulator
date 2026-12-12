@@ -13,6 +13,7 @@ import {
   validateShellForCrusher,
 } from '../vehicleCrusher';
 import { generateIncomingVehicle, computeRemainingShellState, type VehicleState } from '../vehicles';
+import { FOUNDRY_CONFIG, calculateSmeltPreview, getFoundryTemperatureProfile } from '../foundry';
 
 function createTestStrippedShell(seed = 100): VehicleState {
   const mults = useGameStore.getState().marketMultipliers;
@@ -44,6 +45,34 @@ function createTestStrippedShell(seed = 100): VehicleState {
     shellComposition: shellStats.shellComposition,
   };
 }
+
+describe('Foundry temperature presets and operating tradeoffs', () => {
+  it('keeps max presets below trip limits and rewards superheat with faster soak at higher energy cost', () => {
+    for (const stream of ['copper', 'aluminum'] as const) {
+      const cfg = FOUNDRY_CONFIG[stream];
+      expect(cfg.highTempC).toBeLessThan(cfg.overtempTripC);
+      const optimal = getFoundryTemperatureProfile(stream, cfg.optimalTempC);
+      const high = getFoundryTemperatureProfile(stream, cfg.highTempC);
+      expect(high.soakRateMultiplier).toBeGreaterThan(optimal.soakRateMultiplier);
+      expect(high.energyMultiplier).toBeGreaterThan(optimal.energyMultiplier);
+    }
+
+    const cfg = FOUNDRY_CONFIG.copper;
+    const feed = [{
+      itemId: 'bright-copper-test',
+      grade: 'bare_bright_copper' as const,
+      weightKg: 100,
+      contaminationRate: 0,
+      contaminationType: 'none' as const,
+      label: 'Bare bright copper',
+    }];
+    const optimal = calculateSmeltPreview(feed, 100, cfg.optimalTempC)!;
+    const high = calculateSmeltPreview(feed, 100, cfg.highTempC)!;
+    expect(high.heatDurationSec).toBeLessThan(optimal.heatDurationSec);
+    expect(high.energyCost).toBeGreaterThan(optimal.energyCost);
+    expect(high.finishedIngotsKg).toBeLessThan(optimal.finishedIngotsKg);
+  });
+});
 
 describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling', () => {
   beforeEach(async () => {
