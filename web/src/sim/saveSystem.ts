@@ -29,12 +29,15 @@ import {
 } from './vehicleCrusher';
 import {
   createInitialForkliftState,
+  FORKLIFT_CONFIG,
   type ForkliftState,
 } from './forklift';
 import {
   createInitialFoundryState,
   type FoundryIngotMeta,
   type FoundryState,
+  type FoundryBatchOutput,
+  type IngotQualityGrade,
 } from './foundry';
 
 import {
@@ -731,6 +734,359 @@ function sanitizeMachineLoadItems(
         ? entry.contaminationType
         : 'none',
     }));
+}
+
+
+const VEHICLE_PERSONALITIES = new Set(['regular_owner', 'urgent_seller', 'bargain_hunter', 'commercial_fleet']);
+const VEHICLE_ZONES = ['exterior', 'damage', 'wheels', 'engine', 'interior', 'completeness'] as const;
+const VEHICLE_COMPONENTS = new Set([
+  'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'battery', 'radiator', 'exterior_trim',
+  'catalytic_converter', 'alternator', 'starter', 'engine', 'transmission', 'copper_wiring',
+  'aluminum_parts', 'steel_body',
+]);
+const VEHICLE_STAGES = new Set(['A', 'B', 'C']);
+const VEHICLE_LOCATIONS = new Set(['intake_pad', 'dismantling_bay', 'shell_staging']);
+const VEHICLE_VARIANTS = new Set(['sedan', 'pickup', 'van']);
+const FOUNDRY_STREAMS = new Set(['copper', 'aluminum']);
+const FOUNDRY_QUALITY_GRADES = new Set([
+  'High-Purity Mill Grade', 'Industrial Grade A', 'Standard Alloy Ingot', 'Impure / High-Dross',
+]);
+const BALE_QUALITIES = new Set(['Mill Grade A', 'Standard Grade B', 'Contaminated / Loose']);
+const CRUSHER_PROGRAMS = new Set(['standard_cube', 'high_density_slab', 'gentle_recovery']);
+const CRUSHER_COMPRESSION_LABELS = new Set(['High-Density Slab', 'Standard Car Cube', 'Low-Compaction Bale']);
+const FORKLIFT_LOAD_TYPES = new Set(['pallet_bales', 'crushed_cube', 'scrap_container', 'ingot_pallet']);
+
+function boundedText(value: unknown, fallback: string, maxLength: number): string {
+  return typeof value === 'string' ? value.slice(0, maxLength) : fallback;
+}
+function boundedNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return Math.max(min, Math.min(max, fin(value, fallback)));
+}
+function positiveVec3(value: unknown): [number, number, number] | null {
+  const v = vec3(value);
+  return v && v.every((n) => n > 0) ? v : null;
+}
+
+function sanitizeVehicleState(raw: unknown): VehicleState | null {
+  if (
+    !isObj(raw) ||
+    typeof raw.id !== 'string' || !raw.id ||
+    typeof raw.modelName !== 'string' || !raw.modelName ||
+    !isObj(raw.seller) ||
+    !isObj(raw.inspection) ||
+    !Array.isArray(raw.components) ||
+    !isObj(raw.fluids) ||
+    !isObj(raw.shellComposition)
+  ) return null;
+  const position = vec3(raw.position);
+  if (!position) return null;
+
+  const seller = raw.seller;
+  const personality = VEHICLE_PERSONALITIES.has(String(seller.personality))
+    ? seller.personality as VehicleSellerPersonality
+    : 'regular_owner';
+  const maxRounds = Math.floor(boundedNumber(seller.maxRounds, 1, 10, 3));
+  const inspection = Object.fromEntries(VEHICLE_ZONES.map((zone) => {
+    const record = isObj(raw.inspection[zone]) ? raw.inspection[zone] as Record<string, unknown> : {};
+    return [zone, {
+      zone,
+      label: boundedText(record.label, zone, 60),
+      inspected: record.inspected === true,
+      conditionPct: boundedNumber(record.conditionPct, 0, 100, 100),
+      summary: boundedText(record.summary, '', 240),
+      hiddenDefectFound: typeof record.hiddenDefectFound === 'string'
+        ? record.hiddenDefectFound.slice(0, 160)
+        : null,
+    }];
+  })) as VehicleState['inspection'];
+
+  const components = objArray<Record<string, unknown>>(raw.components)
+    .filter((component) =>
+      VEHICLE_COMPONENTS.has(String(component.id)) &&
+      VEHICLE_STAGES.has(String(component.stage)) &&
+      VEHICLE_ZONES.includes(component.inspectZone as typeof VEHICLE_ZONES[number]) &&
+      typeof component.outputGrade === 'string' && GRADE_IDS.has(component.outputGrade) &&
+      fin(component.weightKg, 0) > 0
+    )
+    .slice(0, 32)
+    .map((component) => ({
+      id: component.id as VehicleComponentId,
+      label: boundedText(component.label, String(component.id), 80),
+      stage: component.stage as VehicleDismantleStage,
+      inspectZone: component.inspectZone as VehicleInspectionZoneId,
+      outputGrade: component.outputGrade as MetalGradeId,
+      weightKg: nonNeg(component.weightKg, 0, MAX_ITEM_WEIGHT_KG),
+      conditionPct: boundedNumber(component.conditionPct, 0, 100, 0),
+      present: component.present === true,
+      removed: component.removed === true,
+      dismantleDurationSec: nonNeg(component.dismantleDurationSec, 0, 1e6),
+      dismantleExpense: nonNeg(component.dismantleExpense, 0, MAX_CASH),
+      ...(WIRE_CONDITIONS.has(String(component.wireCondition))
+        ? { wireCondition: component.wireCondition as WireCondition }
+        : {}),
+    }));
+
+  const fluids = raw.fluids;
+  const shell = raw.shellComposition;
+  const location = VEHICLE_LOCATIONS.has(String(raw.location))
+    ? raw.location as VehicleLocation
+    : 'shell_staging';
+  const variant = VEHICLE_VARIANTS.has(String(raw.variant))
+    ? raw.variant as VehicleVariantId
+    : 'sedan';
+  return {
+    id: raw.id.slice(0, 100),
+    variant,
+    modelName: raw.modelName.slice(0, 100),
+    year: Math.floor(boundedNumber(raw.year, 1950, 2100, 2000)),
+    vinShort: boundedText(raw.vinShort, '', 20),
+    paintColor: boundedText(raw.paintColor, '#777777', 48),
+    rustFactor: boundedNumber(raw.rustFactor, 0, 1, 0),
+    owner: raw.owner === 'seller_offer' ? 'seller_offer' : 'player',
+    location,
+    position,
+    rotationY: fin(raw.rotationY, 0),
+    hoodOpen: raw.hoodOpen === true,
+    overallConditionPct: boundedNumber(raw.overallConditionPct, 0, 100, 100),
+    seller: {
+      name: boundedText(seller.name, 'Unknown seller', 80),
+      personality,
+      personalityLabel: boundedText(seller.personalityLabel, 'Regular Owner', 80),
+      jacketColor: boundedText(seller.jacketColor, '#777777', 48),
+      dialogue: boundedText(seller.dialogue, '', 320),
+      urgency: boundedNumber(seller.urgency, 0, 100, 0),
+      patience: boundedNumber(seller.patience, 0, 100, 50),
+      maxRounds,
+      round: Math.floor(boundedNumber(seller.round, 1, maxRounds, 1)),
+      askingPrice: nonNeg(seller.askingPrice, 0, MAX_CASH),
+      currentCounterPrice: typeof seller.currentCounterPrice === 'number' && Number.isFinite(seller.currentCounterPrice)
+        ? nonNeg(seller.currentCounterPrice, 0, MAX_CASH) : null,
+      lastPlayerOffer: typeof seller.lastPlayerOffer === 'number' && Number.isFinite(seller.lastPlayerOffer)
+        ? nonNeg(seller.lastPlayerOffer, 0, MAX_CASH) : null,
+      minAcceptablePrice: nonNeg(seller.minAcceptablePrice, 0, MAX_CASH),
+      claimedConditionLabel: boundedText(seller.claimedConditionLabel, 'Used condition', 80),
+      knownDefects: (stringArray(seller.knownDefects) ?? []).slice(0, 20).map((v) => v.slice(0, 160)),
+      hiddenDefects: (stringArray(seller.hiddenDefects) ?? []).slice(0, 20).map((v) => v.slice(0, 160)),
+    },
+    purchasePrice: nonNeg(raw.purchasePrice, 0, MAX_CASH),
+    dismantlingExpensesPaid: nonNeg(raw.dismantlingExpensesPaid, 0, MAX_CASH),
+    revenueEarnedFromParts: nonNeg(raw.revenueEarnedFromParts, 0, MAX_CASH),
+    estimatedTrueRecoveryValue: nonNeg(raw.estimatedTrueRecoveryValue, 0, MAX_CASH),
+    inspection,
+    components,
+    fluids: {
+      engineOilLiters: nonNeg(fluids.engineOilLiters, 0, 100),
+      coolantLiters: nonNeg(fluids.coolantLiters, 0, 100),
+      oilDrained: fluids.oilDrained === true,
+      coolantDrained: fluids.coolantDrained === true,
+      spilledPenaltyApplied: fluids.spilledPenaltyApplied === true,
+      disposalCostPaid: nonNeg(fluids.disposalCostPaid, 0, MAX_CASH),
+      recycledFluidCredit: nonNeg(fluids.recycledFluidCredit, 0, MAX_CASH),
+      spillCleanupFine: nonNeg(fluids.spillCleanupFine, 0, MAX_CASH),
+    },
+    shellCompleted: raw.shellCompleted === true,
+    shellRemainingWeightKg: nonNeg(raw.shellRemainingWeightKg, 0, MAX_ITEM_WEIGHT_KG),
+    shellComposition: {
+      steelKg: nonNeg(shell.steelKg, 0, MAX_ITEM_WEIGHT_KG),
+      aluminumKg: nonNeg(shell.aluminumKg, 0, MAX_ITEM_WEIGHT_KG),
+      copperKg: nonNeg(shell.copperKg, 0, MAX_ITEM_WEIGHT_KG),
+      nonMetallicKg: nonNeg(shell.nonMetallicKg, 0, MAX_ITEM_WEIGHT_KG),
+    },
+    recoveredItemIds: (stringArray(raw.recoveredItemIds) ?? []).slice(0, 100),
+    crushed: raw.crushed === true,
+  };
+}
+
+function sanitizeFinishedBaleMeta(raw: unknown): FinishedBaleMeta | null {
+  if (!isObj(raw) || typeof raw.baleId !== 'string' || raw.materialType !== 'aluminum') return null;
+  const composition = objArray<Record<string, unknown>>(raw.composition)
+    .filter((entry) =>
+      (entry.grade === 'aluminum_can' || entry.grade === 'aluminum_sheet') &&
+      fin(entry.weightKg, 0) > 0
+    )
+    .slice(0, 6)
+    .map((entry) => ({
+      grade: entry.grade as MetalGradeId,
+      weightKg: nonNeg(entry.weightKg, 0, 18),
+      ratio: boundedNumber(entry.ratio, 0, 1, 0),
+    }));
+  const totalWeightKg = composition.reduce((sum, entry) => sum + entry.weightKg, 0);
+  const dimensionsCm = positiveVec3(raw.dimensionsCm);
+  if (!composition.length || totalWeightKg < 1.5 || totalWeightKg > 18 || !dimensionsCm) return null;
+  return {
+    baleId: raw.baleId.slice(0, 100),
+    materialType: 'aluminum',
+    composition,
+    totalWeightKg,
+    dimensionsCm,
+    compressionQuality: BALE_QUALITIES.has(String(raw.compressionQuality))
+      ? raw.compressionQuality as FinishedBaleMeta['compressionQuality']
+      : 'Standard Grade B',
+    compressionQualityPct: boundedNumber(raw.compressionQualityPct, 0, 100, 0),
+    producedDay: Math.max(1, Math.floor(nonNeg(raw.producedDay, 1, 1e9))),
+    estimatedResaleValue: nonNeg(raw.estimatedResaleValue, 0, MAX_CASH),
+    powerCostPaid: nonNeg(raw.powerCostPaid, 0, MAX_CASH),
+  };
+}
+
+function sanitizeFoundryBatchOutput(raw: unknown): FoundryBatchOutput | null {
+  if (
+    !isObj(raw) ||
+    typeof raw.batchId !== 'string' ||
+    !FOUNDRY_STREAMS.has(String(raw.stream))
+  ) return null;
+  const ingotWeightEachKg = Array.isArray(raw.ingotWeightEachKg)
+    ? raw.ingotWeightEachKg
+        .filter((weight): weight is number => typeof weight === 'number' && Number.isFinite(weight) && weight > 0)
+        .slice(0, 12)
+        .map((weight) => Math.min(MAX_ITEM_WEIGHT_KG, weight))
+    : [];
+  if (!ingotWeightEachKg.length) return null;
+  const totalIngotsKg = ingotWeightEachKg.reduce((sum, weight) => sum + weight, 0);
+  return {
+    batchId: raw.batchId.slice(0, 100),
+    stream: raw.stream as FoundryBatchOutput['stream'],
+    ingotCount: ingotWeightEachKg.length,
+    ingotWeightEachKg,
+    totalIngotsKg,
+    recoverableResidueKg: nonNeg(raw.recoverableResidueKg, 0, MAX_ITEM_WEIGHT_KG),
+    accountedProcessLossKg: nonNeg(raw.accountedProcessLossKg, 0, MAX_ITEM_WEIGHT_KG),
+    originalFeedstockKg: nonNeg(raw.originalFeedstockKg, totalIngotsKg, MAX_ITEM_WEIGHT_KG),
+    purityPct: boundedNumber(raw.purityPct, 0, 100, 0),
+    qualityGrade: FOUNDRY_QUALITY_GRADES.has(String(raw.qualityGrade))
+      ? raw.qualityGrade as IngotQualityGrade
+      : 'Standard Alloy Ingot',
+    recoveryYieldPct: boundedNumber(raw.recoveryYieldPct, 0, 100, 0),
+    sourceMaterialLabel: boundedText(raw.sourceMaterialLabel, 'Recovered feedstock', 120),
+    productionCostPaid: nonNeg(raw.productionCostPaid, 0, MAX_CASH),
+  };
+}
+
+function sanitizeCrushedShellMeta(raw: unknown): CrushedVehicleShellMeta | null {
+  if (
+    !isObj(raw) ||
+    typeof raw.crushedId !== 'string' ||
+    typeof raw.vehicleId !== 'string' ||
+    !isObj(raw.recoveredBreakdown)
+  ) return null;
+  const dimensionsCm = positiveVec3(raw.dimensionsCm);
+  const outputItems = objArray<Record<string, unknown>>(raw.outputItems)
+    .filter((item) =>
+      typeof item.grade === 'string' &&
+      GRADE_IDS.has(item.grade) &&
+      typeof item.label === 'string' &&
+      fin(item.weightKg, 0) > 0
+    )
+    .slice(0, 12)
+    .map((item) => ({
+      grade: item.grade as MetalGradeId,
+      label: boundedText(item.label, 'Recovered material', 100),
+      weightKg: nonNeg(item.weightKg, 0, MAX_ITEM_WEIGHT_KG),
+      contaminationRate: boundedNumber(item.contaminationRate, 0, 1, 0),
+      contaminationType: CONTAMINATION_TYPES.has(String(item.contaminationType))
+        ? item.contaminationType as ContaminationType
+        : 'none',
+      partConditionPct: boundedNumber(item.partConditionPct, 0, 100, 100),
+    }));
+  const originalShellWeightKg = nonNeg(raw.originalShellWeightKg, 0, MAX_ITEM_WEIGHT_KG);
+  if (!dimensionsCm || !outputItems.length || originalShellWeightKg <= 0) return null;
+  return {
+    crushedId: raw.crushedId.slice(0, 100),
+    vehicleId: raw.vehicleId.slice(0, 100),
+    modelName: boundedText(raw.modelName, 'Unknown vehicle', 100),
+    vinShort: boundedText(raw.vinShort, '', 20),
+    paintColor: boundedText(raw.paintColor, '#777777', 48),
+    program: CRUSHER_PROGRAMS.has(String(raw.program))
+      ? raw.program as CrushedVehicleShellMeta['program']
+      : 'standard_cube',
+    originalShellWeightKg,
+    crushedWeightKg: Math.min(originalShellWeightKg, nonNeg(raw.crushedWeightKg, originalShellWeightKg, MAX_ITEM_WEIGHT_KG)),
+    dimensionsCm,
+    compressionQualityPct: boundedNumber(raw.compressionQualityPct, 0, 100, 0),
+    compressionLabel: CRUSHER_COMPRESSION_LABELS.has(String(raw.compressionLabel))
+      ? raw.compressionLabel as CrushedVehicleShellMeta['compressionLabel']
+      : 'Standard Car Cube',
+    energyCostPaid: nonNeg(raw.energyCostPaid, 0, MAX_CASH),
+    residueDisposalFeePaid: nonNeg(raw.residueDisposalFeePaid, 0, MAX_CASH),
+    contaminationRate: boundedNumber(raw.contaminationRate, 0, 1, 0),
+    contaminationType: CONTAMINATION_TYPES.has(String(raw.contaminationType))
+      ? raw.contaminationType as ContaminationType
+      : 'none',
+    recoveredBreakdown: {
+      steelKg: nonNeg(raw.recoveredBreakdown.steelKg, 0, MAX_ITEM_WEIGHT_KG),
+      aluminumKg: nonNeg(raw.recoveredBreakdown.aluminumKg, 0, MAX_ITEM_WEIGHT_KG),
+      copperKg: nonNeg(raw.recoveredBreakdown.copperKg, 0, MAX_ITEM_WEIGHT_KG),
+      residueKg: nonNeg(raw.recoveredBreakdown.residueKg, 0, MAX_ITEM_WEIGHT_KG),
+      processLossKg: nonNeg(raw.recoveredBreakdown.processLossKg, 0, MAX_ITEM_WEIGHT_KG),
+    },
+    outputItems,
+    producedDay: Math.max(1, Math.floor(nonNeg(raw.producedDay, 1, 1e9))),
+    estimatedCubeValue: nonNeg(raw.estimatedCubeValue, 0, MAX_CASH),
+    estimatedSeparatedValue: nonNeg(raw.estimatedSeparatedValue, 0, MAX_CASH),
+  };
+}
+
+function sanitizeForkliftState(raw: unknown, items: ScrapItemState[]): ForkliftState {
+  const initial = createInitialForkliftState();
+  const state = mergeMachineState(initial, raw);
+  const rawLoad = isObj(state.carriedLoad) ? state.carriedLoad as unknown as Record<string, unknown> : null;
+  let carriedLoad: ForkliftState['carriedLoad'] = null;
+  if (rawLoad && FORKLIFT_LOAD_TYPES.has(String(rawLoad.loadType)) && Array.isArray(rawLoad.itemIds)) {
+    const loadType = rawLoad.loadType as NonNullable<ForkliftState['carriedLoad']>['loadType'];
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const ids = [...new Set(rawLoad.itemIds.filter((id): id is string => typeof id === 'string'))].slice(0, 12);
+    const loaded = ids
+      .map((id) => byId.get(id))
+      .filter((item): item is ScrapItemState => {
+        if (!item || item.zone !== 'forklift_forks') return false;
+        if (loadType === 'pallet_bales') return item.grade === 'aluminum_bale' && isObj(item.baleMeta);
+        if (loadType === 'crushed_cube') return isObj(item.crushedShellMeta);
+        if (loadType === 'ingot_pallet') return isObj(item.ingotMeta) && (item.grade === 'copper_ingot' || item.grade === 'aluminum_ingot');
+        return true;
+      });
+    const totalWeightKg = loaded.reduce((sum, item) => sum + item.weightKg, 0);
+    const ingotStreams = new Set(loaded.map((item) => isObj(item.ingotMeta) ? String(item.ingotMeta.stream) : ''));
+    if (
+      loaded.length > 0 &&
+      totalWeightKg > 0 &&
+      totalWeightKg <= FORKLIFT_CONFIG.ratedCapacityKg &&
+      (loadType !== 'ingot_pallet' || (ingotStreams.size === 1 && FOUNDRY_STREAMS.has([...ingotStreams][0])))
+    ) {
+      const dimensionsCm = positiveVec3(rawLoad.dimensionsCm) ?? [100, 100, 100];
+      carriedLoad = {
+        loadType,
+        itemIds: loaded.map((item) => item.id),
+        label: boundedText(rawLoad.label, 'Forklift load', 100),
+        totalWeightKg,
+        dimensionsCm,
+        ...(loadType === 'pallet_bales' ? { baleCount: loaded.length } : {}),
+        ...(loadType === 'ingot_pallet'
+          ? { ingotCount: loaded.length, ingotStream: [...ingotStreams][0] as 'copper' | 'aluminum' }
+          : {}),
+      };
+    }
+  }
+  return {
+    ...state,
+    position: vec3(state.position) ?? initial.position,
+    rotationY: fin(state.rotationY, 0),
+    speed: boundedNumber(state.speed, -FORKLIFT_CONFIG.maxReverseSpeed, FORKLIFT_CONFIG.maxForwardSpeed, 0),
+    steerAngle: boundedNumber(state.steerAngle, -FORKLIFT_CONFIG.maxSteerAngle, FORKLIFT_CONFIG.maxSteerAngle, 0),
+    engineRunning: state.engineRunning === true,
+    parkingBrake: state.parkingBrake === true,
+    fuelLiters: boundedNumber(state.fuelLiters, 0, FORKLIFT_CONFIG.fuelCapacityLiters, initial.fuelLiters),
+    forkHeight: boundedNumber(state.forkHeight, FORKLIFT_CONFIG.forkMinHeight, FORKLIFT_CONFIG.forkMaxHeight, initial.forkHeight),
+    mastTilt: boundedNumber(state.mastTilt, FORKLIFT_CONFIG.mastMinTilt, FORKLIFT_CONFIG.mastMaxTilt, initial.mastTilt),
+    conditionPct: boundedNumber(state.conditionPct, 0, 100, 100),
+    operatingHours: nonNeg(state.operatingHours, 0, 1e7),
+    ratedCapacityKg: FORKLIFT_CONFIG.ratedCapacityKg,
+    carriedLoad,
+    stabilityScorePct: boundedNumber(state.stabilityScorePct, 0, 100, 100),
+    isTippedWarning: state.isTippedWarning === true,
+    headlightsOn: state.headlightsOn !== false,
+    strobeOn: state.strobeOn !== false,
+    reverseBeepActive: state.reverseBeepActive === true,
+  };
 }
 
 function sanitizeVehicleHistory(raw: unknown): VehicleTransactionRecord[] {
