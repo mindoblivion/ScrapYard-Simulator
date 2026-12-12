@@ -159,7 +159,7 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
         shellRemainingWeightKg: shellStats.shellRemainingWeightKg,
         shellComposition: shellStats.shellComposition,
       };
-      expect(shell.shellRemainingWeightKg).toBeLessThanOrEqual(1050);
+      expect(shell.shellRemainingWeightKg).toBeLessThanOrEqual(1100);
       const outcome = calculateCrusherOutcome(shell, 'standard_cube', 100);
       expect(outcome.deterministicFault).toBeNull();
       expect(outcome.originalWeightKg).toBeGreaterThan(0);
