@@ -164,6 +164,33 @@ describe('storage write ordering', () => {
     expect((await loadLatestSave(1))?.data.cash).toBe(1200);
   });
 
+  it('falls back to localStorage when an IndexedDB write transaction aborts', async () => {
+    (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
+    const request: Record<string, unknown> = {};
+    const db = {
+      objectStoreNames: { contains: () => true },
+      close: () => undefined,
+      transaction: () => {
+        const tx: Record<string, unknown> = {
+          objectStore: () => ({ put: () => undefined }),
+        };
+        queueMicrotask(() => (tx.onabort as (() => void) | undefined)?.());
+        return tx;
+      },
+    };
+    (globalThis as { indexedDB?: unknown }).indexedDB = {
+      open: () => {
+        queueMicrotask(() => {
+          (request.onsuccess as (() => void) | undefined)?.();
+        });
+        return request;
+      },
+    } as IDBFactory;
+
+    expect(await saveToStorage(payloadAt('2026-12-11T12:00:00.000Z', 888), 1)).toBe(true);
+    expect((await loadLatestSave(1))?.data.cash).toBe(888);
+  });
+
   it('reports a failed save when both durable storage paths fail', async () => {
     delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
     (globalThis as { localStorage?: unknown }).localStorage = {
