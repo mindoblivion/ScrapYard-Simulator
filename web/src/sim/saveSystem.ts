@@ -835,7 +835,7 @@ function sanitizeVehicleState(raw: unknown): VehicleState | null {
     ? raw.variant as VehicleVariantId
     : 'sedan';
   return {
-    id: raw.id.slice(0, 100),
+    id: raw.id,
     variant,
     modelName: boundedText(raw.modelName, 'Unknown vehicle', 100),
     year: Math.floor(boundedNumber(raw.year, 1950, 2100, 2000)),
@@ -1197,7 +1197,7 @@ function sanitizeCustomerDeliveryState(raw: unknown): CustomerDeliveryState | nu
     })
     .slice(0, 20)
     .map((entry) => ({
-      itemId: (entry.itemId as string).slice(0, 100),
+      itemId: entry.itemId as string,
       claimedGrade: entry.claimedGrade as MetalGradeId,
       trueGrade: entry.trueGrade as MetalGradeId,
       weightKg: nonNeg(entry.weightKg, 0, MAX_ITEM_WEIGHT_KG),
@@ -1260,7 +1260,7 @@ function sanitizePurchaseHistory(raw: unknown): PurchaseRecord[] {
     )
     .slice(0, 100)
     .map((entry) => ({
-      id: (entry.id as string).slice(0, 100),
+      id: entry.id as string,
       dayNumber: Math.max(1, Math.floor(nonNeg(entry.dayNumber, 1, 1e9))),
       customerName: boundedText(entry.customerName, 'Customer', 80),
       personality: entry.personality as PurchaseRecord['personality'],
@@ -1301,7 +1301,7 @@ function sanitizeContracts(raw: unknown): MillContract[] {
     )
     .slice(0, 20)
     .map((entry) => ({
-      id: (entry.id as string).slice(0, 100),
+      id: entry.id as string,
       buyerName: boundedText(entry.buyerName, 'Mill buyer', 80),
       title: boundedText(entry.title, 'Material supply contract', 120),
       targetGrade: entry.targetGrade as MetalGradeId,
