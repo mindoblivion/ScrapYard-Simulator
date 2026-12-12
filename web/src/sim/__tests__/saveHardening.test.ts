@@ -168,8 +168,20 @@ describe('storage write ordering', () => {
   it('falls back to localStorage when an IndexedDB write transaction aborts', async () => {
     (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
     const request: Record<string, unknown> = {};
+    const db = {
+      objectStoreNames: { contains: () => true },
+      close: () => undefined,
+      transaction: () => {
+        const tx: Record<string, unknown> = {
+          objectStore: () => ({ put: () => undefined }),
+        };
+        queueMicrotask(() => (tx.onabort as (() => void) | undefined)?.());
+        return tx;
+      },
+    };
     (globalThis as { indexedDB?: unknown }).indexedDB = {
       open: () => {
+        request.result = db;
         queueMicrotask(() => {
           (request.onsuccess as (() => void) | undefined)?.();
         });
