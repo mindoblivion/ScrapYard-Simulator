@@ -34,7 +34,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
 **Current main:** PR #64 merged; subsequent release-board/checklist documentation commits are on main  
-**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed; latest run 49012700710 passed after release-checklist edits; automatic release rehearsal 49013124116 identified APK ZIP alignment debt; run 49013928624 tests the zipalign+resign fix.
+**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed; latest run 49012700710 passed after release-checklist edits; automatic release rehearsal 49013124116 identified APK ZIP alignment debt; run 49013928620 tests the zipalign+resign fix.
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
@@ -53,7 +53,7 @@ Engineering:
 - [x] TypeScript/Vite production build passed.
 - [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
 - [x] Final CI run 49012285258 passed: listing/assets validator, npm audit gate, all 357 web tests including seven new entitlement reducer tests, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
-- [ ] Confirm automatic release rehearsal run 49013928624 passes R8 bridge retention, throwaway APK/AAB signatures and 16 KB checks after the APK zipalign fix; later dispatch production mode after the owner confirms the original upload key and configures all four secrets.
+- [ ] Confirm automatic release rehearsal run 49013928620 passes R8 bridge retention, throwaway APK/AAB signatures and 16 KB checks after the APK zipalign fix; later dispatch production mode after the owner confirms the original upload key and configures all four secrets.
 - [ ] Build and verify a production-key AAB through the release workflow after the owner confirms the original upload key and configures the four signing secrets.
 
 Physical-device — owner acceptance (detailed checklist: [`play/DEVICE-ACCEPTANCE.md`](https://github.com/mindoblivion/ScrapYard-Simulator/blob/main/play/DEVICE-ACCEPTANCE.md)):
