@@ -1,6 +1,28 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { useThree } from '@react-three/fiber';
 import { getGroundSet, getYardOverlayTextures } from './pbr';
+
+/**
+ * Ground is viewed at a grazing angle almost all the time, which is exactly
+ * where anisotropic filtering pays off. The shared PBR sets bake at 4x;
+ * raise just the ground maps to the device max (capped at 8x — beyond that
+ * the cost/benefit on mobile GPUs turns negative). One-time sampler change,
+ * no extra draw calls or texture memory.
+ */
+function useGroundAnisotropy(textures: (THREE.Texture | undefined)[]) {
+  const gl = useThree((s) => s.gl);
+  useMemo(() => {
+    const max = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    for (const t of textures) {
+      if (t && t.anisotropy < max) {
+        t.anisotropy = max;
+        t.needsUpdate = true;
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl]);
+}
 
 /**
  * Yard ground material: tiled dirt / gravel PBR set (5 m tile) plus a unique,
@@ -15,6 +37,7 @@ import { getGroundSet, getYardOverlayTextures } from './pbr';
 export function YardGroundMaterial() {
   const set = useMemo(() => getGroundSet(62 / 5, 46 / 5), []);
   const overlay = useMemo(() => getYardOverlayTextures(), []);
+  useGroundAnisotropy([set.map, set.normalMap, set.roughnessMap, set.aoMap, overlay.decal, overlay.wet]);
 
   const onBeforeCompile = useMemo(
     () => (shader: THREE.WebGLProgramParametersWithUniforms) => {
@@ -66,6 +89,7 @@ export function YardGroundMaterial() {
 /** Outer verge beyond the fence: the same dirt set, greener and darker. */
 export function VergeGroundMaterial() {
   const set = useMemo(() => getGroundSet(30, 30), []);
+  useGroundAnisotropy([set.map, set.normalMap, set.roughnessMap]);
   return (
     <meshStandardMaterial
       map={set.map}

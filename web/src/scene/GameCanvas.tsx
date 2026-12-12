@@ -35,6 +35,9 @@ function DropPreviewMarker({
     if (p) {
       mesh.visible = true;
       mesh.position.set(p[0], p[1] + 0.03, p[2]);
+      // Gentle pulse so the drop target reads at a glance in bright sun.
+      const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.12;
+      mesh.scale.set(pulse, pulse, 1);
     } else {
       mesh.visible = false;
     }
@@ -64,14 +67,35 @@ function ShiftAtmosphere() {
   const preset = useMemo(() => getSkyPreset(), []);
   const sun = useMemo(() => getSunDirection(preset), [preset]);
   const overcast = preset === 'overcast';
-  const dusk = ratio < 0.25;
+  // Dusk used to snap on at ratio < 0.25 (sun colour, intensity and fill all
+  // jumping in one frame). It now eases in over the last ~35% of the shift:
+  // 0 = full afternoon, 1 = last light. Overcast stays flat by design.
+  const duskT = overcast ? 0 : THREE.MathUtils.smoothstep(0.35 - ratio, 0, 0.27);
 
   const lightRef = useRef<THREE.DirectionalLight>(null);
-  const hazeColor = SKY_PALETTES[preset].haze;
+  const scene = useThree((st) => st.scene);
+  const hazeColor = useMemo(() => {
+    const c = new THREE.Color(SKY_PALETTES[preset].haze);
+    if (duskT > 0) c.lerp(new THREE.Color('#C98F5F'), duskT * 0.55);
+    return `#${c.getHexString()}`;
+  }, [preset, duskT]);
 
-  const sunColor = overcast ? '#E9ECEF' : dusk ? '#FFB879' : '#FFD9A6';
-  const sunIntensity = overcast ? 1.1 : dusk ? 2.6 : 3.3;
-  const hemiIntensity = overcast ? 0.85 : dusk ? 0.5 : 0.6;
+  const sunColor = useMemo(() => {
+    if (overcast) return '#E9ECEF';
+    const c = new THREE.Color('#FFD9A6').lerp(new THREE.Color('#FF9E57'), duskT);
+    return `#${c.getHexString()}`;
+  }, [overcast, duskT]);
+  const sunIntensity = overcast ? 1.1 : THREE.MathUtils.lerp(3.3, 2.35, duskT);
+  const hemiIntensity = overcast ? 0.85 : THREE.MathUtils.lerp(0.6, 0.46, duskT);
+
+  // Dim the sky/IBL with the sun so metals and wet ground don't keep
+  // reflecting full-afternoon sky after the light has dropped. Atmosphere
+  // sets the base values on mount; this effect only runs as duskT changes.
+  useEffect(() => {
+    if (overcast) return;
+    scene.environmentIntensity = THREE.MathUtils.lerp(0.95, 0.68, duskT);
+    scene.backgroundIntensity = THREE.MathUtils.lerp(1, 0.82, duskT);
+  }, [scene, overcast, duskT]);
   const shadowSize = tier === 'high' ? 2048 : 1024;
   const viewDistance = useGameStore((s) => s.settings.viewDistance);
   const shadowsOn = useGameStore((s) => s.settings.shadowsEnabled !== false);
@@ -79,12 +103,25 @@ function ShiftAtmosphere() {
   const fogScale = vd.fogFar / 185;
   const dist = 70;
 
-  useEffect(() => {
+  // Shadow frustum follows the player (snapped to a 1 m grid so shadow
+  // edges don't shimmer while walking). That lets the ortho box shrink
+  // from +/-40 m to +/-32 m at the same map size: ~20% smaller shadow
+  // texels (2048: 3.9 -> 3.1 cm) where the player is actually looking,
+  // at zero extra GPU cost. The far corner of the yard can fall outside
+  // the box when the player is at the opposite fence; distance haze
+  // covers that, and shadows pop back in long before they are readable.
+  useFrame(() => {
     const l = lightRef.current;
     if (!l) return;
-    l.target.position.set(0, 0, -1);
-    l.target.updateMatrixWorld();
-  }, []);
+    const pos = useGameStore.getState().playerPosition;
+    const tx = Math.round(pos[0]);
+    const tz = Math.round(pos[2]);
+    if (l.target.position.x !== tx || l.target.position.z !== tz) {
+      l.target.position.set(tx, 0, tz);
+      l.target.updateMatrixWorld();
+      l.position.set(sun[0] * dist + tx, sun[1] * dist, sun[2] * dist + tz);
+    }
+  });
 
   return (
     <>
@@ -106,10 +143,10 @@ function ShiftAtmosphere() {
         shadow-blurSamples={tier === 'high' ? 12 : 8}
         shadow-camera-near={2}
         shadow-camera-far={150}
-        shadow-camera-left={-40}
-        shadow-camera-right={40}
-        shadow-camera-top={40}
-        shadow-camera-bottom={-40}
+        shadow-camera-left={-32}
+        shadow-camera-right={32}
+        shadow-camera-top={32}
+        shadow-camera-bottom={-32}
       />
     </>
   );
@@ -130,7 +167,9 @@ function FrameLimiter({ fps }: { fps: number }) {
     const tick = (t: number) => {
       raf = requestAnimationFrame(tick);
       if (t - last >= interval - 2) {
-        last = t;
+        // Accumulate the schedule instead of snapping to t, which drifted
+        // a 30 fps cap down to ~28 fps on 60 Hz panels.
+        last = Math.max(last + interval, t - interval);
         invalidate();
       }
     };
@@ -275,7 +314,13 @@ export function GameCanvas({
       frameloop={hostPaused ? 'never' : fpsCap === 30 ? 'demand' : 'always'}
       camera={{ fov, near: 0.1, far: 220, position: [-3.5, 1.65, 13] }}
       gl={{
-        antialias: true,
+        // MSAA at DPR 1 is the low tier's biggest fill cost; tier is read at
+        // mount (changing tier in Settings applies AA on next launch).
+        antialias: tier !== 'low',
+        // Nothing in the scene (incl. the GTAO/grade post chain) uses the
+        // stencil buffer; skipping it saves framebuffer memory/bandwidth
+        // on mobile tile-based GPUs.
+        stencil: false,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.0,
