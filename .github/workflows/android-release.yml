@@ -2,6 +2,7 @@ name: Android release build
 
 # Builds the web game, bundles it into the Android app, and produces:
 #   - a debug APK (always; signed with a throwaway debug key generated here)
+#   - a minified release APK for device QA (production key when configured; otherwise a disposable rehearsal key)
 #   - a signed release AAB for Google Play (only when the upload-key secrets exist)
 #
 # Secrets (Settings -> Secrets and variables -> Actions):
@@ -142,7 +143,7 @@ jobs:
             || { echo "::error::Decoded keystore unreadable, wrong STORE_PASSWORD, or alias is not 'upload'"; exit 1; }
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-key.jks" >> "$GITHUB_ENV"
 
-      - name: Build signed release AAB
+      - name: Build signed release AAB + APK
         if: env.HAS_KEYSTORE == 'true'
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -160,7 +161,7 @@ jobs:
         env:
           V_CODE: ${{ steps.version.outputs.code }}
         run: |
-          echo "::notice::KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD not set - debug APK only. Add the secrets to get a signed release AAB."
+          echo "::notice::No production upload key configured - building a disposable-key minified release APK/AAB rehearsal plus debug APK. These artifacts are not for Google Play."
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias upload \
             -keypass throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI throwaway"
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
