@@ -73,6 +73,36 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     expect(validateSavePayload(JSON.parse(JSON.stringify(v)))?.data).toEqual(v!.data);
   });
 
+  it('repairs unsupported crusher controls and out-of-range machine counters', () => {
+    const data = baseData({
+      vehicleCrusher: {
+        ...buildSaveData(useGameStore.getState()).vehicleCrusher,
+        program: 'unknown_program',
+        cyclePhase: 'jammed_forever',
+        faultState: 'imaginary_fault',
+        conditionPct: 240,
+        crushProgress: 9,
+        transportProgress: -3,
+        currentPressurePsi: Number.NaN,
+        totalShellsCrushed: -4,
+        totalCrushedKg: Number.POSITIVE_INFINITY,
+      } as never,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.vehicleCrusher).toMatchObject({
+      program: 'standard_cube',
+      cyclePhase: 'idle',
+      faultState: 'none',
+      conditionPct: 100,
+      crushProgress: 1,
+      transportProgress: 0,
+      currentPressurePsi: 0,
+      totalShellsCrushed: 0,
+      totalCrushedKg: 0,
+    });
+  });
+
   it('rejects non-finite cash so the backup copy wins', () => {
     const data = baseData({ cash: Number.POSITIVE_INFINITY });
     expect(validateSavePayload(crafted(data))).toBeNull();
