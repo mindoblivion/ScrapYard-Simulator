@@ -1134,6 +1134,50 @@ function sanitizeVehicleHistory(raw: unknown): VehicleTransactionRecord[] {
     });
 }
 
+function sanitizeFoundryIngotMeta(raw: unknown, grade: MetalGradeId, itemWeightKg: number): FoundryIngotMeta | undefined {
+  if (!isObj(raw)) return undefined;
+  const expectedStream = grade === 'copper_ingot' ? 'copper' : grade === 'aluminum_ingot' ? 'aluminum' : null;
+  if (
+    !expectedStream ||
+    raw.stream !== expectedStream ||
+    typeof raw.batchId !== 'string' ||
+    !raw.batchId
+  ) return undefined;
+  const ingotCount = Math.floor(boundedNumber(raw.ingotCount, 1, 12, 1));
+  const ingotIndex = Math.floor(boundedNumber(raw.ingotIndex, 1, ingotCount, 1));
+  return {
+    batchId: raw.batchId.slice(0, 100),
+    stream: expectedStream,
+    totalBatchFeedstockKg: Math.max(itemWeightKg, nonNeg(raw.totalBatchFeedstockKg, itemWeightKg, MAX_ITEM_WEIGHT_KG)),
+    ingotWeightKg: itemWeightKg,
+    ingotIndex,
+    ingotCount,
+    purityPct: boundedNumber(raw.purityPct, 0, 100, 0),
+    qualityGrade: FOUNDRY_QUALITY_GRADES.has(String(raw.qualityGrade))
+      ? raw.qualityGrade as IngotQualityGrade
+      : 'Standard Alloy Ingot',
+    recoveryYieldPct: boundedNumber(raw.recoveryYieldPct, 0, 100, 0),
+    sourceMaterialLabel: boundedText(raw.sourceMaterialLabel, 'Recovered feedstock', 120),
+    productionCostPaid: nonNeg(raw.productionCostPaid, 0, MAX_CASH),
+    producedDay: Math.max(1, Math.floor(nonNeg(raw.producedDay, 1, 1e9))),
+    contaminationRate: boundedNumber(raw.contaminationRate, 0, 0.65, 0),
+  };
+}
+
+function sanitizePartMeta(raw: unknown): ScrapPartMeta | undefined {
+  if (
+    !isObj(raw) ||
+    typeof raw.vehicleId !== 'string' || !raw.vehicleId ||
+    typeof raw.componentId !== 'string' || !VEHICLE_COMPONENTS.has(raw.componentId)
+  ) return undefined;
+  return {
+    vehicleId: raw.vehicleId.slice(0, 100),
+    componentId: raw.componentId,
+    conditionPct: boundedNumber(raw.conditionPct, 0, 100, 100),
+    label: boundedText(raw.label, 'Recovered vehicle part', 100),
+  };
+}
+
 function sanitizeItems(raw: unknown): ScrapItemState[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -1143,23 +1187,52 @@ function sanitizeItems(raw: unknown): ScrapItemState[] {
     const id = entry.id;
     if (typeof id !== 'string' || !id || seen.has(id)) continue;
     if (typeof entry.grade !== 'string' || !GRADE_IDS.has(entry.grade)) continue;
-    const weightKg = fin(entry.weightKg, 0);
+    const grade = entry.grade as MetalGradeId;
+    const weightKg = Math.min(MAX_ITEM_WEIGHT_KG, fin(entry.weightKg, 0));
     if (weightKg <= 0) continue;
     const position = vec3(entry.position);
     if (!position) continue;
     seen.add(id);
+    const baleMeta = grade === 'aluminum_bale' ? sanitizeFinishedBaleMeta(entry.baleMeta) : null;
+    const crushedShellMeta = grade === 'crushed_vehicle_shell' ? sanitizeCrushedShellMeta(entry.crushedShellMeta) : null;
+    const ingotMeta = (grade === 'copper_ingot' || grade === 'aluminum_ingot')
+      ? sanitizeFoundryIngotMeta(entry.ingotMeta, grade, weightKg)
+      : undefined;
+    const partMeta = sanitizePartMeta(entry.partMeta);
+    const contaminationType = CONTAMINATION_TYPES.has(String(entry.contaminationType))
+      ? entry.contaminationType as ContaminationType
+      : undefined;
+    const wireCondition = WIRE_CONDITIONS.has(String(entry.wireCondition))
+      ? entry.wireCondition as WireCondition
+      : undefined;
     out.push({
       ...(entry as unknown as ScrapItemState),
-      weightKg: Math.min(MAX_ITEM_WEIGHT_KG, weightKg),
+      grade,
+      weightKg,
       position,
       rotationY: fin(entry.rotationY, 0),
       zone: (typeof entry.zone === 'string' && ITEM_ZONES.has(entry.zone)
         ? entry.zone
         : 'yard') as ScrapItemState['zone'],
       sortedBonus: entry.sortedBonus === true,
+      ...(entry.owner === 'player' || entry.owner === 'customer_offer' ? { owner: entry.owner } : { owner: undefined }),
+      ...(typeof entry.deliveryLotId === 'string' ? { deliveryLotId: entry.deliveryLotId.slice(0, 100) } : { deliveryLotId: undefined }),
       ...(typeof entry.contaminationRate === 'number'
-        ? { contaminationRate: Math.max(0, Math.min(1, entry.contaminationRate)) }
+        ? { contaminationRate: boundedNumber(entry.contaminationRate, 0, 1, 0) }
         : {}),
+      ...(contaminationType ? { contaminationType } : { contaminationType: undefined }),
+      ...(typeof entry.claimedGrade === 'string' && GRADE_IDS.has(entry.claimedGrade)
+        ? { claimedGrade: entry.claimedGrade as MetalGradeId }
+        : { claimedGrade: undefined }),
+      ...(wireCondition ? { wireCondition } : { wireCondition: undefined }),
+      ...(typeof entry.partConditionPct === 'number'
+        ? { partConditionPct: boundedNumber(entry.partConditionPct, 0, 100, 0) }
+        : { partConditionPct: undefined }),
+      baleMeta: baleMeta ?? undefined,
+      partMeta,
+      crushedShellMeta: crushedShellMeta ?? undefined,
+      ingotMeta,
+      ...(typeof entry.sourceVehicleId === 'string' ? { sourceVehicleId: entry.sourceVehicleId.slice(0, 100) } : { sourceVehicleId: undefined }),
     });
   }
   return out;

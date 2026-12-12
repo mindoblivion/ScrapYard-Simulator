@@ -274,6 +274,122 @@ describe('nested machine save sanitizing', () => {
   });
 
 describe('save sanitizing (checksum-valid but malformed)', () => {
+  it('sanitizes nested metadata on restored scrap items', () => {
+    const data = baseData();
+    const baseItem = data.items[0];
+    data.items = [
+      {
+        ...baseItem,
+        id: 'bad-bale-meta',
+        grade: 'aluminum_bale',
+        baleMeta: {
+          baleId: 'bale-bad',
+          materialType: 'aluminum',
+          composition: [{ grade: 'aluminum_can', weightKg: 12, ratio: 1 }],
+          totalWeightKg: 12,
+          dimensionsCm: [0, -2, 'bad'],
+          compressionQuality: 'not-a-quality',
+          compressionQualityPct: 900,
+          producedDay: -5,
+          estimatedResaleValue: -1,
+          powerCostPaid: -2,
+        },
+        partMeta: { vehicleId: 42, componentId: 'unknown', conditionPct: 500, label: 9 },
+      } as never,
+      {
+        ...baseItem,
+        id: 'bad-ingot-meta',
+        grade: 'copper_ingot',
+        weightKg: 7,
+        ingotMeta: {
+          batchId: 'batch-bad',
+          stream: 'aluminum',
+          totalBatchFeedstockKg: -10,
+          ingotWeightKg: 999,
+          ingotIndex: 99,
+          ingotCount: 99,
+          purityPct: 900,
+          qualityGrade: 'made-up',
+          recoveryYieldPct: -4,
+          sourceMaterialLabel: 'x'.repeat(500),
+          productionCostPaid: -50,
+          producedDay: -3,
+          contaminationRate: 9,
+        },
+      } as never,
+      {
+        ...baseItem,
+        id: 'bad-crushed-meta',
+        grade: 'crushed_vehicle_shell',
+        crushedShellMeta: { vehicleId: 'vehicle-1', crushedWeightKg: -50, dimensionsCm: [1, 1, 1] },
+      } as never,
+    ];
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    const bale = repaired!.data.items.find((item) => item.id === 'bad-bale-meta')!;
+    expect(bale.baleMeta).toBeUndefined();
+    expect(bale.partMeta).toBeUndefined();
+    const ingot = repaired!.data.items.find((item) => item.id === 'bad-ingot-meta')!;
+    expect(ingot.ingotMeta).toBeUndefined();
+    const shell = repaired!.data.items.find((item) => item.id === 'bad-crushed-meta')!;
+    expect(shell.crushedShellMeta).toBeUndefined();
+  });
+
+  it('preserves valid nested item metadata and clamps unsafe numeric values', () => {
+    const data = baseData();
+    const baseItem = data.items[0];
+    data.items = [
+      {
+        ...baseItem,
+        id: 'valid-bale-meta',
+        grade: 'aluminum_bale',
+        weightKg: 12,
+        baleMeta: {
+          baleId: 'bale-valid',
+          materialType: 'aluminum',
+          composition: [{ grade: 'aluminum_can', weightKg: 12, ratio: 1 }],
+          totalWeightKg: 12,
+          dimensionsCm: [60, 40, 40],
+          compressionQuality: 'Mill Grade A',
+          compressionQualityPct: 95,
+          producedDay: 2,
+          estimatedResaleValue: 24,
+          powerCostPaid: 3,
+        },
+      } as never,
+      {
+        ...baseItem,
+        id: 'valid-ingot-meta',
+        grade: 'copper_ingot',
+        weightKg: 7,
+        ingotMeta: {
+          batchId: 'batch-valid',
+          stream: 'copper',
+          totalBatchFeedstockKg: 10,
+          ingotWeightKg: 7,
+          ingotIndex: 1,
+          ingotCount: 2,
+          purityPct: 96,
+          qualityGrade: 'Industrial Grade A',
+          recoveryYieldPct: 80,
+          sourceMaterialLabel: 'Copper feedstock',
+          productionCostPaid: 4,
+          producedDay: 2,
+          contaminationRate: 0.02,
+        },
+      } as never,
+    ];
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.items.find((item) => item.id === 'valid-bale-meta')?.baleMeta?.dimensionsCm).toEqual([60, 40, 40]);
+    expect(repaired!.data.items.find((item) => item.id === 'valid-ingot-meta')?.ingotMeta).toMatchObject({
+      stream: 'copper',
+      ingotWeightKg: 7,
+      purityPct: 96,
+      qualityGrade: 'Industrial Grade A',
+    });
+  });
+
   it('returns a well-formed save untouched (same data, same checksum)', () => {
     const data = baseData({ cash: 4321 });
     data.foundry = { ...data.foundry, stream: 'copper' };
