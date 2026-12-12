@@ -115,6 +115,7 @@ Play Console:
 - [x] Reconcile the stale 2026-11-20 state snapshot with current main; the old release/colosseum-60d branch is absent from current branch refs, so main is the only active release source.
 - [x] Point Android device acceptance at authoritative `main`; document that the old release branch no longer exists.
 - [x] Confirm current environment gate run 48988775027 passed.
+- [x] Branch audit: the old release/colosseum-60d ref is absent; all finishing-* branches are fully behind main; fix/colosseum-entry-flow is 18 ahead / 15 behind but its Colosseum routing, door panel and tests are byte-for-byte present in main; the city-camera branch is 761 commits behind and its old scene implementation is superseded. No merge candidate remains.
 - [ ] Keep release scope to the playable Colosseum vertical slice; do not make unbuilt roadmap features release blockers.
 - [ ] Complete Android rehearsal and physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
@@ -172,7 +173,7 @@ A game cannot be marked upload-ready until all are true:
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699; compared two stale feature branches against main | All release harnesses/build/signature/alignment checks passed; branch-only changes are superseded and not merged |
 | 2026-12-12 | USA Commander | Native CI exposed JDK 17 vs Capacitor 8 Java 21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. CI now tests release signing with a disposable key. | Base CI passed in 48989867388; ephemeral signing test run 48990748948 pending |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
-| 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; verified release/colosseum-60d no longer exists and main is the only active source; current environment gate passed. | Run 48988775027 passed |
+| 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; verified release/colosseum-60d no longer exists; compared fix/colosseum-entry-flow, finishing branches and city-camera branch against main. | Main already contains Colosseum routing/tests; no open PRs or unmerged ready changes; run 48988775027 passed |
 | 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs and network dependencies for offline v1; first full run 48989679347 exposed missing local debug keystore. Added ephemeral debug key and 16 KB native alignment gates. GitHub Pages deployment passed. | Corrected CI run 48990195852 pending; Pages run 48989526901 passed |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
