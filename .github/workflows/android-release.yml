@@ -150,7 +150,7 @@ jobs:
           chmod +x gradlew
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          ./gradlew --stacktrace assembleDebug testDebugUnitTest "${args[@]}" 
+          bash scripts/gradle-retry-429.sh --stacktrace assembleDebug testDebugUnitTest "${args[@]}" 
 
       - name: Decode upload keystore
         if: env.USE_PRODUCTION_KEY == 'true'
@@ -173,7 +173,7 @@ jobs:
         run: |
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          ./gradlew --stacktrace bundleRelease assembleRelease "${args[@]}" 
+          bash scripts/gradle-retry-429.sh --stacktrace bundleRelease assembleRelease "${args[@]}" 
 
       - name: Release rehearsal - verify the release build with a throwaway key
         # Main-branch pushes always use a throwaway key; production signing is reserved for manual main dispatch, play-release, or v* tags.
@@ -188,7 +188,7 @@ jobs:
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
-            ./gradlew --stacktrace bundleRelease assembleRelease "${args[@]}"
+            bash scripts/gradle-retry-429.sh --stacktrace bundleRelease assembleRelease "${args[@]}"
           ls -la app/build/outputs/bundle/release/
           # AAB stays for the signature/16KB checks below; it is never uploaded
           # (production AAB upload is gated on USE_PRODUCTION_KEY) and cleanup deletes it.
