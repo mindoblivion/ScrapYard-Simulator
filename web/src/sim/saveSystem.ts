@@ -828,7 +828,7 @@ function sanitizeVehicleState(raw: unknown): VehicleState | null {
   return {
     id: raw.id.slice(0, 100),
     variant,
-    modelName: raw.modelName.slice(0, 100),
+    modelName: boundedText(raw.modelName, 'Unknown vehicle', 100),
     year: Math.floor(boundedNumber(raw.year, 1950, 2100, 2000)),
     vinShort: boundedText(raw.vinShort, '', 20),
     paintColor: boundedText(raw.paintColor, '#777777', 48),
