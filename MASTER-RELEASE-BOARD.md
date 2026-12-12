@@ -148,6 +148,7 @@ Play Console:
 - [x] Remove unused Firebase AI/App Check, Google Services, Secrets, Room, Retrofit, OkHttp, Moshi, Coil and KSP dependencies; remove unimplemented Gemini metadata and API-key placeholder so v1 stays offline.
 - [x] Add a merged release-manifest check for no INTERNET permission.
 - [x] Add privacy, Data Safety, content-rating and store-listing drafts; publish privacy page source to the shared game-privacy repository.
+- [x] Cross-check listing claims against source: 200 campaign levels, nine biomes, Daily Challenge, Zen Endless, auto-route, adjustable lane speed, Reduced Motion, large text, sound and haptics are present.
 - [x] GitHub Pages build and deployment for the shared policy site passed (run 48989526901); direct live-URL check remains a final owner/browser verification.
 - [x] Add production signing custody and physical-device acceptance documents plus a manual fingerprint-verified production AAB workflow; owner key and secrets are not yet configured.
 - [x] Inventory shipped models, fonts and art in LICENSES.md; provenance is still unverified.
