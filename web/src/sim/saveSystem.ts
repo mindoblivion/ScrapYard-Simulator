@@ -722,23 +722,27 @@ function sanitizeMachineLoadItems(
   raw: unknown,
   allowedGrades?: Set<string>
 ): Array<Record<string, unknown>> {
+  const seenItemIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) =>
-      typeof entry.itemId === 'string' &&
-      entry.itemId.length > 0 &&
-      typeof entry.grade === 'string' &&
-      GRADE_IDS.has(entry.grade) &&
-      (!allowedGrades || allowedGrades.has(entry.grade)) &&
-      fin(entry.weightKg, 0) > 0
-    )
+    .filter((entry) => {
+      if (typeof entry.itemId !== 'string' || !entry.itemId ||
+          typeof entry.grade !== 'string' || !GRADE_IDS.has(entry.grade) ||
+          (allowedGrades !== undefined && !allowedGrades.has(entry.grade)) ||
+          fin(entry.weightKg, 0) <= 0 || seenItemIds.has(entry.itemId)) return false;
+      seenItemIds.add(entry.itemId);
+      return true;
+    })
     .slice(0, 12)
     .map((entry) => ({
-      ...entry,
+      itemId: entry.itemId as string,
+      grade: entry.grade as MetalGradeId,
       weightKg: Math.min(MAX_ITEM_WEIGHT_KG, fin(entry.weightKg, 0)),
       contaminationRate: Math.max(0, Math.min(0.65, fin(entry.contaminationRate, 0))),
       contaminationType: CONTAMINATION_TYPES.has(String(entry.contaminationType))
-        ? entry.contaminationType
+        ? entry.contaminationType as ContaminationType
         : 'none',
+      inputValueAtLoad: nonNeg(entry.inputValueAtLoad, 0, MAX_CASH),
+      label: boundedText(entry.label, 'Material', 100),
     }));
 }
 
@@ -802,14 +806,18 @@ function sanitizeVehicleState(raw: unknown): VehicleState | null {
     }];
   })) as VehicleState['inspection'];
 
+  const seenComponentIds = new Set<string>();
   const components = objArray<Record<string, unknown>>(componentsRaw)
-    .filter((component) =>
-      VEHICLE_COMPONENTS.has(String(component.id)) &&
-      VEHICLE_STAGES.has(String(component.stage)) &&
-      VEHICLE_ZONES.includes(component.inspectZone as typeof VEHICLE_ZONES[number]) &&
-      typeof component.outputGrade === 'string' && GRADE_IDS.has(component.outputGrade) &&
-      fin(component.weightKg, 0) > 0
-    )
+    .filter((component) => {
+      const id = String(component.id);
+      if (!VEHICLE_COMPONENTS.has(id) ||
+          !VEHICLE_STAGES.has(String(component.stage)) ||
+          !VEHICLE_ZONES.includes(component.inspectZone as typeof VEHICLE_ZONES[number]) ||
+          typeof component.outputGrade !== 'string' || !GRADE_IDS.has(component.outputGrade) ||
+          fin(component.weightKg, 0) <= 0 || seenComponentIds.has(id)) return false;
+      seenComponentIds.add(id);
+      return true;
+    })
     .slice(0, 32)
     .map((component) => ({
       id: component.id as VehicleComponentId,
@@ -1537,7 +1545,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     ? d.wireStripper.loadedWire
     : null;
   const validWire = wireRaw &&
-    typeof wireRaw.itemId === 'string' &&
+    typeof wireRaw.itemId === 'string' && wireRaw.itemId.length > 0 &&
     WIRE_CONDITIONS.has(String(wireRaw.wireCondition)) &&
     fin(wireRaw.weightKg, 0) > 0;
   wireStripper.loadedWire = validWire ? {
@@ -1606,6 +1614,23 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   foundry.totalAluminumIngotsKg = nonNeg(foundry.totalAluminumIngotsKg, 0, MAX_ITEM_WEIGHT_KG);
   foundry.totalResidueKg = nonNeg(foundry.totalResidueKg, 0, MAX_ITEM_WEIGHT_KG);
   foundry.totalOperatingCostPaid = nonNeg(foundry.totalOperatingCostPaid, 0, MAX_CASH);
+
+  // A single scrap item can only be inside one processing machine at a time.
+  // Resolve malformed cross-machine references deterministically: wire stripper
+  // first, then baler, then foundry. Never count the same item twice.
+  const claimedMachineItemIds = new Set<string>();
+  if (wireStripper.loadedWire) claimedMachineItemIds.add(wireStripper.loadedWire.itemId);
+  baler.loadedItems = baler.loadedItems.filter((entry) => {
+    if (claimedMachineItemIds.has(entry.itemId)) return false;
+    claimedMachineItemIds.add(entry.itemId);
+    return true;
+  }) as typeof baler.loadedItems;
+  foundry.loadedItems = foundry.loadedItems.filter((entry) => {
+    if (claimedMachineItemIds.has(entry.itemId)) return false;
+    claimedMachineItemIds.add(entry.itemId);
+    return true;
+  }) as typeof foundry.loadedItems;
+
   if (!foundry.activeBatchOutput && foundry.cyclePhase === 'ingots_ready') {
     foundry.cyclePhase = 'idle';
     foundry.phaseProgress = 0;
