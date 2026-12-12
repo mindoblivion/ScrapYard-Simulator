@@ -1,6 +1,6 @@
 # Privacy Policy — Scrap Yard Simulator
 
-_Last updated: December 11, 2026. Developer: Phatass. Contact: phatass731@gmail.com._
+_Last updated: December 12, 2026. Developer: Phatass. Contact: phatass731@gmail.com._
 _Live version: https://mindoblivion.github.io/scrapyard-privacy/ (Spanish: https://mindoblivion.github.io/scrapyard-privacy/es/)_
 
 Scrap Yard Simulator ("the game") is made by independent developer Phatass ("we", "us"). This policy
