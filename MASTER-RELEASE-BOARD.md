@@ -86,8 +86,10 @@ Play Console:
 ### Priority 3 — USA Commander
 
 - [x] Re-audit current CI, package ID, manifest permissions, release workflow and store package.
-- [x] Fix CI gap: CI now runs Capacitor sync, Android unit tests, release lint, debug APK and release AAB build, and checks Firebase is absent from Android assets.
-- [ ] Confirm new native Android CI run 48988597130 passes; fix any failures.
+- [x] Add native CI: Capacitor sync, Android unit tests, release lint, debug APK and release AAB build, plus Firebase-offline asset assertion.
+- [x] Diagnose first native CI failure: Capacitor 8.6 compiles with Java 21; JDK 17 produced `invalid source release: 21`.
+- [x] Correct CI toolchain to JDK 21.
+- [ ] Confirm corrected native CI run 48988976184 passes; fix any further failures.
 - [ ] Build production-key AAB and verify signer.
 - [ ] Complete device acceptance: mission flow, controls, vehicle damage/repair, saves, performance and lifecycle.
 - [ ] Complete listing, declarations, assets, testing and rollout.
@@ -146,6 +148,6 @@ A game cannot be marked upload-ready until all are true:
 |---|---|---|---|
 | 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699 | All release harnesses/build/signature/alignment checks passed; rehearsal key only |
-| 2026-12-12 | USA Commander | Commit 904049b7 adds Capacitor sync, Firebase-offline bundle assertion, Gradle unit tests/lint, debug APK and release AAB to CI | Run 48988597130 queued at board update |
+| 2026-12-12 | USA Commander | Commit 904049b7 adds native Gradle CI; first run exposed JDK 17 vs Capacitor 8 Java 21 requirement. Commit 00232df6 switches CI to JDK 21. | First run failed for toolchain mismatch; corrected run 48988976184 queued |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
