@@ -92,8 +92,8 @@ export interface VehicleCrusherState {
 export { CRUSHER_POS, CRUSHER_LOAD_POS, CRUSHER_OUTPUT_POS } from './yardLayout';
 
 export const CRUSHER_CONFIG = {
-  maxSafeWeightKg: 820,
-  overloadFaultWeightKg: 890,
+  maxSafeWeightKg: 1100,
+  overloadFaultWeightKg: 1120,
   overpressureTripPsi: 3420,
   transportDurationSec: 2.4,
   wearPerCycleBase: 2.2,

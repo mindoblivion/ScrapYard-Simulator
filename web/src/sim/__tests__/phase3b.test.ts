@@ -131,6 +131,42 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
     ).toBe(result.shellRemainingWeightKg);
   });
 
+  it('supports standard-cube crushing for sedan, pickup, and cargo-van shells', () => {
+    const mults = useGameStore.getState().marketMultipliers;
+    for (const variant of ['sedan', 'pickup', 'van'] as const) {
+      const vehicle = generateIncomingVehicle(6, 10, mults, {
+        forcedConditionPct: 80,
+        seed: 2100 + variant.length,
+        variant,
+      });
+      const components = vehicle.components.map((component) => ({
+        ...component,
+        removed: component.stage === 'A' || component.stage === 'B',
+      }));
+      const shellStats = computeRemainingShellState({ ...vehicle, components });
+      const shell: VehicleState = {
+        ...vehicle,
+        owner: 'player',
+        components,
+        fluids: {
+          ...vehicle.fluids,
+          oilDrained: true,
+          coolantDrained: true,
+          spilledPenaltyApplied: false,
+        },
+        shellCompleted: true,
+        location: 'shell_staging',
+        shellRemainingWeightKg: shellStats.shellRemainingWeightKg,
+        shellComposition: shellStats.shellComposition,
+      };
+      expect(shell.shellRemainingWeightKg).toBeLessThanOrEqual(1100);
+      const outcome = calculateCrusherOutcome(shell, 'standard_cube', 100);
+      expect(outcome.deterministicFault).toBeNull();
+      expect(outcome.originalWeightKg).toBeGreaterThan(0);
+      expect(outcome.crushedWeightKg).toBeLessThanOrEqual(outcome.originalWeightKg);
+    }
+  });
+
   it('computes deterministic crushing outcomes, compression quality, and strict material conservation across programs', () => {
     const shell = createTestStrippedShell(777);
 
