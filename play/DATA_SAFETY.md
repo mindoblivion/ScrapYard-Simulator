@@ -51,7 +51,7 @@ or sent to any developer server (there is none).
 
 | Form | Answer |
 | --- | --- |
-| Privacy policy | https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish https://mindoblivion.github.io/scrapyard-privacy/es/ — both live Dec 11 2026, developer Phatass, contact phatass731@gmail.com; repo copies `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror them and are bundled in-app, shown per selected language) |
+| Privacy policy | https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish https://mindoblivion.github.io/scrapyard-privacy/es/ — both live Dec 12 2026, developer Phatass, contact phatass731@gmail.com; repo copies `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror them and are bundled in-app, shown per selected language) |
 | Account deletion | Not applicable — no accounts/login; local data deleted via New Yard/erase, clear storage, or uninstall (privacy policy states this EN/ES) |
 | Ads | **No, my app does not contain ads** |
 | App access | **All functionality is available without special access** (no login) |
