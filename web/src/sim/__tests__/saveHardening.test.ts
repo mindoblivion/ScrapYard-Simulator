@@ -491,6 +491,40 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     ]);
   });
 
+  it('does not restore the same scrap ID into multiple processing machines', () => {
+    const data = baseData();
+    data.wireStripper = {
+      ...data.wireStripper,
+      loadedWire: {
+        itemId: 'shared-machine-item',
+        wireCondition: 'bare_bright',
+        weightKg: 2,
+        contaminationRate: 0,
+        contaminationType: 'none',
+      },
+    } as never;
+    data.hydraulicBaler = {
+      ...data.hydraulicBaler,
+      loadedItems: [
+        { itemId: 'shared-machine-item', grade: 'aluminum_can', weightKg: 2, contaminationRate: 0, contaminationType: 'none', inputValueAtLoad: 4 },
+        { itemId: 'baler-only', grade: 'aluminum_sheet', weightKg: 1, contaminationRate: 0, contaminationType: 'none', inputValueAtLoad: 2 },
+      ],
+    } as never;
+    data.foundry = {
+      ...data.foundry,
+      loadedItems: [
+        { itemId: 'shared-machine-item', grade: 'copper_pipe', weightKg: 2, contaminationRate: 0, contaminationType: 'none', label: 'Copper pipe' },
+        { itemId: 'foundry-only', grade: 'copper_pipe', weightKg: 1, contaminationRate: 0, contaminationType: 'none', label: 'Copper pipe' },
+      ],
+    } as never;
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.wireStripper.loadedWire?.itemId).toBe('shared-machine-item');
+    expect(repaired!.data.hydraulicBaler.loadedItems.map((entry) => entry.itemId)).toEqual(['baler-only']);
+    expect(repaired!.data.foundry.loadedItems.map((entry) => entry.itemId)).toEqual(['foundry-only']);
+  });
+
   it('sanitizes nested metadata on restored scrap items', () => {
     const data = baseData();
     const baseItem = data.items[0];
