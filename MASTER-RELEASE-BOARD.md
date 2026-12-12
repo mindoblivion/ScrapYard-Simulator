@@ -21,7 +21,7 @@
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Native CI passed (run 48989867388); CI now exercises release signing with a disposable key and verifies its signer, final run 48990748948 pending | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 All test suites pass; push/PR CI now runs full `test:all` plus smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed on current-main docs reconciliation | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
-| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 First full CI exposed missing local debug key; disposable-key + 16 KB fix added, run 48990195852 pending | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
+| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 First CI exposed missing debug key; second exposed Robolectric SDK36 requiring JDK21; both fixes and Node24 action upgrades added, run 48991057335 pending | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
 
 ## Active work queue
@@ -133,7 +133,9 @@ Play Console:
 - [x] Add production signing custody and physical-device acceptance documents plus a manual fingerprint-verified production AAB workflow; owner key and secrets are not yet configured.
 - [x] Inventory shipped models, fonts and art in LICENSES.md; provenance is still unverified.
 - [x] First full CI run 48989679347 exposed missing local debug keystore; fixed by generating a disposable debug key.
-- [ ] Confirm corrected CI run 48990195852 passes; fix any remaining failures.
+- [x] First CI failure: generate disposable debug keystore; second CI failure: Robolectric SDK 36 requires JDK 21, not JDK 17.
+- [x] Upgrade checkout/setup-java/setup-gradle/upload-artifact actions to Node 24-compatible releases.
+- [ ] Confirm CI run 48991057335 passes JDK21, all tests, offline manifest and 16 KB alignment; fix remaining failures.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
 - [x] Confirmed Gemini/AI is not part of offline v1; removed unimplemented capability declaration and all unused Firebase/App Check/Secrets dependencies.
 - [ ] Verify package ID, signing config, assets, privacy policy, licenses and Play Console declarations.
@@ -174,7 +176,7 @@ A game cannot be marked upload-ready until all are true:
 | 2026-12-12 | USA Commander | Native CI exposed JDK 17 vs Capacitor 8 Java 21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. CI now tests release signing with a disposable key. | Base CI passed in 48989867388; ephemeral signing test run 48990748948 pending |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; verified release/colosseum-60d no longer exists; compared fix/colosseum-entry-flow, finishing branches and city-camera branch against main. | Main already contains Colosseum routing/tests; no open PRs or unmerged ready changes; run 48988775027 passed |
-| 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs and network dependencies for offline v1; first full run 48989679347 exposed missing local debug keystore. Added ephemeral debug key and 16 KB native alignment gates. GitHub Pages deployment passed. | Corrected CI run 48990195852 pending; Pages run 48989526901 passed |
+| 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore, Robolectric SDK36/JDK21 mismatch and Node20 action warnings; added 16 KB native alignment gate. GitHub Pages deployment passed. | CI run 48991057335 pending; Pages run 48989526901 passed |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
