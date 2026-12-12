@@ -4510,7 +4510,8 @@ export const useGameStore = create<GameState>((set, get) => ({
                   (rec.revenueFromSoldParts -
                     rec.purchasePrice -
                     nextExpenses -
-                    rec.disposalExpenses) *
+                    rec.disposalExpenses -
+                    (rec.crushingExpenses ?? 0)) *
                     100
                 ) / 100,
             }
