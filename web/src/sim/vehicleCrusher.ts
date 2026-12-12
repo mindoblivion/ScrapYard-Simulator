@@ -328,7 +328,9 @@ export function calculateCrusherOutcome(
     0,
     round1(originalWeightKg - metalRecoveredTotal - processLossKg)
   );
-  const rawResidue = comp.nonMetallicKg + unrecoveredMetalRemainder * 0.65;
+  // All unrecovered metal remains in the mixed shred residue; only the explicit
+  // process-loss allowance is removed from the mass balance.
+  const rawResidue = comp.nonMetallicKg + unrecoveredMetalRemainder;
   const residueKg = round1(Math.max(0, Math.min(maxAllowedResidue, rawResidue)));
 
   const crushedWeightKg = round1(metalRecoveredTotal + residueKg);

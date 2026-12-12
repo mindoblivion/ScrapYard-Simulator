@@ -443,7 +443,7 @@ export function computeRemainingShellState(
   shellRemainingWeightKg: number;
   shellComposition: VehicleShellComposition;
 } {
-  // Base 1998 Crestline LX Sedan structural unibody + cabin trim ~ 695 kg
+  // Base 1998 Crestline LX Sedan structural unibody + cabin trim: 683 kg
   const shellMult = vehicleVariantOf(vehicle).shellMult;
   let steelKg = 540 * shellMult;
   let aluminumKg = 24 * shellMult;
