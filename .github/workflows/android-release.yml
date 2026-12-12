@@ -232,7 +232,7 @@ jobs:
             signing_store_password="throwaway"
             signing_key_password="throwaway"
           fi
-          "$APKSIGNER" sign --ks "$signing_keystore" --ks-pass "pass:$signing_store_password" \
+          "$APKSIGNER" sign --alignment-preserved --ks "$signing_keystore" --ks-pass "pass:$signing_store_password" \
             --key-pass "pass:$signing_key_password" --ks-key-alias upload \
             --out "$RUNNER_TEMP/release-aligned-signed.apk" "$RUNNER_TEMP/release-aligned.apk"
           mv "$RUNNER_TEMP/release-aligned-signed.apk" "$apk"
