@@ -1528,6 +1528,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           s.dailyStats.scrapPurchases -
           s.dailyStats.vehiclePurchases -
           s.dailyStats.operatingExpenses -
+          (s.dailyStats.capitalInvestments ?? 0) -
           upkeepCharged) *
           100
       ) / 100;
@@ -1548,6 +1549,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         scrapPurchases: s.dailyStats.scrapPurchases,
         vehiclePurchases: s.dailyStats.vehiclePurchases,
         operatingExpenses: s.dailyStats.operatingExpenses,
+        capitalInvestments: s.dailyStats.capitalInvestments ?? 0,
         upkeepCharged,
         netProfit,
         kgSold: s.dailyStats.kgSold,
@@ -1662,8 +1664,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
       dailyStats: {
         ...s.dailyStats,
-        operatingExpenses:
-          Math.round((s.dailyStats.operatingExpenses + cost) * 100) / 100,
+        capitalInvestments:
+          Math.round(((s.dailyStats.capitalInvestments ?? 0) + cost) * 100) / 100,
       },
     });
     s.showToast(`Installed ${spec.name} Lv.${currentLv + 1}!`);
@@ -4369,6 +4371,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       cash: updatedCash,
+      dailyStats:
+        updatedCash < state.cash
+          ? withOpex(state.dailyStats, state.cash - updatedCash)
+          : state.dailyStats,
       reputation: updatedRep,
       activeVehicle: updatedVehicle,
       vehicleHistory: updatedHistory,
@@ -4469,6 +4475,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       cash: Math.max(0, Math.round((state.cash - comp.dismantleExpense) * 100) / 100),
+      dailyStats: withOpex(state.dailyStats, comp.dismantleExpense),
       xp: state.xp + 10,
       heldItemId: autoHold ? newItemId : state.heldItemId,
       equippedTool: autoHold ? 'hands' : state.equippedTool,
@@ -5107,6 +5114,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       haptic(34);
       set({
         cash: updatedCash,
+        dailyStats: withOpex(state.dailyStats, spentTotal),
         vehicleCrusher: {
           ...cur,
           cyclePhase: 'idle',
@@ -5919,6 +5927,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       cash: nextCash,
+      dailyStats:
+        paidCost <= 0
+          ? withOpex(state.dailyStats, preview.totalOperatingCost)
+          : state.dailyStats,
       foundry: {
         ...cur,
         cyclePhase: 'heating',
