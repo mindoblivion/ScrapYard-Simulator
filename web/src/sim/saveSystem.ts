@@ -759,6 +759,27 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   for (const k of Object.keys(upgrades)) {
     upgrades[k] = Math.floor(nonNeg(upgradesRaw[k], 0, 99));
   }
+  const crusher = mergeMachineState(createInitialVehicleCrusherState(), d.vehicleCrusher);
+  const crusherPrograms = ['standard_cube', 'high_density_slab', 'gentle_recovery'];
+  const crusherPhases = ['idle', 'loading', 'compressing', 'compressed', 'retracting'];
+  const crusherFaults = [
+    'none', 'estop', 'platform_interlock', 'guard_interlock',
+    'discharge_interlock', 'overpressure', 'overload', 'hydraulic_low',
+  ];
+  if (!crusherPrograms.includes(crusher.program)) crusher.program = 'standard_cube';
+  if (!crusherPhases.includes(crusher.cyclePhase)) crusher.cyclePhase = 'idle';
+  if (!crusherFaults.includes(crusher.faultState)) crusher.faultState = 'none';
+  if (typeof crusher.faultReason !== 'string' && crusher.faultReason !== null) {
+    crusher.faultReason = null;
+  }
+  crusher.conditionPct = Math.max(0, Math.min(100, fin(crusher.conditionPct, 100)));
+  crusher.crushProgress = Math.max(0, Math.min(1, fin(crusher.crushProgress, 0)));
+  crusher.transportProgress = Math.max(0, Math.min(1, fin(crusher.transportProgress, 0)));
+  crusher.currentPressurePsi = nonNeg(crusher.currentPressurePsi);
+  crusher.totalShellsCrushed = Math.floor(nonNeg(crusher.totalShellsCrushed));
+  crusher.totalCrushedKg = nonNeg(crusher.totalCrushedKg);
+  crusher.totalEnergyCostPaid = nonNeg(crusher.totalEnergyCostPaid);
+  crusher.totalDisposalCostPaid = nonNeg(crusher.totalDisposalCostPaid);
   const dailyRaw = isObj(d.dailyStats) ? (d.dailyStats as unknown as Record<string, unknown>) : {};
   const dailyStats = { ...createEmptyDailyStats() } as unknown as Record<string, number>;
   for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k]);
@@ -795,7 +816,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
       position: vec3(s.position) ?? [0, 0, 0],
     })) as SaveDataV11['stagedShells'],
     vehicleHistory: objArray(d.vehicleHistory),
-    vehicleCrusher: mergeMachineState(createInitialVehicleCrusherState(), d.vehicleCrusher),
+    vehicleCrusher: crusher,
     forklift: mergeMachineState(createInitialForkliftState(), d.forklift),
     foundry: mergeMachineState(createInitialFoundryState(), d.foundry),
     upgrades: upgrades as unknown as UpgradeLevels,
