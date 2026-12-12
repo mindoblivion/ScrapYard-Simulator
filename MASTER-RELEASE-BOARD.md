@@ -134,6 +134,7 @@ Play Console:
 
 ### Priority 7 — Hero's Trials: Horde Survivor
 
+- [x] Verify main contains only a README; no source, assets, Android project, tests, CI or store package exists. Updated README with a recovery/rebuild plan and removed stale repo-name notes.
 - [ ] Recover/import the intended game source or explicitly re-scope the project.
 - [ ] Select Android architecture and establish a reproducible build.
 - [ ] Implement a complete playable loop, progression, content, save system, menus/tutorial and required assets.
@@ -165,5 +166,6 @@ A game cannot be marked upload-ready until all are true:
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; confirmed current environment gate after main reconciliation. | Run 48988775027 passed |
 | 2026-12-12 | Bloomline | Added Android CI, removed unused Firebase/Gemini and unused Room/Retrofit/OkHttp/Moshi/Coil/KSP dependencies for offline v1; added merged-manifest no-INTERNET and gitignore checks, privacy policy, Data Safety, content rating, store listing and license inventory. | Earlier builds canceled during changes; final run 48989679347 in progress |
+| 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
