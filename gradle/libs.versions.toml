@@ -9,7 +9,7 @@ kotlin = "2.4.21"
 composeBom = "2024.09.00"
 core = "1.6.1"
 runner = "1.6.2"
-robolectric = "4.16.1"
+robolectric = "4.18.1"
 webkit = "1.12.1"
 # Android 12+ SplashScreen API, back-ported to API 23+.
 splashscreen = "1.0.1"
