@@ -220,6 +220,37 @@ describe('Phase 4A: Industrial Forklift Logistics & Kinematics', () => {
       expect(fl.reverseBeepActive).toBe(false);
     });
 
+    it('reduces drive acceleration and hydraulic speed as forklift condition wears', () => {
+      const inputs = {
+        throttle: 0.5,
+        steer: 0,
+        brake: false,
+        forkRaise: false,
+        forkLower: false,
+        tiltFwd: false,
+        tiltBack: false,
+      };
+      const healthy = {
+        ...createInitialForkliftState(),
+        isMounted: true,
+        engineRunning: true,
+        parkingBrake: false,
+        conditionPct: 100,
+      };
+      const worn = { ...healthy, conditionPct: 20 };
+
+      const healthyDrive = updateForkliftKinematics(healthy, inputs, 1, YARD_BOUNDS);
+      const wornDrive = updateForkliftKinematics(worn, inputs, 1, YARD_BOUNDS);
+      expect(wornDrive.speed).toBeLessThan(healthyDrive.speed);
+      expect(wornDrive.speed).toBeGreaterThan(0);
+
+      const liftInputs = { ...inputs, throttle: 0, forkRaise: true };
+      const healthyLift = updateForkliftKinematics(healthy, liftInputs, 1, YARD_BOUNDS);
+      const wornLift = updateForkliftKinematics(worn, liftInputs, 1, YARD_BOUNDS);
+      expect(wornLift.forkHeight).toBeLessThan(healthyLift.forkHeight);
+      expect(wornLift.forkHeight).toBeGreaterThan(healthy.forkHeight);
+    });
+
     it('activates reverse beeper when moving in reverse', () => {
       let fl = {
         ...createInitialForkliftState(),
