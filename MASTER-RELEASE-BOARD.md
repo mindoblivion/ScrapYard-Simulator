@@ -18,7 +18,7 @@
 |---:|---|---|---|---|---|
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Main CI passed; PR #64 merged | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Four harnesses, Android build and rehearsal AAB/16 KB gates passed | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
-| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Full web/native CI passed, including signed-config build path without secrets and offline manifest (run 48989867388) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
+| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Native Gradle tests/lint/APK/AAB build and offline manifest passed (run 48989867388); production signing workflow is defined but awaits owner key | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 All test suites pass; push/PR CI now runs full `test:all` plus smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed on current-main docs reconciliation | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 First full CI exposed missing local debug key; disposable-key + 16 KB fix added, run 48990195852 pending | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
@@ -40,7 +40,7 @@ Engineering:
 - [x] npm dependency installation and security-advisory gate passed.
 - [x] Vitest suite passed.
 - [x] TypeScript/Vite production build passed.
-- [ ] Reconcile release docs with current version/build and verify no stale instructions.
+- [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
 - [ ] Build and verify a production-key AAB through the release workflow.
 
 Physical-device — owner acceptance:
@@ -104,7 +104,7 @@ Play Console:
 - [x] Reconcile the previous stale test-debt warning: `save-system`, `engine-combat` and `audit-loot-progression` compile and pass in the current `test:all` gate.
 - [x] Update release documentation to match the live validated suite.
 - [x] Expand push/PR CI to run the complete `test:all` suite.
-- [ ] Confirm current CI runs 48988666036 / 48988665103 pass after the expanded gate.
+- [x] Current CI runs 48988666036 / 48988665103 passed with the complete `test:all` gate and smoke job.
 - [ ] Complete device acceptance: exploration, combat, quests, equipment, progression, saves and recovery.
 - [ ] Resolve store-art/feature-graphic discrepancies; produce production-key AAB and complete Console tasks.
 
@@ -120,7 +120,7 @@ Play Console:
 
 ### Priority 6 — Bloomline
 
-- [x] Add GitHub Actions CI for Gradle/Android compilation, unit tests, lint and bundle rehearsal (run 48988871363 in progress at board update).
+- [x] Add GitHub Actions CI for Gradle/Android compilation, unit tests, lint, debug APK, release APK/AAB and 16 KB alignment.
 - [x] Update the stale scaffold README to describe the current 200-level / nine-biome game and separate release gates.
 - [x] Validate campaign level metadata and solvability with the existing 200-level LevelValidationTest.
 - [x] Remove unused Firebase AI/App Check, Google Services, Secrets, Room, Retrofit, OkHttp, Moshi, Coil and KSP dependencies; remove unimplemented Gemini metadata and API-key placeholder so v1 stays offline.
@@ -129,9 +129,10 @@ Play Console:
 - [x] GitHub Pages build and deployment for the shared policy site passed (run 48989526901); direct live-URL check remains a final owner/browser verification.
 - [x] Add production signing custody and physical-device acceptance documents plus a manual fingerprint-verified production AAB workflow; owner key and secrets are not yet configured.
 - [x] Inventory shipped models, fonts and art in LICENSES.md; provenance is still unverified.
-- [ ] Confirm final Android CI run 48989679347 passes; fix any failures.
+- [x] First full CI run 48989679347 exposed missing local debug keystore; fixed by generating a disposable debug key.
+- [ ] Confirm corrected CI run 48990195852 passes; fix any remaining failures.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
-- [ ] Confirm whether Gemini/AI capability ships; if it does, move secrets off-device and audit network/data disclosures.
+- [x] Confirmed Gemini/AI is not part of offline v1; removed unimplemented capability declaration and all unused Firebase/App Check/Secrets dependencies.
 - [ ] Verify package ID, signing config, assets, privacy policy, licenses and Play Console declarations.
 - [ ] Complete physical-device acceptance and production-key AAB.
 
@@ -160,6 +161,8 @@ A game cannot be marked upload-ready until all are true:
 10. Closed testing, production-access eligibility, pre-launch report and staged rollout are complete as required.
 
 ## Work log
+
+| 2026-12-12 | Cross-repository | Verified there are no open PRs across the seven audited game repositories. | Stale branches reviewed selectively; no unreviewed merge was performed |
 
 | Date | Repository | Change / evidence | Result |
 |---|---|---|---|
