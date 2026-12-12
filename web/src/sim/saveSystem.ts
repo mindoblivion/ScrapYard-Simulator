@@ -769,7 +769,7 @@ function positiveVec3(value: unknown): [number, number, number] | null {
 
 function sanitizeVehicleState(raw: unknown): VehicleState | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null;
-  const position = vec3(raw.position) ?? [0, 0, 0];
+  const position = vec3(raw.position) ?? ([0, 0, 0] as [number, number, number]);
   const seller = isObj(raw.seller) ? raw.seller : {};
   const inspectionRaw = isObj(raw.inspection) ? raw.inspection : {};
   const componentsRaw = Array.isArray(raw.components) ? raw.components : [];
@@ -961,7 +961,7 @@ function sanitizeCrushedShellMeta(raw: unknown): CrushedVehicleShellMeta | null 
   if (!vehicleId) return null;
   const crushedWeightKg = nonNeg(raw.crushedWeightKg, 0, MAX_ITEM_WEIGHT_KG);
   if (crushedWeightKg <= 0) return null;
-  const dimensionsCm = positiveVec3(raw.dimensionsCm) ?? [120, 80, 60];
+  const dimensionsCm = positiveVec3(raw.dimensionsCm) ?? ([120, 80, 60] as [number, number, number]);
   const recoveredRaw = isObj(raw.recoveredBreakdown) ? raw.recoveredBreakdown : {};
   const outputItems = objArray<Record<string, unknown>>(raw.outputItems)
     .filter((item) =>
@@ -1045,7 +1045,7 @@ function sanitizeForkliftState(raw: unknown, items: ScrapItemState[]): ForkliftS
       totalWeightKg <= FORKLIFT_CONFIG.ratedCapacityKg &&
       (loadType !== 'ingot_pallet' || (ingotStreams.size === 1 && FOUNDRY_STREAMS.has([...ingotStreams][0])))
     ) {
-      const dimensionsCm = positiveVec3(rawLoad.dimensionsCm) ?? [100, 100, 100];
+      const dimensionsCm = positiveVec3(rawLoad.dimensionsCm) ?? ([100, 100, 100] as [number, number, number]);
       carriedLoad = {
         loadType,
         itemIds: loaded.map((item) => item.id),
