@@ -1067,6 +1067,7 @@ function sanitizeForkliftState(raw: unknown, items: ScrapItemState[]): ForkliftS
   }
   return {
     ...state,
+    isMounted: state.isMounted === true,
     position: vec3(state.position) ?? initial.position,
     rotationY: fin(state.rotationY, 0),
     speed: boundedNumber(state.speed, -FORKLIFT_CONFIG.maxReverseSpeed, FORKLIFT_CONFIG.maxForwardSpeed, 0),
