@@ -164,6 +164,23 @@ describe('storage write ordering', () => {
     expect((await loadLatestSave(1))?.data.cash).toBe(1200);
   });
 
+  it('keeps save slots isolated when saving and clearing one slot', async () => {
+    delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+    (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
+    expect(await saveToStorage(payloadAt('2026-12-11T10:00:00.000Z', 111), 1)).toBe(true);
+    expect(await saveToStorage(payloadAt('2026-12-11T11:00:00.000Z', 222), 2)).toBe(true);
+
+    expect((await loadLatestSave(1))?.data.cash).toBe(111);
+    expect((await loadLatestSave(2))?.data.cash).toBe(222);
+    expect(store.has('scrapyard_sim_fallback_v1')).toBe(true);
+    expect(store.has('scrapyard_sim_fallback_v1_slot2')).toBe(true);
+
+    expect(await clearSaveSlot(1)).toBe(true);
+    expect(await loadLatestSave(1)).toBeNull();
+    expect((await loadLatestSave(2))?.data.cash).toBe(222);
+    expect(store.has('scrapyard_sim_fallback_v1_slot2')).toBe(true);
+  });
+
   it('reports a failed save when both durable storage paths fail', async () => {
     delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
     (globalThis as { localStorage?: unknown }).localStorage = {
