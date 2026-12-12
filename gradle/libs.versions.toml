@@ -13,8 +13,8 @@ robolectric = "4.18.1"
 webkit = "1.12.1"
 # Android 12+ SplashScreen API, back-ported to API 23+.
 splashscreen = "1.2.0"
-# Google Play Billing Library (one-time "Yard Owner Pass"). 8.x per the release plan;
-# 9.x exists (2026) and is a drop-in upgrade for the calls used in BillingManager.kt.
+# Google Play Billing Library for the one-time "Yard Owner Pass". Keep this
+# version synchronized with the BillingManager API and the Data Safety audit.
 billing = "9.2.1"
 # Play Billing pulls an old androidx.fragment transitively; ActivityResult APIs need >= 1.3.0
 # (lintVitalRelease: InvalidFragmentVersionForActivityResult).
