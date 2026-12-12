@@ -46,6 +46,7 @@ export function FoundrySheet() {
   const items = useGameStore((s) => s.items);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const cash = useGameStore((s) => s.cash);
+  const foundryCoilLevel = useGameStore((s) => s.upgrades.foundry_coils ?? 0);
 
   const setFoundryModalOpen = useGameStore((s) => s.setFoundryModalOpen);
   const toggleFoundryHatch = useGameStore((s) => s.toggleFoundryHatch);
@@ -93,14 +94,16 @@ export function FoundrySheet() {
     });
   }, [items, foundry]);
 
+  // Match production: foundry coils improve the effective batch recovery condition.
+  const previewConditionPct = Math.min(100, foundry.conditionPct + foundryCoilLevel * 6);
   const preview = useMemo(
     () =>
       calculateSmeltPreview(
         foundry.loadedItems,
-        foundry.conditionPct,
+        previewConditionPct,
         foundry.targetTempC
       ),
-    [foundry.loadedItems, foundry.conditionPct, foundry.targetTempC]
+    [foundry.loadedItems, previewConditionPct, foundry.targetTempC]
   );
 
   const hasFault = foundry.faultState !== 'none';
