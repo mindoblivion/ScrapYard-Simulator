@@ -429,7 +429,11 @@ export function computeRemainingShellState(
         c.outputGrade === 'insulated_copper_wire' ||
         c.outputGrade === 'alternator_starter'
       ) {
-        copperKg += Math.round(c.weightKg * 0.65 * 10) / 10;
+        // Only 65% of these assemblies is recoverable copper; keep the
+        // remaining insulation/non-copper mass in the shell as non-metallic.
+        const recoverableCopperKg = Math.round(c.weightKg * 0.65 * 10) / 10;
+        copperKg += recoverableCopperKg;
+        nonMetallicKg += Math.round((c.weightKg - recoverableCopperKg) * 10) / 10;
       } else {
         nonMetallicKg += c.weightKg;
       }
