@@ -82,3 +82,5 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:compileDebugKotlin
+      - name: Run Android JVM unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
