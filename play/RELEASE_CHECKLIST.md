@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Android Kotlin + JVM test and web/Play validation CI passed in run 48987172138. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Node24 action-upgrade CI passed in run 48991508942 (listing/security checks, web tests/build, Android Kotlin compilation and JVM tests). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
@@ -8,7 +8,7 @@ Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehi
 
 ## 2. Upload key + Play App Signing 🧑
 
-**Current gate:** main CI built/tested source but did not prove a production-signed AAB. The release workflow produces the Play AAB only when all three real upload-key secrets are present. A throwaway-key or debug artifact is never a Play upload.
+**Current gate:** main CI built/tested source but did not prove a production-signed AAB. The release workflow produces the Play AAB only when all four real upload-key secrets are present, including the expected SHA-256 certificate fingerprint. A throwaway-key or debug artifact is never a Play upload.
 1. Create an upload key (alias must be `upload`, it is fixed in `app/build.gradle.kts`):
    ```
    keytool -genkeypair -v -keystore my-upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
@@ -29,14 +29,12 @@ Without the secrets the workflow still builds and tests a **debug APK** ✅ (for
 Play will not accept a debug build).
 
 ## 3. Version codes ✅
-`versionCode` comes from the workflow input (default: run number + 100) or `-PVERSION_CODE=`.
-Every upload must use a higher number than the last one.
+`versionCode` comes from the workflow input (default: workflow run number + 100) or `-PVERSION_CODE=`. The default increases with workflow runs but is not guaranteed to exceed a previously uploaded manually chosen code. Before each Play upload, check the current Play Console version code and set `version_code` explicitly to a higher value if needed.
 
 ## 4. Target API ✅
 `targetSdk = 36` (Android 16), `compileSdk 36.1`, `minSdk 24`. Play requires new apps/updates to target
 API 35+ from Aug 31, 2025, and API 36 is expected to be required from Aug 31, 2026 — already met.
-Play Billing Library **8.3.0** meets the "Billing Library 8 or later" requirement. (9.1.0 is out; upgrading is a
-version bump in `gradle/libs.versions.toml`.)
+Play Billing Library is pinned to **9.2.1** in `gradle/libs.versions.toml`.
 
 ## 5. Create the app in Play Console 🧑
 - App name "Scrap Yard Simulator", default language English (US), **Game**, **Free**, declarations.
@@ -74,7 +72,7 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** Android Kotlin compilation + JVM tests and web typecheck/build/tests/listing validation passed on main in [run 48987172138](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/48987172138). The Play release workflow still requires real signing secrets; automated CI does not replace a signed-device test.
+**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 48991508942](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/48991508942). The Play release workflow still requires real signing secrets; automated CI does not replace a signed-device test.
 
 
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
