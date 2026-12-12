@@ -21,6 +21,12 @@ import type {
   ActiveDismantleJob,
   VehicleState,
   VehicleTransactionRecord,
+  VehicleComponentId,
+  VehicleDismantleStage,
+  VehicleInspectionZoneId,
+  VehicleLocation,
+  VehicleSellerPersonality,
+  VehicleVariantId,
 } from './vehicles';
 import {
   createInitialVehicleCrusherState,
