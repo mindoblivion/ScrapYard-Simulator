@@ -137,6 +137,7 @@ describe('storage write ordering', () => {
   afterEach(() => {
     store.clear();
     delete (globalThis as { localStorage?: unknown }).localStorage;
+    delete (globalThis as { indexedDB?: unknown }).indexedDB;
   });
 
   it('concurrent save/clear/save land in call order', async () => {
@@ -167,17 +168,6 @@ describe('storage write ordering', () => {
   it('falls back to localStorage when an IndexedDB write transaction aborts', async () => {
     (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
     const request: Record<string, unknown> = {};
-    const db = {
-      objectStoreNames: { contains: () => true },
-      close: () => undefined,
-      transaction: () => {
-        const tx: Record<string, unknown> = {
-          objectStore: () => ({ put: () => undefined }),
-        };
-        queueMicrotask(() => (tx.onabort as (() => void) | undefined)?.());
-        return tx;
-      },
-    };
     (globalThis as { indexedDB?: unknown }).indexedDB = {
       open: () => {
         queueMicrotask(() => {
@@ -185,7 +175,7 @@ describe('storage write ordering', () => {
         });
         return request;
       },
-    } as IDBFactory;
+    } as unknown as IDBFactory;
 
     expect(await saveToStorage(payloadAt('2026-12-11T12:00:00.000Z', 888), 1)).toBe(true);
     expect((await loadLatestSave(1))?.data.cash).toBe(888);
