@@ -144,7 +144,7 @@ const en = {
   'about.licenses': 'Asset licenses',
   'about.privacy': 'Privacy policy',
   'about.restore': 'Restore Purchases',
-  'about.contact': 'Questions: mindoblivion101@gmail.com',
+  'about.contact': 'Questions: phatass731@gmail.com',
   // common / HUD
   'common.close': 'Close',
   'common.on': 'On',
@@ -666,7 +666,7 @@ const es: Partial<Record<StringKey, string>> = {
   'about.licenses': 'Licencias de recursos',
   'about.privacy': 'Política de privacidad',
   'about.restore': 'Restaurar compras',
-  'about.contact': 'Preguntas: mindoblivion101@gmail.com',
+  'about.contact': 'Preguntas: phatass731@gmail.com',
   'common.close': 'Cerrar',
   'common.on': 'Sí',
   'common.off': 'No',
