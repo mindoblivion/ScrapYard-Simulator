@@ -52,6 +52,17 @@ describe('Yard Owner Pass billing reducer', () => {
     expect(next.price).toBeNull();
   });
 
+  it('preserves cached ownership when a Play restore query fails', () => {
+    const next = applyBillingUpdate(state({ ownsPass: true, source: 'cache', busy: true }), {
+      event: 'restore_error', productId: PASS_PRODUCT_ID, owned: false,
+      pending: false, available: true, authoritative: false, price: null,
+    });
+    expect(next.ownsPass).toBe(true);
+    expect(next.source).toBe('cache');
+    expect(next.price).toBeNull();
+    expect(next.messageKey).toBe('pass.msg.storeError');
+  });
+
   it('ignores billing updates for unrelated products', () => {
     const previous = state({ ownsPass: true, source: 'play', price: '$4.99' });
     const next = applyBillingUpdate(previous, {
