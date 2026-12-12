@@ -4169,3 +4169,85 @@ body,
 .negotiation-sheet {
   max-height: 82dvh;
 }
+
+/* ---------------- Mobile optimization pass (2026-12-11) ---------------- */
+/* Settings tabs at 360px: the row-mode tabs inherited min-width:0 +
+   overflow-wrap from the ES-label rule above, so flex shrank each tab to
+   ~32px and the labels overlapped each other (verified in a 360px probe).
+   Tabs keep their natural width and the strip scrolls instead. */
+@media (max-width: 560px) {
+  .settings-tabs {
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .settings-tab {
+    flex: 0 0 auto;
+    min-width: 44px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+}
+/* HUD pills that are buttons (career ladder, End shift) were 36-38px tall. */
+.stat-pill {
+  min-height: 44px;
+}
+/* Guide-card icon buttons: 30px box + 7px hit halo overlapped the neighbour
+   (4px gap). 36px box + 4px halo = same 44px hit area, no overlap theft. */
+.shift-guide-icon {
+  width: 36px;
+  height: 36px;
+}
+.shift-guide-icon::after {
+  inset: -4px;
+}
+/* Objective spine text ignored the player's text-size setting entirely
+   (fixed px, incl. 9.5px); route it through --text-scale with an 11px base
+   floor for the smallest labels. */
+.objective-chip-title { font-size: calc(11px * var(--text-scale, 1)); }
+.objective-chip-pct { font-size: calc(11px * var(--text-scale, 1)); }
+.objective-active.complete span { font-size: calc(11px * var(--text-scale, 1)); }
+.objective-active-tag { font-size: calc(11px * var(--text-scale, 1)); }
+.objective-active-reward { font-size: calc(11px * var(--text-scale, 1)); }
+.objective-active-title { font-size: calc(15px * var(--text-scale, 1)); overflow-wrap: anywhere; }
+.objective-active-desc { font-size: calc(12px * var(--text-scale, 1)); }
+.objective-active-pct { font-size: calc(11px * var(--text-scale, 1)); }
+.objective-chapter-head strong { font-size: calc(12px * var(--text-scale, 1)); }
+.objective-chapter-num { font-size: calc(11px * var(--text-scale, 1)); height: auto; min-height: 20px; }
+.objective-rung-title { font-size: calc(12px * var(--text-scale, 1)); white-space: normal; overflow-wrap: anywhere; }
+.objective-rung-reward { font-size: calc(11px * var(--text-scale, 1)); }
+/* 10px HUD micro-labels floor at 11px base (still scaled by text size). */
+.stat-label,
+.career-badge,
+.career-rank-name,
+.shift-guide-badge {
+  font-size: calc(11px * var(--text-scale, 1));
+}
+/* At max text size (1.4x) + Spanish, HUD rows must wrap, never clip. */
+.hud-top-bar { flex-wrap: wrap; }
+.telemetry-group { min-width: 0; }
+.career-rank-name { max-width: min(110px, 30vw); }
+/* dvh shell so browser chrome / gesture bar never crops the HUD. */
+.app-shell { height: 100dvh; }
+/* Backdrop blur over the animated canvas costs a compositing pass per frame
+   on low-end GPUs; pills are already ~86% opaque, so drop blur on phones. */
+@media (max-width: 560px) {
+  .stat-pill,
+  .objective-chip,
+  .shift-guide-card,
+  .juice-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+/* ES + max text (1.4x) at 360px: title save-slot grid overflowed the right
+   edge (367px) because grid items would not shrink below min-content. */
+.title-slots > *,
+.title-row > * { min-width: 0; }
+.title-slot-head { flex-wrap: wrap; overflow-wrap: anywhere; }
+.title-slot-actions .menu-btn { min-width: 0; overflow-wrap: anywhere; }
+.locked-chip { font-size: calc(11px * var(--text-scale, 1)); white-space: normal; }
+.guide-reward { font-size: calc(11px * var(--text-scale, 1)); }
+.control-ghost.look { max-width: min(260px, 62vw); text-align: center; }
