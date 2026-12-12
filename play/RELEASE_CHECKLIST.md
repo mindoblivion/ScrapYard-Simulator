@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Node24 CI passed in run 49010838246 (listing/assets validation, npm audit, 357 web tests, Vite build, Android Kotlin compilation and JVM tests). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); standard CI run 49039405368 passed (listing/assets validation, npm audit, 357 web tests, Vite build, Android Kotlin compilation and JVM tests); newer run 49040011007 is queued after the latest documentation updates. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
@@ -17,7 +17,7 @@ Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehi
 2. Add GitHub secrets (repo → Settings → Secrets and variables → Actions):
    - `KEYSTORE_BASE64` = `base64 -w0 my-upload-key.jks`
    - `STORE_PASSWORD`, `KEY_PASSWORD`
-   - `UPLOAD_CERT_SHA256` = SHA-256 fingerprint for alias `upload`; obtain it with `keytool -list -v -keystore my-upload-key.jks -alias upload` and copy the `SHA256:` value. The workflow compares the built AAB signer to this value and refuses to upload an artifact if it differs.
+   - `UPLOAD_CERT_SHA256` = SHA-256 fingerprint for alias `upload`; obtain it with `keytool -list -v -keystore my-upload-key.jks -alias upload` and copy the `SHA256:` value. The workflow compares both the built AAB and release APK signer fingerprints to this value and refuses to upload an artifact if either differs.
 3. Run **Actions → Android release build → Run workflow**. Leave `version_code` **blank**
    (defaults to workflow run number + 100; check that it exceeds the last Play upload) or set it explicitly higher than
    the last upload. `version_name` blank = `1.0.0` default.
@@ -72,11 +72,11 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258). The Play release workflow now produces a minified release APK + AAB and verifies both signers; it still requires the owner's four production signing secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
+**Latest automated evidence:** standard CI [run 49039405368](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49039405368) passed web listing/security checks, all 357 web tests, Vite production build, Android Kotlin compilation and JVM tests. The automatic minified release rehearsal [run 49039853722](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49039853722) is validating the 16 KB APK alignment-preservation fix. Production signing still requires the owner's four upload-key secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
 
 
-- ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
-  merges in INTERNET + ACCESS_NETWORK_STATE (disclosed in the privacy policy, unused by the game).
+- ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing also
+  merges INTERNET + ACCESS_NETWORK_STATE (disclosed in the privacy policy, unused by the game).
 - ✅ Landscape game (`sensorLandscape`), edge-to-edge with safe-area insets.
 - ✅ Back button: closes the top sheet → pause → "Leave the yard?" confirm.
 - ✅ Autosave on background (onPause) and two rotating save copies per slot.
