@@ -16,11 +16,11 @@
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
-| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Node24 CI passed listing/security checks, web tests/build, Android Kotlin compile and Android JVM tests (run 48991508942) | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
+| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Latest verification run 49010838246: listing/security checks, web tests/build passed; Android Kotlin compile/JVM tests still running | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 web + native CI passed; ephemeral AAB signer and offline manifest verified (run 48991165725) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 48991173689 passed full `test:all` and smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
-| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟠 Node24 run 48991250721 passed typecheck and Biome; unit/surface, collision, combat and production-build checks are running | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
+| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟠 Node24 run 48991250721 passed typecheck and Biome; unit/surface, collision, combat and production-build checks are running | 🟠 Incomplete device acceptance; open issues #575 (low-end performance + policy) and #329 (full device/lifecycle acceptance) | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟢 Node24/JDK21 CI passed unit tests, release lint, debug APK, release AAB, offline manifest, signer and 16 KB alignment (run 48991057335) | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
 
@@ -35,13 +35,19 @@
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
 - [x] Branch/PR audit: no open PRs remain. Compared the Play release branch and representative save, ledger, crusher, foundry, forklift, vehicle, CI and dependency branches against main. Main contains the substantive save-recovery/sanitization, machine/vehicle, economy and CI fixes; branch-only snapshots are substantially behind and superseded. Do not bulk-merge stale branches. The play-release branch is 3 commits ahead / 132 behind and only differs in comments/stale checklist text; use main for release work.
-- [x] Android Kotlin compilation and JVM unit tests passed.
-- [x] Web listing/artifact validator passed.
+- [x] Previous Node24 CI run 48991508942 passed Android Kotlin compilation/JVM tests and web listing/security/tests/build.
+- [x] Web listing/artifact validator passed in latest run 49010838246.
+- [x] Add explicit authoritative flag to native billing state so only a successful complete Play owned-purchases query can revoke a cached pass; purchase-flow callbacks cannot revoke it.
+- [x] Add seven dedicated web entitlement reducer regression tests plus native JSON assertions for authoritative/pending/price states.
+- [x] Clear stale localized product price when Play Billing disconnects or product lookup fails.
+- [x] Require `UPLOAD_CERT_SHA256` and verify the production AAB signer fingerprint before the release workflow uploads its artifact.
 - [x] npm dependency installation and security-advisory gate passed.
 - [x] Vitest suite passed.
 - [x] TypeScript/Vite production build passed.
 - [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
-- [ ] Build and verify a production-key AAB through the release workflow.
+- [ ] Confirm CI run 49010838246 passes Android Kotlin compilation/JVM tests and the new billing tests.
+- [ ] Dispatch the Android release workflow once (throwaway mode if production secrets are not configured) to verify minified R8 bridge retention and 16 KB bundle checks end-to-end.
+- [ ] Build and verify a production-key AAB through the release workflow after the owner confirms the original upload key and configures the four signing secrets.
 
 Physical-device — owner acceptance:
 - [ ] Install release-signed build on a recent Android phone.
