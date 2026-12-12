@@ -240,7 +240,11 @@ jobs:
           "$ZIPALIGN" -c -P 16 -v 4 "$apk"
           python3 scripts/check_16kb.py "$apk"
           if [ "$USE_PRODUCTION_KEY" = "true" ]; then
-            apk_actual=$("$APKSIGNER" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')
+            APK_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$apk" 2>&1)"
+            printf '%s\n' "$APK_CERT_OUTPUT"
+            apk_actual="$(printf '%s\n' "$APK_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+            echo "Expected upload certificate: $expected"
+            echo "Release APK certificate:     $apk_actual"
             if [ -z "$expected" ] || [ "$apk_actual" != "$expected" ]; then
               echo "::error::Release APK signer does not match the owner-confirmed upload certificate."
               exit 1
