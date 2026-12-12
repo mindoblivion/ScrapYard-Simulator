@@ -20,7 +20,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
-| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Latest verification run 49010838246: listing/security checks, web tests/build passed; Android Kotlin compile/JVM tests still running | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
+| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Latest Node24 CI run 49010838246 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 web + native CI passed; ephemeral AAB signer and offline manifest verified (run 48991165725) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 48991173689 passed full `test:all` and smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
@@ -49,7 +49,7 @@ Engineering:
 - [x] Vitest suite passed.
 - [x] TypeScript/Vite production build passed.
 - [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
-- [ ] Confirm CI run 49010838246 passes Android Kotlin compilation/JVM tests and the new billing tests.
+- [x] Final CI run 49010838246 passed: listing/assets validator, npm audit gate, all 357 web tests including seven new entitlement reducer tests, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
 - [ ] Dispatch the Android release workflow once (throwaway mode if production secrets are not configured) to verify minified R8 bridge retention and 16 KB bundle checks end-to-end.
 - [ ] Build and verify a production-key AAB through the release workflow after the owner confirms the original upload key and configures the four signing secrets.
 
@@ -186,7 +186,7 @@ A game cannot be marked upload-ready until all are true:
 
 | Date | Repository | Change / evidence | Result |
 |---|---|---|---|
-| 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged; audited stale branch/PR backlog | Android + web checks passed; no open PRs or safe wholesale branch merges found |
+| 2026-12-12 | Scrap Yard Simulator | Main CI run 49010838246; PR #64 merged; audited stale branch/PR backlog | Android + web checks passed; no open PRs or safe wholesale branch merges found |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699; compared two stale feature branches against main | All release harnesses/build/signature/alignment checks passed; branch-only changes are superseded and not merged |
 | 2026-12-12 | USA Commander | Native CI exposed JDK17 vs Capacitor8 Java21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. CI tests release signing with a disposable key and Node24 actions. | Final Node24/JDK21 CI run 48991165725 passed end-to-end |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
