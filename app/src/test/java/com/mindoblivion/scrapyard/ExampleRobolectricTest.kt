@@ -46,6 +46,13 @@ class ExampleRobolectricTest {
     assertFalse("Must not request install packages", perms.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
     assertFalse("Must not request camera", perms.contains("android.permission.CAMERA"))
     assertFalse("Must not request location", perms.contains("android.permission.ACCESS_FINE_LOCATION"))
+    assertFalse("Must not declare coarse location", perms.contains("android.permission.ACCESS_COARSE_LOCATION"))
+    assertFalse("Must not request microphone", perms.contains("android.permission.RECORD_AUDIO"))
+    assertFalse("Must not request notifications", perms.contains("android.permission.POST_NOTIFICATIONS"))
+    assertFalse("Must not request media access", perms.contains("android.permission.READ_MEDIA_IMAGES"))
+    // Merged by Play Billing only, disclosed in the privacy policy / data safety.
+    assertTrue("Billing merges INTERNET", perms.contains("android.permission.INTERNET"))
+    assertTrue("Billing merges ACCESS_NETWORK_STATE", perms.contains("android.permission.ACCESS_NETWORK_STATE"))
 
     val mainAct = pkgInfo.activities?.firstOrNull { it.name.endsWith("MainActivity") }
     assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, mainAct?.screenOrientation)
@@ -62,6 +69,12 @@ class ExampleRobolectricTest {
     val pendingJson = org.json.JSONObject(BillingManager.stateJson("purchase", false, true, true, "$4.99"))
     assertFalse(pendingJson.getBoolean("owned"))
     assertTrue(pendingJson.getBoolean("pending"))
+
+    // No Play price yet: explicit JSON null so the game clears any stale price
+    // and keeps the buy button gated.
+    val noPriceJson = org.json.JSONObject(BillingManager.stateJson("product", false, false, true, null))
+    assertTrue(noPriceJson.has("price"))
+    assertTrue(noPriceJson.isNull("price"))
   }
 }
 
