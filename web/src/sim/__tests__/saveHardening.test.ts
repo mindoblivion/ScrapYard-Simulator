@@ -434,6 +434,21 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     ]);
   });
 
+  it('deduplicates staged shell IDs used as React list keys', () => {
+    const shell = generateIncomingVehicle(1, 10, baseData().marketMultipliers, { seed: 17 });
+    const data = baseData({
+      stagedShells: [
+        shell,
+        { ...shell, modelName: 'Duplicate shell record' },
+        { ...shell, id: 'unique-staged-shell' },
+      ] as never,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired?.data.stagedShells.map((entry) => entry.id)).toEqual([
+      shell.id, 'unique-staged-shell',
+    ]);
+  });
+
   it('sanitizes nested metadata on restored scrap items', () => {
     const data = baseData();
     const baseItem = data.items[0];
