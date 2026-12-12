@@ -44,7 +44,7 @@ Engineering:
 - [x] Previous Node24 CI run 48991508942 passed Android Kotlin compilation/JVM tests and web listing/security/tests/build.
 - [x] Web listing/artifact validator passed in run 49010838246.
 - [x] Add explicit authoritative flag to native billing state so only a successful complete Play owned-purchases query can revoke a cached pass; purchase-flow callbacks cannot revoke it.
-- [x] Add seven dedicated web entitlement reducer regression tests plus native JSON assertions for authoritative/pending/price states.
+- [x] Add eight dedicated web entitlement reducer regression tests plus native JSON assertions for authoritative/pending/price states.
 - [x] Clear stale localized product price when Play Billing disconnects or product lookup fails.
 - [x] Require `UPLOAD_CERT_SHA256` and verify the production AAB signer fingerprint before the release workflow uploads its artifact.
 - [x] Review current Google Play Data Safety guidance: Billing Library usage is a Financial info/Purchase history indicator; flagged the existing blanket “No collection” draft for owner review instead of treating it as final.
