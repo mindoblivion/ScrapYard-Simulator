@@ -155,6 +155,21 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
     expect(highDensity.peakExpectedPsi).toBeGreaterThan(outcomeStandard.peakExpectedPsi);
   });
 
+  it('conserves shell mass when crusher wear reduces metal recovery', () => {
+    const shell = createTestStrippedShell(779);
+    const wornOutcome = calculateCrusherOutcome(shell, 'standard_cube', 30);
+    const breakdown = wornOutcome.recoveredBreakdown;
+    const totalAccountedKg =
+      breakdown.steelKg +
+      breakdown.aluminumKg +
+      breakdown.copperKg +
+      breakdown.residueKg +
+      breakdown.processLossKg;
+
+    expect(wornOutcome.processLossKg).toBeGreaterThan(0);
+    expect(Math.abs(totalAccountedKg - wornOutcome.originalWeightKg)).toBeLessThan(1.5);
+  });
+
   it('supports interactive crusher transport, platform locking, guards, power, and cycle execution', () => {
     const stagedShell = createTestStrippedShell(555);
 
