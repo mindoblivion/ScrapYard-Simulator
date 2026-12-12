@@ -114,6 +114,8 @@ Play Console:
 ### Priority 4 — Eldmere RPG
 
 - [x] Reconcile the previous stale test-debt warning: `save-system`, `engine-combat` and `audit-loot-progression` compile and pass in the current `test:all` gate.
+- [x] Verify current Android bundle workflow run 48991173689 and separate Playwright smoke run both passed.
+- [x] Refresh stale release/device-test docs: current CI evidence is linked; device acceptance now uses the exact workflow artifact versionCode rather than assuming the old local default 103.
 - [x] Update release documentation to match the live validated suite.
 - [x] Expand push/PR CI to run the complete `test:all` suite.
 - [x] Current CI runs 48988666036 / 48988665103 passed with the complete `test:all` gate and smoke job.
