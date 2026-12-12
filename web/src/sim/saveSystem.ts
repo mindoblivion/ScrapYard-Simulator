@@ -722,15 +722,16 @@ function sanitizeMachineLoadItems(
   raw: unknown,
   allowedGrades?: Set<string>
 ): Array<Record<string, unknown>> {
+  const seenItemIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) =>
-      typeof entry.itemId === 'string' &&
-      entry.itemId.length > 0 &&
-      typeof entry.grade === 'string' &&
-      GRADE_IDS.has(entry.grade) &&
-      (!allowedGrades || allowedGrades.has(entry.grade)) &&
-      fin(entry.weightKg, 0) > 0
-    )
+    .filter((entry) => {
+      if (typeof entry.itemId !== 'string' || !entry.itemId ||
+          typeof entry.grade !== 'string' || !GRADE_IDS.has(entry.grade) ||
+          (allowedGrades !== undefined && !allowedGrades.has(entry.grade)) ||
+          fin(entry.weightKg, 0) <= 0 || seenItemIds.has(entry.itemId)) return false;
+      seenItemIds.add(entry.itemId);
+      return true;
+    })
     .slice(0, 12)
     .map((entry) => ({
       ...entry,
@@ -802,14 +803,18 @@ function sanitizeVehicleState(raw: unknown): VehicleState | null {
     }];
   })) as VehicleState['inspection'];
 
+  const seenComponentIds = new Set<string>();
   const components = objArray<Record<string, unknown>>(componentsRaw)
-    .filter((component) =>
-      VEHICLE_COMPONENTS.has(String(component.id)) &&
-      VEHICLE_STAGES.has(String(component.stage)) &&
-      VEHICLE_ZONES.includes(component.inspectZone as typeof VEHICLE_ZONES[number]) &&
-      typeof component.outputGrade === 'string' && GRADE_IDS.has(component.outputGrade) &&
-      fin(component.weightKg, 0) > 0
-    )
+    .filter((component) => {
+      const id = String(component.id);
+      if (!VEHICLE_COMPONENTS.has(id) ||
+          !VEHICLE_STAGES.has(String(component.stage)) ||
+          !VEHICLE_ZONES.includes(component.inspectZone as typeof VEHICLE_ZONES[number]) ||
+          typeof component.outputGrade !== 'string' || !GRADE_IDS.has(component.outputGrade) ||
+          fin(component.weightKg, 0) <= 0 || seenComponentIds.has(id)) return false;
+      seenComponentIds.add(id);
+      return true;
+    })
     .slice(0, 32)
     .map((component) => ({
       id: component.id as VehicleComponentId,
