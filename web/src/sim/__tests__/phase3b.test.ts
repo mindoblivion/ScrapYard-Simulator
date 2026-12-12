@@ -12,15 +12,16 @@ import {
   estimateCrushedShellValues,
   validateShellForCrusher,
 } from '../vehicleCrusher';
-import { generateIncomingVehicle, computeRemainingShellState, type VehicleState } from '../vehicles';
+import { generateIncomingVehicle, computeRemainingShellState, type VehicleState, type VehicleVariantId } from '../vehicles';
 import { FOUNDRY_CONFIG, calculateSmeltPreview, getFoundryTemperatureProfile } from '../foundry';
 import { computeEffectiveItemResaleValue } from '../materials';
 
-function createTestStrippedShell(seed = 100): VehicleState {
+function createTestStrippedShell(seed = 100, variant: VehicleVariantId = 'sedan'): VehicleState {
   const mults = useGameStore.getState().marketMultipliers;
-  const vehicle = generateIncomingVehicle(1, 10, mults, {
+  const vehicle = generateIncomingVehicle(variant === 'van' ? 5 : variant === 'pickup' ? 3 : 1, 10, mults, {
     forcedConditionPct: 80,
     seed,
+    variant,
   });
 
   const components = vehicle.components.map((c) => ({
@@ -155,21 +156,26 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
     expect(highDensity.peakExpectedPsi).toBeGreaterThan(outcomeStandard.peakExpectedPsi);
   });
 
-  it.each(['standard_cube', 'high_density_slab', 'gentle_recovery'] as const)(
-    'conserves shell mass under reduced recovery with the %s program',
-    (program) => {
-      const shell = createTestStrippedShell(779);
-      const wornOutcome = calculateCrusherOutcome(shell, program, 30);
-      const breakdown = wornOutcome.recoveredBreakdown;
-      const totalAccountedKg =
-        breakdown.steelKg +
-        breakdown.aluminumKg +
-        breakdown.copperKg +
-        breakdown.residueKg +
-        breakdown.processLossKg;
+  it.each(['sedan', 'pickup', 'van'] as const)(
+    'conserves shell mass for the %s shell across every crusher program',
+    (variant) => {
+      for (const program of ['standard_cube', 'high_density_slab', 'gentle_recovery'] as const) {
+        const shell = createTestStrippedShell(779, variant);
+        const wornOutcome = calculateCrusherOutcome(shell, program, 30);
+        const breakdown = wornOutcome.recoveredBreakdown;
+        const totalAccountedKg =
+          breakdown.steelKg +
+          breakdown.aluminumKg +
+          breakdown.copperKg +
+          breakdown.residueKg +
+          breakdown.processLossKg;
 
-      expect(breakdown.processLossKg).toBeGreaterThan(0);
-      expect(Math.abs(totalAccountedKg - wornOutcome.originalWeightKg)).toBeLessThan(1.5);
+        expect(breakdown.processLossKg).toBeGreaterThan(0);
+        expect(Math.abs(totalAccountedKg - wornOutcome.originalWeightKg)).toBeLessThan(1.5);
+        expect(
+          wornOutcome.outputItems.reduce((sum, item) => sum + item.weightKg, 0)
+        ).toBeCloseTo(wornOutcome.crushedWeightKg, 1);
+      }
     }
   );
 
