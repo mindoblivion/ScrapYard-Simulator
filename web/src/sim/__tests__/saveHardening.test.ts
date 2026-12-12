@@ -128,7 +128,9 @@ describe('vehicle save round trips', () => {
       } as never,
     });
     const serialized = JSON.parse(JSON.stringify(data)) as SaveDataV11;
-    const restored = stateFromSaveData(serialized);
+    const validated = validateSavePayload(crafted(serialized));
+    expect(validated).not.toBeNull();
+    const restored = stateFromSaveData(validated!.data);
 
     expect(restored.activeVehicle?.id).toBe('vehicle-active-sentinel');
     expect(restored.stagedShells?.[0]?.id).toBe('vehicle-staged-sentinel');
