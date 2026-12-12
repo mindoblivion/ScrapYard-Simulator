@@ -18,10 +18,10 @@
 |---:|---|---|---|---|---|
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Main CI passed; PR #64 merged | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Four harnesses, Android build and rehearsal AAB/16 KB gates passed | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
-| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Web + native Android CI passed (JDK 21, Gradle tests/lint/APK/AAB); offline-manifest assertion added next | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
+| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Web + native Android CI passed; merged-manifest no-INTERNET gate now running | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 All test suites pass; push/PR CI now runs full `test:all` plus smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed on current-main docs reconciliation | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
-| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | Native Android game; first release CI being established | 🟠 Android CI added; first Gradle run in progress | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
+| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 Android CI added; Gradle tests/lint/APK/AAB and offline-manifest gate in progress | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
 
 ## Active work queue
@@ -118,8 +118,12 @@ Play Console:
 
 - [x] Add GitHub Actions CI for Gradle/Android compilation, unit tests, lint and bundle rehearsal (run 48988871363 in progress at board update).
 - [x] Update the stale scaffold README to describe the current 200-level / nine-biome game and separate release gates.
-- [ ] Confirm first Gradle CI run 48988871363 passes; fix any failures.
-- [ ] Validate campaign level solvability and generated-level rules.
+- [x] Validate campaign level metadata and solvability with the existing 200-level LevelValidationTest.
+- [x] Remove unused Firebase AI/App Check, Google Services, Secrets, Room, Retrofit, OkHttp, Moshi, Coil and KSP dependencies; remove unimplemented Gemini metadata and API-key placeholder so v1 stays offline.
+- [x] Add a merged release-manifest check for no INTERNET permission.
+- [x] Add privacy, Data Safety, content-rating and store-listing drafts; publish privacy page source to the shared game-privacy repository.
+- [x] Inventory shipped models, fonts and art in LICENSES.md; provenance is still unverified.
+- [ ] Confirm Android CI run 48989383795 passes; fix any failures.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
 - [ ] Confirm whether Gemini/AI capability ships; if it does, move secrets off-device and audit network/data disclosures.
 - [ ] Verify package ID, signing config, assets, privacy policy, licenses and Play Console declarations.
@@ -154,9 +158,9 @@ A game cannot be marked upload-ready until all are true:
 |---|---|---|---|
 | 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699 | All release harnesses/build/signature/alignment checks passed; rehearsal key only |
-| 2026-12-12 | USA Commander | Native CI first exposed JDK 17 vs Capacitor 8 Java 21 requirement. JDK 21 correction passed in run 48989155789; listing draft added. Commit 88d25872 adds merged-manifest no-INTERNET gate. | Native build/test/lint/AAB pass; offline-manifest assertion run pending |
+| 2026-12-12 | USA Commander | Native CI first exposed JDK 17 vs Capacitor 8 Java 21 requirement. JDK 21 correction passed in run 48989155789; listing draft added. Commit 88d25872 adds merged-manifest no-INTERNET gate. | Native build/test/lint/AAB pass; run 48989434746 verifies offline manifest |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; confirmed current environment gate after main reconciliation. | Run 48988775027 passed |
-| 2026-12-12 | Bloomline | Added first Android CI with JVM tests, lint, debug APK, CI-only signed AAB; replaced stale README with current game/release status. | Run 48988871363 in progress |
+| 2026-12-12 | Bloomline | Added Android CI, then removed unused Firebase/Gemini and other unused SDK/plugin dependencies for offline v1; added merged-manifest no-INTERNET check, privacy policy, Data Safety, content rating, store listing and license inventory. | Run 48989383795 verifying final Gradle/catalog changes |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
