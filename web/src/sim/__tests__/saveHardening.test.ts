@@ -14,6 +14,7 @@ import {
 import { buildSaveData, stateFromSaveData, useGameStore } from '../store';
 import { applyBillingUpdate, type EntitlementState } from '../entitlements';
 import { normalizeDailyStreak } from '../yardRank';
+import { generateIncomingVehicle } from '../vehicles';
 
 function baseData(patch: Partial<SaveDataV11> = {}): SaveDataV11 {
   return { ...buildSaveData(useGameStore.getState()), ...patch };
@@ -319,6 +320,29 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     });
     expect(repaired!.data.marketForecast[0]).toMatchObject({ deltaPct: 100, headline: '' });
     expect(repaired!.data.dismantlingJob).toBeNull();
+  });
+
+  it('keeps a valid dismantling job attached to its sanitized active vehicle', () => {
+    const data = baseData();
+    const vehicle = generateIncomingVehicle(1, 10, data.marketMultipliers, { seed: 42 });
+    const component = vehicle.components.find((entry) => entry.present && !entry.removed)!;
+    data.activeVehicle = vehicle;
+    data.dismantlingJob = {
+      vehicleId: vehicle.id,
+      componentId: component.id,
+      label: {},
+      progress: 900,
+      durationSec: -10,
+    } as never;
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.dismantlingJob).toMatchObject({
+      vehicleId: vehicle.id,
+      componentId: component.id,
+      label: component.label,
+      progress: 1,
+      durationSec: 0.1,
+    });
   });
 
   it('preserves a valid customer and sanitizes its delivery item fields', () => {
