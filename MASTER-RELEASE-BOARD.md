@@ -145,7 +145,7 @@ Play Console:
 - [x] Verify the privacy-policy publisher/contact/date placeholders are resolved: repo source and shared hosted page both show Phatass, phatass731@gmail.com and December 11, 2026, with no placeholder markers.
 - [ ] Reconcile Firebase Auth, user-initiated Google Drive backup, any diagnostics/Crashlytics flags and final dependencies against the live Data Safety declarations; the Drive file is created/read by the app, so confirm whether a user-initiated-transfer exception applies before selecting Shares = No. Owner must confirm final Play Console answers.
 - [x] Keep release scope to the playable Colosseum vertical slice; unbuilt roadmap features are not release blockers.
-- [x] Configure automatic throwaway-key Android release rehearsal on relevant `main` pushes; production secrets remain isolated to approved tag/manual release job. Current rehearsal run 49013434679 is in progress.
+- [x] Configure automatic throwaway-key Android release rehearsal on relevant `main` pushes; production secrets remain isolated to approved tag/manual release job. Initial auto-rehearsal 49013434679 exposed 11 stale workflow-structure assertions (tests still expected dispatch-only rehearsal); updated the trigger/security matrix and rerun 49013776882 is validating the new main-push path.
 - [ ] Confirm run 49013434679 passes, then complete physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
 - [ ] Produce production-key AAB and complete store listing/declarations/assets/testing.
