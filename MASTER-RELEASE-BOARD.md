@@ -22,7 +22,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 |---:|---|---|---|---|---|
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Previous Node24 CI run 49010838246 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests; latest workflow-comment validation run 49011532375 is in progress | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
-| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 web + native CI passed; ephemeral AAB signer and offline manifest verified (run 48991165725) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
+| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Previous Node24/JDK21 web + native CI passed; release workflow now additionally verifies APK signer matches the expected upload certificate (run 49012444456 pending) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 49011283341 passed full `test:all` and smoke after release/device documentation refresh | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Node24 run 49011007056 passed typecheck, Biome, unit/surface, collision, combat, production build and startup asset checks; low-end device/policy issue #575 remains open | 🟠 Incomplete device acceptance; open issues #575 (low-end performance + policy) and #329 (full device/lifecycle acceptance) | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟢 Node24/JDK21 run 49011387043 passed unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer, 16 KB alignment and artifact upload v7 | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
@@ -110,6 +110,8 @@ Play Console:
 - [x] CI run 48989867388 passed after signing configuration and workflow changes.
 - [x] Add ephemeral CI upload key + AAB fingerprint verification so the conditional Gradle signing path is tested without production secrets.
 - [x] Final Node24/JDK21 CI run 48991165725 passed; web, native tests/lint, release APK/AAB, ephemeral signer and offline manifest all verified.
+- [x] Harden production release workflow to verify both the AAB and release APK signatures match `USA_COMMANDER_UPLOAD_CERT_SHA256` before uploading the candidate artifact.
+- [ ] Confirm workflow run 49012444456 passes the additional APK signer verification.
 - [ ] Build production-key AAB and verify signer.
 - [ ] Complete device acceptance: mission flow, controls, vehicle damage/repair, saves, performance and lifecycle.
 - [ ] Complete listing, declarations, assets, testing and rollout.
