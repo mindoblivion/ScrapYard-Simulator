@@ -36,7 +36,7 @@ jobs:
         run: |
           audit_status=0
           npm audit --json > npm-audit.json || audit_status=$?
-          node <<'NODE'
+          AUDIT_STATUS="$audit_status" node <<'NODE'
           const fs = require('node:fs');
           let audit;
           try {
@@ -61,12 +61,13 @@ jobs:
             })),
           }));
           console.log(JSON.stringify({ metadata: audit.metadata?.vulnerabilities, advisories }, null, 2));
+          const auditStatus = Number(process.env.AUDIT_STATUS ?? 0);
           const blocking = advisories.filter((item) => ['high', 'critical'].includes(item.severity));
           if (blocking.length) {
             console.error(`Blocking CI: ${blocking.length} high/critical dependency advisory group(s) detected.`);
             process.exit(1);
           }
-          if (audit_status !== 0 && advisories.length === 0) {
+          if (auditStatus !== 0 && advisories.length === 0) {
             console.error('npm audit failed without returning advisory details; refusing to treat an unknown audit result as safe.');
             process.exit(1);
           }
