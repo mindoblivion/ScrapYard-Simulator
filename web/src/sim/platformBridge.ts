@@ -89,21 +89,35 @@ export function getPlatformBridge(): PlatformBridge {
 
       return new Promise((resolve) => {
         const input = document.createElement('input');
+        let settled = false;
+        const finish = (json: string | null) => {
+          if (settled) return;
+          settled = true;
+          input.onchange = null;
+          input.oncancel = null;
+          resolve(json);
+        };
         input.type = 'file';
         input.accept = '.json,application/json';
         input.onchange = async () => {
           const file = input.files?.[0];
           if (!file) {
-            resolve(null);
+            finish(null);
             return;
           }
           try {
-            resolve(await file.text());
+            finish(await file.text());
           } catch {
-            resolve(null);
+            finish(null);
           }
         };
-        input.click();
+        // Modern browsers fire a cancel event when the picker closes without a selection.
+        input.oncancel = () => finish(null);
+        try {
+          input.click();
+        } catch {
+          finish(null);
+        }
       });
     },
     exitApp() {
