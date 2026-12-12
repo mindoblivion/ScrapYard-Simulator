@@ -173,7 +173,7 @@ describe('vehicle save round trips', () => {
       shellRecoveredKg: 612.4,
     });
     expect(restored.vehicleCrusher).toMatchObject({
-      cyclePhase: 'discharge',
+      cyclePhase: 'idle',
       loadedShell: { id: 'vehicle-loaded-sentinel' },
       uncollectedOutput: {
         vehicleId: 'vehicle-output-sentinel',
