@@ -40,7 +40,7 @@ Play Billing Library is pinned to **9.2.1** in `gradle/libs.versions.toml`.
 - App name "Scrap Yard Simulator", default language English (US), **Game**, **Free**, declarations.
 - Fill **App content**: privacy policy URL, ads = No, app access = no restrictions, content rating
   (`CONTENT_RATING.md`), target audience 13+, data safety (`DATA_SAFETY.md`), advertising ID = No,
-  financial features = none.
+  financial features = none (not a financial-services app). **Do not submit the current Data Safety `No collection` proposal until the Billing Library / Financial info → Purchase history question is reviewed against Google's current guidance; see `DATA_SAFETY.md`.**
 - Fill the **Main store listing** from `STORE_LISTING.md` and upload the art in `play/assets/`.
 
 ## 6. Create the in-app product 🧑
