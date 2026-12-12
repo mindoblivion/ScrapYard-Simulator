@@ -152,7 +152,7 @@ jobs:
         run: |
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          ./gradlew --stacktrace bundleRelease "${args[@]}" 
+          ./gradlew --stacktrace bundleRelease assembleRelease "${args[@]}" 
 
       - name: No upload key configured - verify the release build with a throwaway key
         # Proves R8/minify + bundling work before the real key exists. The bundle is NOT uploaded.
@@ -164,7 +164,7 @@ jobs:
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias upload \
             -keypass throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI throwaway"
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
-            ./gradlew --stacktrace bundleRelease "-PVERSION_CODE=$V_CODE"
+            ./gradlew --stacktrace bundleRelease assembleRelease "-PVERSION_CODE=$V_CODE"
           ls -la app/build/outputs/bundle/release/
           # AAB stays for the signature/16KB checks below; it is never uploaded
           # (upload step is gated on HAS_KEYSTORE) and cleanup deletes it.
@@ -188,6 +188,20 @@ jobs:
             echo "AAB uses a disposable CI key; it is not a Play upload candidate."
           fi
           python3 scripts/check_16kb.py "$aab"
+          apk=$(ls app/build/outputs/apk/release/*.apk)
+          test -s "$apk"
+          apksigner verify --verbose "$apk"
+          python3 scripts/check_16kb.py "$apk"
+          if [ "$HAS_KEYSTORE" = "true" ]; then
+            apk_actual=$(apksigner verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')
+            if [ -z "$expected" ] || [ "$apk_actual" != "$expected" ]; then
+              echo "::error::Release APK signer does not match the owner-confirmed upload certificate."
+              exit 1
+            fi
+            echo "Release APK signer matches the owner-confirmed production upload certificate."
+          else
+            echo "Release APK uses the disposable CI key; do not upload or use it to update a production-signed install."
+          fi
 
       - name: Upload R8 mapping
         if: always()
@@ -214,7 +228,16 @@ jobs:
           name: scrapyard-release-aab-${{ steps.version.outputs.code }}
           path: |
             app/build/outputs/bundle/release/*.aab
+            app/build/outputs/apk/release/*.apk
             app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+      - name: Upload release rehearsal APK (NOT FOR PLAY)
+        if: env.HAS_KEYSTORE != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrapyard-release-rehearsal-NOT-FOR-PLAY-${{ steps.version.outputs.code }}
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       - name: Clean up keystore
