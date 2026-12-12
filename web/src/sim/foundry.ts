@@ -140,7 +140,7 @@ export const FOUNDRY_CONFIG = {
     meltTempC: 1085,
     economyTempC: 1120,
     optimalTempC: 1160,
-    highTempC: 1280,
+    highTempC: 1230,
     overtempTripC: 1255,
     baseIgnitionFee: 4.5,
     energyPerKg: 0.32,
@@ -154,7 +154,7 @@ export const FOUNDRY_CONFIG = {
     meltTempC: 660,
     economyTempC: 705,
     optimalTempC: 745,
-    highTempC: 875,
+    highTempC: 825,
     overtempTripC: 850,
     baseIgnitionFee: 3.0,
     energyPerKg: 0.22,
@@ -334,6 +334,26 @@ function baseYieldForGrade(grade: MetalGradeId): number {
   }
 }
 
+/**
+ * Higher superheat accelerates the soak phase, but costs more energy and
+ * extreme temperatures still incur the oxidation/recovery penalty below.
+ */
+export function getFoundryTemperatureProfile(
+  stream: FoundryStream,
+  targetTempC: number
+): { soakRateMultiplier: number; energyMultiplier: number } {
+  const cfg = FOUNDRY_CONFIG[stream];
+  const span = Math.max(1, cfg.highTempC - cfg.economyTempC);
+  const heatPosition = Math.max(
+    -1,
+    Math.min(1, (targetTempC - cfg.optimalTempC) / span)
+  );
+  return {
+    soakRateMultiplier: Math.max(0.85, Math.min(1.25, 1 + heatPosition * 0.25)),
+    energyMultiplier: Math.max(0.9, Math.min(1.2, 1 + heatPosition * 0.2)),
+  };
+}
+
 export function classifyIngotQuality(purityPct: number): IngotQualityGrade {
   if (purityPct >= 98.0) return 'High-Purity Mill Grade';
   if (purityPct >= 94.0) return 'Industrial Grade A';
@@ -422,7 +442,10 @@ export function calculateSmeltPreview(
   );
 
   const consumableCost = streamCfg.baseIgnitionFee;
-  const energyCost = round2(originalFeedstockKg * streamCfg.energyPerKg);
+  const temperatureProfile = getFoundryTemperatureProfile(firstStream, chosenTarget);
+  const energyCost = round2(
+    originalFeedstockKg * streamCfg.energyPerKg * temperatureProfile.energyMultiplier
+  );
   const totalOperatingCost = round2(consumableCost + energyCost);
 
   const uniqueLabels = Array.from(
@@ -447,7 +470,7 @@ export function calculateSmeltPreview(
     energyCost,
     consumableCost,
     totalOperatingCost,
-    heatDurationSec: streamCfg.soakDurationSec,
+    heatDurationSec: round2(streamCfg.soakDurationSec / temperatureProfile.soakRateMultiplier),
     pourDurationSec: streamCfg.pourDurationSec,
     coolDurationSec: streamCfg.coolDurationSec,
     wearLoss: round2(1.4 + (originalFeedstockKg / 120) * 1.1),

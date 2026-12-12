@@ -292,8 +292,8 @@ describe('Phase 4B — Copper & Aluminum Foundry, Smelting, Casting & Logistics'
       expect(useGameStore.getState().startFoundryHeating()).toBe(true);
       expect(useGameStore.getState().cash).toBe(cashAfterIgnition);
 
-      // Overtemp trip triggers if targetTempC >= overtempTripC
-      useGameStore.getState().setFoundryTargetTemp(FOUNDRY_CONFIG.copper.highTempC);
+      // The Max preset is intentionally below the safety trip; force the actual trip threshold here.
+      useGameStore.getState().setFoundryTargetTemp(FOUNDRY_CONFIG.copper.overtempTripC);
       for (let i = 0; i < 40; i += 1) {
         useGameStore.getState().tickFoundry(0.25);
       }
