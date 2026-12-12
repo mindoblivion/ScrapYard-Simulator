@@ -173,6 +173,12 @@ export function YardModals() {
                 <span>{t('eod.operatingExpenses')}</span>
                 <strong className="trend-down tabular">-${endOfDaySummary.operatingExpenses.toFixed(2)}</strong>
               </div>
+              {(endOfDaySummary.capitalInvestments ?? 0) > 0 && (
+                <div className="eod-row">
+                  <span>{t('eod.capitalInvestments')}</span>
+                  <strong className="trend-down tabular">-${(endOfDaySummary.capitalInvestments ?? 0).toFixed(2)}</strong>
+                </div>
+              )}
               <div className="eod-row">
                 <span>{t('eod.upkeepCharged')}</span>
                 <strong className="trend-down tabular">-${endOfDaySummary.upkeepCharged.toFixed(2)}</strong>

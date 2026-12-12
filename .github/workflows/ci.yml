@@ -28,6 +28,24 @@ jobs:
         continue-on-error: true
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{name:x.name,title:x.title,url:x.url,range:x.range,severity:x.severity}))})),null,2))"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const audit = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const advisories = Object.entries(audit.vulnerabilities ?? {}).map(([name, v]) => ({
+            name,
+            severity: v.severity,
+            isDirect: v.isDirect,
+            range: v.range,
+            fixAvailable: v.fixAvailable,
+            via: (v.via ?? []).map((item) => typeof item === 'string' ? item : ({
+              name: item.name,
+              title: item.title,
+              url: item.url,
+              range: item.range,
+              severity: item.severity,
+            })),
+          }));
+          console.log(JSON.stringify({ metadata: audit.metadata?.vulnerabilities, advisories }, null, 2));
+          NODE
       - run: npx vitest run
       - run: npm run build

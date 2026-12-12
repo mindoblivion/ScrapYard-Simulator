@@ -105,6 +105,7 @@ describe('Priority Polish & Accounting Regressions', () => {
     }));
 
     const store = useGameStore.getState();
+    expect(store.purchaseUpgrade('stripper_motor')).toBe(true);
     expect(store.refuelForklift()).toBe(true);
     expect(store.serviceForklift()).toBe(true);
     expect(store.serviceWireStripper()).toBe(true);
@@ -116,9 +117,15 @@ describe('Priority Polish & Accounting Regressions', () => {
     const after = useGameStore.getState();
     const cashNetDelta = Math.round((after.cash - startCash) * 100) / 100;
     const ledgerNetDelta =
-      Math.round((after.dailyStats.grossSales - after.dailyStats.operatingExpenses) * 100) / 100;
+      Math.round(
+        (after.dailyStats.grossSales -
+          after.dailyStats.operatingExpenses -
+          after.dailyStats.capitalInvestments) *
+          100
+      ) / 100;
 
     expect(after.dailyStats.operatingExpenses).toBeGreaterThan(0);
+    expect(after.dailyStats.capitalInvestments).toBe(180);
     expect(after.dailyStats.grossSales).toBeGreaterThan(0);
     expect(cashNetDelta).toBeCloseTo(ledgerNetDelta, 2);
 

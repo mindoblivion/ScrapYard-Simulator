@@ -128,6 +128,8 @@ export interface ShiftDailyStats {
   scrapPurchases: number;
   vehiclePurchases: number;
   operatingExpenses: number;
+  /** Permanent machinery upgrades: cash investment, not day-to-day operating cost. */
+  capitalInvestments: number;
   itemsSoldCount: number;
   kgSold: number;
   contractsCompleted: number;
@@ -145,6 +147,8 @@ export interface EndOfDaySummary {
   scrapPurchases: number;
   vehiclePurchases: number;
   operatingExpenses: number;
+  /** Optional for compatibility with previously saved end-of-day reports. */
+  capitalInvestments?: number;
   upkeepCharged: number;
   netProfit: number;
   kgSold: number;
@@ -177,6 +181,7 @@ export function createEmptyDailyStats(): ShiftDailyStats {
     scrapPurchases: 0,
     vehiclePurchases: 0,
     operatingExpenses: 0,
+    capitalInvestments: 0,
     itemsSoldCount: 0,
     kgSold: 0,
     contractsCompleted: 0,
