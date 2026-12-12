@@ -66,7 +66,9 @@ class MainActivity : ComponentActivity() {
         pendingExportJson = null
         if (uri != null && json != null) {
           try {
-            contentResolver.openOutputStream(uri)?.use { stream ->
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw IllegalStateException("Could not open the selected save destination")
+            output.use { stream ->
               stream.write(json.toByteArray(Charsets.UTF_8))
               stream.flush()
             }
@@ -229,13 +231,24 @@ class MainActivity : ComponentActivity() {
           filename.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "scrapyard_save.json" }
       runOnUiThread {
         pendingExportJson = json
-        createDocumentLauncher.launch(safeName)
+        try {
+          createDocumentLauncher.launch(safeName)
+        } catch (_: Exception) {
+          pendingExportJson = null
+          dispatchToWeb("window.__onAndroidSaveExported && window.__onAndroidSaveExported(false)")
+        }
       }
     }
 
     @JavascriptInterface
     fun requestImportSaveJson() {
-      runOnUiThread { openDocumentLauncher.launch(arrayOf("application/json", "text/plain")) }
+      runOnUiThread {
+        try {
+          openDocumentLauncher.launch(arrayOf("application/json", "text/plain"))
+        } catch (_: Exception) {
+          dispatchToWeb("window.__onAndroidSaveImported && window.__onAndroidSaveImported(null)")
+        }
+      }
     }
 
     /** Returns the last known pass state immediately; fresh state follows via __onBillingUpdate. */
