@@ -322,7 +322,6 @@ describe('storage write ordering', () => {
     store.clear();
     delete (globalThis as { localStorage?: unknown }).localStorage;
     delete (globalThis as { indexedDB?: unknown }).indexedDB;
-    delete (globalThis as { indexedDB?: unknown }).indexedDB;
   });
 
   it('concurrent save/clear/save land in call order', async () => {
