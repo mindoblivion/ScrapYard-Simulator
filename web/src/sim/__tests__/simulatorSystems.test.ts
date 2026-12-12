@@ -111,6 +111,47 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     expect(after.cash).toBeGreaterThan(startCash + expectedBonus);
   });
 
+  it('weights crushed-shell contract credit by compaction quality while preserving legacy saves', () => {
+    const contract: MillContract = {
+      id: 'ctr_test_shell',
+      buyerName: 'Test Mill',
+      title: 'Crushed Car Cube Quota',
+      targetGrade: 'crushed_vehicle_shell',
+      targetKg: 100,
+      deliveredKg: 0,
+      bonusPct: 22,
+      repReward: 15,
+      daysLeft: 4,
+      completed: false,
+    };
+    const baseItem = {
+      id: 'shell_cube',
+      grade: 'crushed_vehicle_shell' as const,
+      weightKg: 100,
+      position: [0, 0.2, 0] as [number, number, number],
+      rotationY: 0,
+      zone: 'scale' as const,
+      sortedBonus: false,
+    };
+    const multipliers = useGameStore.getState().marketMultipliers;
+    const low = applySaleToContracts([contract], [{
+      ...baseItem,
+      crushedShellMeta: { compressionQualityPct: 60 } as never,
+    }], multipliers, 0);
+    expect(low.updatedContracts[0].deliveredKg).toBe(80);
+    expect(low.updatedContracts[0].completed).toBe(false);
+
+    const high = applySaleToContracts([contract], [{
+      ...baseItem,
+      crushedShellMeta: { compressionQualityPct: 94 } as never,
+    }], multipliers, 0);
+    expect(high.updatedContracts[0].deliveredKg).toBe(100);
+    expect(high.updatedContracts[0].completed).toBe(true);
+
+    const legacy = applySaleToContracts([contract], [baseItem], multipliers, 0);
+    expect(legacy.updatedContracts[0].completed).toBe(true);
+  });
+
   it('closes shift with EOD accounting summary and starts next shift cleanly', () => {
     useGameStore.setState({
       dayNumber: 1,
