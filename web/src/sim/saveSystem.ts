@@ -1251,13 +1251,17 @@ function sanitizeCustomerDeliveryState(raw: unknown): CustomerDeliveryState | nu
 }
 
 function sanitizePurchaseHistory(raw: unknown): PurchaseRecord[] {
+  const seenIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) =>
-      typeof entry.id === 'string' && entry.id.length > 0 &&
-      typeof entry.primaryGrade === 'string' && GRADE_IDS.has(entry.primaryGrade) &&
-      CUSTOMER_PERSONALITIES.has(String(entry.personality)) &&
-      PURCHASE_OUTCOMES.has(String(entry.outcome))
-    )
+    .filter((entry) => {
+      if (typeof entry.id !== 'string' || !entry.id ||
+          typeof entry.primaryGrade !== 'string' || !GRADE_IDS.has(entry.primaryGrade) ||
+          !CUSTOMER_PERSONALITIES.has(String(entry.personality)) ||
+          !PURCHASE_OUTCOMES.has(String(entry.outcome)) ||
+          seenIds.has(entry.id)) return false;
+      seenIds.add(entry.id);
+      return true;
+    })
     .slice(0, 100)
     .map((entry) => ({
       id: entry.id as string,
@@ -1294,11 +1298,15 @@ function sanitizeDismantlingJob(raw: unknown, activeVehicle: VehicleState | null
 }
 
 function sanitizeContracts(raw: unknown): MillContract[] {
+  const seenIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) =>
-      typeof entry.id === 'string' && entry.id.length > 0 &&
-      typeof entry.targetGrade === 'string' && GRADE_IDS.has(entry.targetGrade)
-    )
+    .filter((entry) => {
+      if (typeof entry.id !== 'string' || !entry.id ||
+          typeof entry.targetGrade !== 'string' || !GRADE_IDS.has(entry.targetGrade) ||
+          seenIds.has(entry.id)) return false;
+      seenIds.add(entry.id);
+      return true;
+    })
     .slice(0, 20)
     .map((entry) => ({
       id: entry.id as string,
@@ -1315,8 +1323,14 @@ function sanitizeContracts(raw: unknown): MillContract[] {
 }
 
 function sanitizeMarketForecast(raw: unknown): MarketForecastItem[] {
+  const seenGrades = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((entry) => typeof entry.grade === 'string' && GRADE_IDS.has(entry.grade))
+    .filter((entry) => {
+      if (typeof entry.grade !== 'string' || !GRADE_IDS.has(entry.grade) ||
+          seenGrades.has(entry.grade)) return false;
+      seenGrades.add(entry.grade);
+      return true;
+    })
     .slice(0, GRADE_IDS.size)
     .map((entry) => ({
       grade: entry.grade as MetalGradeId,
