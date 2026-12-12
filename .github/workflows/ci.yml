@@ -32,13 +32,20 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: python3 ../play/check_listing.py
       - run: npm ci
-      - name: Report dependency security advisories
-        continue-on-error: true
+      - name: Report and enforce dependency security advisories
         run: |
-          npm audit --json > npm-audit.json || true
-          node <<'NODE'
+          audit_status=0
+          npm audit --json > npm-audit.json || audit_status=$?
+          AUDIT_STATUS="$audit_status" node <<'NODE'
           const fs = require('node:fs');
-          const audit = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          let audit;
+          try {
+            audit = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          } catch (error) {
+            console.error('npm audit did not return valid JSON; refusing to treat an unknown audit result as safe.');
+            console.error(error);
+            process.exit(1);
+          }
           const advisories = Object.entries(audit.vulnerabilities ?? {}).map(([name, v]) => ({
             name,
             severity: v.severity,
@@ -54,6 +61,16 @@ jobs:
             })),
           }));
           console.log(JSON.stringify({ metadata: audit.metadata?.vulnerabilities, advisories }, null, 2));
+          const auditStatus = Number(process.env.AUDIT_STATUS ?? 0);
+          const blocking = advisories.filter((item) => ['high', 'critical'].includes(item.severity));
+          if (blocking.length) {
+            console.error(`Blocking CI: ${blocking.length} high/critical dependency advisory group(s) detected.`);
+            process.exit(1);
+          }
+          if (auditStatus !== 0 && advisories.length === 0) {
+            console.error('npm audit failed without returning advisory details; refusing to treat an unknown audit result as safe.');
+            process.exit(1);
+          }
           NODE
       - run: npx vitest run
       - run: npm run build
