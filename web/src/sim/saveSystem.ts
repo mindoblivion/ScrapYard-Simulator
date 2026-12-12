@@ -982,6 +982,7 @@ function idbPut(db: IDBDatabase, key: string, value: SavePayload): Promise<void>
     tx.objectStore(STORE_NAME).put(value, key);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error('IDB write error'));
+    tx.onabort = () => reject(tx.error ?? new Error('IDB write transaction aborted'));
   });
 }
 
@@ -991,6 +992,7 @@ function idbGet(db: IDBDatabase, key: string): Promise<unknown> {
     const req = tx.objectStore(STORE_NAME).get(key);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('IDB read error'));
+    tx.onabort = () => reject(tx.error ?? new Error('IDB read transaction aborted'));
   });
 }
 
