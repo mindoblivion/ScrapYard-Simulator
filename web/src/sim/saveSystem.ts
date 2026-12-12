@@ -1542,7 +1542,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     ? d.wireStripper.loadedWire
     : null;
   const validWire = wireRaw &&
-    typeof wireRaw.itemId === 'string' &&
+    typeof wireRaw.itemId === 'string' && wireRaw.itemId.length > 0 &&
     WIRE_CONDITIONS.has(String(wireRaw.wireCondition)) &&
     fin(wireRaw.weightKg, 0) > 0;
   wireStripper.loadedWire = validWire ? {
@@ -1611,6 +1611,23 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   foundry.totalAluminumIngotsKg = nonNeg(foundry.totalAluminumIngotsKg, 0, MAX_ITEM_WEIGHT_KG);
   foundry.totalResidueKg = nonNeg(foundry.totalResidueKg, 0, MAX_ITEM_WEIGHT_KG);
   foundry.totalOperatingCostPaid = nonNeg(foundry.totalOperatingCostPaid, 0, MAX_CASH);
+
+  // A single scrap item can only be inside one processing machine at a time.
+  // Resolve malformed cross-machine references deterministically: wire stripper
+  // first, then baler, then foundry. Never count the same item twice.
+  const claimedMachineItemIds = new Set<string>();
+  if (wireStripper.loadedWire) claimedMachineItemIds.add(wireStripper.loadedWire.itemId);
+  baler.loadedItems = baler.loadedItems.filter((entry) => {
+    if (claimedMachineItemIds.has(entry.itemId)) return false;
+    claimedMachineItemIds.add(entry.itemId);
+    return true;
+  }) as typeof baler.loadedItems;
+  foundry.loadedItems = foundry.loadedItems.filter((entry) => {
+    if (claimedMachineItemIds.has(entry.itemId)) return false;
+    claimedMachineItemIds.add(entry.itemId);
+    return true;
+  }) as typeof foundry.loadedItems;
+
   if (!foundry.activeBatchOutput && foundry.cyclePhase === 'ingots_ready') {
     foundry.cyclePhase = 'idle';
     foundry.phaseProgress = 0;
