@@ -1,13 +1,47 @@
 name: CI
 
-# Runs the web game's unit tests, typecheck and production build on every push
-# to main and every pull request. The Android release workflow only runs on
-# tags, the play-release branch or manual dispatch, so without this regressions
-# on main went unnoticed until release time.
+# Runs web and Android verification for code, build, workflow, listing and asset changes.
+# Documentation-only board/checklist updates do not cancel an in-flight build.
 on:
   push:
     branches: [main]
+    paths:
+      - 'web/**'
+      - 'app/**'
+      - 'android/**'
+      - 'tools/**'
+      - 'scripts/**'
+      - 'play/**'
+      - 'store-assets/**'
+      - 'gradle/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'capacitor.config.*'
+      - '.github/workflows/**'
   pull_request:
+    paths:
+      - 'web/**'
+      - 'app/**'
+      - 'android/**'
+      - 'tools/**'
+      - 'scripts/**'
+      - 'play/**'
+      - 'store-assets/**'
+      - 'gradle/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'capacitor.config.*'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
