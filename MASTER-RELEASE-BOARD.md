@@ -23,9 +23,9 @@ The linked GitHub account currently exposes seven game repositories in this rele
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Latest standard CI 49039405368 and automatic Android release rehearsal 49039405304 are validating the 16 KB APK signing fix; standard web job has passed, Android/release jobs still running | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 CI run 49012444456 passed; manual production workflow now verifies both AAB and APK signers, but still needs a manual dispatch with owner signing secrets | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
-| 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Regular CI passed full `test:all` and smoke (run 49012620929); automatic Android release rehearsal 49013560903 passed, including throwaway AAB/APK signing and R8 SaveBridge mapping guard | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
-| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Node24 run 49011007056 passed typecheck, Biome, unit/surface, collision, combat, production build and startup asset checks; low-end device/policy issue #575 remains open | 🟠 Incomplete device acceptance; open issues #575 (low-end performance + policy) and #329 (full device/lifecycle acceptance) | 🟠 Signed AAB, listing, assets and Console setup remain |
-| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 Previous Node24/JDK21 run 49011387043 passed tests, lint, debug APK/AAB, offline manifest, ephemeral AAB signer, 16 KB alignment and artifact upload v7; CI run 49014256945 is validating new APK signer checks | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
+| 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Latest Eldmere regular CI and Android release rehearsal both passed (run 49014035538); throwaway AAB/APK signing and R8 SaveBridge mapping guard verified | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
+| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Latest Sand & Steel CI run 49035005344 passed; low-end device/policy issue #575 and full device acceptance #329 remain open | 🟠 Incomplete device acceptance; open issues #575 (low-end performance + policy) and #329 (full device/lifecycle acceptance) | 🟠 Signed AAB, listing, assets and Console setup remain |
+| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 Bloomline CI run 49039414982 exposed an AAB/APK signer fingerprint mismatch after the `apksigner` path fix; the next run adds separate certificate digest output to isolate the differing artifact | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
 
 ## Active work queue
@@ -77,8 +77,8 @@ Play Console — owner/console:
 ### Priority 2 — ScrapRush
 
 **Repository:** `mindoblivion/ScrapRush`  
-**Current main:** `5f805607` — v1.3.6 / versionCode 23  
-**Latest verified CI:** [run 48991156768](https://github.com/mindoblivion/ScrapRush/actions/runs/48991156768)
+**Current main:** `3fd3e086` — v1.3.6 / versionCode 23  
+**Latest verified CI:** [run 48991156768](https://github.com/mindoblivion/ScrapRush/actions/runs/48991156768); current main has documentation-only Canva link update
 
 Engineering:
 - [x] Compare stale branches `ci/scraprush-i18n-harness-and-current-version` and `fix/release-metadata-and-ci-harnesses` against main. They are 48 and 70 commits behind respectively; their unique changes are superseded CI/README/version metadata, so no cherry-pick or merge is needed.
@@ -125,7 +125,8 @@ Play Console:
 - [x] Refresh stale release/device-test docs: current CI evidence is linked; device acceptance now uses the exact workflow artifact versionCode rather than assuming the old local default 103.
 - [x] Harden Eldmere Android bundle workflow: require all four signing secrets together, verify AAB and APK certificate fingerprints, produce release APK for device QA, and add R8 mapping guard for the `EldmereAndroid.SaveBridge.exportSave` JavaScript bridge.
 - [x] Android bundle run 49012620912 built and verified the disposable-key AAB/APK signatures; it exposed a quoting error in the R8 mapping script. Repaired the script and added `scripts/**` to the workflow trigger.
-- [ ] Run 49012859547 confirmed the class names remain stable but the guard missed ProGuard's source-line metadata on `exportSave`; widened the matcher to allow line metadata and print the relevant mapping lines. - [x] Automatic main-push release rehearsal 49013560903 passed: throwaway release AAB/APK built and signed, R8 mapping confirms MainActivity, SaveBridge and exportSave are preserved.
+- [x] Run 49012859547 confirmed the class names remain stable but the guard missed ProGuard's source-line metadata on `exportSave`; widened the matcher to allow line metadata and print the relevant mapping lines.
+- [x] Automatic main-push release rehearsal 49013560903 passed: throwaway release AAB/APK built and signed; R8 mapping confirms MainActivity, SaveBridge and exportSave are preserved.
 - [x] Update release documentation to match the live validated suite.
 - [x] Expand push/PR CI to run the complete `test:all` suite.
 - [x] Current CI runs 48988666036 / 48988665103 passed with the complete `test:all` gate and smoke job.
@@ -170,7 +171,10 @@ Play Console:
 - [x] Upgrade checkout/setup-java/setup-gradle/upload-artifact actions to Node 24-compatible releases.
 - [x] CI run 48991057335 completed successfully: JDK21, unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer and 16 KB alignment; artifact-upload v7 verification run 49011387043 also passed.
 - [x] Upgrade Bloomline's remaining artifact-upload actions to v7; run 49011387043 passed the final action set.
-- [x] Extend CI and production upload workflow to verify the release APK signer matches the ephemeral/owner upload certificate, in addition to the AAB; CI run 49014256945 pending.
+- [x] Extend CI and production upload workflow to verify the release APK signer matches the ephemeral/owner upload certificate, in addition to the AAB.
+- [x] Fix APK verification tool lookup to use the Android SDK build-tools directory instead of assuming `apksigner` is on PATH.
+- [x] Add explicit digest diagnostics for AAB, APK and ephemeral key after run 49039414982 showed a fingerprint mismatch.
+- [ ] Verify follow-up CI after fingerprint diagnostics; resolve any real signer mismatch before treating the AAB as a candidate.
 - [ ] Complete `LICENSES.md` provenance for all 7 OBJ models, both TTF fonts, biome images and launcher artwork; do not ship unverified assets.
 - [ ] Create/export Play store icon and feature graphic, then capture genuine phone screenshots from the signed build.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
