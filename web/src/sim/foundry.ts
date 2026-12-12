@@ -442,7 +442,8 @@ export function calculateSmeltPreview(
   );
 
   const consumableCost = streamCfg.baseIgnitionFee;
-  const temperatureProfile = getFoundryTemperatureProfile(firstStream, chosenTarget);\n  const energyCost = round2(\n    originalFeedstockKg * streamCfg.energyPerKg * temperatureProfile.energyMultiplier\n  );
+  const temperatureProfile = getFoundryTemperatureProfile(firstStream, chosenTarget);
+  const energyCost = round2(\n    originalFeedstockKg * streamCfg.energyPerKg * temperatureProfile.energyMultiplier\n  );
   const totalOperatingCost = round2(consumableCost + energyCost);
 
   const uniqueLabels = Array.from(
