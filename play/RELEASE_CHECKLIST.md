@@ -65,7 +65,7 @@ Billing Library — upload to the internal or closed track first):
 ## 8. Privacy policy URL ✅
 - Live at **https://mindoblivion.github.io/scrapyard-privacy/** and Spanish
   **https://mindoblivion.github.io/scrapyard-privacy/es/** (public repo `mindoblivion/scrapyard-privacy`,
-  GitHub Pages, both verified HTTP 200 on Dec 12, 2026; last updated Dec 12, 2026). Paste the English
+  GitHub Pages, both verified HTTP 200 on Dec 12, 2026; last updated Dec 12, 2026 (deployment run 49042136902 passed)). Paste the English
   URL into Play Console → App content → Privacy policy (Spanish listing may use the /es/ URL).
 - `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror the published pages and are bundled
   in-app (Settings → About, shown per selected language). If you edit one, update the other.
