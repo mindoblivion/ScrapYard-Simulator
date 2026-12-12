@@ -1138,16 +1138,25 @@ async function saveToStorageNow(
 export async function loadLatestSave(slot: SaveSlot = activeSlot): Promise<SavePayload | null> {
   const keys = slotKeys(slot);
   const candidates: unknown[] = [null, null, null, null];
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openSaveDb();
-    const lastIndexRaw = localStorage.getItem(keys.activeMeta);
+    db = await openSaveDb();
+    // The active marker is only a hint. If localStorage is blocked or its
+    // getter throws, still scan IndexedDB in the default A/B order.
+    let lastIndexRaw: string | null = null;
+    try {
+      lastIndexRaw = localStorage.getItem(keys.activeMeta);
+    } catch {
+      // Both rotation slots are scanned, so a missing marker is recoverable.
+    }
     const primaryIndex = lastIndexRaw === '1' ? 1 : 0;
     const secondaryIndex = primaryIndex === 1 ? 0 : 1;
     candidates[0] = await idbGet(db, keys.rotation[primaryIndex]);
     candidates[2] = await idbGet(db, keys.rotation[secondaryIndex]);
-    db.close();
   } catch {
     // IndexedDB unavailable: localStorage copies below
+  } finally {
+    db?.close();
   }
   try {
     candidates[1] = localStorage.getItem(keys.fallback);
