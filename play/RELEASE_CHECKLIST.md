@@ -72,7 +72,7 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49010838246](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49010838246). The Play release workflow still requires real signing secrets; automated CI does not replace a signed-device test.
+**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258). The Play release workflow now produces a minified release APK + AAB and verifies both signers; it still requires the owner's four production signing secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
 
 
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
