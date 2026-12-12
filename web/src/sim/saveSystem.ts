@@ -734,12 +734,15 @@ function sanitizeMachineLoadItems(
     })
     .slice(0, 12)
     .map((entry) => ({
-      ...entry,
+      itemId: entry.itemId as string,
+      grade: entry.grade as MetalGradeId,
       weightKg: Math.min(MAX_ITEM_WEIGHT_KG, fin(entry.weightKg, 0)),
       contaminationRate: Math.max(0, Math.min(0.65, fin(entry.contaminationRate, 0))),
       contaminationType: CONTAMINATION_TYPES.has(String(entry.contaminationType))
-        ? entry.contaminationType
+        ? entry.contaminationType as ContaminationType
         : 'none',
+      inputValueAtLoad: nonNeg(entry.inputValueAtLoad, 0, MAX_CASH),
+      label: boundedText(entry.label, 'Material', 100),
     }));
 }
 
