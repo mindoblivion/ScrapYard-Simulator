@@ -5,6 +5,7 @@ import {
   type WireCondition,
 } from './materials';
 import { VEHICLE_INTAKE_POS, PARTS_RACK_POS } from './yardLayout';
+import { calculateCrusherOutcome, estimateCrushedShellValues } from './vehicleCrusher';
 
 export type VehicleSellerPersonality =
   | 'regular_owner'
@@ -333,8 +334,10 @@ export function computeVehicleValuationSummary(
 ): {
   recoverableComponentValue: number;
   recoverableMaterialValue: number;
+  recoverableShellValue: number;
   estimatedFluidNet: number;
   estimatedDismantleExpense: number;
+  estimatedCrushingExpense: number;
   grossRecoveryValue: number;
   netEstimatedValue: number;
 } {
@@ -380,6 +383,33 @@ export function computeVehicleValuationSummary(
     estimatedDismantleExpense += comp.dismantleExpense;
   }
 
+  // Value only the structural shell here. Installed components are already
+  // valued above and are removed from shell composition as they are dismantled.
+  // Assume fluids are safely drained before crushing, as required by Stage C.
+  const bareShellStats = computeRemainingShellState({ ...vehicle, components: [] });
+  const bareShell: VehicleState = {
+    ...vehicle,
+    components: [],
+    shellRemainingWeightKg: bareShellStats.shellRemainingWeightKg,
+    shellComposition: bareShellStats.shellComposition,
+    fluids: {
+      ...vehicle.fluids,
+      oilDrained: true,
+      coolantDrained: true,
+      spilledPenaltyApplied: false,
+    },
+  };
+  const shellOutcome = calculateCrusherOutcome(bareShell, 'standard_cube', 100);
+  const shellValuation = estimateCrushedShellValues(shellOutcome, marketMultipliers);
+  // Cube and separated lots are mutually exclusive collection paths; use the
+  // better estimated recovery, never their sum.
+  const recoverableShellValue = Math.max(
+    shellValuation.estimatedCubeValue,
+    shellValuation.estimatedSeparatedValue
+  );
+  const estimatedCrushingExpense =
+    shellOutcome.energyCost + shellOutcome.residueDisposalFee;
+
   const fluidFees =
     (vehicle.fluids.oilDrained ? 0 : VEHICLE_ECONOMY.oilDrainDisposalFee) +
     (vehicle.fluids.coolantDrained ? 0 : VEHICLE_ECONOMY.coolantDrainDisposalFee);
@@ -387,17 +417,21 @@ export function computeVehicleValuationSummary(
   const estimatedFluidNet = fluidCredits - fluidFees;
 
   const grossRecoveryValue =
-    Math.round((recoverableComponentValue + recoverableMaterialValue) * 100) / 100;
+    Math.round(
+      (recoverableComponentValue + recoverableMaterialValue + recoverableShellValue) * 100
+    ) / 100;
   const netEstimatedValue =
     Math.round(
-      (grossRecoveryValue + estimatedFluidNet - estimatedDismantleExpense) * 100
+      (grossRecoveryValue + estimatedFluidNet - estimatedDismantleExpense - estimatedCrushingExpense) * 100
     ) / 100;
 
   return {
     recoverableComponentValue: Math.round(recoverableComponentValue * 100) / 100,
     recoverableMaterialValue: Math.round(recoverableMaterialValue * 100) / 100,
+    recoverableShellValue: Math.round(recoverableShellValue * 100) / 100,
     estimatedFluidNet: Math.round(estimatedFluidNet * 100) / 100,
     estimatedDismantleExpense: Math.round(estimatedDismantleExpense * 100) / 100,
+    estimatedCrushingExpense: Math.round(estimatedCrushingExpense * 100) / 100,
     grossRecoveryValue,
     netEstimatedValue,
   };

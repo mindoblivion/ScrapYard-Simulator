@@ -49,6 +49,32 @@ describe('Phase 3A: Vehicle Purchasing, Intake, Inspection & Physical Dismantlin
     expect(useGameStore.getState().startDismantleComponent('battery')).toBe(false);
   });
 
+  it('includes only the structural shell in projected recovery and deducts one crusher cost', () => {
+    const mults = useGameStore.getState().marketMultipliers;
+    const vehicle = generateIncomingVehicle(1, 10, mults, {
+      forcedPersonality: 'regular_owner',
+      forcedConditionPct: 76,
+      missingCat: false,
+      seed: 1404,
+    });
+    const valuation = computeVehicleValuationSummary(vehicle, mults, false);
+    expect(valuation.recoverableShellValue).toBeGreaterThan(0);
+    expect(valuation.estimatedCrushingExpense).toBeGreaterThan(0);
+    expect(valuation.grossRecoveryValue).toBeCloseTo(
+      valuation.recoverableComponentValue +
+        valuation.recoverableMaterialValue +
+        valuation.recoverableShellValue,
+      2
+    );
+    expect(valuation.netEstimatedValue).toBeCloseTo(
+      valuation.grossRecoveryValue +
+        valuation.estimatedFluidNet -
+        valuation.estimatedDismantleExpense -
+        valuation.estimatedCrushingExpense,
+      2
+    );
+  });
+
   it('reveals hidden defects via 6-zone inspection and updates estimated recovery valuation', () => {
     useGameStore.getState().callVehicleSeller({
       forcedPersonality: 'bargain_hunter',
