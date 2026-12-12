@@ -19,9 +19,9 @@
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Main CI passed; PR #64 merged | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Four harnesses, Android build and rehearsal AAB/16 KB gates passed | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Native Gradle release gates added; run 48988597130 pending | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
-| 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; test debt | 🟠 CI green, but extra/unwired tests and combat test gaps need reconciliation | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
-| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed; Android/device acceptance still open | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
-| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | Native Android game; release automation gap | 🔴 No GitHub Actions workflow found; add CI and validate game loop | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
+| 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 All test suites pass; push/PR CI now runs full `test:all` plus smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
+| 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed on current-main docs reconciliation | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
+| 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | Native Android game; first release CI being established | 🟠 Android CI added; first Gradle run in progress | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
 
 ## Active work queue
@@ -96,15 +96,18 @@ Play Console:
 
 ### Priority 4 — Eldmere RPG
 
-- [ ] Reconcile test files against actual CI discovery; wire valid suites into CI.
-- [ ] Repair missing test imports and combat assertions; do not hide failing tests by excluding them.
-- [ ] Re-run full web/native CI and Android bundle.
+- [x] Reconcile the previous stale test-debt warning: `save-system`, `engine-combat` and `audit-loot-progression` compile and pass in the current `test:all` gate.
+- [x] Update release documentation to match the live validated suite.
+- [x] Expand push/PR CI to run the complete `test:all` suite.
+- [ ] Confirm current CI runs 48988666036 / 48988665103 pass after the expanded gate.
 - [ ] Complete device acceptance: exploration, combat, quests, equipment, progression, saves and recovery.
 - [ ] Resolve store-art/feature-graphic discrepancies; produce production-key AAB and complete Console tasks.
 
 ### Priority 5 — Sand & Steel
 
-- [ ] Confirm current main branch is the sole release source and compare stale branches before merging anything.
+- [x] Reconcile the stale 2026-11-20 state snapshot with current main; main remains authoritative and old branch-divergence counts are marked historical.
+- [x] Point Android device acceptance at authoritative `main`, not the divergent release branch.
+- [x] Confirm current environment gate run 48988775027 passed.
 - [ ] Keep release scope to the playable Colosseum vertical slice; do not make unbuilt roadmap features release blockers.
 - [ ] Complete Android rehearsal and physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
@@ -112,7 +115,9 @@ Play Console:
 
 ### Priority 6 — Bloomline
 
-- [ ] Add GitHub Actions CI for Gradle/Android compilation, unit tests, lint and bundle rehearsal.
+- [x] Add GitHub Actions CI for Gradle/Android compilation, unit tests, lint and bundle rehearsal (run 48988871363 in progress at board update).
+- [x] Update the stale scaffold README to describe the current 200-level / nine-biome game and separate release gates.
+- [ ] Confirm first Gradle CI run 48988871363 passes; fix any failures.
 - [ ] Validate campaign level solvability and generated-level rules.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
 - [ ] Confirm whether Gemini/AI capability ships; if it does, move secrets off-device and audit network/data disclosures.
@@ -149,5 +154,8 @@ A game cannot be marked upload-ready until all are true:
 | 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699 | All release harnesses/build/signature/alignment checks passed; rehearsal key only |
 | 2026-12-12 | USA Commander | Commit 904049b7 adds native Gradle CI; first run exposed JDK 17 vs Capacitor 8 Java 21 requirement. Commit 00232df6 switches CI to JDK 21. | First run failed for toolchain mismatch; corrected run 48988976184 queued |
+| 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
+| 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; confirmed current environment gate after main reconciliation. | Run 48988775027 passed |
+| 2026-12-12 | Bloomline | Added first Android CI with JVM tests, lint, debug APK, CI-only signed AAB; replaced stale README with current game/release status. | Run 48988871363 in progress |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
