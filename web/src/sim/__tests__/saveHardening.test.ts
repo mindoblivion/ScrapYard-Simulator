@@ -279,6 +279,7 @@ describe('storage write ordering', () => {
   afterEach(() => {
     store.clear();
     delete (globalThis as { localStorage?: unknown }).localStorage;
+    delete (globalThis as { indexedDB?: unknown }).indexedDB;
   });
 
   it('concurrent save/clear/save land in call order', async () => {
@@ -304,6 +305,41 @@ describe('storage write ordering', () => {
     await useGameStore.getState().resetNewGame();
     expect(store.has('scrapyard_sim_fallback_v1_prev')).toBe(false);
     expect((await loadLatestSave(1))?.data.cash).toBe(1200);
+  });
+
+  it('loads IndexedDB saves when localStorage access is blocked', async () => {
+    const saved = payloadAt('2026-12-11T12:00:00.000Z', 909);
+    const values = new Map<string, unknown>([['autosave_a', saved]]);
+    const fakeDb = {
+      transaction: () => ({
+        objectStore: () => ({
+          get: (key: string) => {
+            const request: { result?: unknown; onsuccess?: () => void; onerror?: () => void } = {};
+            queueMicrotask(() => {
+              request.result = values.get(key);
+              request.onsuccess?.();
+            });
+            return request;
+          },
+        }),
+      }),
+      close: () => undefined,
+    };
+    (globalThis as { indexedDB?: unknown }).indexedDB = {
+      open: () => {
+        const request: { result?: unknown; onsuccess?: () => void; onerror?: () => void } = {
+          result: fakeDb,
+        };
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
+    };
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: () => { throw new Error('localStorage blocked'); },
+      setItem: () => { throw new Error('localStorage blocked'); },
+      removeItem: () => { throw new Error('localStorage blocked'); },
+    };
+    expect((await loadLatestSave(1))?.data.cash).toBe(909);
   });
 
   it('reports a failed save when both durable storage paths fail', async () => {
