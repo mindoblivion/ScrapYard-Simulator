@@ -25,21 +25,41 @@ on:
     tags:
       - "v*"
     branches:
+      - main
       - play-release
+    paths:
+      - "web/**"
+      - "app/**"
+      - "android/**"
+      - "gradle/**"
+      - "scripts/**"
+      - "play/**"
+      - "store-assets/**"
+      - "package.json"
+      - "package-lock.json"
+      - "gradlew"
+      - "gradlew.bat"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle.properties"
+      - ".github/workflows/android-release.yml"
 
 permissions:
   contents: read
 
 concurrency:
   group: android-release-${{ github.ref }}
-  cancel-in-progress: false  # never cancel a release build mid-flight
+  # Main-branch rehearsals may be superseded by a newer commit; production releases never cancel.
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' && secrets.UPLOAD_CERT_SHA256 != '' }}
+      USE_PRODUCTION_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' && secrets.UPLOAD_CERT_SHA256 != '' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/play-release' || startsWith(github.ref, 'refs/tags/v')) }}
       HAS_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
@@ -133,7 +153,7 @@ jobs:
           ./gradlew --stacktrace assembleDebug testDebugUnitTest "${args[@]}" 
 
       - name: Decode upload keystore
-        if: env.HAS_KEYSTORE == 'true'
+        if: env.USE_PRODUCTION_KEY == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -144,7 +164,7 @@ jobs:
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-key.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release AAB + APK
-        if: env.HAS_KEYSTORE == 'true'
+        if: env.USE_PRODUCTION_KEY == 'true'
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -155,14 +175,14 @@ jobs:
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
           ./gradlew --stacktrace bundleRelease assembleRelease "${args[@]}" 
 
-      - name: No upload key configured - verify the release build with a throwaway key
-        # Proves R8/minify + bundling work before the real key exists. The bundle is NOT uploaded.
-        if: env.HAS_KEYSTORE != 'true'
+      - name: Release rehearsal - verify the release build with a throwaway key
+        # Main-branch pushes always use a throwaway key; production signing is reserved for manual main dispatch, play-release, or v* tags.
+        if: env.USE_PRODUCTION_KEY != 'true'
         env:
           V_CODE: ${{ steps.version.outputs.code }}
           V_NAME: ${{ steps.version.outputs.name }}
         run: |
-          echo "::notice::No production upload key configured - building a disposable-key minified release APK/AAB rehearsal plus debug APK. These artifacts are not for Google Play."
+          echo "::notice::Building a disposable-key minified release APK/AAB rehearsal plus debug APK. These artifacts are not for Google Play."
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias upload \
             -keypass throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI throwaway"
           args=("-PVERSION_CODE=$V_CODE")
@@ -180,7 +200,7 @@ jobs:
           set -euo pipefail
           aab=$(ls app/build/outputs/bundle/release/*.aab)
           jarsigner -verify "$aab"
-          if [ "$HAS_KEYSTORE" = "true" ]; then
+          if [ "$USE_PRODUCTION_KEY" = "true" ]; then
             actual=$(keytool -printcert -jarfile "$aab" | awk -F': ' '/SHA256:/ {gsub(/:/, "", $2); print toupper($2); exit}')
             expected=$(printf '%s' "$EXPECTED_CERT" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')
             if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
@@ -198,7 +218,7 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$apk"
           python3 scripts/check_16kb.py "$apk"
-          if [ "$HAS_KEYSTORE" = "true" ]; then
+          if [ "$USE_PRODUCTION_KEY" = "true" ]; then
             apk_actual=$("$APKSIGNER" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')
             if [ -z "$expected" ] || [ "$apk_actual" != "$expected" ]; then
               echo "::error::Release APK signer does not match the owner-confirmed upload certificate."
@@ -228,7 +248,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload release AAB
-        if: env.HAS_KEYSTORE == 'true'
+        if: env.USE_PRODUCTION_KEY == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: scrapyard-release-aab-${{ steps.version.outputs.code }}
@@ -239,7 +259,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload release rehearsal APK (NOT FOR PLAY)
-        if: env.HAS_KEYSTORE != 'true'
+        if: env.USE_PRODUCTION_KEY != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: scrapyard-release-rehearsal-NOT-FOR-PLAY-${{ steps.version.outputs.code }}
@@ -250,4 +270,4 @@ jobs:
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/upload-key.jks" "$RUNNER_TEMP/throwaway.jks"
-          if [ "$HAS_KEYSTORE" != "true" ]; then rm -f app/build/outputs/bundle/release/*.aab; fi
+          if [ "$USE_PRODUCTION_KEY" != "true" ]; then rm -f app/build/outputs/bundle/release/*.aab; fi
