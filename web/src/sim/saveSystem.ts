@@ -882,12 +882,12 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   if (![1, 2, 3].includes(wireStripper.feedSpeed)) wireStripper.feedSpeed = 2;
 
   const baler = mergeMachineState(createInitialHydraulicBalerState(), d.hydraulicBaler);
-  baler.loadedItems = sanitizeMachineLoadItems(d.hydraulicBaler?.loadedItems, new Set(['aluminum_can', 'aluminum_sheet'])) as HydraulicBalerState['loadedItems'];
+  baler.loadedItems = sanitizeMachineLoadItems(d.hydraulicBaler?.loadedItems, new Set(['aluminum_can', 'aluminum_sheet'])) as unknown as HydraulicBalerState['loadedItems'];
   const foundry = mergeMachineState(createInitialFoundryState(), d.foundry);
   foundry.loadedItems = sanitizeMachineLoadItems(
     d.foundry?.loadedItems,
     new Set(['bare_bright_copper', 'copper_pipe', 'aluminum_bale', 'aluminum_sheet', 'aluminum_can'])
-  ) as FoundryState['loadedItems'];
+  ) as unknown as FoundryState['loadedItems'];
 
   const clean: SaveDataV11 = {
     ...d,
