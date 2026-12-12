@@ -103,6 +103,56 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     });
   });
 
+  it('repairs malformed vehicle transaction amounts and enum fields', () => {
+    const data = baseData({
+      vehicleHistory: [{
+        id: 'history-corrupt',
+        vehicleId: 'vehicle-corrupt',
+        dayNumber: Number.NaN,
+        modelName: 42,
+        sellerName: null,
+        personality: 'unknown_personality',
+        overallConditionPct: 240,
+        purchasePrice: Number.POSITIVE_INFINITY,
+        estimatedRecoveryValue: -500,
+        dismantlingExpenses: Number.NaN,
+        disposalExpenses: -8,
+        recoveredPartsCount: -3,
+        revenueFromSoldParts: Number.POSITIVE_INFINITY,
+        projectedProfit: Number.NaN,
+        realizedProfit: Number.NaN,
+        outcome: 'unknown_outcome',
+        shellCompleted: 'yes',
+        crushingExpenses: -12,
+        crushedCompleted: 'yes',
+        shellRecoveredKg: Number.POSITIVE_INFINITY,
+      }] as never,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired?.data.vehicleHistory[0]).toMatchObject({
+      id: 'history-corrupt',
+      vehicleId: 'vehicle-corrupt',
+      dayNumber: 1,
+      modelName: 'Unknown vehicle',
+      sellerName: 'Unknown seller',
+      personality: 'regular_owner',
+      overallConditionPct: 100,
+      purchasePrice: 0,
+      estimatedRecoveryValue: 0,
+      dismantlingExpenses: 0,
+      disposalExpenses: 0,
+      recoveredPartsCount: 0,
+      revenueFromSoldParts: 0,
+      projectedProfit: 0,
+      realizedProfit: 0,
+      outcome: 'purchased',
+      shellCompleted: false,
+      crushingExpenses: 0,
+      crushedCompleted: false,
+      shellRecoveredKg: 0,
+    });
+  });
+
   it('rejects non-finite cash so the backup copy wins', () => {
     const data = baseData({ cash: Number.POSITIVE_INFINITY });
     expect(validateSavePayload(crafted(data))).toBeNull();
