@@ -38,7 +38,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
-- [x] Branch/PR audit: no open PRs remain. Compared the Play release branch and representative save, ledger, crusher, foundry, forklift, vehicle, CI and dependency branches against main. Main contains the substantive save-recovery/sanitization, machine/vehicle, economy and CI fixes; branch-only snapshots are substantially behind and superseded. Do not bulk-merge stale branches. The play-release branch is 3 commits ahead / 132 behind and only differs in comments/stale checklist text; use main for release work.
+- [x] Branch/PR audit: no open PRs remain. Compared the Play release branch and representative save, ledger, crusher, foundry, forklift, vehicle, CI and dependency branches against main. Main contains the substantive save-recovery/sanitization, machine/vehicle, economy and CI fixes; branch-only snapshots are substantially behind and superseded. Do not bulk-merge stale branches. The `play-release` branch is 3 commits ahead / 248 behind and differs only in an AndroidManifest permission comment and release-checklist versionName text. Those useful corrections are now applied on main (Billing permission wording + default versionName 2.0); do not merge the stale branch.
 - [x] Previous Node24 CI run 48991508942 passed Android Kotlin compilation/JVM tests and web listing/security/tests/build.
 - [x] Web listing/artifact validator passed in run 49010838246.
 - [x] Add explicit authoritative flag to native billing state so only a successful complete Play owned-purchases query can revoke a cached pass; purchase-flow callbacks cannot revoke it.
@@ -54,7 +54,7 @@ Engineering:
 - [x] Vitest suite passed.
 - [x] TypeScript/Vite production build passed.
 - [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
-- [x] Final CI run 49012285258 passed: listing/assets validator, npm audit gate, all 357 web tests including seven new entitlement reducer tests, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
+- [x] Final CI run 49041163640 passed: listing/assets validator, npm audit gate, all 358 web tests including the failed-restore entitlement regression, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
 - [x] Diagnose release rehearsal 49039853722: the custom checker falsely reported unaligned offsets because it used `ZipInfo.extra` (central directory) instead of the local ZIP header extra-field length. Fixed the offset calculation, limited ZIP-offset checks to APKs, and added Android's official `zipalign -c -P 16 -v 4` verification after signing. [Android 16 KB guidance](https://developer.android.com/guide/practices/page-sizes) · [zipalign command](https://developer.android.com/tools/zipalign).
 - [x] Harden APK signer digest parsing across all production candidate workflows: capture `apksigner verify --print-certs` combined stdout/stderr and parse the SHA-256 digest robustly. Applied to Scrap Yard Simulator, ScrapRush, USA Commander, Eldmere, Sand & Steel and Bloomline.
 - [x] Automatic release rehearsal 49040487086 passed R8 bridge retention, throwaway APK/AAB signatures, official APK zipalign and ELF alignment checks; disposable APK artifact is available for physical-device QA only.
