@@ -274,6 +274,149 @@ describe('nested machine save sanitizing', () => {
   });
 
 describe('save sanitizing (checksum-valid but malformed)', () => {
+  it('repairs malformed customer delivery, purchase ledger and contract records', () => {
+    const data = baseData();
+    data.activeCustomer = {
+      id: 'customer-corrupt',
+      name: {},
+      personality: 'unknown',
+      personalityLabel: {},
+      jacketColor: { color: 'red' },
+      deliveryLabel: {},
+      urgency: 9,
+      patience: -1,
+      maxRounds: 0,
+      round: 100,
+      status: 'teleporting',
+      position: [Number.NaN, 0, 0],
+      rotationY: Number.NaN,
+      claimedSummary: {},
+      claimedWeightKg: -5,
+      askingPrice: -10,
+      currentCounterPrice: {},
+      lastPlayerOffer: -1,
+      minAcceptablePrice: -1,
+      estimatedTrueResale: -20,
+      dialogue: {},
+      items: [{ itemId: 'bad', claimedGrade: 'invalid', trueGrade: 'invalid', weightKg: 5 }],
+    } as never;
+    data.purchaseHistory = [
+      { id: 'bad-ledger', primaryGrade: 'invalid', personality: 'unknown', outcome: 'purchased' },
+      {
+        id: 'good-ledger',
+        dayNumber: -2,
+        customerName: {},
+        personality: 'regular',
+        deliveryLabel: {},
+        totalWeightKg: 20,
+        primaryGrade: 'ferrous_steel',
+        avgContaminationPct: 500,
+        askingPrice: -10,
+        finalPrice: 50,
+        estimatedResaleValue: 75,
+        projectedProfit: Number.POSITIVE_INFINITY,
+        outcome: 'purchased',
+      },
+    ] as never;
+    data.contracts = [{
+      id: 'contract-corrupt',
+      buyerName: {},
+      title: {},
+      targetGrade: 'ferrous_steel',
+      targetKg: -100,
+      deliveredKg: Number.NaN,
+      bonusPct: 500,
+      repReward: -5,
+      daysLeft: 9999,
+      completed: 'yes',
+    }] as never;
+    data.marketForecast = [{
+      grade: 'ferrous_steel',
+      deltaPct: 900,
+      headline: {},
+    }] as never;
+    data.dismantlingJob = {
+      vehicleId: 'missing-vehicle',
+      componentId: 'engine',
+      label: {},
+      progress: 900,
+      durationSec: -10,
+    } as never;
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.activeCustomer).toBeNull();
+    expect(repaired!.data.purchaseHistory).toHaveLength(1);
+    expect(repaired!.data.purchaseHistory[0]).toMatchObject({
+      id: 'good-ledger',
+      dayNumber: 1,
+      customerName: 'Customer',
+      avgContaminationPct: 100,
+      askingPrice: 0,
+      projectedProfit: 0,
+    });
+    expect(repaired!.data.contracts[0]).toMatchObject({
+      buyerName: 'Mill buyer',
+      title: 'Material supply contract',
+      targetKg: 1,
+      deliveredKg: 0,
+      bonusPct: 100,
+      repReward: 0,
+      daysLeft: 365,
+      completed: false,
+    });
+    expect(repaired!.data.marketForecast[0]).toMatchObject({ deltaPct: 100, headline: '' });
+    expect(repaired!.data.dismantlingJob).toBeNull();
+  });
+
+  it('preserves a valid customer and sanitizes its delivery item fields', () => {
+    const data = baseData();
+    data.activeCustomer = {
+      id: 'customer-valid',
+      name: 'Alex',
+      personality: 'regular',
+      personalityLabel: 'Regular Seller',
+      jacketColor: '#3B6E8C',
+      deliveryLabel: 'Mixed metals',
+      urgency: 0.5,
+      patience: 0.7,
+      maxRounds: 3,
+      round: 1,
+      status: 'waiting',
+      position: [1, 0, 2],
+      rotationY: 0.2,
+      claimedSummary: 'Steel and copper',
+      claimedWeightKg: 10,
+      askingPrice: 25,
+      currentCounterPrice: null,
+      lastPlayerOffer: null,
+      minAcceptablePrice: 15,
+      estimatedTrueResale: 40,
+      dialogue: 'Ready to negotiate.',
+      items: [{
+        itemId: 'customer-delivery-item',
+        claimedGrade: 'ferrous_steel',
+        trueGrade: 'ferrous_steel',
+        weightKg: 10,
+        contaminationRate: 0.2,
+        contaminationType: 'none',
+        magnetChecked: false,
+        visualChecked: false,
+        magnetResult: null,
+        visualFinding: null,
+      }],
+    } as never;
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.activeCustomer).toMatchObject({
+      id: 'customer-valid',
+      name: 'Alex',
+      status: 'waiting',
+      jacketColor: '#3B6E8C',
+      items: [{ itemId: 'customer-delivery-item', claimedGrade: 'ferrous_steel', weightKg: 10 }],
+    });
+  });
+
   it('returns a well-formed save untouched (same data, same checksum)', () => {
     const data = baseData({ cash: 4321 });
     data.foundry = { ...data.foundry, stream: 'copper' };
