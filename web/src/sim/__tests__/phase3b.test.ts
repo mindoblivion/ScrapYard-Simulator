@@ -104,6 +104,33 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
     expect(validateShellForCrusher(undrained).eligible).toBe(false);
   });
 
+  it('conserves full wire and alternator mass when calculating remaining shell composition', () => {
+    const shell = createTestStrippedShell(778);
+    const wire = shell.components.find((c) => c.outputGrade === 'insulated_copper_wire');
+    const starter = shell.components.find((c) => c.outputGrade === 'alternator_starter');
+    expect(wire).toBeDefined();
+    expect(starter).toBeDefined();
+
+    const base = computeRemainingShellState({ ...shell, components: [] });
+    const result = computeRemainingShellState({
+      ...shell,
+      components: [
+        { ...wire!, present: true, removed: false, weightKg: 10 },
+        { ...starter!, present: true, removed: false, weightKg: 20 },
+      ],
+    });
+
+    expect(result.shellRemainingWeightKg).toBe(base.shellRemainingWeightKg + 30);
+    expect(result.shellComposition.copperKg - base.shellComposition.copperKg).toBe(19.5);
+    expect(result.shellComposition.nonMetallicKg - base.shellComposition.nonMetallicKg).toBe(10.5);
+    expect(
+      result.shellComposition.steelKg +
+      result.shellComposition.aluminumKg +
+      result.shellComposition.copperKg +
+      result.shellComposition.nonMetallicKg
+    ).toBe(result.shellRemainingWeightKg);
+  });
+
   it('computes deterministic crushing outcomes, compression quality, and strict material conservation across programs', () => {
     const shell = createTestStrippedShell(777);
 
