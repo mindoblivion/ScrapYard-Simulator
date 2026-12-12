@@ -137,6 +137,8 @@ export interface ScrapItemState {
   contaminationType?: ContaminationType;
   claimedGrade?: MetalGradeId;
   wireCondition?: WireCondition;
+  /** Quality carried by recovered crusher-separated material lots. */
+  partConditionPct?: number;
   baleMeta?: FinishedBaleMeta;
   partMeta?: ScrapPartMeta;
   crushedShellMeta?: CrushedVehicleShellMeta;
