@@ -122,7 +122,11 @@ Play Console:
 - [x] Point Android device acceptance at authoritative `main`; document that the old release branch no longer exists.
 - [x] Confirm current environment gate run 48988775027 passed.
 - [x] Branch audit: the old release/colosseum-60d ref is absent; all finishing-* branches are fully behind main; fix/colosseum-entry-flow is 18 ahead / 15 behind but its Colosseum routing, door panel and tests are already present in main; the city-camera branch is 761 commits behind and its old scene implementation is superseded. No merge candidate remains.
-- [x] Node24 action-upgrade run 48991250721 passed typecheck and Biome; remaining suites and production build are running.
+- [x] Node24 action-upgrade run 48991250721 passed typecheck, Biome, unit/surface, collision, combat and production-build checks.
+- [x] Re-audit open issue #575: the old DPR+CPU conjunction finding is stale; main now selects Swift from either <=4 GB RAM or <=4 logical cores, independent of display density. Added tests for RAM-only, CPU-only, high-DPR-only, missing signals and explicit player override; CI run 49011007056 pending.
+- [x] Commented on issue #575 documenting the corrected detector and the still-open low-end hardware/policy gates.
+- [x] Re-read issue #329: the initial S24 install/city smoke test is complete; remaining device acceptance includes save/restart, full duel, orientation, background/resume, offline mode, sustained heat/performance, UI safe areas, creator/loading and input release checks.
+- [ ] Replace privacy-policy publisher/contact/date placeholders with verified owner details; reconcile Firebase sign-in/Drive backup/diagnostics against final dependencies and Data Safety.
 - [ ] Keep release scope to the playable Colosseum vertical slice; do not make unbuilt roadmap features release blockers.
 - [ ] Complete Android rehearsal and physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
