@@ -43,7 +43,7 @@ jobs:
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Validate signing secrets are all-or-none
         # Partial secrets used to fall through to the throwaway-key path silently,
@@ -110,7 +110,7 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Create debug keystore
         run: |
