@@ -482,6 +482,7 @@ export function estimateCrushedShellValues(
       {
         contaminationRate: out.contaminationRate,
         contaminationType: out.contaminationType,
+        partConditionPct: out.partConditionPct,
         sortedBonus: out.grade !== 'shred_residue' && out.contaminationRate < 0.05,
       }
     );
