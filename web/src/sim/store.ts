@@ -134,7 +134,7 @@ import {
   FOUNDRY_COOLING_RACK_POS,
   FOUNDRY_POS,
   FOUNDRY_RESIDUE_POS,
-  calculateSmeltPreview,
+  calculateSmeltPreview,\n  getFoundryTemperatureProfile,
   createInitialFoundryState,
   getStreamForGrade,
   isPointInsideFoundryChargePad,
@@ -6265,7 +6265,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       let nextProg = cur.phaseProgress;
       if (nextTemp >= streamCfg.meltTempC) {
-        nextProg = Math.min(1, cur.phaseProgress + (dt * heatMult) / streamCfg.soakDurationSec);
+        const temperatureProfile = getFoundryTemperatureProfile(stream, cur.targetTempC);\n        nextProg = Math.min(\n          1,\n          cur.phaseProgress + (dt * heatMult * temperatureProfile.soakRateMultiplier) / streamCfg.soakDurationSec\n        );
       }
 
       if (nextProg >= 1) {
