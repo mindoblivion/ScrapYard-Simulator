@@ -70,6 +70,209 @@ describe('nested machine save sanitizing', () => {
   });
 });
 
+
+  it('repairs nested forklift, crusher, baler and foundry state', () => {
+    const data = baseData();
+    const validBale = {
+      baleId: 'bale-valid',
+      materialType: 'aluminum',
+      composition: [{ grade: 'aluminum_can', weightKg: 12, ratio: 1 }],
+      totalWeightKg: 12,
+      dimensionsCm: [80, 60, 60],
+      compressionQuality: 'Mill Grade A',
+      compressionQualityPct: 96,
+      producedDay: 2,
+      estimatedResaleValue: 48,
+      powerCostPaid: 1,
+    };
+    const baleItem: ScrapItemState = {
+      id: 'forklift-bale',
+      grade: 'aluminum_bale',
+      weightKg: 12,
+      position: [0, 0, 0],
+      rotationY: 0,
+      zone: 'forklift_forks',
+      sortedBonus: false,
+      baleMeta: validBale as never,
+    };
+    const orphanItem: ScrapItemState = {
+      id: 'forklift-orphan',
+      grade: 'copper_pipe',
+      weightKg: 3,
+      position: [1, 0, 0],
+      rotationY: 0,
+      zone: 'forklift_forks',
+      sortedBonus: false,
+    };
+    data.items = [baleItem, orphanItem];
+    data.forklift = {
+      ...data.forklift,
+      position: [2, 0, 3],
+      carriedLoad: {
+        loadType: 'pallet_bales',
+        itemIds: ['missing-item', 'forklift-bale', 'forklift-orphan'],
+        label: 'Corrupt load',
+        totalWeightKg: 99999,
+        dimensionsCm: [80, 60, 60],
+        baleCount: 999,
+      },
+    } as never;
+    data.hydraulicBaler = {
+      ...data.hydraulicBaler,
+      uncollectedBale: {
+        baleId: 'bad-bale',
+        materialType: 'aluminum',
+        composition: [{ grade: 'unobtainium', weightKg: 18, ratio: 1 }],
+        totalWeightKg: 18,
+        dimensionsCm: [80, 60, 60],
+        compressionQuality: 'Mill Grade A',
+        compressionQualityPct: 100,
+        producedDay: 2,
+        estimatedResaleValue: 999,
+        powerCostPaid: 2,
+      },
+    } as never;
+    data.foundry = {
+      ...data.foundry,
+      cyclePhase: 'ingots_ready',
+      activeBatchOutput: {
+        batchId: 'bad-batch',
+        stream: 'steel',
+        ingotCount: 99,
+        ingotWeightEachKg: [0, Number.NaN],
+        totalIngotsKg: Number.POSITIVE_INFINITY,
+      },
+    } as never;
+    data.vehicleCrusher = {
+      ...data.vehicleCrusher,
+      cyclePhase: 'compressing',
+      loadedShell: {
+        id: 'bad-vehicle',
+        modelName: 'Broken shell',
+        position: [0, 0, 0],
+        seller: null,
+        inspection: null,
+        components: null,
+        fluids: null,
+        shellComposition: null,
+      },
+      uncollectedOutput: {
+        crushedId: 'bad-crush',
+        vehicleId: 'bad-vehicle',
+        recoveredBreakdown: {},
+        dimensionsCm: [0, 0, 0],
+        outputItems: [{ grade: 'unobtainium', weightKg: 999, label: 'Bad' }],
+      },
+    } as never;
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.forklift.carriedLoad).toMatchObject({
+      loadType: 'pallet_bales',
+      itemIds: ['forklift-bale'],
+      totalWeightKg: 12,
+      baleCount: 1,
+    });
+    expect(repaired!.data.items.find((item) => item.id === 'forklift-orphan')?.zone).toBe('yard');
+    expect(repaired!.data.hydraulicBaler.uncollectedBale).toBeNull();
+    expect(repaired!.data.foundry.activeBatchOutput).toBeNull();
+    expect(repaired!.data.foundry.cyclePhase).toBe('idle');
+    expect(repaired!.data.vehicleCrusher.loadedShell).toBeNull();
+    expect(repaired!.data.vehicleCrusher.uncollectedOutput).toBeNull();
+    expect(repaired!.data.vehicleCrusher.cyclePhase).toBe('idle');
+  });
+
+  it('preserves valid nested foundry, baler and crusher output metadata', () => {
+    const data = baseData();
+    data.hydraulicBaler = {
+      ...data.hydraulicBaler,
+      uncollectedBale: {
+        baleId: 'bale-valid',
+        materialType: 'aluminum',
+        composition: [{ grade: 'aluminum_can', weightKg: 12, ratio: 1 }],
+        totalWeightKg: 12,
+        dimensionsCm: [80, 60, 60],
+        compressionQuality: 'Mill Grade A',
+        compressionQualityPct: 96,
+        producedDay: 2,
+        estimatedResaleValue: 48,
+        powerCostPaid: 1,
+      },
+    };
+    data.foundry = {
+      ...data.foundry,
+      cyclePhase: 'ingots_ready',
+      activeBatchOutput: {
+        batchId: 'batch-valid',
+        stream: 'copper',
+        ingotCount: 2,
+        ingotWeightEachKg: [1.2, 1.2],
+        totalIngotsKg: 2.4,
+        recoverableResidueKg: 0.2,
+        accountedProcessLossKg: 0.1,
+        originalFeedstockKg: 2.7,
+        purityPct: 99,
+        qualityGrade: 'High-Purity Mill Grade',
+        recoveryYieldPct: 90,
+        sourceMaterialLabel: 'Copper pipe',
+        productionCostPaid: 3,
+      },
+    };
+    data.vehicleCrusher = {
+      ...data.vehicleCrusher,
+      uncollectedOutput: {
+        crushedId: 'crush-valid',
+        vehicleId: 'vehicle-valid',
+        modelName: '1998 Crestline LX',
+        vinShort: 'ABC123',
+        paintColor: '#777777',
+        program: 'standard_cube',
+        originalShellWeightKg: 800,
+        crushedWeightKg: 780,
+        dimensionsCm: [120, 80, 60],
+        compressionQualityPct: 95,
+        compressionLabel: 'Standard Car Cube',
+        energyCostPaid: 12,
+        residueDisposalFeePaid: 2,
+        contaminationRate: 0.1,
+        contaminationType: 'none',
+        recoveredBreakdown: {
+          steelKg: 600,
+          aluminumKg: 100,
+          copperKg: 20,
+          residueKg: 40,
+          processLossKg: 20,
+        },
+        outputItems: [{
+          grade: 'ferrous_steel',
+          label: 'Steel',
+          weightKg: 600,
+          contaminationRate: 0.1,
+          contaminationType: 'none',
+          partConditionPct: 90,
+        }],
+        producedDay: 1,
+        estimatedCubeValue: 100,
+        estimatedSeparatedValue: 120,
+      },
+    };
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.hydraulicBaler.uncollectedBale?.totalWeightKg).toBe(12);
+    expect(repaired!.data.foundry.activeBatchOutput).toMatchObject({
+      batchId: 'batch-valid',
+      stream: 'copper',
+      ingotCount: 2,
+      totalIngotsKg: 2.4,
+    });
+    expect(repaired!.data.vehicleCrusher.uncollectedOutput).toMatchObject({
+      crushedId: 'crush-valid',
+      crushedWeightKg: 780,
+      outputItems: [{ grade: 'ferrous_steel', weightKg: 600 }],
+    });
+  });
+
 describe('save sanitizing (checksum-valid but malformed)', () => {
   it('returns a well-formed save untouched (same data, same checksum)', () => {
     const data = baseData({ cash: 4321 });
