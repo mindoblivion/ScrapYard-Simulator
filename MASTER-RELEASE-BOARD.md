@@ -29,7 +29,7 @@
 ### Priority 1 — Scrap Yard Simulator
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
-**Current main:** `02a4e013` — PR #64 merged  
+**Current main:** PR #64 merged; subsequent release-board/checklist documentation commits are on main  
 **Latest verified CI:** [run 48987172138](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/48987172138)
 
 Engineering:
