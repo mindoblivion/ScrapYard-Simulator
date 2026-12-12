@@ -140,7 +140,7 @@ Play Console:
 - [x] Commented on issue #575 documenting the corrected detector and the still-open low-end hardware/policy gates.
 - [x] Re-read issue #329: the initial S24 install/city smoke test is complete; remaining device acceptance includes save/restart, full duel, orientation, background/resume, offline mode, sustained heat/performance, UI safe areas, creator/loading and input release checks.
 - [x] Verify the privacy-policy publisher/contact/date placeholders are resolved: repo source and shared hosted page both show Phatass, phatass731@gmail.com and December 11, 2026, with no placeholder markers.
-- [ ] Reconcile Firebase Auth, user-initiated Google Drive backup, any diagnostics/Crashlytics flags and final dependencies against the live Data Safety declarations; owner must confirm final Play Console answers.
+- [ ] Reconcile Firebase Auth, user-initiated Google Drive backup, any diagnostics/Crashlytics flags and final dependencies against the live Data Safety declarations; the Drive file is created/read by the app, so confirm whether a user-initiated-transfer exception applies before selecting Shares = No. Owner must confirm final Play Console answers.
 - [x] Keep release scope to the playable Colosseum vertical slice; unbuilt roadmap features are not release blockers.
 - [ ] Complete Android rehearsal and physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
