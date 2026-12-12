@@ -128,7 +128,8 @@ Play Console:
 - [x] Expand push/PR CI to run the complete `test:all` suite.
 - [x] Current CI runs 48988666036 / 48988665103 passed with the complete `test:all` gate and smoke job.
 - [ ] Complete device acceptance: exploration, combat, quests, equipment, progression, saves and recovery.
-- [ ] Resolve store-art/feature-graphic discrepancies; produce production-key AAB and complete Console tasks.
+- [x] Verify store icon (512×512) and feature graphic (1024×500) are present and documented; the old discrepancy is stale.
+- [ ] Replace build-capture screenshots with genuine signed-build phone screenshots; produce production-key AAB and complete Console tasks.
 
 ### Priority 5 — Sand & Steel
 
@@ -149,7 +150,7 @@ Play Console:
 
 ### Priority 6 — Bloomline
 
-- [x] Add GitHub Actions CI for Gradle/Android compilation, unit tests, lint, debug APK, release APK/AAB and 16 KB alignment.
+- [x] Add GitHub Actions CI for Gradle/Android compilation, unit tests, lint, debug APK, release AAB and 16 KB alignment.
 - [x] Update the stale scaffold README to describe the current 200-level / nine-biome game and separate release gates.
 - [x] Validate campaign level metadata and solvability with the existing 200-level LevelValidationTest.
 - [x] Remove unused Firebase AI/App Check, Google Services, Secrets, Room, Retrofit, OkHttp, Moshi, Coil and KSP dependencies; remove unimplemented Gemini metadata and API-key placeholder so v1 stays offline.
