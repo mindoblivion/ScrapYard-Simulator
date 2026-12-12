@@ -160,12 +160,15 @@ jobs:
         if: env.HAS_KEYSTORE != 'true'
         env:
           V_CODE: ${{ steps.version.outputs.code }}
+          V_NAME: ${{ steps.version.outputs.name }}
         run: |
           echo "::notice::No production upload key configured - building a disposable-key minified release APK/AAB rehearsal plus debug APK. These artifacts are not for Google Play."
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias upload \
             -keypass throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI throwaway"
+          args=("-PVERSION_CODE=$V_CODE")
+          [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
-            ./gradlew --stacktrace bundleRelease assembleRelease "-PVERSION_CODE=$V_CODE"
+            ./gradlew --stacktrace bundleRelease assembleRelease "${args[@]}"
           ls -la app/build/outputs/bundle/release/
           # AAB stays for the signature/16KB checks below; it is never uploaded
           # (upload step is gated on HAS_KEYSTORE) and cleanup deletes it.
