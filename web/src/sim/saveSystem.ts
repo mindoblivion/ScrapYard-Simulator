@@ -1644,9 +1644,16 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     hydraulicBaler: baler,
     activeVehicle,
     dismantlingJob: sanitizeDismantlingJob(d.dismantlingJob, activeVehicle),
-    stagedShells: objArray<Record<string, unknown>>(d.stagedShells)
-      .map((shell) => sanitizeVehicleState(shell))
-      .filter((shell): shell is VehicleState => shell !== null),
+    stagedShells: (() => {
+      const seenShellIds = new Set<string>();
+      return objArray<Record<string, unknown>>(d.stagedShells)
+        .map((shell) => sanitizeVehicleState(shell))
+        .filter((shell): shell is VehicleState => {
+          if (!shell || seenShellIds.has(shell.id)) return false;
+          seenShellIds.add(shell.id);
+          return true;
+        });
+    })(),
     vehicleHistory: sanitizeVehicleHistory(d.vehicleHistory),
     vehicleCrusher: crusher,
     forklift,
