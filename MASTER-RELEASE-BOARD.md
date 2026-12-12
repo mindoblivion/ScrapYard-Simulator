@@ -71,7 +71,7 @@ Engineering:
 - [x] Debug APK and minified release rehearsal APK/AAB built.
 - [x] Rehearsal signing and 16 KB native alignment passed.
 - [x] Production-key workflow added with signer-fingerprint gate.
-- [ ] Export Canva feature graphic as 1024×500 PNG and commit to `store-assets/feature-graphic-1024x500.png`.
+- [ ] Export the existing 1024×500 Canva feature graphic as PNG and commit to `store-assets/feature-graphic-1024x500.png`. Two same-title Canva designs were found; the later revision is [ScrapRush Google Play feature graphic](https://www.canva.com/d/YgFo8CQDQnHBbeD) (1024×500, title + “Hop • Slide • Scrap”). Export remains an owner-side action because the Canva connector exposes design preview/edit but not a downloadable export.
 - [ ] Configure production signing secrets only after verifying the original upload key/listing relationship.
 - [ ] Build and verify the real production-key AAB.
 
@@ -81,7 +81,7 @@ Physical-device:
 - [ ] Verify touch, lifecycle, save recovery, privacy browser handoff, heat and frame pacing.
 
 Play Console:
-- [ ] Finish listing, declarations and artwork upload.
+- [ ] Finish listing, declarations and artwork upload. The final Canva feature-graphic design has been located; only export/commit and Console upload remain.
 - [ ] Upload signed AAB to the applicable test track.
 - [ ] Complete closed test / production access requirement if applicable.
 
