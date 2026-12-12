@@ -542,7 +542,7 @@ export interface GameState {
   resetForkliftPosition: () => void;
 
   hydrateFromSave: (slot?: SaveSlot) => Promise<void>;
-  persistNow: () => Promise<void>;
+  persistNow: () => Promise<boolean>;
   exportSave: () => Promise<boolean>;
   importSave: () => Promise<boolean>;
   resetNewGame: (opts?: { eraseStored?: boolean }) => Promise<void>;
@@ -864,6 +864,7 @@ function withOpex(stats: ShiftDailyStats, cost: number, credit = 0): ShiftDailyS
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+let lastSaveFailureNoticeAt = 0;
 let autoSortAccum = 0;
 let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
@@ -1730,8 +1731,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   persistNow: async () => {
     const s = get();
-    if (!s.initialized) return;
-    await saveToStorage(createSavePayload(buildSaveData(s)), s.saveSlot);
+    if (!s.initialized) return false;
+    const saved = await saveToStorage(createSavePayload(buildSaveData(s)), s.saveSlot);
+    if (!saved && Date.now() - lastSaveFailureNoticeAt > 30_000) {
+      lastSaveFailureNoticeAt = Date.now();
+      get().showToast('Save failed: device storage is unavailable. Your latest progress may not be preserved.', 'info');
+    }
+    return saved;
   },
 
   exportSave: async () => {
