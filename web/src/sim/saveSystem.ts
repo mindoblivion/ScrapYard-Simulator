@@ -706,6 +706,51 @@ function mergeMachineState<T extends object>(initial: T, raw: unknown): T {
   return out as T;
 }
 
+function sanitizeVehicleHistory(raw: unknown): VehicleTransactionRecord[] {
+  const personalities = new Set(['regular_owner', 'urgent_seller', 'bargain_hunter', 'commercial_fleet']);
+  return objArray<Record<string, unknown>>(raw)
+    .filter((r) => typeof r.id === 'string' && typeof r.vehicleId === 'string')
+    .slice(0, 30)
+    .map((r) => {
+      const outcome = r.outcome === 'rejected' ? 'rejected' : 'purchased';
+      const purchasePrice = nonNeg(r.purchasePrice, 0, MAX_CASH);
+      const estimatedRecoveryValue = nonNeg(r.estimatedRecoveryValue, 0, MAX_CASH);
+      const dismantlingExpenses = nonNeg(r.dismantlingExpenses, 0, MAX_CASH);
+      const disposalExpenses = nonNeg(r.disposalExpenses, 0, MAX_CASH);
+      const crushingExpenses = nonNeg(r.crushingExpenses, 0, MAX_CASH);
+      const revenueFromSoldParts = nonNeg(r.revenueFromSoldParts, 0, MAX_CASH);
+      const realizedProfit = fin(
+        r.realizedProfit,
+        outcome === 'purchased'
+          ? revenueFromSoldParts - purchasePrice - dismantlingExpenses - disposalExpenses - crushingExpenses
+          : 0,
+      );
+      return {
+        ...r,
+        id: r.id as string,
+        vehicleId: r.vehicleId as string,
+        dayNumber: Math.max(1, Math.floor(nonNeg(r.dayNumber, 1, 1e9))),
+        modelName: typeof r.modelName === 'string' ? r.modelName : 'Unknown vehicle',
+        sellerName: typeof r.sellerName === 'string' ? r.sellerName : 'Unknown seller',
+        personality: (personalities.has(String(r.personality)) ? r.personality : 'regular_owner') as VehicleTransactionRecord['personality'],
+        overallConditionPct: Math.max(0, Math.min(100, fin(r.overallConditionPct, 0))),
+        purchasePrice,
+        estimatedRecoveryValue,
+        dismantlingExpenses,
+        disposalExpenses,
+        recoveredPartsCount: Math.floor(nonNeg(r.recoveredPartsCount, 0, 1e6)),
+        revenueFromSoldParts,
+        projectedProfit: fin(r.projectedProfit, 0),
+        realizedProfit,
+        outcome,
+        shellCompleted: r.shellCompleted === true,
+        crushingExpenses,
+        crushedCompleted: r.crushedCompleted === true,
+        shellRecoveredKg: nonNeg(r.shellRecoveredKg, 0, MAX_ITEM_WEIGHT_KG),
+      } as VehicleTransactionRecord;
+    });
+}
+
 function sanitizeItems(raw: unknown): ScrapItemState[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -759,6 +804,27 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   for (const k of Object.keys(upgrades)) {
     upgrades[k] = Math.floor(nonNeg(upgradesRaw[k], 0, 99));
   }
+  const crusher = mergeMachineState(createInitialVehicleCrusherState(), d.vehicleCrusher);
+  const crusherPrograms = ['standard_cube', 'high_density_slab', 'gentle_recovery'];
+  const crusherPhases = ['idle', 'loading', 'compressing', 'compressed', 'retracting'];
+  const crusherFaults = [
+    'none', 'estop', 'platform_interlock', 'guard_interlock',
+    'discharge_interlock', 'overpressure', 'overload', 'hydraulic_low',
+  ];
+  if (!crusherPrograms.includes(crusher.program)) crusher.program = 'standard_cube';
+  if (!crusherPhases.includes(crusher.cyclePhase)) crusher.cyclePhase = 'idle';
+  if (!crusherFaults.includes(crusher.faultState)) crusher.faultState = 'none';
+  if (typeof crusher.faultReason !== 'string' && crusher.faultReason !== null) {
+    crusher.faultReason = null;
+  }
+  crusher.conditionPct = Math.max(0, Math.min(100, fin(crusher.conditionPct, 100)));
+  crusher.crushProgress = Math.max(0, Math.min(1, fin(crusher.crushProgress, 0)));
+  crusher.transportProgress = Math.max(0, Math.min(1, fin(crusher.transportProgress, 0)));
+  crusher.currentPressurePsi = nonNeg(crusher.currentPressurePsi);
+  crusher.totalShellsCrushed = Math.floor(nonNeg(crusher.totalShellsCrushed));
+  crusher.totalCrushedKg = nonNeg(crusher.totalCrushedKg);
+  crusher.totalEnergyCostPaid = nonNeg(crusher.totalEnergyCostPaid);
+  crusher.totalDisposalCostPaid = nonNeg(crusher.totalDisposalCostPaid);
   const dailyRaw = isObj(d.dailyStats) ? (d.dailyStats as unknown as Record<string, unknown>) : {};
   const dailyStats = { ...createEmptyDailyStats() } as unknown as Record<string, number>;
   for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k]);
@@ -794,8 +860,8 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
       ...s,
       position: vec3(s.position) ?? [0, 0, 0],
     })) as SaveDataV11['stagedShells'],
-    vehicleHistory: objArray(d.vehicleHistory),
-    vehicleCrusher: mergeMachineState(createInitialVehicleCrusherState(), d.vehicleCrusher),
+    vehicleHistory: sanitizeVehicleHistory(d.vehicleHistory),
+    vehicleCrusher: crusher,
     forklift: mergeMachineState(createInitialForkliftState(), d.forklift),
     foundry: mergeMachineState(createInitialFoundryState(), d.foundry),
     upgrades: upgrades as unknown as UpgradeLevels,

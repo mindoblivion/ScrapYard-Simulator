@@ -11,7 +11,7 @@ import {
   type ScrapItemState,
   type SavePayload,
 } from '../saveSystem';
-import { buildSaveData, useGameStore } from '../store';
+import { buildSaveData, stateFromSaveData, useGameStore } from '../store';
 import { applyBillingUpdate, type EntitlementState } from '../entitlements';
 import { normalizeDailyStreak } from '../yardRank';
 
@@ -73,6 +73,86 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     expect(validateSavePayload(JSON.parse(JSON.stringify(v)))?.data).toEqual(v!.data);
   });
 
+  it('repairs unsupported crusher controls and out-of-range machine counters', () => {
+    const data = baseData({
+      vehicleCrusher: {
+        ...buildSaveData(useGameStore.getState()).vehicleCrusher,
+        program: 'unknown_program',
+        cyclePhase: 'jammed_forever',
+        faultState: 'imaginary_fault',
+        conditionPct: 240,
+        crushProgress: 9,
+        transportProgress: -3,
+        currentPressurePsi: Number.NaN,
+        totalShellsCrushed: -4,
+        totalCrushedKg: Number.POSITIVE_INFINITY,
+      } as never,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.data.vehicleCrusher).toMatchObject({
+      program: 'standard_cube',
+      cyclePhase: 'idle',
+      faultState: 'none',
+      conditionPct: 100,
+      crushProgress: 1,
+      transportProgress: 0,
+      currentPressurePsi: 0,
+      totalShellsCrushed: 0,
+      totalCrushedKg: 0,
+    });
+  });
+
+  it('repairs malformed vehicle transaction amounts and enum fields', () => {
+    const data = baseData({
+      vehicleHistory: [{
+        id: 'history-corrupt',
+        vehicleId: 'vehicle-corrupt',
+        dayNumber: Number.NaN,
+        modelName: 42,
+        sellerName: null,
+        personality: 'unknown_personality',
+        overallConditionPct: 240,
+        purchasePrice: Number.POSITIVE_INFINITY,
+        estimatedRecoveryValue: -500,
+        dismantlingExpenses: Number.NaN,
+        disposalExpenses: -8,
+        recoveredPartsCount: -3,
+        revenueFromSoldParts: Number.POSITIVE_INFINITY,
+        projectedProfit: Number.NaN,
+        realizedProfit: Number.NaN,
+        outcome: 'unknown_outcome',
+        shellCompleted: 'yes',
+        crushingExpenses: -12,
+        crushedCompleted: 'yes',
+        shellRecoveredKg: Number.POSITIVE_INFINITY,
+      }] as never,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired?.data.vehicleHistory[0]).toMatchObject({
+      id: 'history-corrupt',
+      vehicleId: 'vehicle-corrupt',
+      dayNumber: 1,
+      modelName: 'Unknown vehicle',
+      sellerName: 'Unknown seller',
+      personality: 'regular_owner',
+      overallConditionPct: 100,
+      purchasePrice: 0,
+      estimatedRecoveryValue: 0,
+      dismantlingExpenses: 0,
+      disposalExpenses: 0,
+      recoveredPartsCount: 0,
+      revenueFromSoldParts: 0,
+      projectedProfit: 0,
+      realizedProfit: 0,
+      outcome: 'purchased',
+      shellCompleted: false,
+      crushingExpenses: 0,
+      crushedCompleted: false,
+      shellRecoveredKg: 0,
+    });
+  });
+
   it('rejects non-finite cash so the backup copy wins', () => {
     const data = baseData({ cash: Number.POSITIVE_INFINITY });
     expect(validateSavePayload(crafted(data))).toBeNull();
@@ -93,6 +173,68 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     expect(v?.data.marketMultipliers.ferrous_steel).toBe(1);
     expect(v?.data.settings).toBeTypeOf('object');
     expect(v?.data.wireStripper.status).toBe('idle');
+  });
+});
+
+describe('vehicle save round trips', () => {
+  it('preserves vehicle ownership, staged shells, crusher output and profit history', () => {
+    const data = baseData({
+      activeVehicle: { id: 'vehicle-active-sentinel', modelName: 'Active test vehicle', position: [0, 0, 0] } as never,
+      stagedShells: [{ id: 'vehicle-staged-sentinel', modelName: 'Staged test shell', position: [1, 0, 1] }] as never,
+      vehicleHistory: [{
+        id: 'history-roundtrip-sentinel',
+        vehicleId: 'vehicle-history-sentinel',
+        purchasePrice: 1250,
+        revenueFromSoldParts: 840,
+        dismantlingExpenses: 115,
+        disposalExpenses: 22,
+        crushingExpenses: 18.5,
+        realizedProfit: -565.5,
+        crushedCompleted: true,
+        shellRecoveredKg: 612.4,
+      }] as never,
+      vehicleCrusher: {
+        ...buildSaveData(useGameStore.getState()).vehicleCrusher,
+        cyclePhase: 'idle',
+        loadedShell: { id: 'vehicle-loaded-sentinel' },
+        uncollectedOutput: {
+          vehicleId: 'vehicle-output-sentinel',
+          crushedWeightKg: 612.4,
+          compressionLabel: 'Standard Car Cube',
+        },
+        totalShellsCrushed: 7,
+        totalCrushedKg: 4286.8,
+        totalEnergyCostPaid: 137.18,
+        totalDisposalCostPaid: 38.42,
+      } as never,
+    });
+    const serialized = JSON.parse(JSON.stringify(data)) as SaveDataV11;
+    const validated = validateSavePayload(crafted(serialized));
+    expect(validated).not.toBeNull();
+    const restored = stateFromSaveData(validated!.data);
+
+    expect(restored.activeVehicle?.id).toBe('vehicle-active-sentinel');
+    expect(restored.stagedShells?.[0]?.id).toBe('vehicle-staged-sentinel');
+    expect(restored.vehicleHistory?.[0]).toMatchObject({
+      vehicleId: 'vehicle-history-sentinel',
+      purchasePrice: 1250,
+      revenueFromSoldParts: 840,
+      crushingExpenses: 18.5,
+      realizedProfit: -565.5,
+      shellRecoveredKg: 612.4,
+    });
+    expect(restored.vehicleCrusher).toMatchObject({
+      cyclePhase: 'idle',
+      loadedShell: { id: 'vehicle-loaded-sentinel' },
+      uncollectedOutput: {
+        vehicleId: 'vehicle-output-sentinel',
+        crushedWeightKg: 612.4,
+      },
+      totalShellsCrushed: 7,
+      totalCrushedKg: 4286.8,
+      totalEnergyCostPaid: 137.18,
+      totalDisposalCostPaid: 38.42,
+    });
   });
 });
 
