@@ -121,6 +121,8 @@ Play Console:
 - [x] Reconcile the previous stale test-debt warning: `save-system`, `engine-combat` and `audit-loot-progression` compile and pass in the current `test:all` gate.
 - [x] Verify current Android bundle workflow run 49011283341 and separate Playwright smoke run both passed.
 - [x] Refresh stale release/device-test docs: current CI evidence is linked; device acceptance now uses the exact workflow artifact versionCode rather than assuming the old local default 103.
+- [x] Harden Eldmere Android bundle workflow: require all four signing secrets together, verify AAB and APK certificate fingerprints, produce release APK for device QA, and add R8 mapping guard for the `EldmereAndroid.SaveBridge.exportSave` JavaScript bridge.
+- [ ] Verify Android bundle run 49012548904 passes the new throwaway-key release APK + R8 mapping rehearsal.
 - [x] Update release documentation to match the live validated suite.
 - [x] Expand push/PR CI to run the complete `test:all` suite.
 - [x] Current CI runs 48988666036 / 48988665103 passed with the complete `test:all` gate and smoke job.
