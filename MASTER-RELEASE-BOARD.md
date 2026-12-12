@@ -157,6 +157,8 @@ Play Console:
 - [x] Cross-check listing claims against source: 200 campaign levels, nine biomes, Daily Challenge, Zen Endless, auto-route, adjustable lane speed, Reduced Motion, large text, sound and haptics are present.
 - [x] GitHub Pages build and deployment for the shared policy site passed (run 48989526901); direct live-URL check remains a final owner/browser verification.
 - [x] Add production signing custody and physical-device acceptance documents plus a manual fingerprint-verified production AAB workflow; owner key and secrets are not yet configured.
+- [x] Harden the manual release workflow to require all four signing secrets, build both minified release APK/AAB, verify both signers against the expected certificate, and protect the `EldmereAndroid.SaveBridge.exportSave` bridge from R8 renaming; Android bundle run 49012620912 pending.
+- [ ] Resolve Data Safety treatment of automatic Android Auto Backup: `allowBackup=true` and default empty rules may transfer eligible DataStore files to Google backup; privacy policy discloses it, but the proposed No-collection answer needs owner/policy confirmation.
 - [x] Inventory shipped models, fonts and art in LICENSES.md; provenance is still unverified.
 - [x] First full CI run 48989679347 exposed missing local debug keystore; fixed by generating a disposable debug key.
 - [x] First CI failure: generate disposable debug keystore; second CI failure: Robolectric SDK 36 requires JDK 21, not JDK 17.
