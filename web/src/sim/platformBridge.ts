@@ -1,3 +1,5 @@
+const ANDROID_SAVE_PICKER_TIMEOUT_MS = 5 * 60 * 1000;
+
 export interface PlatformBridge {
   isAndroid: boolean;
   vibrate: (durationMs?: number) => void;
@@ -53,11 +55,24 @@ export function getPlatformBridge(): PlatformBridge {
     exportSaveJson(filename: string, json: string): Promise<boolean> {
       if (isAndroid && nativeBridge?.exportSaveJson) {
         return new Promise((resolve) => {
-          window.__onAndroidSaveExported = (ok: boolean) => {
-            window.__onAndroidSaveExported = undefined;
+          let settled = false;
+          const finish = (ok: boolean) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            if (window.__onAndroidSaveExported === onExported) {
+              window.__onAndroidSaveExported = undefined;
+            }
             resolve(ok);
           };
-          nativeBridge.exportSaveJson!(filename, json);
+          const onExported = (ok: boolean) => finish(ok);
+          const timeout = setTimeout(() => finish(false), ANDROID_SAVE_PICKER_TIMEOUT_MS);
+          window.__onAndroidSaveExported = onExported;
+          try {
+            nativeBridge.exportSaveJson!(filename, json);
+          } catch {
+            finish(false);
+          }
         });
       }
 
@@ -79,11 +94,24 @@ export function getPlatformBridge(): PlatformBridge {
     requestImportSaveJson(): Promise<string | null> {
       if (isAndroid && nativeBridge?.requestImportSaveJson) {
         return new Promise((resolve) => {
-          window.__onAndroidSaveImported = (json: string | null) => {
-            window.__onAndroidSaveImported = undefined;
+          let settled = false;
+          const finish = (json: string | null) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            if (window.__onAndroidSaveImported === onImported) {
+              window.__onAndroidSaveImported = undefined;
+            }
             resolve(json);
           };
-          nativeBridge.requestImportSaveJson!();
+          const onImported = (json: string | null) => finish(json);
+          const timeout = setTimeout(() => finish(null), ANDROID_SAVE_PICKER_TIMEOUT_MS);
+          window.__onAndroidSaveImported = onImported;
+          try {
+            nativeBridge.requestImportSaveJson!();
+          } catch {
+            finish(null);
+          }
         });
       }
 
