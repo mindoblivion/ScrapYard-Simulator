@@ -94,7 +94,6 @@ export function getPlatformBridge(): PlatformBridge {
           if (settled) return;
           settled = true;
           input.onchange = null;
-          input.oncancel = null;
           resolve(json);
         };
         input.type = 'file';
@@ -112,7 +111,7 @@ export function getPlatformBridge(): PlatformBridge {
           }
         };
         // Modern browsers fire a cancel event when the picker closes without a selection.
-        input.oncancel = () => finish(null);
+        input.addEventListener('cancel', () => finish(null), { once: true });
         try {
           input.click();
         } catch {
