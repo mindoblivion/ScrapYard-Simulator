@@ -48,6 +48,7 @@ class BillingManager(
         available: Boolean,
         price: String?,
         message: String? = null,
+        authoritative: Boolean = false,
     ): String {
       val o = JSONObject()
       o.put("event", event)
@@ -55,6 +56,7 @@ class BillingManager(
       o.put("owned", owned)
       o.put("pending", pending)
       o.put("available", available)
+      o.put("authoritative", authoritative)
       // Always send price (explicit null when Play has not returned one) so the
       // game can clear a stale price and re-gate the buy button.
       o.put("price", price ?: JSONObject.NULL)
@@ -79,8 +81,8 @@ class BillingManager(
 
   private fun price(): String? = passDetails?.oneTimePurchaseOfferDetails?.formattedPrice
 
-  private fun report(event: String, message: String? = null) {
-    emit(stateJson(event, owned, pending, client.isReady, price(), message))
+  private fun report(event: String, message: String? = null, authoritative: Boolean = false) {
+    emit(stateJson(event, owned, pending, client.isReady, price(), message, authoritative))
   }
 
   fun start() {
@@ -218,7 +220,7 @@ class BillingManager(
     }
     owned = nowOwned
     pending = nowPending
-    report(event)
+    report(event, authoritative = authoritative)
   }
 
   private fun acknowledge(p: Purchase) {
