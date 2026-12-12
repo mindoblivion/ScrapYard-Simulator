@@ -85,7 +85,8 @@ export function getPlatformBridge(): PlatformBridge {
         document.body.appendChild(link);
         link.click();
         link.remove();
-        URL.revokeObjectURL(url);
+        // Give the browser time to consume the object URL for the download.
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         return Promise.resolve(true);
       } catch {
         return Promise.resolve(false);
