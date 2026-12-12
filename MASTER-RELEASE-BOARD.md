@@ -18,7 +18,7 @@
 |---:|---|---|---|---|---|
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Main CI passed; PR #64 merged | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Four harnesses, Android build and rehearsal AAB/16 KB gates passed | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
-| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Web + native Android CI and merged-manifest no-INTERNET gate passed (run 48989434746) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
+| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Base native CI passed; env-based signing and release workflow added, final CI run 48989867388 pending | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 All test suites pass; push/PR CI now runs full `test:all` plus smoke | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Main environment gate passed on current-main docs reconciliation | 🟠 Incomplete device acceptance | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟠 Android CI added; final run 48989679347 checks Gradle tests/lint/APK/AAB, offline manifest and key-file ignore rules | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
@@ -90,7 +90,9 @@ Play Console:
 - [x] Diagnose first native CI failure: Capacitor 8.6 compiles with Java 21; JDK 17 produced `invalid source release: 21`.
 - [x] Correct CI toolchain to JDK 21.
 - [x] Corrected native CI run 48989155789 passed: web typecheck/build, Android-only sync, Firebase-offline bundle assertion, Gradle unit tests, release lint, debug APK and release AAB build.
-- [x] Add a follow-up CI assertion that the merged release manifest contains no INTERNET permission; verify the new run after commit 88d25872.
+- [x] Add a follow-up CI assertion that the merged release manifest contains no INTERNET permission; run 48989434746 passed.
+- [x] Add environment-based production signing support, a fingerprint-verified manual Play candidate workflow, signing custody documentation and physical-device acceptance checklist.
+- [ ] Confirm final CI run 48989867388 passes after signing configuration/workflow changes.
 - [ ] Build production-key AAB and verify signer.
 - [ ] Complete device acceptance: mission flow, controls, vehicle damage/repair, saves, performance and lifecycle.
 - [ ] Complete listing, declarations, assets, testing and rollout.
@@ -158,7 +160,7 @@ A game cannot be marked upload-ready until all are true:
 |---|---|---|---|
 | 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699 | All release harnesses/build/signature/alignment checks passed; rehearsal key only |
-| 2026-12-12 | USA Commander | Native CI first exposed JDK 17 vs Capacitor 8 Java 21 requirement. JDK 21 correction passed in run 48989155789; listing draft added. Commit 88d25872 adds merged-manifest no-INTERNET gate. | Native build/test/lint/AAB and offline-manifest gate all passed in run 48989434746 |
+| 2026-12-12 | USA Commander | Native CI exposed JDK 17 vs Capacitor 8 Java 21 requirement; corrected run 48989155789 passed. Added no-INTERNET assertion (48989434746 passed), listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. | Final CI after signing changes: run 48989867388 pending |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; confirmed current environment gate after main reconciliation. | Run 48988775027 passed |
 | 2026-12-12 | Bloomline | Added Android CI, removed unused Firebase/Gemini and unused Room/Retrofit/OkHttp/Moshi/Coil/KSP dependencies for offline v1; added merged-manifest no-INTERNET and gitignore checks, privacy policy, Data Safety, content rating, store listing and license inventory. | Earlier builds canceled during changes; final run 48989679347 in progress |
