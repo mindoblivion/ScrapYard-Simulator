@@ -182,6 +182,7 @@ describe('vehicle save round trips', () => {
       activeVehicle: { id: 'vehicle-active-sentinel', modelName: 'Active test vehicle', position: [0, 0, 0] } as never,
       stagedShells: [{ id: 'vehicle-staged-sentinel', modelName: 'Staged test shell', position: [1, 0, 1] }] as never,
       vehicleHistory: [{
+        id: 'history-roundtrip-sentinel',
         vehicleId: 'vehicle-history-sentinel',
         purchasePrice: 1250,
         revenueFromSoldParts: 840,
