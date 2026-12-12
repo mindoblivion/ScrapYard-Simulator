@@ -1309,7 +1309,7 @@ function sanitizeContracts(raw: unknown): MillContract[] {
       deliveredKg: nonNeg(entry.deliveredKg, 0, MAX_ITEM_WEIGHT_KG),
       bonusPct: boundedNumber(entry.bonusPct, 0, 100, 0),
       repReward: nonNeg(entry.repReward, 0, MAX_CASH),
-      daysLeft: Math.floor(boundedNumber(entry.daysLeft, 0, 365, 0)),
+      daysLeft: Math.floor(boundedNumber(entry.daysLeft, 0, 365, 1)),
       completed: entry.completed === true,
     }));
 }
