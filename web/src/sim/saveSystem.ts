@@ -1211,7 +1211,7 @@ function sanitizeCustomerDeliveryState(raw: unknown): CustomerDeliveryState | nu
       magnetChecked: entry.magnetChecked === true,
       visualChecked: entry.visualChecked === true,
       magnetResult: entry.magnetResult === 'magnetic' || entry.magnetResult === 'non_magnetic'
-        ? entry.magnetResult
+        ? entry.magnetResult as 'magnetic' | 'non_magnetic'
         : null,
       visualFinding: typeof entry.visualFinding === 'string' ? entry.visualFinding.slice(0, 160) : null,
     }));
