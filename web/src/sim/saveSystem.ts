@@ -1216,7 +1216,10 @@ async function clearSaveSlotNow(slot: SaveSlot): Promise<boolean> {
     });
     dbOk = true;
   } catch {
-    dbOk = false;
+    // If the browser has no IndexedDB API, this runtime cannot contain an
+    // IndexedDB save. If the API exists but opening it fails, deletion is
+    // unverified because an older database copy may still be present.
+    dbOk = typeof indexedDB === 'undefined';
   } finally {
     db?.close();
   }
