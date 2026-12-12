@@ -179,4 +179,6 @@ A game cannot be marked upload-ready until all are true:
 | 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore, Robolectric SDK36/JDK21 mismatch and Node20 action warnings; added 16 KB native alignment gate. GitHub Pages deployment passed. | CI run 48991057335 pending; Pages run 48989526901 passed |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
+| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | New verification runs: ScrapRush 48991156768; Scrap Yard Simulator 48991187675; USA Commander 48991165725; Eldmere 48991173689 passed; Sand & Steel 48991250721; Bloomline 48991057335 |
+
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
