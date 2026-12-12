@@ -134,7 +134,8 @@ Play Console:
 - [x] Re-audit open issue #575: the old DPR+CPU conjunction finding is stale; main selects Swift from either <=4 GB RAM or <=4 logical cores, independent of display density. Added tests for RAM-only, CPU-only, high-DPR-only, missing signals and explicit player override; CI run 49011007056 passed.
 - [x] Commented on issue #575 documenting the corrected detector and the still-open low-end hardware/policy gates.
 - [x] Re-read issue #329: the initial S24 install/city smoke test is complete; remaining device acceptance includes save/restart, full duel, orientation, background/resume, offline mode, sustained heat/performance, UI safe areas, creator/loading and input release checks.
-- [ ] Replace privacy-policy publisher/contact/date placeholders with verified owner details; reconcile Firebase sign-in/Drive backup/diagnostics against final dependencies and Data Safety.
+- [x] Verify the privacy-policy publisher/contact/date placeholders are resolved: repo source and shared hosted page both show Phatass, phatass731@gmail.com and December 11, 2026, with no placeholder markers.
+- [ ] Reconcile Firebase Auth, user-initiated Google Drive backup, any diagnostics/Crashlytics flags and final dependencies against the live Data Safety declarations; owner must confirm final Play Console answers.
 - [x] Keep release scope to the playable Colosseum vertical slice; unbuilt roadmap features are not release blockers.
 - [ ] Complete Android rehearsal and physical-device acceptance on the target phone.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
