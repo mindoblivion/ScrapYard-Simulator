@@ -30,6 +30,46 @@ function crafted(data: unknown, schemaVersion = 11): SavePayload {
   };
 }
 
+describe('nested machine save sanitizing', () => {
+  it('drops malformed baler and foundry feedstock and resets invalid wire work', () => {
+    const data = baseData();
+    data.wireStripper = {
+      ...data.wireStripper,
+      status: 'running',
+      progress: 0.7,
+      loadedWire: {
+        itemId: 'wire-bad',
+        wireCondition: 'unknown',
+        weightKg: 4,
+        contaminationRate: 0.1,
+        contaminationType: 'none',
+      },
+    } as never;
+    data.hydraulicBaler = {
+      ...data.hydraulicBaler,
+      loadedItems: [
+        { itemId: 'baler-bad', grade: 'not-a-grade', weightKg: 4, contaminationRate: 0, contaminationType: 'none', inputValueAtLoad: 2 },
+        { itemId: 'baler-good', grade: 'aluminum_can', weightKg: 3, contaminationRate: 0.1, contaminationType: 'oil_grease', inputValueAtLoad: 25 },
+      ],
+    } as never;
+    data.foundry = {
+      ...data.foundry,
+      loadedItems: [
+        { itemId: 'foundry-bad', grade: 'ferrous_steel', weightKg: 5, contaminationRate: 0, contaminationType: 'none', label: 'Invalid feed' },
+        { itemId: 'foundry-good', grade: 'copper_pipe', weightKg: 6, contaminationRate: 0.05, contaminationType: 'none', label: 'Copper pipe' },
+      ],
+    } as never;
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired?.data.wireStripper.loadedWire).toBeNull();
+    expect(repaired?.data.wireStripper.status).toBe('idle');
+    expect(repaired?.data.wireStripper.progress).toBe(0);
+    expect(repaired?.data.hydraulicBaler.loadedItems.map((item) => item.itemId)).toEqual(['baler-good']);
+    expect(repaired?.data.foundry.loadedItems.map((item) => item.itemId)).toEqual(['foundry-good']);
+  });
+});
+
 describe('save sanitizing (checksum-valid but malformed)', () => {
   it('returns a well-formed save untouched (same data, same checksum)', () => {
     const data = baseData({ cash: 4321 });
