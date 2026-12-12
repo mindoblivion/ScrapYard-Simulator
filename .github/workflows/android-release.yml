@@ -237,6 +237,7 @@ jobs:
             --out "$RUNNER_TEMP/release-aligned-signed.apk" "$RUNNER_TEMP/release-aligned.apk"
           mv "$RUNNER_TEMP/release-aligned-signed.apk" "$apk"
           "$APKSIGNER" verify --verbose "$apk"
+          "$ZIPALIGN" -c -P 16 -v 4 "$apk"
           python3 scripts/check_16kb.py "$apk"
           if [ "$USE_PRODUCTION_KEY" = "true" ]; then
             apk_actual=$("$APKSIGNER" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')
