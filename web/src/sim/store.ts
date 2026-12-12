@@ -6266,7 +6266,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       let nextProg = cur.phaseProgress;
       if (nextTemp >= streamCfg.meltTempC) {
-        const temperatureProfile = getFoundryTemperatureProfile(stream, cur.targetTempC);\n        nextProg = Math.min(\n          1,\n          cur.phaseProgress + (dt * heatMult * temperatureProfile.soakRateMultiplier) / streamCfg.soakDurationSec\n        );
+        const temperatureProfile = getFoundryTemperatureProfile(stream, cur.targetTempC);
+        nextProg = Math.min(
+          1,
+          cur.phaseProgress + (dt * heatMult * temperatureProfile.soakRateMultiplier) / streamCfg.soakDurationSec
+        );
       }
 
       if (nextProg >= 1) {
