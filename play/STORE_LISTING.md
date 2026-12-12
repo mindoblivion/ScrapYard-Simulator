@@ -55,9 +55,9 @@ Clock in, fire up the machines and build the biggest scrapyard in town.
 - In-app purchases: **Yes** (one-time Yard Owner Pass)
 
 ## Contact details
-- Email: mindoblivion101@gmail.com
+- Email: phatass731@gmail.com
 - Website: optional (can be the GitHub Pages site that hosts the privacy policy)
-- Privacy policy: hosted URL of `play/PRIVACY_POLICY.md`
+- Privacy policy: https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish: https://mindoblivion.github.io/scrapyard-privacy/es/ — both live, verified Dec 11 2026; developer Phatass, contact phatass731@gmail.com)
 
 ## Graphics (files in `play/assets/`)
 | Asset | Spec | File |
@@ -68,7 +68,7 @@ Clock in, fire up the machines and build the biggest scrapyard in town.
 | Key art (source) | HUD-free render used for the title screen and feature graphic | `keyart_title_bg_1920x1080.png` (not uploaded) |
 
 Screenshot order: 01 title screen · 02 yard with the shift guide · 03 forklift cab · 04 Yard Owner Pass card
-(shows the suggested $4.99 price; retake if the real price differs) · 05 pass crane at the baler · 06 daily jobs · 07 car crusher area.
+(shows $4.99 — verified in the image 2026-12-11; the Console product price must be USD 4.99 or this screenshot must be retaken) · 05 pass crane at the baler · 06 daily jobs · 07 car crusher area.
 
 ## In-app product (Monetize → Products → In-app products)
 | Field | Value |
@@ -76,5 +76,5 @@ Screenshot order: 01 title screen · 02 yard with the shift guide · 03 forklift
 | Product ID | `yard_owner_pass` (must match exactly; cannot be reused once created) |
 | Name | Yard Owner Pass |
 | Description | Material-handler crane, owner's wardrobe, 2nd save slot, auto-sort conveyor and 2x shift speed. One-time purchase. |
-| Default price | Suggested USD 4.99 (Walter sets the real price) |
+| Default price | **USD 4.99 exactly** (screenshot 04 shows $4.99; any other price requires retaking it). In-app, the button only ever shows Play's real localized `formattedPrice` and stays disabled until Play returns it — $4.99 is never hard-coded on Android. |
 | Type | One-time product, non-consumable (the app acknowledges, never consumes) |

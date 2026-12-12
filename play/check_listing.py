@@ -44,5 +44,19 @@ for name in ("STORE_LISTING.md", "STORE_LISTING_ES.md"):
     text = open(os.path.join(ROOT, "play", name), encoding="utf-8").read().lower()
     for bad in ("real money", "dinero de verdad", "controller-friendly", "con teclado y mando"):
         if bad in text: fails.append(f"{name}: inaccurate claim {bad!r} (no real-money earnings; no gamepad support in code)")
+# Policy guards: privacy URL must stay put and be stated in both listings;
+# the IAP price in Console must match screenshot 04 ($4.99) or it is retaken.
+for name in ("STORE_LISTING.md", "STORE_LISTING_ES.md"):
+    text = open(os.path.join(ROOT, "play", name), encoding="utf-8").read()
+    if "https://mindoblivion.github.io/scrapyard-privacy/" not in text:
+        fails.append(f"{name}: privacy policy URL missing/moved")
+    if "yard_owner_pass" not in text and name == "STORE_LISTING.md":
+        fails.append(f"{name}: product id yard_owner_pass missing")
+    if "4.99" not in text:
+        fails.append(f"{name}: USD 4.99 product price (screenshot 04) not stated")
+    if "phatass731@gmail.com" not in text:
+        fails.append(f"{name}: privacy contact phatass731@gmail.com missing (must match live policy)")
+    if name == "STORE_LISTING_ES.md" and "https://mindoblivion.github.io/scrapyard-privacy/es/" not in text:
+        fails.append(f"{name}: Spanish privacy policy URL missing/moved")
 print("FAIL:", *fails, sep="\n") if fails else print("OK")
 sys.exit(1 if fails else 0)

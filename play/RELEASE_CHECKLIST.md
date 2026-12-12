@@ -47,7 +47,7 @@ version bump in `gradle/libs.versions.toml`.)
 ## 6. Create the in-app product 🧑
 Monetize → Products → In-app products (needs a payments profile and an uploaded build that includes the
 Billing Library — upload to the internal or closed track first):
-- Product ID **`yard_owner_pass`**, one-time, set the price (suggested $4.99), activate it.
+- Product ID **`yard_owner_pass`**, one-time, set the price to **USD 4.99 exactly** (screenshot 04 shows $4.99; a different price means retaking that screenshot), activate it.
 - Add yourself and testers as **license testers** (Settings → License testing) to buy with test cards.
 - Test: buy, close/reopen the app (still owned), refund in Order management (pass disappears on next
   resume), "Slow test card, approves after a few minutes" (shows *Payment pending*, unlocks later),
@@ -62,11 +62,14 @@ Billing Library — upload to the internal or closed track first):
   the test.
 
 ## 8. Privacy policy URL ✅
-- Live at **https://mindoblivion.github.io/scrapyard-privacy/** (public repo `mindoblivion/scrapyard-privacy`,
-  GitHub Pages, verified HTTP 200 on Dec 7, 2026). Paste this URL into Play Console → App content → Privacy policy.
-- `play/PRIVACY_POLICY.md` here is kept identical to the published page (last updated Dec 6, 2026). If you
-  edit one, update the other.
-- The policy's contact address is mindoblivion101@gmail.com.
+- Live at **https://mindoblivion.github.io/scrapyard-privacy/** and Spanish
+  **https://mindoblivion.github.io/scrapyard-privacy/es/** (public repo `mindoblivion/scrapyard-privacy`,
+  GitHub Pages, both verified HTTP 200 on Dec 11, 2026; last updated Dec 11, 2026). Paste the English
+  URL into Play Console → App content → Privacy policy (Spanish listing may use the /es/ URL).
+- `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror the published pages and are bundled
+  in-app (Settings → About, shown per selected language). If you edit one, update the other.
+- Developer Phatass; the policy/listing/in-app contact address is phatass731@gmail.com (synced
+  Dec 11, 2026 re-audit — older docs said mindoblivion101@gmail.com).
 
 ## 9. Pre-launch checks ✅ / 🧑
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
@@ -95,3 +98,24 @@ Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%
   be reached by a remote page; no external links in the game.
 - Listing accuracy: no real-money earnings claim, no controller claim (keyboard only) —
   guarded by `play/check_listing.py`.
+
+## 12. Policy/IAP/license swarm pass (Dec 11, 2026)
+- ✅ Price gate hardened at three layers: buy button disabled on Android until Play returns
+  `formattedPrice`; `purchaseYardOwnerPass()` refuses to call the bridge without a price;
+  `BillingManager.launchPurchase()` refuses to launch Play's flow without a price. Native state
+  JSON now always carries `price` (explicit null clears a stale price in the game), updates for
+  other product IDs are ignored, and Restore re-queries the product whenever no usable price is held.
+- ✅ Billing status messages are localized EN/ES (`pass.msg.*`); raw Play `debugMessage` text is no
+  longer sent to the WebView or shown to players. Restore Purchases in Settings → About now shows
+  its result and disables while busy (previously silent there).
+- ✅ WebView navigation lock also checks the scheme (`https` + bundled-asset host only).
+- ✅ License ledger completed: title/badge/icon art rows, transitive ieee754 (BSD-3-Clause) and
+  tslib (0BSD), 2026-12-11 lockfile sweep (shipped: MIT/ISC/BSD/0BSD only; no NC/GPL/MPL shipped;
+  Blender GPL and dev deps are tool-only). In-app license list mirrors the shipped rows.
+- ✅ Privacy URL written out in both listings + data-safety doc (unchanged:
+  https://mindoblivion.github.io/scrapyard-privacy/); Android-backup nuance documented in
+  `DATA_SAFETY.md`. `play/PRIVACY_POLICY.md` itself was **not** edited, so it stays identical to the
+  live page.
+- 🧑 Still Walter/Console: create+activate `yard_owner_pass` at USD 4.99, license testers, and the
+  §6 buy/restore/refund/pending device tests (add: airplane-mode open of the pass card shows
+  "price unavailable" with Buy disabled; Restore from Settings → About shows its result).

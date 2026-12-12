@@ -24,14 +24,20 @@ billing system on Google's behalf is not "collected" by the app. The app only re
 token and the "owned" status, keeps nothing about the user, and sends nothing to any server.
 
 ### Why local saves do not count as collection
-Data that is processed only on the device and never sent off it is not "collected" under the Data safety
-definitions.
+Data that is processed only on the device is not "collected" under the Data safety definitions. The game
+sends saves nowhere. Two platform exceptions, both disclosed in the privacy policy and neither is
+developer collection: (1) Google Play Billing traffic for the optional pass, handled by Google; (2) if the
+player has Android backup turned on, Android's own backup may copy app data (saves, settings, the cached
+pass flag) into the player's own Google account under their backup settings — the developer never
+receives it. The purchase token is received in memory only, to acknowledge the purchase; it is not stored
+or sent to any developer server (there is none).
 
 ## Related declarations elsewhere in App content
 
 | Form | Answer |
 | --- | --- |
-| Privacy policy | URL of the hosted `PRIVACY_POLICY.md` (see RELEASE_CHECKLIST.md) |
+| Privacy policy | https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish https://mindoblivion.github.io/scrapyard-privacy/es/ — both live Dec 11 2026, developer Phatass, contact phatass731@gmail.com; repo copies `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror them and are bundled in-app, shown per selected language) |
+| Account deletion | Not applicable — no accounts/login; local data deleted via New Yard/erase, clear storage, or uninstall (privacy policy states this EN/ES) |
 | Ads | **No, my app does not contain ads** |
 | App access | **All functionality is available without special access** (no login) |
 | Content rating | See CONTENT_RATING.md |

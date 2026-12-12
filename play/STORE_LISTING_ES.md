@@ -52,3 +52,9 @@ Ficha, enciende las máquinas y construye el desguace más grande de la ciudad.
 | --- | --- |
 | Nombre | Pase de Dueño del Patio |
 | Descripción | Grúa manipuladora, vestuario del dueño, 2ª partida guardada, cinta automática y velocidad x2. Compra única. |
+| Precio predeterminado | **USD 4.99 exactos** (la captura 04 muestra $4.99; otro precio exige rehacerla). En la app, el botón solo muestra el precio real localizado de Play y permanece desactivado hasta que Play lo devuelva. |
+
+## Contacto y privacidad
+- Correo: phatass731@gmail.com
+- Política de privacidad: https://mindoblivion.github.io/scrapyard-privacy/es/ (no mover; versión en inglés: https://mindoblivion.github.io/scrapyard-privacy/ — ambas en vivo, verificadas el 11 dic 2026; el texto dentro de la app sigue el idioma elegido)
+- Anuncios: **No** · Compras integradas: **Sí** (Pase de Dueño, compra única)
