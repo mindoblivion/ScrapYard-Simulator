@@ -1193,14 +1193,26 @@ export function clearSaveSlot(slot: SaveSlot = activeSlot): Promise<boolean> {
 
 async function clearSaveSlotNow(slot: SaveSlot): Promise<boolean> {
   const keys = slotKeys(slot);
-  let localOk = true;
-  for (const key of [keys.fallback, keys.fallbackPrev, keys.activeMeta]) {
-    try {
-      localStorage.removeItem(key);
-      if (localStorage.getItem(key) !== null) localOk = false;
-    } catch {
-      localOk = false;
+  // A runtime with no localStorage API cannot contain localStorage saves.
+  // In that case the IndexedDB result alone determines whether deletion is
+  // verified (this also keeps non-browser simulation tests deterministic).
+  let localOk = false;
+  try {
+    if (typeof localStorage === 'undefined') {
+      localOk = true;
+    } else {
+      localOk = true;
+      for (const key of [keys.fallback, keys.fallbackPrev, keys.activeMeta]) {
+        try {
+          localStorage.removeItem(key);
+          if (localStorage.getItem(key) !== null) localOk = false;
+        } catch {
+          localOk = false;
+        }
+      }
     }
+  } catch {
+    localOk = false;
   }
 
   let dbOk = false;
