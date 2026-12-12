@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Node24 action-upgrade CI passed in run 48991508942 (listing/security checks, web tests/build, Android Kotlin compilation and JVM tests). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Node24 CI passed in run 49010838246 (listing/assets validation, npm audit, 357 web tests, Vite build, Android Kotlin compilation and JVM tests). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
@@ -73,7 +73,7 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 48991508942](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/48991508942). The Play release workflow still requires real signing secrets; automated CI does not replace a signed-device test.
+**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49010838246](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49010838246). The Play release workflow still requires real signing secrets; automated CI does not replace a signed-device test.
 
 
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
@@ -107,8 +107,12 @@ Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%
 - ✅ Price gate hardened at three layers: buy button disabled on Android until Play returns
   `formattedPrice`; `purchaseYardOwnerPass()` refuses to call the bridge without a price;
   `BillingManager.launchPurchase()` refuses to launch Play's flow without a price. Native state
-  JSON now always carries `price` (explicit null clears a stale price in the game), updates for
-  other product IDs are ignored, and Restore re-queries the product whenever no usable price is held.
+  JSON always carries `price` (explicit null clears stale values), and a new explicit
+  `authoritative` flag ensures only a complete successful owned-purchases query can revoke a
+  cached pass; a purchase-flow callback cannot revoke it. A failed product lookup or Billing
+  disconnect clears the stale price and re-gates Buy. Restore re-queries product details whenever
+  no usable price is held. Seven web reducer regression tests cover grant, pending, refund, cache,
+  unrelated products, null price and non-authoritative updates.
 - ✅ Billing status messages are localized EN/ES (`pass.msg.*`); raw Play `debugMessage` text is no
   longer sent to the WebView or shown to players. Restore Purchases in Settings → About now shows
   its result and disables while busy (previously silent there).
