@@ -2,10 +2,9 @@
 
 Section: **App content → Data safety**. These answers match the build on `main` (no analytics, no ads,
 no networking code of its own; only Google Play Billing). The merged manifest does contain INTERNET and
-ACCESS_NETWORK_STATE, added transitively by Play Billing 8.3.0 via
-`com.google.android.datatransport:transport-backend-cct`; the game itself never uses them, and data that
-Google Play's own billing services handle is not declared by the developer. Re-check these answers if a
-library is added later.
+ACCESS_NETWORK_STATE, merged from the Play Billing 9.2.1 dependency. The game itself never uses these
+permissions for its own networking. Confirm the merged manifest again for every release because the
+transitive manifest can change when Billing is upgraded.
 
 ## Data collection and security
 
