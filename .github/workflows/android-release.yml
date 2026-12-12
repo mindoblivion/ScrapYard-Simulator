@@ -174,7 +174,7 @@ jobs:
 
       - name: Upload R8 mapping
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: scrapyard-r8-mapping-${{ steps.version.outputs.code }}
           path: app/build/outputs/mapping/release/mapping.txt
@@ -184,7 +184,7 @@ jobs:
         run: bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/release/mapping.txt
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: scrapyard-debug-apk-${{ steps.version.outputs.code }}
           path: app/build/outputs/apk/debug/*.apk
@@ -192,7 +192,7 @@ jobs:
 
       - name: Upload release AAB
         if: env.HAS_KEYSTORE == 'true'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: scrapyard-release-aab-${{ steps.version.outputs.code }}
           path: |
