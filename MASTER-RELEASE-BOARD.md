@@ -212,6 +212,21 @@ A game cannot be marked upload-ready until all are true:
 9. In-app products (if any) are active and purchase/pending/refund/restore behavior is tested.
 10. Closed testing, production-access eligibility, pre-launch report and staged rollout are complete as required.
 
+## Disposable device-QA artifacts
+
+These artifacts are available for fresh-install testing on physical Android devices. **None is a production-signed Play upload candidate.** They use ephemeral or rehearsal keys; do not upload them to Play or expect them to update a production-key install.
+
+| Game | Passing build | Device-QA artifact |
+|---|---|---|
+| Scrap Yard Simulator | [run 49040487086](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49040487086), commit `5cb0e600` | [Rehearsal APK](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49040487086/artifacts/16645510257) |
+| ScrapRush | [run 49040810407](https://github.com/mindoblivion/ScrapRush/actions/runs/49040810407), v1.3.6 / vc23 | [Rehearsal APK + AAB](https://github.com/mindoblivion/ScrapRush/actions/runs/49040810407/artifacts/16644937971) |
+| USA Commander | [run 49040635123](https://github.com/mindoblivion/USA-Commander/actions/runs/49040635123), commit `fbc2df17` | [CI-only APK + AAB](https://github.com/mindoblivion/USA-Commander/actions/runs/49040635123/artifacts/16644619365) |
+| Eldmere RPG | [run 49040459799](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49040459799), vc146 | [Rehearsal APK + AAB](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49040459799/artifacts/16645095951) |
+| Sand & Steel | [run 49040465599](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49040465599), commit `8b665d4c` | [Rehearsal APK + AAB](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49040465599/artifacts/16644674038) |
+| Bloomline | [run 49039788788](https://github.com/mindoblivion/Bloomline/actions/runs/49039788788), commit `6c8567a9` | [CI-only APK + AAB](https://github.com/mindoblivion/Bloomline/actions/runs/49039788788/artifacts/16644722422) |
+
+For each artifact, follow that game's device-acceptance checklist and record the exact commit, version, device, results and defects. A successful rehearsal does not equal physical-device acceptance.
+
 ## Work log
 
 | 2026-12-12 | Cross-repository | Verified there are no open PRs across the seven audited game repositories. | Stale branches reviewed selectively; no unreviewed merge was performed |
