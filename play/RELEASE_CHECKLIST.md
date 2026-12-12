@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); standard CI run 49041163640 passed (listing/assets validation, npm audit, 358 web tests, Vite build, Android Kotlin compilation and JVM tests). A transient Maven Central HTTP 429 on the first attempt was resolved by rerunning the failed job; no code change was required. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); standard CI run 49041163640 passed (listing/assets validation, npm audit, 358 web tests, Vite build, Android Kotlin compilation and JVM tests). Maven Central returned HTTP 429 twice during fresh Robolectric dependency resolution. Added `scripts/gradle-retry-429.sh`, which retries only explicit HTTP 429 failures (up to three attempts) and immediately fails deterministic build/test errors; latest CI/release runs 49042939047 validate the wrapper. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
