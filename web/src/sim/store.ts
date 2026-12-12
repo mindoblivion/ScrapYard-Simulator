@@ -1753,17 +1753,31 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   importSave: async () => {
-    const raw = await getPlatformBridge().requestImportSaveJson();
+    let raw: string | null;
+    try {
+      raw = await getPlatformBridge().requestImportSaveJson();
+    } catch {
+      get().showToast('Could not open the save file picker');
+      return false;
+    }
     if (!raw) {
       get().showToast('Import cancelled');
       return false;
     }
+
+    let parsed: ReturnType<typeof validateSavePayload>;
     try {
-      const parsed = validateSavePayload(JSON.parse(raw));
-      if (!parsed) {
-        get().showToast('Invalid or corrupted save file');
-        return false;
-      }
+      parsed = validateSavePayload(JSON.parse(raw));
+    } catch {
+      get().showToast('Could not parse save JSON');
+      return false;
+    }
+    if (!parsed) {
+      get().showToast('Invalid or corrupted save file');
+      return false;
+    }
+
+    try {
       const next = stateFromSaveData(parsed.data);
       audioEngine.setEnabled(next.settings!.soundEnabled);
       audioEngine.applySettings(next.settings!);
@@ -1772,13 +1786,18 @@ export const useGameStore = create<GameState>((set, get) => ({
         pauseMenuOpen: false,
         playerTeleportSeq: get().playerTeleportSeq + 1,
       });
-      await get().persistNow();
-      get().showToast('Save imported successfully');
-      return true;
     } catch {
-      get().showToast('Could not parse save JSON');
+      get().showToast('Could not apply imported save');
       return false;
     }
+
+    const persisted = await get().persistNow();
+    get().showToast(
+      persisted
+        ? 'Save imported successfully'
+        : 'Save imported into this session, but could not be saved to device storage. Export a backup before closing.'
+    );
+    return persisted;
   },
 
   resetNewGame: async (opts) => {

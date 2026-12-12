@@ -1541,5 +1541,7 @@ export const ES_CONTENT: Record<string, string> = {
   "Your saved yard could not be loaded, so a fresh yard was started": "Tu patio guardado no se pudo cargar, así que se empezó un patio nuevo",
   "Shell already certified — move it to Shell Staging": "Carrocería ya certificada — llévala a la zona de espera",
   "Save failed: device storage is unavailable. Your latest progress may not be preserved.": "No se pudo guardar: el almacenamiento del dispositivo no está disponible. Es posible que no se conserve tu progreso más reciente.",
+  "Could not open the save file picker": "No se pudo abrir el selector de archivos guardados",
+  "Could not apply imported save": "No se pudo aplicar la partida importada",
   "Could not verify removal of all saved data. Reset was cancelled.": "No se pudo verificar la eliminación de todos los datos guardados. Se canceló el reinicio.",
 };
