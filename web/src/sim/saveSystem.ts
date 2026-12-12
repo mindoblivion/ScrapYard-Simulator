@@ -1094,8 +1094,15 @@ function sanitizeForkliftState(raw: unknown, items: ScrapItemState[]): ForkliftS
 
 function sanitizeVehicleHistory(raw: unknown): VehicleTransactionRecord[] {
   const personalities = new Set(['regular_owner', 'urgent_seller', 'bargain_hunter', 'commercial_fleet']);
+  const seenIds = new Set<string>();
   return objArray<Record<string, unknown>>(raw)
-    .filter((r) => typeof r.id === 'string' && typeof r.vehicleId === 'string')
+    .filter((r) => {
+      if (typeof r.id !== 'string' || !r.id || typeof r.vehicleId !== 'string' || seenIds.has(r.id)) {
+        return false;
+      }
+      seenIds.add(r.id);
+      return true;
+    })
     .slice(0, 30)
     .map((r) => {
       const outcome = r.outcome === 'rejected' ? 'rejected' : 'purchased';
@@ -1403,7 +1410,8 @@ function objArray<T>(raw: unknown): T[] {
   return Array.isArray(raw) ? (raw.filter(isObj) as T[]) : [];
 }
 function stringArray(raw: unknown): string[] | undefined {
-  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : undefined;
+  if (!Array.isArray(raw)) return undefined;
+  return Array.from(new Set(raw.filter((v): v is string => typeof v === 'string' && v.length > 0))).slice(0, 200);
 }
 
 /**
@@ -1415,8 +1423,14 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
   if (!isObj(raw)) return null;
   const optionalN = (value: unknown) =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  const seenForecastGrades = new Set<string>();
   const forecast = objArray<Record<string, unknown>>(raw.forecast)
-    .filter((f) => typeof f.grade === 'string' && GRADE_IDS.has(f.grade))
+    .filter((f) => {
+      if (typeof f.grade !== 'string' || !GRADE_IDS.has(f.grade) || seenForecastGrades.has(f.grade)) return false;
+      seenForecastGrades.add(f.grade);
+      return true;
+    })
+    .slice(0, GRADE_IDS.size)
     .map((f) => ({
       grade: f.grade as MetalGradeId,
       deltaPct: fin(f.deltaPct, 0),
