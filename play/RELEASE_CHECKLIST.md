@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); standard CI run 49039405368 passed (listing/assets validation, npm audit, 357 web tests, Vite build, Android Kotlin compilation and JVM tests); latest CI run 49040737754 is validating the Data Safety wording update. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); standard CI run 49041163640 passed (listing/assets validation, npm audit, 358 web tests, Vite build, Android Kotlin compilation and JVM tests). A transient Maven Central HTTP 429 on the first attempt was resolved by rerunning the failed job; no code change was required. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
@@ -74,7 +74,7 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** standard CI [run 49039405368](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49039405368) passed web listing/security checks, all 357 web tests, Vite production build, Android Kotlin compilation and JVM tests. The automatic minified release rehearsal [run 49040487086](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49040487086) passed: disposable AAB/APK signatures, R8 bridge retention, ELF 16 KB alignment, Android `zipalign -c -P 16` and the corrected ZIP-header checker. Production signing still requires the owner's four upload-key secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
+**Latest automated evidence:** standard CI [run 49041163640](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49041163640) passed listing/security checks, all 358 web tests, Vite production build, Android Kotlin compilation and JVM tests. The automatic minified release rehearsal [run 49040487086](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49040487086) passed: disposable AAB/APK signatures, R8 bridge retention, ELF 16 KB alignment, Android `zipalign -c -P 16` and the corrected ZIP-header checker. Production signing still requires the owner's four upload-key secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
 
 
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing also
