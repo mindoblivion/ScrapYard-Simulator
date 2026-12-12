@@ -126,6 +126,7 @@ Play Console:
 - [x] Add a merged release-manifest check for no INTERNET permission.
 - [x] Add privacy, Data Safety, content-rating and store-listing drafts; publish privacy page source to the shared game-privacy repository.
 - [x] GitHub Pages build and deployment for the shared policy site passed (run 48989526901); direct live-URL check remains a final owner/browser verification.
+- [x] Add production signing custody and physical-device acceptance documents plus a manual fingerprint-verified production AAB workflow; owner key and secrets are not yet configured.
 - [x] Inventory shipped models, fonts and art in LICENSES.md; provenance is still unverified.
 - [ ] Confirm final Android CI run 48989679347 passes; fix any failures.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
@@ -166,7 +167,7 @@ A game cannot be marked upload-ready until all are true:
 | 2026-12-12 | USA Commander | Native CI exposed JDK 17 vs Capacitor 8 Java 21 requirement; corrected run 48989155789 passed. Added no-INTERNET assertion (48989434746 passed), listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. | Final CI after signing changes: run 48989867388 pending |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; confirmed current environment gate after main reconciliation. | Run 48988775027 passed |
-| 2026-12-12 | Bloomline | Added Android CI, removed unused Firebase/Gemini and unused Room/Retrofit/OkHttp/Moshi/Coil/KSP dependencies for offline v1; added merged-manifest no-INTERNET and gitignore checks, privacy policy, Data Safety, content rating, store listing and license inventory. GitHub Pages deployment passed in shared policy repo. | Final Android CI run 48989679347 in progress; Pages run 48989526901 passed |
+| 2026-12-12 | Bloomline | Added Android CI, removed unused Firebase/Gemini and unused Room/Retrofit/OkHttp/Moshi/Coil/KSP dependencies for offline v1; added merged-manifest no-INTERNET and gitignore checks, privacy policy, Data Safety, content rating, store listing, license inventory, device checklist and production signing workflow. GitHub Pages deployment passed. | Final Android CI run 48989679347 in progress; Pages run 48989526901 passed |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
