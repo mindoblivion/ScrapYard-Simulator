@@ -11,7 +11,7 @@ import {
   type ScrapItemState,
   type SavePayload,
 } from '../saveSystem';
-import { buildSaveData, useGameStore } from '../store';
+import { buildSaveData, stateFromSaveData, useGameStore } from '../store';
 import { applyBillingUpdate, type EntitlementState } from '../entitlements';
 import { normalizeDailyStreak } from '../yardRank';
 
@@ -93,6 +93,65 @@ describe('save sanitizing (checksum-valid but malformed)', () => {
     expect(v?.data.marketMultipliers.ferrous_steel).toBe(1);
     expect(v?.data.settings).toBeTypeOf('object');
     expect(v?.data.wireStripper.status).toBe('idle');
+  });
+});
+
+describe('vehicle save round trips', () => {
+  it('preserves vehicle ownership, staged shells, crusher output and profit history', () => {
+    const data = baseData({
+      activeVehicle: { id: 'vehicle-active-sentinel', modelName: 'Active test vehicle' } as never,
+      stagedShells: [{ id: 'vehicle-staged-sentinel', modelName: 'Staged test shell' }] as never,
+      vehicleHistory: [{
+        vehicleId: 'vehicle-history-sentinel',
+        purchasePrice: 1250,
+        revenueFromSoldParts: 840,
+        dismantlingExpenses: 115,
+        disposalExpenses: 22,
+        crushingExpenses: 18.5,
+        realizedProfit: -565.5,
+        crushedCompleted: true,
+        shellRecoveredKg: 612.4,
+      }] as never,
+      vehicleCrusher: {
+        ...buildSaveData(useGameStore.getState()).vehicleCrusher,
+        cyclePhase: 'discharge',
+        loadedShell: { id: 'vehicle-loaded-sentinel' },
+        uncollectedOutput: {
+          vehicleId: 'vehicle-output-sentinel',
+          crushedWeightKg: 612.4,
+          compressionLabel: 'Standard Car Cube',
+        },
+        totalShellsCrushed: 7,
+        totalCrushedKg: 4286.8,
+        totalEnergyCostPaid: 137.18,
+        totalDisposalCostPaid: 38.42,
+      } as never,
+    });
+    const serialized = JSON.parse(JSON.stringify(data)) as SaveDataV11;
+    const restored = stateFromSaveData(serialized);
+
+    expect(restored.activeVehicle?.id).toBe('vehicle-active-sentinel');
+    expect(restored.stagedShells?.[0]?.id).toBe('vehicle-staged-sentinel');
+    expect(restored.vehicleHistory?.[0]).toMatchObject({
+      vehicleId: 'vehicle-history-sentinel',
+      purchasePrice: 1250,
+      revenueFromSoldParts: 840,
+      crushingExpenses: 18.5,
+      realizedProfit: -565.5,
+      shellRecoveredKg: 612.4,
+    });
+    expect(restored.vehicleCrusher).toMatchObject({
+      cyclePhase: 'discharge',
+      loadedShell: { id: 'vehicle-loaded-sentinel' },
+      uncollectedOutput: {
+        vehicleId: 'vehicle-output-sentinel',
+        crushedWeightKg: 612.4,
+      },
+      totalShellsCrushed: 7,
+      totalCrushedKg: 4286.8,
+      totalEnergyCostPaid: 137.18,
+      totalDisposalCostPaid: 38.42,
+    });
   });
 });
 
