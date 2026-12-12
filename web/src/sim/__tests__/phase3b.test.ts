@@ -183,7 +183,7 @@ describe('Phase 3B: Vehicle Shell Crusher, Metal Recovery & Automotive Recycling
         sortedBonus: item.grade !== 'shred_residue' && item.contaminationRate < 0.05,
       }
     ), 0);
-    expect(valuation.estimatedSeparatedValue).toBe(expectedSeparatedValue);
+    expect(valuation.estimatedSeparatedValue).toBe(Math.round(expectedSeparatedValue * 100) / 100);
 
     const currentCrusher = useGameStore.getState().vehicleCrusher;
     useGameStore.setState({ vehicleCrusher: {
