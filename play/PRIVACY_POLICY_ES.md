@@ -20,6 +20,8 @@ Scrap Yard Simulator («el juego») está creado por el desarrollador independie
   Google Play si el pase pertenece a tu cuenta de Google para desbloquear su contenido, también
   después de reinstalar el juego o en otro dispositivo con la misma cuenta.
 
+Al comprar o restaurar el pase, Google Play devuelve a la aplicación un token de compra y el estado de propiedad. El token se procesa en memoria para verificar y confirmar la compra; no se guarda en el dispositivo ni se envía a ningún servidor del desarrollador.
+
 ## Información que el juego guarda en tu dispositivo
 
 | Dato | Para qué | Dónde está |
