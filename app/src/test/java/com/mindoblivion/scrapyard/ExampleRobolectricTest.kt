@@ -60,15 +60,17 @@ class ExampleRobolectricTest {
 
   @Test
   fun `billing state json carries pass ownership and keeps pending purchases unowned`() {
-    val ownedJson = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99"))
+    val ownedJson = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99", authoritative = true))
     assertEquals("yard_owner_pass", ownedJson.getString("productId"))
     assertTrue(ownedJson.getBoolean("owned"))
+    assertTrue(ownedJson.getBoolean("authoritative"))
     assertFalse(ownedJson.getBoolean("pending"))
     assertEquals("$4.99", ownedJson.getString("price"))
 
-    val pendingJson = org.json.JSONObject(BillingManager.stateJson("purchase", false, true, true, "$4.99"))
+    val pendingJson = org.json.JSONObject(BillingManager.stateJson("purchase", false, true, true, "$4.99", authoritative = false))
     assertFalse(pendingJson.getBoolean("owned"))
     assertTrue(pendingJson.getBoolean("pending"))
+    assertFalse(pendingJson.getBoolean("authoritative"))
 
     // No Play price yet: explicit JSON null so the game clears any stale price
     // and keeps the buy button gated.
