@@ -22,6 +22,8 @@ Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehi
    (defaults to workflow run number + 100; check that it exceeds the last Play upload) or set it explicitly higher than
    the last upload. `version_name` blank = `1.0.0` default.
    Download the `scrapyard-release-aab-*` artifact (production-signed AAB + release APK + R8 mapping; keep all three). Use the signed release APK for physical-device acceptance; upload only the AAB to Play.
+If an AAB already exists outside Actions, do not assume it is production-signed: verify its signer with `keytool -printcert -jarfile existing.aab` and compare the SHA-256 fingerprint with the owner-confirmed upload certificate; also confirm its package ID and versionCode exceed the Play Console values. A disposable CI/rehearsal AAB must never be uploaded.
+
 4. In Play Console, when you upload the first AAB, accept **Play App Signing** (Google keeps the app
    signing key; your key above is only the upload key). If the upload key is ever lost, request an
    upload-key reset in Play Console.
