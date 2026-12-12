@@ -120,6 +120,7 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
         scrapPurchases: 120,
         vehiclePurchases: 0,
         operatingExpenses: 30,
+        capitalInvestments: 0,
         itemsSoldCount: 6,
         kgSold: 54,
         contractsCompleted: 1,
