@@ -4,17 +4,18 @@ Section: **App content → Data safety**. These answers match the build on `main
 no networking code of its own; only Google Play Billing). The merged manifest does contain INTERNET and
 ACCESS_NETWORK_STATE, merged from the Play Billing 9.2.1 dependency. The game itself never uses these
 permissions for its own networking. Confirm the merged manifest again for every release because the
-transitive manifest can change when Billing is upgraded.
+transitive manifest can change when Billing is upgraded. Do not infer from these permissions alone
+whether data is collected; review the Billing purchase-token and ownership behavior separately.
 
 ## Data collection and security
 
 | Question | Answer |
 | --- | --- |
-| Does your app collect or share any of the required user data types? | **No** |
-| Is all of the user data collected by your app encrypted in transit? | Not applicable (no data collected). If the form still asks, answer **Yes** — the only traffic is Google Play Billing, which is encrypted. |
-| Do you provide a way for users to request that their data is deleted? | Not applicable (no data collected). Saves are local; uninstalling or "New Yard" deletes them. |
+| Does your app collect or share any of the required user data types? | **PENDING — DO NOT SUBMIT.** Resolve Financial info → Purchase history for the Billing Library integration first. |
+| Is all of the user data collected by your app encrypted in transit? | **PENDING** — follow the final collection declaration; Google Play Billing traffic is encrypted in transit. |
+| Do you provide a way for users to request that their data is deleted? | **PENDING** — if no data is collected by the developer, this is not applicable; local saves can be erased via New Yard, clear storage or uninstall. |
 
-**Do not submit the proposed "No" answer until the billing-specific financial-info review below is completed.** If the final Play Console form treats the app's use of Play Billing and its access to the pass purchase/ownership record as collection of Purchase history, declare that data type for app functionality. Do not declare credit-card/bank-account data: the app never accesses payment credentials.
+**Do not submit a Data Safety form using the old blanket "No collection" answer.** Resolve the billing-specific financial-info review below first. If the final Play Console form treats the app's use of Play Billing and its access to the pass purchase/ownership record as collection of Purchase history, declare that data type for app functionality. Do not declare credit-card/bank-account data: the app never accesses payment credentials.
 
 ### Billing-specific review required before submitting Data Safety
 The app uses Google Play Billing and receives a purchase record/ownership result for `yard_owner_pass`.
