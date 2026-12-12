@@ -19,6 +19,8 @@ explains what happens to your information when you play the game on Android.
   owned on your Google account so it can unlock the pass content, including after a reinstall or
   on another device signed in to the same account.
 
+When you buy or restore the pass, Google Play returns a purchase token and ownership status to the app. The token is processed in memory to verify and acknowledge the purchase; it is not saved to the device or sent to a developer server.
+
 ## Information the game stores on your device
 
 | Data | Why | Where it lives |
