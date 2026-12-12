@@ -41,6 +41,7 @@ jobs:
       HAS_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
+      HAS_UPLOAD_CERT_SHA256: ${{ secrets.UPLOAD_CERT_SHA256 != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -53,11 +54,12 @@ jobs:
           [ "$HAS_KEYSTORE_BASE64" = "true" ] && n=$((n+1)) || echo "missing secret: KEYSTORE_BASE64"
           [ "$HAS_STORE_PASSWORD" = "true" ] && n=$((n+1)) || echo "missing secret: STORE_PASSWORD"
           [ "$HAS_KEY_PASSWORD" = "true" ] && n=$((n+1)) || echo "missing secret: KEY_PASSWORD"
-          if [ "$n" -ne 0 ] && [ "$n" -ne 3 ]; then
-            echo "::error::Signing secrets are partially set ($n/3). Set all three or none."
+          [ "$HAS_UPLOAD_CERT_SHA256" = "true" ] && n=$((n+1)) || echo "missing secret: UPLOAD_CERT_SHA256"
+          if [ "$n" -ne 0 ] && [ "$n" -ne 4 ]; then
+            echo "::error::Signing secrets are partially set ($n/4). Set all four or none."
             exit 1
           fi
-          echo "signing secrets: $n/3"
+          echo "signing secrets: $n/4"
 
       - name: Check store listing + assets
         run: python3 play/check_listing.py
@@ -166,10 +168,24 @@ jobs:
           # AAB stays for the signature/16KB checks below; it is never uploaded
           # (upload step is gated on HAS_KEYSTORE) and cleanup deletes it.
 
-      - name: Verify AAB signature + 16 KB page-size alignment
+      - name: Verify AAB signature, production upload certificate + 16 KB page-size alignment
+        env:
+          EXPECTED_CERT: ${{ secrets.UPLOAD_CERT_SHA256 }}
         run: |
+          set -euo pipefail
           aab=$(ls app/build/outputs/bundle/release/*.aab)
           jarsigner -verify "$aab"
+          if [ "$HAS_KEYSTORE" = "true" ]; then
+            actual=$(keytool -printcert -jarfile "$aab" | awk -F': ' '/SHA256:/ {gsub(/:/, "", $2); print toupper($2); exit}')
+            expected=$(printf '%s' "$EXPECTED_CERT" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')
+            if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+              echo "::error::AAB signer does not match the owner-confirmed UPLOAD_CERT_SHA256. Refusing to upload artifact."
+              exit 1
+            fi
+            echo "AAB signer matches the owner-confirmed production upload certificate."
+          else
+            echo "AAB uses a disposable CI key; it is not a Play upload candidate."
+          fi
           python3 scripts/check_16kb.py "$aab"
 
       - name: Upload R8 mapping
