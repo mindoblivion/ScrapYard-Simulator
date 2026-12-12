@@ -2188,7 +2188,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             sortedBonus: soldItem.sortedBonus,
             contaminationRate: soldItem.contaminationRate ?? 0,
             contaminationType: soldItem.contaminationType ?? 'none',
-            partConditionPct: soldItem.partMeta?.conditionPct,
+            partConditionPct: soldItem.partMeta?.conditionPct ?? soldItem.partConditionPct,
             compressionQualityPct: soldItem.crushedShellMeta?.compressionQualityPct,
             wireCondition: soldItem.wireCondition,
           }
@@ -4942,6 +4942,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         owner: 'player',
         contaminationRate: spec.contaminationRate,
         contaminationType: spec.contaminationType,
+        partConditionPct: spec.partConditionPct,
         sourceVehicleId: output.vehicleId,
       });
     });
