@@ -3,8 +3,9 @@
 
 Passes trivially when the bundle ships no native .so (this app: WebView +
 Play Billing are Java). If .so files appear later, every PT_LOAD segment
-must declare p_align >= 16384, and any stored (uncompressed) .so must sit
-at a 16 KB-aligned offset in the zip. Exit 1 on failure.
+must declare p_align >= 16384, and any stored (uncompressed) .so in an APK must sit at a 16 KB-aligned
+ZIP offset. For AABs, this script checks ELF segment alignment; APK ZIP
+alignment is verified on the generated APK. Exit 1 on failure.
 """
 import struct, sys, zipfile
 
@@ -48,6 +49,7 @@ def local_data_offset(archive_path, info):
 
 def main(path):
     fails = []
+    is_apk = path.lower().endswith('.apk')
     with zipfile.ZipFile(path) as z:
         sos = [i for i in z.infolist() if i.filename.endswith(".so")]
         if not sos:
@@ -61,7 +63,7 @@ def main(path):
             bad = [a for a in aligns if a < PAGE]
             if bad:
                 fails.append(f"{info.filename}: PT_LOAD p_align {bad} < {PAGE}")
-            if info.compress_type == zipfile.ZIP_STORED:
+            if is_apk and info.compress_type == zipfile.ZIP_STORED:
                 # Use the actual local-header name/extra lengths; zipfile's
                 # info.extra describes the central directory, not local padding.
                 data_off = local_data_offset(path, info)
