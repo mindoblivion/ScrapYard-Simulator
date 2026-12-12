@@ -1,13 +1,14 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status of each item as of the `play-release` merge (Dec 3, 2026). ✅ = done in the repo, 🧑 = Walter
-must do it in a console or on his machine.
+Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Android Kotlin + JVM test and web/Play validation CI passed in run 48987172138. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
   first bundle is uploaded to Play Console; matches the Kotlin namespace.
 
 ## 2. Upload key + Play App Signing 🧑
+
+**Current gate:** main CI built/tested source but did not prove a production-signed AAB. The release workflow produces the Play AAB only when all three real upload-key secrets are present. A throwaway-key or debug artifact is never a Play upload.
 1. Create an upload key (alias must be `upload`, it is fixed in `app/build.gradle.kts`):
    ```
    keytool -genkeypair -v -keystore my-upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
@@ -71,7 +72,11 @@ Billing Library — upload to the internal or closed track first):
 - Developer Phatass; the policy/listing/in-app contact address is phatass731@gmail.com (synced
   Dec 11, 2026 re-audit — older docs said mindoblivion101@gmail.com).
 
-## 9. Pre-launch checks ✅ / 🧑
+## 9. Pre-launch checks — repository verified / owner pending
+
+**Latest automated evidence:** Android Kotlin compilation + JVM tests and web typecheck/build/tests/listing validation passed on main in [run 48987172138](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/48987172138). The Play release workflow still requires real signing secrets; automated CI does not replace a signed-device test.
+
+
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
   merges in INTERNET + ACCESS_NETWORK_STATE (disclosed in the privacy policy, unused by the game).
 - ✅ Landscape game (`sensorLandscape`), edge-to-edge with safe-area insets.
