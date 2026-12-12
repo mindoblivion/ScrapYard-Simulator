@@ -278,6 +278,48 @@ describe('vehicle save round trips', () => {
   });
 });
 
+describe('end-of-day report save sanitizing', () => {
+  it('repairs malformed report numbers and forecast entries before hydration', () => {
+    const data = baseData({
+      shiftEndedDay: 1,
+      endOfDaySummary: {
+        dayCompleted: 1,
+        grossSales: Number.NaN,
+        scrapPurchases: 20,
+        vehiclePurchases: 0,
+        operatingExpenses: 5,
+        upkeepCharged: 2,
+        netProfit: Number.POSITIVE_INFINITY,
+        kgSold: 12,
+        contractsCompleted: 1,
+        forecast: [
+          { grade: 'copper_pipe', deltaPct: Number.NaN, headline: 'Copper' },
+          { grade: 'not_a_grade', deltaPct: 10, headline: 'Invalid' },
+          null,
+        ],
+        stars: 99,
+        quotaTargets: [10, Number.NaN, 30],
+        newYardRanks: [{ title: 'Neighborhood Yard', rewardCash: Number.POSITIVE_INFINITY }, null],
+      } as never,
+    });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    const summary = repaired!.data.endOfDaySummary!;
+    expect(summary.grossSales).toBe(0);
+    expect(summary.netProfit).toBe(0);
+    expect(summary.stars).toBe(3);
+    expect(summary.quotaTargets).toEqual([10, 0, 30]);
+    expect(summary.forecast).toEqual([{ grade: 'copper_pipe', deltaPct: 0, headline: 'Copper' }]);
+    expect(summary.newYardRanks).toEqual([{ title: 'Neighborhood Yard', rewardCash: 0 }]);
+  });
+
+  it('drops a non-object end-of-day report instead of restoring it', () => {
+    const data = baseData({ endOfDaySummary: 'broken' as never });
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired?.data.endOfDaySummary).toBeNull();
+  });
+});
+
 describe('clock handling when picking the newest copy', () => {
   const now = Date.parse('2026-12-11T12:00:00.000Z');
 
@@ -380,6 +422,65 @@ describe('storage write ordering', () => {
       removeItem: () => { throw new Error('localStorage blocked'); },
     };
     expect((await loadLatestSave(1))?.data.cash).toBe(909);
+  });
+
+  it('falls back to localStorage when an IndexedDB write transaction aborts', async () => {
+    (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
+    const request: Record<string, unknown> = {};
+    const db = {
+      objectStoreNames: { contains: () => true },
+      close: () => undefined,
+      transaction: () => {
+        const tx: Record<string, unknown> = {
+          objectStore: () => ({ put: () => undefined }),
+        };
+        queueMicrotask(() => (tx.onabort as (() => void) | undefined)?.());
+        return tx;
+      },
+    };
+    (globalThis as { indexedDB?: unknown }).indexedDB = {
+      open: () => {
+        request.result = db;
+        queueMicrotask(() => (request.onsuccess as (() => void) | undefined)?.());
+        return request;
+      },
+    } as unknown as IDBFactory;
+
+    expect(await saveToStorage(payloadAt('2026-12-11T12:00:00.000Z', 888), 1)).toBe(true);
+    expect((await loadLatestSave(1))?.data.cash).toBe(888);
+  });
+
+  it('keeps save slots isolated when saving and clearing one slot', async () => {
+    delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+    (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
+    expect(await saveToStorage(payloadAt('2026-12-11T10:00:00.000Z', 111), 1)).toBe(true);
+    expect(await saveToStorage(payloadAt('2026-12-11T11:00:00.000Z', 222), 2)).toBe(true);
+
+    expect((await loadLatestSave(1))?.data.cash).toBe(111);
+    expect((await loadLatestSave(2))?.data.cash).toBe(222);
+    expect(store.has('scrapyard_sim_fallback_v1')).toBe(true);
+    expect(store.has('scrapyard_sim_fallback_v1_slot2')).toBe(true);
+
+    expect(await clearSaveSlot(1)).toBe(true);
+    expect(await loadLatestSave(1)).toBeNull();
+    expect((await loadLatestSave(2))?.data.cash).toBe(222);
+    expect(store.has('scrapyard_sim_fallback_v1_slot2')).toBe(true);
+  });
+
+  it('fresh-yard reset erases only the selected slot and preserves the other yard', async () => {
+    delete (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+    (globalThis as { localStorage?: unknown }).localStorage = fakeLocalStorage;
+    await saveToStorage(payloadAt('2026-12-11T10:00:00.000Z', 111), 1);
+    await saveToStorage(payloadAt('2026-12-11T11:00:00.000Z', 222), 2);
+
+    useGameStore.setState({ saveSlot: 2 });
+    expect(await useGameStore.getState().resetNewGame()).toBe(true);
+
+    expect((await loadLatestSave(1))?.data.cash).toBe(111);
+    expect((await loadLatestSave(2))?.data.cash).toBe(1200);
+    expect(useGameStore.getState().saveSlot).toBe(2);
+    expect(useGameStore.getState().xp).toBe(0);
+    expect(useGameStore.getState().equippedTool).toBe('hands');
   });
 
   it('reports a failed save when both durable storage paths fail', async () => {
