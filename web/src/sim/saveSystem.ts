@@ -1368,7 +1368,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   const carriedItemIds = new Set(forklift.carriedLoad?.itemIds ?? []);
   items = items.map((item) =>
     item.zone === 'forklift_forks' && !carriedItemIds.has(item.id)
-      ? { ...item, zone: 'yard', position: [forklift.position[0] + 0.8, 0.16, forklift.position[2] + 0.8] }
+      ? { ...item, zone: 'yard', position: [forklift.position[0] + 0.8, 0.16, forklift.position[2] + 0.8] as [number, number, number] }
       : item
   );
 
