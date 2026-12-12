@@ -34,6 +34,7 @@
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
+- [x] Branch/PR audit: no open PRs remain. Compared the Play release branch and representative save, ledger, crusher, foundry, forklift, vehicle, CI and dependency branches against main. Main contains the substantive save-recovery/sanitization, machine/vehicle, economy and CI fixes; branch-only snapshots are substantially behind and superseded. Do not bulk-merge stale branches. The play-release branch is 3 commits ahead / 132 behind and only differs in comments/stale checklist text; use main for release work.
 - [x] Android Kotlin compilation and JVM unit tests passed.
 - [x] Web listing/artifact validator passed.
 - [x] npm dependency installation and security-advisory gate passed.
@@ -162,7 +163,7 @@ A game cannot be marked upload-ready until all are true:
 
 | Date | Repository | Change / evidence | Result |
 |---|---|---|---|
-| 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged | Android + web checks passed |
+| 2026-12-12 | Scrap Yard Simulator | Main CI run 48987172138; PR #64 merged; audited stale branch/PR backlog | Android + web checks passed; no open PRs or safe wholesale branch merges found |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48988099699; compared two stale feature branches against main | All release harnesses/build/signature/alignment checks passed; branch-only changes are superseded and not merged |
 | 2026-12-12 | USA Commander | Native CI exposed JDK 17 vs Capacitor 8 Java 21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. | Final web/native CI, release bundle and offline-manifest gate passed in run 48989867388 |
 | 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release notes corrected to match current tests. | Runs 48988666036 and 48988665103 passed |
