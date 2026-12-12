@@ -20,10 +20,10 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
-| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟢 Latest Node24 CI run 49012285258 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests after the release APK workflow and physical-device checklist updates | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
+| 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟠 Previous Node24 CI run 49012285258 passed listing/security checks, all web tests/build, Android Kotlin compilation and JVM unit tests; latest checklist/docs run 49012700710 is verifying the final release documentation | 🟠 Not yet signed off | 🟠 Product, billing tests, listing/track and account gates remain |
 | 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Node24 CI passed all four harnesses, Android build, rehearsal signer and 16 KB alignment (run 48991156768) | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots and Console gates remain |
-| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟠 Previous Node24/JDK21 web + native CI passed; release workflow now additionally verifies APK signer matches the expected upload certificate (run 49012444456 pending) | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
-| 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Node24 action-upgrade CI run 49011283341 passed full `test:all` and smoke after release/device documentation refresh | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
+| 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Node24/JDK21 CI run 49012444456 passed; manual production workflow now verifies both AAB and APK signers, but still needs a manual dispatch with owner signing secrets | 🟠 Not yet signed off | 🟠 Production signing, store assets/listing and Console setup remain |
+| 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟠 Regular CI passed full `test:all` and smoke (run 49012620929); manual Android release rehearsal run 49012859547 is checking the corrected R8 mapping guard | 🟠 Not yet signed off | 🟠 Production signing, assets/listing and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Node24 run 49011007056 passed typecheck, Biome, unit/surface, collision, combat, production build and startup asset checks; low-end device/policy issue #575 remains open | 🟠 Incomplete device acceptance; open issues #575 (low-end performance + policy) and #329 (full device/lifecycle acceptance) | 🟠 Signed AAB, listing, assets and Console setup remain |
 | 6 | [Bloomline](https://github.com/mindoblivion/Bloomline) | 200-level native puzzle game; offline v1 release preparation | 🟢 Node24/JDK21 run 49011387043 passed unit tests, release lint, debug APK/AAB, offline manifest, ephemeral signer, 16 KB alignment and artifact upload v7 | 🟠 Not yet signed off | 🟠 Signing, store assets, privacy/licensing and Console setup remain |
 | 7 | [Hero's Trials: Horde Survivor](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor) | Placeholder repository | 🔴 No game implementation or Android build found | ⚪ Not applicable until a playable build exists | ⚪ Not applicable until a release candidate exists |
@@ -34,13 +34,13 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
 **Current main:** PR #64 merged; subsequent release-board/checklist documentation commits are on main  
-**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed.
+**Latest completed CI:** [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258) — web tests/build, listing/security and Android Kotlin/JVM tests passed; latest run 49012700710 is in progress after release-checklist edits.
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
 - [x] Branch/PR audit: no open PRs remain. Compared the Play release branch and representative save, ledger, crusher, foundry, forklift, vehicle, CI and dependency branches against main. Main contains the substantive save-recovery/sanitization, machine/vehicle, economy and CI fixes; branch-only snapshots are substantially behind and superseded. Do not bulk-merge stale branches. The play-release branch is 3 commits ahead / 132 behind and only differs in comments/stale checklist text; use main for release work.
 - [x] Previous Node24 CI run 48991508942 passed Android Kotlin compilation/JVM tests and web listing/security/tests/build.
-- [x] Web listing/artifact validator passed in latest run 49010838246.
+- [x] Web listing/artifact validator passed in run 49010838246.
 - [x] Add explicit authoritative flag to native billing state so only a successful complete Play owned-purchases query can revoke a cached pass; purchase-flow callbacks cannot revoke it.
 - [x] Add seven dedicated web entitlement reducer regression tests plus native JSON assertions for authoritative/pending/price states.
 - [x] Clear stale localized product price when Play Billing disconnects or product lookup fails.
@@ -51,7 +51,7 @@ Engineering:
 - [x] Vitest suite passed.
 - [x] TypeScript/Vite production build passed.
 - [x] Reconcile release docs with current version/build; refresh release checklist with current CI evidence.
-- [x] Final CI run 49010838246 passed: listing/assets validator, npm audit gate, all 357 web tests including seven new entitlement reducer tests, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
+- [x] Final CI run 49012285258 passed: listing/assets validator, npm audit gate, all 357 web tests including seven new entitlement reducer tests, Vite production build, Android Kotlin compilation and Robolectric/JVM unit tests.
 - [ ] Dispatch the Android release workflow once (throwaway mode if production secrets are not configured) to verify minified R8 bridge retention, release APK/AAB signing and 16 KB checks end-to-end.
 - [ ] Build and verify a production-key AAB through the release workflow after the owner confirms the original upload key and configures the four signing secrets.
 
@@ -122,7 +122,8 @@ Play Console:
 - [x] Verify current Android bundle workflow run 49011283341 and separate Playwright smoke run both passed.
 - [x] Refresh stale release/device-test docs: current CI evidence is linked; device acceptance now uses the exact workflow artifact versionCode rather than assuming the old local default 103.
 - [x] Harden Eldmere Android bundle workflow: require all four signing secrets together, verify AAB and APK certificate fingerprints, produce release APK for device QA, and add R8 mapping guard for the `EldmereAndroid.SaveBridge.exportSave` JavaScript bridge.
-- [ ] Android bundle run 49012620912 reached release signing successfully but exposed a quoting error in the new R8 mapping script; repaired the script and rerun 49012859547 is validating the corrected guard.
+- [x] Android bundle run 49012620912 built and verified the disposable-key AAB/APK signatures; it exposed a quoting error in the R8 mapping script. Repaired the script and added `scripts/**` to the workflow trigger.
+- [ ] Rerun 49012859547 must pass the corrected `MainActivity` / `SaveBridge.exportSave` mapping check.
 - [x] Update release documentation to match the live validated suite.
 - [x] Expand push/PR CI to run the complete `test:all` suite.
 - [x] Current CI runs 48988666036 / 48988665103 passed with the complete `test:all` gate and smoke job.
@@ -157,7 +158,7 @@ Play Console:
 - [x] Cross-check listing claims against source: 200 campaign levels, nine biomes, Daily Challenge, Zen Endless, auto-route, adjustable lane speed, Reduced Motion, large text, sound and haptics are present.
 - [x] GitHub Pages build and deployment for the shared policy site passed (run 48989526901); direct live-URL check remains a final owner/browser verification.
 - [x] Add production signing custody and physical-device acceptance documents plus a manual fingerprint-verified production AAB workflow; owner key and secrets are not yet configured.
-- [x] Harden the manual release workflow to require all four signing secrets, build both minified release APK/AAB, verify both signers against the expected certificate, and protect the `EldmereAndroid.SaveBridge.exportSave` bridge from R8 renaming; Android bundle run 49012620912 pending.
+- [x] Harden the manual release workflow to require all four signing secrets, build the release AAB, verify the expected certificate fingerprint, check the offline merged manifest and 16 KB compatibility, and upload a clearly marked disposable artifact when no production key is configured.
 - [ ] Resolve Data Safety treatment of automatic Android Auto Backup: `allowBackup=true` and default empty rules may transfer eligible DataStore files to Google backup; privacy policy discloses it, but the proposed No-collection answer needs owner/policy confirmation.
 - [x] Inventory shipped models, fonts and art in LICENSES.md; provenance is still unverified.
 - [x] First full CI run 48989679347 exposed missing local debug keystore; fixed by generating a disposable debug key.
@@ -202,14 +203,14 @@ A game cannot be marked upload-ready until all are true:
 
 | Date | Repository | Change / evidence | Result |
 |---|---|---|---|
-| 2026-12-12 | Scrap Yard Simulator | Main CI run 49010838246; PR #64 merged; hardened Play Billing authoritative-state handling, stale-price clearing, billing regression coverage and production signer fingerprint gate. | Run 49010838246 passed web + Android tests; workflow-comment-only run 49011532375 pending |
+| 2026-12-12 | Scrap Yard Simulator | PR #64 merged; hardened Play Billing authoritative-state handling, stale-price clearing, billing regression coverage, production signer fingerprint gate, release APK/AAB verification and physical-device checklist. | Run 49012285258 passed web + Android tests; docs-only run 49012700710 in progress |
 | 2026-12-12 | ScrapRush | Main release rehearsal run 48991156768; compared two stale feature branches; found and linked final Canva feature graphic design. | All release harnesses/build/signature/alignment checks passed; feature-graphic export and real device screenshots remain owner actions |
-| 2026-12-12 | USA Commander | Native CI exposed JDK17 vs Capacitor8 Java21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs. CI tests release signing with a disposable key and Node24 actions. | Final Node24/JDK21 CI run 48991165725 passed end-to-end |
-| 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; corrected stale release evidence and device versionCode instructions. | Run 49011283341 passed full test:all + Playwright smoke |
+| 2026-12-12 | USA Commander | Native CI exposed JDK17 vs Capacitor8 Java21 requirement; corrected. Added no-INTERNET assertion, listing draft, environment-based production signing, fingerprint-verified Play candidate workflow, signing custody and device acceptance docs; production workflow now verifies APK and AAB signer. | Node24/JDK21 CI run 49012444456 passed; manual production upload workflow still requires owner dispatch and signing secrets |
+| 2026-12-12 | Eldmere | CI now runs all validated regression suites on push/PR; release workflow builds APK+AAB, requires four secrets, checks both signers and protects R8 save bridge. | Run 49012620912 built/signed rehearsal APK+AAB but exposed R8 script quoting bug; corrected script rerun 49012859547 in progress |
 | 2026-12-12 | Sand & Steel | Fixed stale state/device acceptance docs; verified old release branch absent; corrected hardware-tier regression tests and issue #575. | Run 49011007056 passed typecheck, Biome, suites, collision/combat harnesses and production build; device/policy gates remain |
 | 2026-12-12 | Bloomline | Added Android CI and release docs; removed unused online/data SDKs for offline v1; fixed missing debug keystore and Robolectric SDK36/JDK21 mismatch; upgraded artifact upload action to v7 and added 16 KB native alignment gate. | CI run 49011387043 passed; Pages run 48989526901 passed; asset provenance/store art remain blockers |
 | 2026-12-12 | Hero's Trials | Verified placeholder-only repository and replaced stale README with recovery/rebuild plan. | No code or Android build exists yet |
 
-| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Verified: ScrapRush 48991156768 passed; USA Commander 48991165725 passed; Eldmere 49011283341 passed; Sand & Steel 49011007056 passed; Bloomline 49011387043 passed. Scrap Yard Simulator run 49011532375 is pending |
+| 2026-12-12 | Cross-repository CI | Upgraded active game workflows to Node24-compatible first-party actions (checkout v7, setup-node v7, setup-java v6, setup-gradle v6, upload-artifact v7, cache v6 where used). Hero's Trials remains placeholder-only and has no workflow. | Passed: ScrapRush 48991156768; USA Commander 49012444456; Sand & Steel 49011007056; Bloomline 49011387043. Eldmere R8 rehearsal 49012859547 and Scrap Yard Simulator docs CI 49012700710 in progress |
 
 Update this board whenever a task changes state. Keep human/device/Console work explicitly separate from code and CI work.
