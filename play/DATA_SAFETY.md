@@ -1,19 +1,20 @@
 # Play Console — Data safety answers
 
-Section: **App content → Data safety**. These answers match the build on `main` (no analytics, no ads,
-no networking code of its own; only Google Play Billing). The merged manifest does contain INTERNET and
+Section: **App content → Data safety**. This is a preparation worksheet, not a submitted declaration. The
+build on `main` has no analytics, ads, account system or developer-operated backend; it uses Google Play
+Billing for the one-time `yard_owner_pass`. The merged manifest contains INTERNET and
 ACCESS_NETWORK_STATE, added transitively by Play Billing 9.2.1 (asserted in
-`ExampleRobolectricTest`); the game itself never uses them, and data that
-Google Play's own billing services handle is not declared by the developer. Re-check these answers if a
-library is added later.
+`ExampleRobolectricTest`). Do not infer the final Data safety answers from the absence of a developer
+server: the Billing Library's purchase-history handling and Android backup behavior still require review
+against the exact release binary and current Play Console form.
 
 ## Data collection and security
 
 | Question | Answer |
 | --- | --- |
-| Does your app collect or share any of the required user data types? | **No** |
-| Is all of the user data collected by your app encrypted in transit? | Not applicable (no data collected). If the form still asks, answer **Yes** — the only traffic is Google Play Billing, which is encrypted. |
-| Do you provide a way for users to request that their data is deleted? | Not applicable (no data collected). Saves are local; uninstalling or "New Yard" deletes them. |
+| Does your app collect or share any of the required user data types? | **PENDING — do not submit an answer until the Billing Library Purchase history and backup reviews below are resolved.** |
+| Is all of the user data collected by your app encrypted in transit? | **PENDING** — answer only after the final collected-data classification is confirmed; Google Play Billing traffic is encrypted. |
+| Do you provide a way for users to request that their data is deleted? | **PENDING** — local saves can be erased via New Yard, clear storage or uninstall; confirm the final declaration against any data type Play requires to be declared. |
 
 **Do not submit the proposed "No" answer until the billing-specific financial-info review below is completed.** If the final Play Console form treats the app's use of Play Billing and its access to the pass purchase/ownership record as collection of Purchase history, declare that data type for app functionality. Do not declare credit-card/bank-account data: the app never accesses payment credentials.
 
