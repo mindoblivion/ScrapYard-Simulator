@@ -4,8 +4,10 @@ All textures, the sky, decals, posters and screen images used by the 3D scene
 are generated procedurally at runtime in code (`src/scene/surfaces.ts`,
 `src/scene/pbr.ts`, `src/scene/textures.ts`, `src/scene/OfficeInterior.tsx`).
 No external image, HDRI or font files are downloaded or bundled. The
-bundled models are the two human kits in `public/models/humans/` and the
-six yard machines in `public/models/` (below).
+bundled models are the two human kits in `public/models/humans/`, the
+six yard machines in `public/models/`, the Kenney CC0 neighbourhood
+props in `public/models/kenney/` and the KayKit + Quaternius CC0
+neighbourhood props in `public/models/cc0/` (below).
 
 | Asset | Source | License |
 | --- | --- | --- |
@@ -16,6 +18,9 @@ six yard machines in `public/models/` (below).
 | Human characters: bodies, outfits, faces, hairstyles, hard hat, cowboy hat, moustache, 62-bone rig and base clips (`public/models/humans/human_male.glb`, `human_female.glb`) | Quaternius, *Ultimate Modular Men* and *Ultimate Modular Women* packs (quaternius.com) | CC0 1.0 (public domain) |
 | Yard machines: forklift, vehicle crusher, hydraulic baler, material-handler crane, wire stripper, foundry furnace (`public/models/industrial_forklift.glb`, `vehicle_crusher_sc120.glb`, `hydraulic_baler.glb`, `material_handler_crane.glb`, `wire_stripper.glb`, `foundry_furnace.glb`) | Original low-poly rigged models built in Blender 5.2.3 by Pip (scripted geometry, flat PBR palette + procedural grime texture, one looping machine/drive clip each), 2026-12-11; meshopt-compressed (glTF-Transform, tool only). No external assets. | **Original work** — owned outright |
 | Generated parts in the same GLBs: scalp/buzz layer, stubble, goatee, short and full beards, trucker cap, beanie, bandana, welding cap, safety glasses, welding goggles, ear muffs, tool belt, separate hi-vis vest, low-tier LODs, palette UVs, Sit / Talk / CarryIdle / CarryWalk clips | Made in Blender from the Quaternius meshes and primitives by `tools/humans/build_humans.py` (this repository's asset pipeline) | CC0 1.0 (derived from CC0, released the same way) |
+| Neighbourhood dressing: industrial buildings/chimney/water tower/tank/container, factory conveyor/machine/hopper/robot arm/magnet crane, dumpster/barriers/cones, garbage truck/sedan, oak/pine trees and rocks (`public/models/kenney/<pack>/*.glb`, 19 models) | Kenney (www.kenney.nl) Factory Kit 3.0, City Kit Industrial 2.0, City Kit Roads 2.2, Car Kit 3.1, Nature Kit 2.1 — official zips from kenney.nl/assets, `License.txt` in each zip verified CC0 Dec 13, 2026; meshopt-compressed (glTF-Transform, tool only), colormap embedded | CC0 1.0 (public domain; crediting Kenney optional, done here) |
+| Neighbourhood dressing: city buildings, street/traffic lights, hatchback/station wagon, iron/copper stacks, fuel barrels, plank stack (`public/models/cc0/kaykit/*.glb`, 10 models) | KayKit City Builder Bits 1.0 + Resource Bits 1.0 FREE by Kay Lousberg (kaylousberg.itch.io/city-builder-bits, /resource-bits) — official free-tier downloads Dec 13, 2026, pack pages state CC0 Licensed and `License.txt` in each download verified CC0; paid EXTRA/SOURCE tiers not taken. Converted to GLB in Blender, gradient atlas downsampled to 256, meshopt-compressed (glTF-Transform, tool only) | CC0 1.0 (public domain; crediting Kay Lousberg optional, done here) |
+| Neighbourhood dressing: car, taxi, SUV, train, traffic light (`public/models/cc0/quaternius/*.glb`, 5 models) | Quaternius Cars Pack + Public Transport Pack (quaternius.com/packs/cars.html, /publictransport.html) — official Drive downloads Dec 13, 2026, pack-page License field CC0 and Cars `License.txt` verified CC0 1.0 (Public Transport folder ships no license file; page CC0 relied on). Quaternius QAL-licensed packs are NOT used. Converted to GLB in Blender (Public Transport OBJ MTLs ship flat grey, so train/traffic-light materials were recoloured by material name), meshopt-compressed (glTF-Transform, tool only) | CC0 1.0 (public domain; crediting Quaternius optional, done here) |
 | Name patch texture | Canvas-drawn at runtime, this repository | Same as the project |
 | Zone signs, sorting-bin cue plates (shape + symbol + name), floor stencils | Canvas-drawn at runtime, this repository | Same as the project |
 | Sound effects and haptic patterns (scale, cash, level-up, achievement, machines, UI) | Synthesised at runtime with the Web Audio API (`src/sim/audio.ts`), no audio files | Same as the project |
