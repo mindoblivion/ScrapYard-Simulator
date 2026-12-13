@@ -1,6 +1,6 @@
 # Scrap Yard Simulator — Walter's remaining steps (updated Dec 12, 2026)
 
-Everything code-side is done and verified (tests 357/357, listing checker OK,
+Everything code-side is done and verified (tests 358/358, listing checker OK,
 CI builds debug APK always + signed AAB when secrets exist). What's left is
 yours only: the upload key, GitHub secrets, Play Console, and testers.
 **Never send keystore passwords or the keystore file in chat, and never commit
