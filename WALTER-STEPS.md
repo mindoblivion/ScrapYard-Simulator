@@ -1,6 +1,6 @@
-# Scrap Yard Simulator — Walter's remaining steps (Dec 8, 2026)
+# Scrap Yard Simulator — Walter's remaining steps (updated Dec 12, 2026)
 
-Everything code-side is done and verified (tests 287/287, listing checker OK,
+Everything code-side is done and verified (tests 357/357, listing checker OK,
 CI builds debug APK always + signed AAB when secrets exist). What's left is
 yours only: the upload key, GitHub secrets, Play Console, and testers.
 **Never send keystore passwords or the keystore file in chat, and never commit
@@ -64,10 +64,13 @@ and verifies the release bundle with a throwaway key that is never uploaded.
   privacy policy `https://mindoblivion.github.io/scrapyard-privacy/`,
   ads = **No**, app access = no restrictions, content rating questionnaire
   (Everyone expected, in-app purchases declared), target audience **13+**,
-  data safety = **no data collected or shared**, advertising ID = **No**,
+  data safety = **no data collected or shared** (complete the billing-specific
+  Purchase-history review in `play/DATA_SAFETY.md` before submitting that
+  answer), advertising ID = **No**,
   financial features = none.
 - **Main store listing**: paste title/short/full from `play/STORE_LISTING.md`,
-  category **Simulation**, contact email mindoblivion101@gmail.com; upload
+  category **Simulation**, contact email phatass731@gmail.com (matches the
+  privacy policy/listing); upload
   `play/assets/icon_512.png`, `feature_graphic_1024x500.png`, screenshots
   `01`–`07`. Add a **Spanish** listing from `play/STORE_LISTING_ES.md`
   (same art). Screenshot 04 shows $4.99 — keep that price or retake it.
