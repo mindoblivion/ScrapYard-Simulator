@@ -64,7 +64,6 @@ const LICENSES: Array<[string, string]> = [
   ['AndroidX libraries', 'Apache 2.0'],
   ['Google Play Billing Library', 'Android SDK licence'],
   ['ieee754 (transitive)', 'BSD-3-Clause'],
-  ['tslib (transitive)', '0BSD'],
 ];
 
 /* ---------------- small controls ---------------- */
