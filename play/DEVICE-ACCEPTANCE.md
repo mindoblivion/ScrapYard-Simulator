@@ -8,8 +8,6 @@ Latest disposable release rehearsal passed: [GitHub Actions run 49076949233](htt
 
 ## Install and identify the build
 
-## Install and identify the build
-
 - [ ] Run **Actions → Android release build** from `main`.
 - [ ] If the production upload key is not configured, use `scrapyard-release-rehearsal-NOT-FOR-PLAY-*` only for disposable minified-build smoke testing. It is signed with a throwaway key and must never be uploaded to Play or used to update a production-signed install.
 - [ ] For local release preflight, use the release APK in `scrapyard-release-aab-*` after the production key and certificate fingerprint are configured. The AAB in that artifact is the only Play upload candidate.
