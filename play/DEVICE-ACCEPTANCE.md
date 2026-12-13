@@ -1,10 +1,12 @@
 # Scrap Yard Simulator — physical Android acceptance
 
-Candidate: record the exact release artifact versionName/versionCode from the Android release workflow.  
+Candidate: versionName `2.0` / versionCode `151` from main rehearsal run [49076949233](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49076949233), source commit `a5466fd6`. The workflow derives versionCode from run number + 100; later runs can produce a higher code, so record the exact artifact metadata before testing.  
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
 
-Latest disposable release rehearsal passed on main source commit `79ac8b6c`: [GitHub Actions run 49075152520](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49075152520), versionName `2.0` / versionCode `149`. [Download the rehearsal APK artifact](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49075152520/artifacts/16659438864) (`scrapyard-release-rehearsal-NOT-FOR-PLAY-149`). The matching debug APK is artifact [16660016448](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49075152520/artifacts/16660016448), and the R8 mapping is [16659498711](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49075152520/artifacts/16659498711). The rehearsal is a minified release build for disposable device QA only; it is signed with a disposable CI key and must never be uploaded to Play or used to update a production-key install. The production AAB step was skipped because the four owner signing secrets are not configured.
+Latest disposable release rehearsal passed: [GitHub Actions run 49076949233](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49076949233), versionName `2.0` / versionCode `151`. [Download the rehearsal APK artifact](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49076949233/artifacts/16660990524) (`scrapyard-release-rehearsal-NOT-FOR-PLAY-151`). The matching debug APK is artifact [16660786793](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49076949233/artifacts/16660786793), and the R8 mapping is [16660472794](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49076949233/artifacts/16660472794). These are disposable CI artifacts, signed with a temporary key, and must never be uploaded to Play or used to update a production-key install. The production AAB step was skipped because the four owner signing secrets are not configured.
+
+## Install and identify the build
 
 ## Install and identify the build
 
