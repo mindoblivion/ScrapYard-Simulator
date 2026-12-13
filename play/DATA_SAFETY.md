@@ -2,55 +2,56 @@
 
 Section: **App content → Data safety**. These answers match the build on `main` (no analytics, no ads,
 no networking code of its own; only Google Play Billing). The merged manifest does contain INTERNET and
-ACCESS_NETWORK_STATE, merged from the Play Billing 9.2.1 dependency. The game itself never uses these
-permissions for its own networking. Confirm the merged manifest again for every release because the
-transitive manifest can change when Billing is upgraded. Do not infer from these permissions alone
-whether data is collected; review the Billing purchase-token and ownership behavior separately.
+ACCESS_NETWORK_STATE, added transitively by Play Billing 9.2.1 (asserted in
+`ExampleRobolectricTest`); the game itself never uses them, and data that
+Google Play's own billing services handle is not declared by the developer. Re-check these answers if a
+library is added later.
 
 ## Data collection and security
 
 | Question | Answer |
 | --- | --- |
-| Does your app collect or share any of the required user data types? | **Recommended answer: YES** — declare Financial info → Purchase history for the Billing Library purchase/ownership flow. Google lists use of Play Billing as an indicator under Financial info; this app queries owned purchases and processes a purchase token for acknowledgement. Owner must confirm the final form against the exact release binary. |
-| Is all of the user data collected by your app encrypted in transit? | **Recommended answer: YES**, limited to the identified Billing flow, which communicates with Google Play over its secured billing connection. Re-check the final SDK and merged manifest before submission. |
-| Do you provide a way for users to request that their data is deleted? | **Recommended answer: NO** — the app has no developer-operated account or server-side purchase database and provides no request-deletion workflow. Users manage Google Play purchase records through Google; local app data can be erased via New Yard, clear storage or uninstall. |
+| Does your app collect or share any of the required user data types? | **No** |
+| Is all of the user data collected by your app encrypted in transit? | Not applicable (no data collected). If the form still asks, answer **Yes** — the only traffic is Google Play Billing, which is encrypted. |
+| Do you provide a way for users to request that their data is deleted? | Not applicable (no data collected). Saves are local; uninstalling or "New Yard" deletes them. |
 
-**Do not submit the old blanket "No collection" answer.** The evidence supports declaring **Financial info → Purchase history** for **App functionality**: the app queries owned purchases and receives the product ID, purchase state and purchase token for the optional pass. Google lists use of Play Billing as an indicator under Financial info, and defines Purchase history as information about purchases or transactions. Do not declare credit-card/bank-account data: the app never accesses payment credentials. The owner must confirm the collected/shared toggles in the final Play Console form, including whether the purchase acknowledgement transfer qualifies for the user-initiated-action sharing exception.
+**Do not submit the proposed "No" answer until the billing-specific financial-info review below is completed.** If the final Play Console form treats the app's use of Play Billing and its access to the pass purchase/ownership record as collection of Purchase history, declare that data type for app functionality. Do not declare credit-card/bank-account data: the app never accesses payment credentials.
 
 ### Billing-specific review required before submitting Data Safety
 The app uses Google Play Billing and receives a purchase record/ownership result for `yard_owner_pass`.
 Google's current Android data-use guidance lists use of the Google Play Billing Library as an indicator
-under **Financial info**. The form defines **Purchase history** as information about purchases or
-transactions. This app queries owned purchases and processes the product ID, purchase state and token,
-so the conservative and evidence-based recommendation is to declare Purchase history for **App
-functionality**. The app never accesses card/bank details and has no developer server. In the form,
-declare collection; review the sharing question against the user-initiated-action exception because the
-token acknowledgement is part of the user's purchase/restore flow. The owner must confirm the final
-answers in Play Console for the actual release binary.
+under **Financial info**, including the **Purchase history** data type. Google Play's Data Safety help
+also says developers should consider whether their app collects purchase history or receives financial
+information from a payment service. The app never accesses card/bank details and sends no purchase
+record to a developer server, but the Console declaration must be checked against the exact final SDK
+behavior and Play's current form. Do not treat the "No" answer above as final until this review is done.
 
 Official guidance:
 - https://developer.android.com/privacy-and-security/declare-data-use#financial-info
 - https://support.google.com/googleplay/android-developer/answer/10787469
 
-**Privacy-policy consistency check:** on December 13, 2026, the English and Spanish policy copies in this repository and both hosted HTML pages were revised to remove the inaccurate blanket “no personal data” and “no internet connection” claims. They now distinguish offline gameplay/local saves and the absence of a developer backend from Google Play Billing's product queries, purchase-state/token handling and acknowledgement traffic. Confirm the published GitHub Pages deployment has completed and that the Play Console Data Safety label matches the final binary before submission.
-
 This review is separate from the Play Console **Financial features** declaration: the app offers no banking, lending, investment, insurance, or other financial service; its fictional in-game economy and one-time digital unlock do not make it a financial-services app.
 
-**Recommended data-type selection:** Financial info → Purchase history; purpose **App functionality**. Mark collection based on the app's use of the Billing Library and purchase record/token flow. Do not claim user payment information (card/bank account), which the app never accesses. Keep the sharing toggle subject to owner confirmation of the user-initiated-action exception: purchase acknowledgement is part of a user-requested purchase/restore flow, while ownership queries also run automatically on app resume.
+If Play Console requires Purchase history to be declared, use **Financial info → Purchase history**
+with purpose **App functionality**; confirm whether it is collected/shared according to the actual
+Billing Library behavior. Do not claim user payment information (card/bank account), which the app never
+accesses. The app receives only the purchase token and owned state needed to unlock the pass, keeps no
+payment credentials and sends no purchase record to a developer server.
 
-### Local saves, Android Auto Backup and Play Billing are separate data flows
-
-**Local saves:** the game processes save data on-device and does not send it to a developer server. Google Play defines on-device-only processing as outside collection. That conclusion applies to ordinary gameplay/local saves, not automatically to Android's platform backup.
-
-**Android Auto Backup:** the manifest allows Android backup and the default backup rules may include app-private DataStore data. Android's backup service can transfer eligible app data to the user's Google account/device-transfer destination under system and account settings. The developer does not receive those copies, but this is still a platform-managed off-device transfer. Keep the privacy-policy disclosure and verify whether the exact backup configuration needs a Data Safety declaration; do not assume it is an exemption without confirming the current Play guidance.
-
-**Google Play Billing:** this is not a local-only flow. `BillingManager.kt` queries owned purchases, receives the product ID, purchase state and purchase token, and sends the token to Google Play through `acknowledgePurchase`. The app does not persist the token and has no developer backend. Google's Android data-use guide explicitly lists use of Play Billing as an indicator under Financial info; its form defines Purchase history as information about purchases or transactions. The recommended declaration is therefore **Financial info → Purchase history → App functionality**. Do not declare user payment info: the app never accesses card/bank credentials. Review the sharing exception and final release SDK behavior in Play Console.
+### Why local saves do not count as collection
+Data that is processed only on the device is not "collected" under the Data safety definitions. The game
+sends saves nowhere. Two platform exceptions, both disclosed in the privacy policy and neither is
+developer collection: (1) Google Play Billing traffic for the optional pass, handled by Google; (2) if the
+player has Android backup turned on, Android's own backup may copy app data (saves, settings, the cached
+pass flag) into the player's own Google account under their backup settings — the developer never
+receives it. The purchase token is received in memory only, to acknowledge the purchase; it is not stored
+or sent to any developer server (there is none).
 
 ## Related declarations elsewhere in App content
 
 | Form | Answer |
 | --- | --- |
-| Privacy policy | https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish https://mindoblivion.github.io/scrapyard-privacy/es/ — EN/ES HTML pages redeployed Dec 13 2026; developer Phatass, contact phatass731@gmail.com; repo copies `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror them and are bundled in-app, shown per selected language) |
+| Privacy policy | https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish https://mindoblivion.github.io/scrapyard-privacy/es/ — both live Dec 11 2026, developer Phatass, contact phatass731@gmail.com; repo copies `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror them and are bundled in-app, shown per selected language) |
 | Account deletion | Not applicable — no accounts/login; local data deleted via New Yard/erase, clear storage, or uninstall (privacy policy states this EN/ES) |
 | Ads | **No, my app does not contain ads** |
 | App access | **All functionality is available without special access** (no login) |
