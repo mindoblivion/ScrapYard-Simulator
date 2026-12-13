@@ -89,7 +89,7 @@ Play Console — owner/console:
 Engineering:
 - [x] Compare stale branches `ci/scraprush-i18n-harness-and-current-version` and `fix/release-metadata-and-ci-harnesses` against main. They are 99 and 121 commits behind respectively (both diverged); their unique changes are superseded CI/README/version metadata, so no cherry-pick or merge is needed.
 - [x] Harden the manual production candidate workflow to verify both AAB and APK signer fingerprints against the documented upload certificate; run 49039903692 passed.
-- [x] Save migration, localization/accessibility, save/performance and mobile-layout harnesses passed.
+- [x] Save migration, localization/accessibility, save/performance, mobile-layout and gameplay formula harnesses passed in CI.
 - [x] Debug APK and minified release rehearsal APK/AAB built.
 - [x] Rehearsal signing and 16 KB native alignment passed.
 - [x] Production-key workflow added with signer-fingerprint gate.
