@@ -1544,4 +1544,5 @@ export const ES_CONTENT: Record<string, string> = {
   "Could not open the save file picker": "No se pudo abrir el selector de archivos guardados",
   "Could not apply imported save": "No se pudo aplicar la partida importada",
   "Could not verify removal of all saved data. Reset was cancelled.": "No se pudo verificar la eliminación de todos los datos guardados. Se canceló el reinicio.",
+  "Save file is too large to import": "El archivo de partida es demasiado grande para importarlo",
 };
