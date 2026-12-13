@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getPlatformBridge } from '../platformBridge';
+import { getPlatformBridge, isSaveImportTooLarge, MAX_SAVE_IMPORT_BYTES } from '../platformBridge';
 
 describe('Android save picker callbacks', () => {
   afterEach(() => {
@@ -51,5 +51,12 @@ describe('Android save picker callbacks', () => {
     await expect(pending).resolves.toBe(true);
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
     expect(window.__onAndroidSaveExported).toBeUndefined();
+  });
+
+  it('caps imported save size before parsing', () => {
+    expect(isSaveImportTooLarge(0)).toBe(false);
+    expect(isSaveImportTooLarge(MAX_SAVE_IMPORT_BYTES)).toBe(false);
+    expect(isSaveImportTooLarge(MAX_SAVE_IMPORT_BYTES + 1)).toBe(true);
+    expect(isSaveImportTooLarge(Number.NaN)).toBe(true);
   });
 });
