@@ -23,7 +23,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 | Priority | Game / repository | Current state | Engineering / CI | Physical device | Play Console |
 |---:|---|---|---|---|---|
 | 1 | [Scrap Yard Simulator](https://github.com/mindoblivion/ScrapYard-Simulator) | Closest to submission | 🟡 Latest main `e28bb2d0`: CI 49072171132 and Android release rehearsal 49072171138 are running. Both already passed the store listing and EN/ES Billing privacy-policy validators; web build passed. CI path filters now include all `play/**` changes, so policy edits cannot silently bypass release validation. | 🟠 Not yet signed off | 🟠 Production signing, owner-confirmed Data Safety sharing toggle, physical-device acceptance, store assets and closed testing remain |
-| 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.6 / vc23 | 🟢 Latest Android CI 49040810407 passed all four regression harnesses, release metadata, debug/release builds, AAB/APK signer checks and 16 KB alignment; docs-only follow-ups corrected the closed-test candidate and flagged publisher/contact verification | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots, owner verification of policy identity and Console gates remain |
+| 2 | [ScrapRush](https://github.com/mindoblivion/ScrapRush) | Release candidate v1.3.7 / vc24 | 🟡 Spanish privacy-footer fix is on main; all four regression harnesses passed on run 49072335089, but its metadata gate exposed stale v1.3.6 assertions. Both CI and production-upload workflows now target v1.3.7; validation runs 49072418826 and 49072421657 are in progress | 🟠 Acceptance checklist not completed | 🟠 Production-key AAB, feature graphic export, screenshots, owner verification of policy identity and Console gates remain |
 | 3 | [USA Commander](https://github.com/mindoblivion/USA-Commander) | Implemented game; release prep | 🟢 Latest USA Commander CI 49043039418 passed web/native builds and tests, ephemeral AAB/APK signer checks, offline merged-manifest check and 16 KB validation; no native .so shipped. Device-QA artifact 16646265816 is ephemeral-key only, NOT FOR PLAY | 🟠 Not yet signed off | 🟠 Production signing, upload the existing asset ZIP, genuine screenshots and Console setup remain |
 | 4 | [Eldmere RPG](https://github.com/mindoblivion/eldmere-rpg) | Implemented RPG; validated test suite | 🟢 Latest Eldmere CI 49041521954 passed full `test:all` and Playwright smoke on current main; Android release rehearsal 49040459799 passed disposable AAB/APK signing, R8 SaveBridge mapping guard and artifact upload | 🟠 Not yet signed off | 🟠 Production signing, upload feature graphic, retake genuine screenshots and Console setup remain |
 | 5 | [Sand & Steel](https://github.com/mindoblivion/Sand-and-Steel) | Playable Colosseum vertical slice | 🟢 Latest Environment gate 49070873617 passed after the Data Safety review update; Android rehearsal 49040465599 passed APK signer parsing, 16 KB ELF alignment and temporary AAB/APK signing | 🟠 Incomplete device acceptance; #575 now records resolved publisher placeholders and updated Firebase/Drive/Crashlytics analysis, but low-end profiling and final Data Safety owner verification remain; #329 tracks full device/lifecycle acceptance | 🟠 Production-signed AAB, verify/export feature graphic, genuine screenshots and Play Console setup remain |
@@ -83,8 +83,8 @@ Play Console — owner/console:
 ### Priority 2 — ScrapRush
 
 **Repository:** `mindoblivion/ScrapRush`  
-**Current main:** `4d89e721` — v1.3.6 / versionCode 23 (latest commits are documentation-only)  
-**Latest verified CI:** [run 49040810407](https://github.com/mindoblivion/ScrapRush/actions/runs/49040810407); later main commits are documentation-only (closed-test candidate corrected, privacy publisher/contact verification flagged)
+**Current main:** `30306398` — v1.3.7 / versionCode 24  
+**Latest CI evidence:** [49072335089](https://github.com/mindoblivion/ScrapRush/actions/runs/49072335089) passed all four harnesses (311/37/27/35) and failed only the stale v1.3.6 metadata assertion. Fixed both `.github/workflows/android.yml` and `android-play-upload.yml`; current validation runs [49072418826](https://github.com/mindoblivion/ScrapRush/actions/runs/49072418826) and [49072421657](https://github.com/mindoblivion/ScrapRush/actions/runs/49072421657) are running on v1.3.7.
 
 Engineering:
 - [x] Compare stale branches `ci/scraprush-i18n-harness-and-current-version` and `fix/release-metadata-and-ci-harnesses` against main. They are 48 and 70 commits behind respectively; their unique changes are superseded CI/README/version metadata, so no cherry-pick or merge is needed.
@@ -95,6 +95,8 @@ Engineering:
 - [x] Production-key workflow added with signer-fingerprint gate.
 - [x] Corrected `ASSETS-README.md`: Salvage Chest is described as gameplay-earned, consistent with the no-IAP economy (commit `9f9101f2`).
 - [x] Tightened Play checklist/Data Safety owner gates: publisher/contact/date on the live privacy policy must be confirmed for ScrapRush; Android Auto Backup treatment and final-AAB consistency must be reviewed before submission (commits `49a481c3`, `d2e2400a`).
+- [x] v1.3.7 Spanish privacy footer now maps the current `TAP TO OPEN` label to Spanish; regression harness check added and passes (commit `64293843`).
+- [x] Updated standard CI and production upload workflow metadata gates from v1.3.6/vc23 to v1.3.7/vc24 (commits `601db247`, `30306398`); validation is running.
 - [ ] Export the existing 1024×500 Canva feature graphic as PNG and commit to `store-assets/feature-graphic-1024x500.png`. Latest design: [ScrapRush Google Play feature graphic](https://www.canva.com/d/osvlL2cqY3qQXHE) (design ID `DAHdhk7yNPw`, 1024×500). Export remains an owner-side action because the connected Canva tools do not expose a file-export/download operation.
 - [ ] Confirm the live privacy policy's developer name, contact email and effective date are correct for ScrapRush; then enter the verified policy/contact details and final Data Safety answers in Play Console.
 - [ ] Configure production signing secrets only after verifying the original upload key/listing relationship.
@@ -102,7 +104,7 @@ Engineering:
 
 Physical-device:
 - [ ] Complete `play-readiness/DEVICE-ACCEPTANCE.md` on a physical phone.
-- [ ] Capture eight genuine gameplay screenshots from v1.3.6.
+- [ ] Capture eight genuine gameplay screenshots from v1.3.7.
 - [ ] Verify touch, lifecycle, save recovery, privacy browser handoff, heat and frame pacing.
 
 Play Console:
@@ -271,3 +273,5 @@ Update this board whenever a task changes state. Keep human/device/Console work 
 | 2026-12-13 | Sand & Steel | Added an issue #575 audit comment documenting the resolved privacy-policy placeholder subtask, updated Firebase/Drive/Crashlytics Data Safety analysis and passing Environment gate; issue remains open for physical low-end profiling, final AAB disclosure verification and full Console acceptance. | Environment gate 49070873617 passed on `5fd8e8a4`; Android device-QA rehearsal 49040465599 remains disposable-key only. |
 
 | 2026-12-13 | Scrap Yard Simulator | Fixed a CI coverage gap: the Android release workflow now triggers on every `play/**` change, not only the two validator scripts. This ensures future edits to English/Spanish privacy policies and Data Safety/release documents rerun the listing and privacy checks before Android release packaging. | Workflow change `e28bb2d0`; CI 49072171132 and Android release rehearsal 49072171138 are running on this head. Listing and privacy validators passed in the release job; web CI passed; Android compilation and Gradle packaging remain in progress. |
+
+| 2026-12-13 | ScrapRush | Promoted current main to v1.3.7/versionCode 24; corrected the Spanish privacy footer translation and added a regression assertion. The first v1.3.7 CI attempt passed all 400 harness checks but exposed stale workflow metadata assertions for v1.3.6/vc23; updated both standard and production-upload workflows to v1.3.7/vc24. | Current validation runs 49072418826 (CI) and 49072421657 (Android release rehearsal) are in progress. No production-key AAB or physical-device acceptance yet. |
