@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — KayKit + Quaternius CC0 neighbourhood dressing (Dec 13, 2026)
+
+- 15 curated CC0 models beyond Kenney — KayKit City Builder Bits
+  (buildings, street/traffic lights, hatchback/station wagon) and
+  Resource Bits (iron/copper stacks, fuel barrels, planks), Quaternius
+  Cars (car/taxi/SUV) and Public Transport (train, traffic light);
+  CC0 verified on each pack page and in each pack's License.txt
+  (Quaternius QAL packs not used) — dress the neighbourhood outside
+  the yard fence, clear of both south gates. Decorative only (no
+  raycast/interact), load-failure tolerant, meshopt-compressed
+  (+657 KB). No gameplay, save, economy, IAP or permission changes.
+  Scale/facing await device verdict.
+
+## Unreleased — Kenney CC0 neighbourhood dressing (Dec 13, 2026)
+
+- 19 curated Kenney CC0 models (Factory / City Industrial / City Roads /
+  Car / Nature kits, license verified in each official zip) dress the
+  neighbourhood outside the yard fence: industrial skyline, neighbouring
+  factory lot, street truck/sedan/barriers/cones/dumpster, trees and
+  rocks. Decorative only (no raycast/interact), load-failure tolerant,
+  meshopt-compressed (+478 KB). No gameplay, save, economy, IAP or
+  permission changes. Scale/facing await device verdict.
+
 ## 1.0.0 – first Google Play release
 
 ### Game
