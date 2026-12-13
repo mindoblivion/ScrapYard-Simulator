@@ -47,7 +47,7 @@ The GLBs are built offline, never at runtime:
 | zustand 5 | MIT |
 | lucide-react 0.468 | ISC (approved by Walter 2026-12-09) |
 | AndroidX (core, activity, webkit, splashscreen, fragment, Compose) | Apache 2.0 |
-| Google Play Billing Library 8.3.0 | Android Software Development Kit License (Google's required Play component; not a third-party asset choice) |
+| Google Play Billing Library 9.2.1 | Android Software Development Kit License (Google's required Play component; not a third-party asset choice) |
 | ieee754 1.2.1 (transitive, via three.js buffer code) | BSD-3-Clause |
 | tslib 2.9.1 (transitive) | 0BSD |
 
