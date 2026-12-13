@@ -83,7 +83,7 @@ Play Console — owner/console:
 ### Priority 2 — ScrapRush
 
 **Repository:** `mindoblivion/ScrapRush`  
-**Current main:** `3fd3e086` — v1.3.6 / versionCode 23  
+**Current main:** `4d89e721` — v1.3.6 / versionCode 23 (latest commits are documentation-only)  
 **Latest verified CI:** [run 49040810407](https://github.com/mindoblivion/ScrapRush/actions/runs/49040810407); later main commits are documentation-only (closed-test candidate corrected, privacy publisher/contact verification flagged)
 
 Engineering:
@@ -93,7 +93,10 @@ Engineering:
 - [x] Debug APK and minified release rehearsal APK/AAB built.
 - [x] Rehearsal signing and 16 KB native alignment passed.
 - [x] Production-key workflow added with signer-fingerprint gate.
+- [x] Corrected `ASSETS-README.md`: Salvage Chest is described as gameplay-earned, consistent with the no-IAP economy (commit `9f9101f2`).
+- [x] Tightened Play checklist/Data Safety owner gates: publisher/contact/date on the live privacy policy must be confirmed for ScrapRush; Android Auto Backup treatment and final-AAB consistency must be reviewed before submission (commits `49a481c3`, `d2e2400a`).
 - [ ] Export the existing 1024×500 Canva feature graphic as PNG and commit to `store-assets/feature-graphic-1024x500.png`. Latest design: [ScrapRush Google Play feature graphic](https://www.canva.com/d/osvlL2cqY3qQXHE) (design ID `DAHdhk7yNPw`, 1024×500). Export remains an owner-side action because the connected Canva tools do not expose a file-export/download operation.
+- [ ] Confirm the live privacy policy's developer name, contact email and effective date are correct for ScrapRush; then enter the verified policy/contact details and final Data Safety answers in Play Console.
 - [ ] Configure production signing secrets only after verifying the original upload key/listing relationship.
 - [ ] Build and verify the real production-key AAB.
 
@@ -262,3 +265,5 @@ Update this board whenever a task changes state. Keep human/device/Console work 
 | 2026-12-13 | Cross-repository release audit | Rechecked open issues and pull requests across all seven game repositories. Six projects have no open issues or PRs; Sand & Steel retains only #575 (low-end performance/Play policy) and #329 (physical-device acceptance). Refreshed current CI evidence for USA Commander, Eldmere, Bloomline and Sand & Steel; ScrapRush's code CI and Scrap Yard's code/release rehearsals remain green. | Latest verified: ScrapRush CI 49040810407; Scrap Yard CI 49043006302 + release rehearsal 49042939051; USA Commander CI 49043039418; Eldmere CI 49041521954 + release rehearsal 49040459799; Sand & Steel environment gate 49041575573 + rehearsal 49040465599; Bloomline CI 49042835790. Hero's Trials remains a README-only placeholder with no workflow or build. |
 
 | 2026-12-13 | Scrap Yard Simulator | Corrected the English and Spanish privacy policy in the app repository and hosted Pages source to distinguish offline gameplay/local saves from Google Play Billing product queries, purchase records and acknowledgement traffic. Updated page metadata, recommended Purchase history disclosure, and audited 23 candidate feature/CI branches against current main. | GitHub Pages deployment for both languages succeeded on run 49071675564; later meta-description deployment is queued (49071848405). Latest app CI after policy/Data Safety updates is queued (49071855203); previous CI 49071044427 passed. No branch was safe to merge directly: all 23 reviewed candidates are diverged or behind current main by 182–387 commits; preserve for selective review rather than merging stale histories. |
+
+| 2026-12-13 | ScrapRush | Corrected the asset ledger's Salvage Chest wording to gameplay-earned; tightened Data Safety and Play checklist wording so privacy publisher identity and Android Auto Backup are explicit owner-verification gates. Updated the release board to current main `4d89e721`. | Docs commits `9f9101f2`, `49a481c3`, `d2e2400a`, `4d89e721`; code is unchanged, so latest applicable Android CI remains 49040810407 (passed). Production-key AAB, verified privacy identity, device acceptance, feature graphic export, screenshots and Console/closed-test gates remain outstanding. |
