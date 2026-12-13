@@ -82,7 +82,7 @@ import {
 } from './entitlements';
 import { MATERIAL_HANDLER_POS, MATERIAL_HANDLER_REACH } from './yardLayout';
 import { audioEngine } from './audio';
-import { getPlatformBridge } from './platformBridge';
+import { getPlatformBridge, isSaveImportTooLarge } from './platformBridge';
 import {
   hapticDuration,
   normalizeSettings,
@@ -1762,6 +1762,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     if (!raw) {
       get().showToast('Import cancelled');
+      return false;
+    }
+    if (isSaveImportTooLarge(raw.length)) {
+      get().showToast('Save file is too large to import');
       return false;
     }
 

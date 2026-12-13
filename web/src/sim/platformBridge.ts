@@ -1,5 +1,14 @@
 const ANDROID_SAVE_PICKER_TIMEOUT_MS = 5 * 60 * 1000;
 
+/** Hard cap for an imported save file. Real exports are well under 1 MB;
+ *  anything larger is not a Scrap Yard save and must not be read/parsed
+ *  whole into memory (a stray huge file would OOM the WebView). */
+export const MAX_SAVE_IMPORT_BYTES = 4_000_000;
+
+export function isSaveImportTooLarge(size: number): boolean {
+  return !Number.isFinite(size) || size > MAX_SAVE_IMPORT_BYTES;
+}
+
 export interface PlatformBridge {
   isAndroid: boolean;
   vibrate: (durationMs?: number) => void;
@@ -105,7 +114,8 @@ export function getPlatformBridge(): PlatformBridge {
             }
             resolve(json);
           };
-          const onImported = (json: string | null) => finish(json);
+          const onImported = (json: string | null) =>
+            finish(json !== null && isSaveImportTooLarge(json.length) ? null : json);
           const timeout = setTimeout(() => finish(null), ANDROID_SAVE_PICKER_TIMEOUT_MS);
           window.__onAndroidSaveImported = onImported;
           try {
@@ -130,6 +140,10 @@ export function getPlatformBridge(): PlatformBridge {
         input.onchange = async () => {
           const file = input.files?.[0];
           if (!file) {
+            finish(null);
+            return;
+          }
+          if (isSaveImportTooLarge(file.size)) {
             finish(null);
             return;
           }
