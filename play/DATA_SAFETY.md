@@ -11,20 +11,22 @@ whether data is collected; review the Billing purchase-token and ownership behav
 
 | Question | Answer |
 | --- | --- |
-| Does your app collect or share any of the required user data types? | **PENDING — DO NOT SUBMIT.** Resolve Financial info → Purchase history for the Billing Library integration first. |
-| Is all of the user data collected by your app encrypted in transit? | **PENDING** — follow the final collection declaration; Google Play Billing traffic is encrypted in transit. |
-| Do you provide a way for users to request that their data is deleted? | **PENDING** — if no data is collected by the developer, this is not applicable; local saves can be erased via New Yard, clear storage or uninstall. |
+| Does your app collect or share any of the required user data types? | **Recommended answer: YES** — declare Financial info → Purchase history for the Billing Library purchase/ownership flow. Google lists use of Play Billing as an indicator under Financial info; this app queries owned purchases and processes a purchase token for acknowledgement. Owner must confirm the final form against the exact release binary. |
+| Is all of the user data collected by your app encrypted in transit? | **Recommended answer: YES**, limited to the identified Billing flow, which communicates with Google Play over its secured billing connection. Re-check the final SDK and merged manifest before submission. |
+| Do you provide a way for users to request that their data is deleted? | **Recommended answer: NO** — the app has no developer-operated account or server-side purchase database and provides no request-deletion workflow. Users manage Google Play purchase records through Google; local app data can be erased via New Yard, clear storage or uninstall. |
 
-**Do not submit a Data Safety form using the old blanket "No collection" answer.** Resolve the billing-specific financial-info review below first. If the final Play Console form treats the app's use of Play Billing and its access to the pass purchase/ownership record as collection of Purchase history, declare that data type for app functionality. Do not declare credit-card/bank-account data: the app never accesses payment credentials.
+**Do not submit the old blanket "No collection" answer.** The evidence supports declaring **Financial info → Purchase history** for **App functionality**: the app queries owned purchases and receives the product ID, purchase state and purchase token for the optional pass. Google lists use of Play Billing as an indicator under Financial info, and defines Purchase history as information about purchases or transactions. Do not declare credit-card/bank-account data: the app never accesses payment credentials. The owner must confirm the collected/shared toggles in the final Play Console form, including whether the purchase acknowledgement transfer qualifies for the user-initiated-action sharing exception.
 
 ### Billing-specific review required before submitting Data Safety
 The app uses Google Play Billing and receives a purchase record/ownership result for `yard_owner_pass`.
 Google's current Android data-use guidance lists use of the Google Play Billing Library as an indicator
-under **Financial info**, including the **Purchase history** data type. Google Play's Data Safety help
-also says developers should consider whether their app collects purchase history or receives financial
-information from a payment service. The app never accesses card/bank details and sends no purchase
-record to a developer server, but the Console declaration must be checked against the exact final SDK
-behavior and Play's current form. Do not treat the "No" answer above as final until this review is done.
+under **Financial info**. The form defines **Purchase history** as information about purchases or
+transactions. This app queries owned purchases and processes the product ID, purchase state and token,
+so the conservative and evidence-based recommendation is to declare Purchase history for **App
+functionality**. The app never accesses card/bank details and has no developer server. In the form,
+declare collection; review the sharing question against the user-initiated-action exception because the
+token acknowledgement is part of the user's purchase/restore flow. The owner must confirm the final
+answers in Play Console for the actual release binary.
 
 Official guidance:
 - https://developer.android.com/privacy-and-security/declare-data-use#financial-info
