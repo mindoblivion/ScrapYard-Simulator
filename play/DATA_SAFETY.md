@@ -38,14 +38,13 @@ Billing Library behavior. Do not claim user payment information (card/bank accou
 accesses. The app receives only the purchase token and owned state needed to unlock the pass, keeps no
 payment credentials and sends no purchase record to a developer server.
 
-### Why local saves do not count as collection
-Data that is processed only on the device is not "collected" under the Data safety definitions. The game
-sends saves nowhere. Two platform exceptions, both disclosed in the privacy policy and neither is
-developer collection: (1) Google Play Billing traffic for the optional pass, handled by Google; (2) if the
-player has Android backup turned on, Android's own backup may copy app data (saves, settings, the cached
-pass flag) into the player's own Google account under their backup settings — the developer never
-receives it. The purchase token is received in memory only, to acknowledge the purchase; it is not stored
-or sent to any developer server (there is none).
+### Local saves, Android Auto Backup and Play Billing are separate data flows
+
+**Local saves:** the game processes save data on-device and does not send it to a developer server. Google Play defines on-device-only processing as outside collection. That conclusion applies to ordinary gameplay/local saves, not automatically to Android's platform backup.
+
+**Android Auto Backup:** the manifest allows Android backup and the default backup rules may include app-private DataStore data. Android's backup service can transfer eligible app data to the user's Google account/device-transfer destination under system and account settings. The developer does not receive those copies, but this is still a platform-managed off-device transfer. Keep the privacy-policy disclosure and verify whether the exact backup configuration needs a Data Safety declaration; do not assume it is an exemption without confirming the current Play guidance.
+
+**Google Play Billing:** this is not a local-only flow. `BillingManager.kt` queries owned purchases, receives the product ID, purchase state and purchase token, and sends the token to Google Play through `acknowledgePurchase`. The app does not persist the token and has no developer backend, but Google Play's Data Safety definition explicitly includes data transmitted off-device by SDKs, and its payment-service FAQ says to consider purchase history separately from card/bank credentials. Therefore, do not categorically describe all Billing traffic as an excluded platform exception. Keep **Financial info → Purchase history** pending until the owner verifies the final SDK behavior and Play Console's form. Do not declare user payment info: the app never accesses card/bank credentials.
 
 ## Related declarations elsewhere in App content
 
