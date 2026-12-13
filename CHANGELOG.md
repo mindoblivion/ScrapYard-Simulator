@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — original Blender hero props (Dec 13, 2026)
+
+Four original Blender 5.2.3 GLB props (floodlight tower ×2, strapped
+scrap-bale stack, horizontal oil tank, roofed tire rack; 1,020–3,696
+tris, meshopt-compressed, +106 KB) fill the neighbourhood corner gaps
+outside the yard fence, clear of both south gates. Decorative only
+(no raycast/interact), load-failure tolerant. The default-off GLB
+machine trial is untouched. No gameplay, save, economy, IAP or
+permission changes. Facing awaits device verdict.
+
 ## Unreleased — KayKit + Quaternius CC0 neighbourhood dressing (Dec 13, 2026)
 
 - 15 curated CC0 models beyond Kenney — KayKit City Builder Bits
