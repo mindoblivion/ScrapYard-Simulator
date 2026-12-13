@@ -30,6 +30,8 @@ Official guidance:
 - https://developer.android.com/privacy-and-security/declare-data-use#financial-info
 - https://support.google.com/googleplay/android-developer/answer/10787469
 
+**Privacy-policy consistency check:** the current EN/ES policy copies already disclose that Google Play returns a purchase token and ownership status, and that the token is processed in memory only. However, the short-form statements “We do not collect any personal data” and “the game itself does not connect to the internet” should be reconciled with the final Purchase history classification and the Billing Library's network traffic. If the final Data Safety answer declares Purchase history, revise those absolute statements to distinguish developer-operated storage/servers and payment credentials from Google Play purchase/ownership processing; update both languages and both hosted pages together.
+
 This review is separate from the Play Console **Financial features** declaration: the app offers no banking, lending, investment, insurance, or other financial service; its fictional in-game economy and one-time digital unlock do not make it a financial-services app.
 
 If Play Console requires Purchase history to be declared, use **Financial info → Purchase history**
