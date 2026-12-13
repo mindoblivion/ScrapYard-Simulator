@@ -1,6 +1,6 @@
 # Privacy Policy — Scrap Yard Simulator
 
-_Last updated: December 12, 2026. Developer: Phatass. Contact: phatass731@gmail.com._
+_Last updated: December 13, 2026. Developer: Phatass. Contact: phatass731@gmail.com._
 _Live version: https://mindoblivion.github.io/scrapyard-privacy/ (Spanish: https://mindoblivion.github.io/scrapyard-privacy/es/)_
 
 Scrap Yard Simulator ("the game") is made by independent developer Phatass ("we", "us"). This policy
@@ -8,8 +8,7 @@ explains what happens to your information when you play the game on Android.
 
 ## The short version
 
-- **We do not collect any personal data.** There are no accounts, no ads, no analytics, no
-  crash-reporting SDKs and no tracking of any kind.
+- **We do not operate accounts, advertising, analytics, crash reporting or tracking.** The game has no developer-operated account system or backend and does not upload gameplay saves or worker profiles to us. Google Play Billing is a separate platform service used for the optional purchase; its purchase and ownership data flow is described below.
 - **Your saves stay on your device.** Game progress, settings and your worker's look are stored
   locally in the app's private storage. We never receive them.
 - **Purchases are handled by Google Play.** If you buy the optional one-time Yard Owner Pass
@@ -19,7 +18,7 @@ explains what happens to your information when you play the game on Android.
   owned on your Google account so it can unlock the pass content, including after a reinstall or
   on another device signed in to the same account.
 
-When you buy or restore the pass, Google Play returns a purchase token and ownership status to the app. The token is processed in memory to verify and acknowledge the purchase; it is not saved to the device or sent to a developer server.
+When you buy or restore the pass, the Google Play Billing Library communicates with Google Play and the app receives the product ID, purchase state and purchase token needed to determine whether the pass is owned. The app processes the token in memory and sends it back to Google Play in an acknowledgement request. The token is not persisted by the app or sent to a developer-operated server. Google Play processes payment credentials under its own terms and privacy policy.
 
 ## Information the game stores on your device
 
@@ -37,11 +36,7 @@ settings.
 
 ## Network access
 
-The game itself does not connect to the internet: everything it needs is inside the app, and your
-saves never leave your device. The app's permission list does show network access (INTERNET and
-ACCESS_NETWORK_STATE). Those permissions are added by the Google Play Billing Library, which the
-game uses only for the optional Yard Owner Pass; Google's library talks to Google Play under
-[Google's Privacy Policy](https://policies.google.com/privacy).
+Gameplay and save management are designed to work offline, and the app does not upload gameplay saves to a developer server. The Google Play Billing Library does use network access to retrieve product details, query purchase ownership and acknowledge purchases for the optional Yard Owner Pass. The merged Android manifest therefore includes INTERNET and ACCESS_NETWORK_STATE permissions through that library. Billing communications are handled with Google Play under [Google's Privacy Policy](https://policies.google.com/privacy).
 
 ## Permissions
 
@@ -51,14 +46,11 @@ game uses only for the optional Yard Owner Pass; Google's library talks to Googl
 
 ## Children
 
-The game is not directed at children under 13. It does not knowingly collect personal information
-from anyone, including children under 13, because it collects no personal information at all.
+The game is not directed at children under 13. The developer does not operate accounts or collect gameplay saves through a developer backend. If a user makes or restores the optional purchase, Google Play processes the associated purchase and ownership information through its billing service, subject to Google's terms and privacy policy.
 
 ## Deleting your data
 
-There is no account and no server-side data to delete. Uninstalling the game, or clearing its
-storage in Android Settings, deletes all of its data from your device (subject to your own Android
-backup settings). Starting a "New Yard" in the game erases that save slot.
+There is no developer-operated account or game backend containing player saves. Uninstalling the game, or clearing its storage in Android Settings, deletes app data from your device (subject to your Android backup settings). Google Play manages purchase records associated with your Google account under its own policies. Starting a "New Yard" in the game erases that save slot.
 
 ## Purchases, refunds and support
 
