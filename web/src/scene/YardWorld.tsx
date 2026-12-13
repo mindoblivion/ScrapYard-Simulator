@@ -36,6 +36,7 @@ import { FoundryStation } from './FoundryStation';
 import { YardProps } from './YardProps';
 import { KenneyProps } from './KenneyProps';
 import { Cc0Props } from './Cc0Props';
+import { BlenderProps } from './BlenderProps';
 import { YardZones } from './YardZones';
 import {
   FLOOR_STENCILS,
@@ -685,6 +686,8 @@ export function YardWorld() {
       <KenneyProps />
       {/* KayKit + Quaternius CC0 dressing, all outside the fence */}
       <Cc0Props />
+      {/* Original Blender hero props, all outside the fence */}
+      <BlenderProps />
       <YardFloorSigns />
       <InstancedYardAtmosphereProps />
       <ObjectiveBeacon />
