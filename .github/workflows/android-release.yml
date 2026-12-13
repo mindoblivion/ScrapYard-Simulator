@@ -33,7 +33,6 @@ on:
       - "android/**"
       - "gradle/**"
       - "scripts/**"
-      - "play/**"
       - "store-assets/**"
       - "package.json"
       - "package-lock.json"
