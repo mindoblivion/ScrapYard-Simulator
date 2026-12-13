@@ -18,8 +18,10 @@ React Three Fiber and Vite, shipped inside a thin Kotlin WebView shell.
 No ads or analytics. The game itself makes no network calls and its gameplay
 works offline; Google Play Billing is the only online service and contributes
 the `BILLING`, `INTERNET`, and `ACCESS_NETWORK_STATE` permissions through its
-library manifest. Haptics use `VIBRATE`. Saves stay on the device (IndexedDB
-with a localStorage backup).
+library manifest. Haptics use `VIBRATE`. Gameplay saves use local WebView
+storage (IndexedDB with a localStorage fallback); Android's optional system
+backup may copy app data to the player's Google account under their device
+backup settings, as disclosed in `play/PRIVACY_POLICY.md`.
 
 ## Requirements
 
