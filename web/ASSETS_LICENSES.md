@@ -40,24 +40,24 @@ The GLBs are built offline, never at runtime:
 
 | Library | License |
 | --- | --- |
-| three.js 0.170 (incl. GLTFLoader, meshopt decoder, GTAOPass) | MIT |
+| three.js 0.187.0 (incl. GLTFLoader, meshopt decoder, GTAOPass) | MIT |
 | React 18, React DOM | MIT |
 | @react-three/fiber 8 | MIT |
-| framer-motion 11 | MIT |
+| framer-motion 15.0.2 | MIT |
 | zustand 5 | MIT |
 | lucide-react 0.468 | ISC (approved by Walter 2026-12-09) |
 | AndroidX (core, activity, webkit, splashscreen, fragment, Compose) | Apache 2.0 |
 | Google Play Billing Library 9.2.1 | Android Software Development Kit License (Google's required Play component; not a third-party asset choice) |
 | ieee754 1.2.1 (transitive, via three.js buffer code) | BSD-3-Clause |
-| tslib 2.9.1 (transitive) | 0BSD |
 
 No fonts are bundled; the UI uses the device's system fonts.
 
 ## Dependency-license sweep (2026-12-11)
 
-Checked `web/package-lock.json` (227 packages): shipped (non-dev) packages are
-27× MIT, 1× ISC (lucide-react, approved 2026-12-09), 1× BSD-3-Clause (ieee754),
-1× 0BSD (tslib). No CC BY-NC / NoDerivatives / GPL / MPL package ships.
+Re-checked `web/package-lock.json` 2026-12-12 (174 packages): shipped (non-dev)
+packages are 27× MIT, 1× ISC (lucide-react, approved 2026-12-09) and
+1× BSD-3-Clause (ieee754); tslib is no longer in the tree. No CC BY-NC /
+NoDerivatives / GPL / MPL package ships.
 Dev-only packages (vite, vitest, typescript, …) are build/test tools and do not
 ship in the APK/AAB; their licenses include MIT/ISC/Apache-2.0/BSD-3-Clause and
 one CC BY 4.0 data package (caniuse-lite, via browserslist — build-time only,
