@@ -1,6 +1,6 @@
 # Política de privacidad — Scrap Yard Simulator
 
-_Última actualización: 12 de diciembre de 2026. Desarrollador: Phatass. Contacto: phatass731@gmail.com._
+_Última actualización: 13 de diciembre de 2026._ Desarrollador: Phatass. Contacto: phatass731@gmail.com._
 _Versión en vivo: https://mindoblivion.github.io/scrapyard-privacy/es/ (inglés: https://mindoblivion.github.io/scrapyard-privacy/)_
 
 Scrap Yard Simulator («el juego») está creado por el desarrollador independiente Phatass
@@ -8,8 +8,7 @@ Scrap Yard Simulator («el juego») está creado por el desarrollador independie
 
 ## La versión corta
 
-- **No recopilamos ningún dato personal.** No hay cuentas, ni anuncios, ni analíticas, ni SDK de
-  informes de fallos, ni rastreo de ningún tipo.
+- **No operamos cuentas, publicidad, analíticas, informes de fallos ni sistemas de seguimiento.** El juego no tiene un sistema de cuentas ni un servidor propio y no nos envía partidas guardadas ni perfiles de trabajadores. Google Play Billing es un servicio de plataforma independiente que se utiliza para la compra opcional; a continuación se describe el flujo de datos de compra y propiedad.
 - **Tus partidas guardadas permanecen en tu dispositivo.** El progreso, los ajustes y el aspecto de
   tu trabajador se guardan localmente en el almacenamiento privado de la aplicación. Nunca los
   recibimos.
@@ -20,7 +19,7 @@ Scrap Yard Simulator («el juego») está creado por el desarrollador independie
   Google Play si el pase pertenece a tu cuenta de Google para desbloquear su contenido, también
   después de reinstalar el juego o en otro dispositivo con la misma cuenta.
 
-Al comprar o restaurar el pase, Google Play devuelve a la aplicación un token de compra y el estado de propiedad. El token se procesa en memoria para verificar y confirmar la compra; no se guarda en el dispositivo ni se envía a ningún servidor del desarrollador.
+Al comprar o restaurar el pase, la biblioteca Google Play Billing se comunica con Google Play y la aplicación recibe el ID del producto, el estado de compra y el token necesarios para determinar si el pase pertenece al usuario. La aplicación procesa el token en memoria y lo devuelve a Google Play en una solicitud de confirmación de compra. La aplicación no guarda el token ni lo envía a un servidor del desarrollador. Google Play procesa los datos de pago conforme a sus propias condiciones y política de privacidad.
 
 ## Información que el juego guarda en tu dispositivo
 
@@ -38,11 +37,7 @@ cuenta de Google.
 
 ## Acceso a la red
 
-El juego en sí no se conecta a internet: todo lo que necesita está dentro de la aplicación y tus
-partidas nunca salen de tu dispositivo. La lista de permisos sí muestra acceso a la red (INTERNET
-y ACCESS_NETWORK_STATE). Esos permisos los añade la biblioteca de facturación de Google Play, que
-el juego usa solo para el Pase de Propietario del Desguace opcional; la biblioteca de Google se
-comunica con Google Play conforme a la [Política de Privacidad de Google](https://policies.google.com/privacy).
+La jugabilidad y la gestión de partidas están diseñadas para funcionar sin conexión, y la aplicación no sube partidas guardadas a un servidor del desarrollador. La biblioteca Google Play Billing sí utiliza la red para obtener los detalles del producto, consultar la propiedad de la compra y confirmar compras del Pase de Propietario del Desguace opcional. Por eso, el manifiesto Android combinado incluye los permisos INTERNET y ACCESS_NETWORK_STATE a través de esa biblioteca. Las comunicaciones de facturación se realizan con Google Play conforme a la [Política de Privacidad de Google](https://policies.google.com/privacy).
 
 ## Permisos
 
@@ -52,15 +47,11 @@ comunica con Google Play conforme a la [Política de Privacidad de Google](https
 
 ## Menores
 
-El juego no está dirigido a menores de 13 años. No recopila deliberadamente información personal
-de nadie, incluidos los menores de 13 años, porque no recopila ninguna información personal.
+El juego no está dirigido a menores de 13 años. El desarrollador no opera cuentas ni recopila partidas guardadas mediante un servidor propio. Si un usuario realiza o restaura la compra opcional, Google Play procesa la información asociada a la compra y a su propiedad mediante su servicio de facturación, sujeto a las condiciones y la política de privacidad de Google.
 
 ## Eliminar tus datos
 
-No hay cuenta ni datos en ningún servidor que eliminar. Desinstalar el juego, o borrar su
-almacenamiento en los ajustes de Android, elimina todos sus datos de tu dispositivo (según tus
-ajustes de copia de seguridad). Empezar un «Nuevo desguace» en el juego borra esa ranura de
-guardado.
+No hay ninguna cuenta ni servidor del desarrollador que almacene partidas. Desinstalar el juego o borrar su almacenamiento en los ajustes de Android elimina los datos de la aplicación de tu dispositivo (según tus ajustes de copia de seguridad de Android). Google Play gestiona los registros de compra asociados a tu cuenta de Google conforme a sus propias políticas. Empezar un «Nuevo desguace» borra esa ranura de guardado.
 
 ## Compras, reembolsos y asistencia
 
