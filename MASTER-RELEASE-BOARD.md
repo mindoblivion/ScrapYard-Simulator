@@ -36,7 +36,7 @@ The linked GitHub account currently exposes seven game repositories in this rele
 
 **Repository:** `mindoblivion/ScrapYard-Simulator`  
 **Current main:** PR #64 merged; subsequent billing, release-workflow, privacy and release-board hardening commits are on main  
-**Latest completed standard CI:** [run 49043006302](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49043006302) passed all 358 web tests + Android Kotlin/JVM tests on current main. The latest Android release rehearsal [run 49042939051](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49042939051) passed the targeted Maven Central 429 retry path, web bundle, Android build/tests, disposable AAB/APK signing, R8 bridge retention, ELF 16 KB alignment and official `zipalign -c -P 16 -v 4`. It uploaded disposable APK artifact [16646001995](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49042939051/artifacts/16646001995), explicitly NOT FOR PLAY. Production AAB build/upload was skipped because the four owner signing secrets are absent.
+**Latest completed standard CI:** [run 49078126300](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126300) passed Android compile + web checks on source commit `53341184`; the follow-up docs-only CI run 49078525087 is running. Latest Android release rehearsal [run 49078126283](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283) passed web tests, debug APK/JVM tests, minified release APK, R8 JS bridge/Billing retention, signer verification and 16 KB alignment at v2.0 / versionCode 155. Rehearsal artifact [16661441466](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283/artifacts/16661441466), debug APK [16661356627](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283/artifacts/16661356627) and R8 mapping [16661271765](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283/artifacts/16661271765) are disposable-key only / NOT FOR PLAY. Production AAB build/upload was skipped because the four owner signing secrets are absent.
 
 Engineering:
 - [x] PR #64 deduplicating machine/vehicle components merged.
@@ -123,7 +123,7 @@ Play Console:
 - [x] Add environment-based production signing support, a fingerprint-verified manual Play candidate workflow, signing custody documentation and physical-device acceptance checklist.
 - [x] CI run 48989867388 passed after signing configuration and workflow changes.
 - [x] Add ephemeral CI upload key + AAB fingerprint verification so the conditional Gradle signing path is tested without production secrets.
-- [x] Latest current-main CI [run 49076251286](https://github.com/mindoblivion/USA-Commander/actions/runs/49076251286) passed on commit `da60f5b5`; CI-only artifact 16659693758 is disposable-key only / NOT FOR PLAY. Added dependency-free Node test coverage for nine save-migration/corruption-recovery cases and seven hull/repair-economy cases (armor multipliers, clamping, fallback hull, repair fee rounding/cap/invalid cash, and redeploy/regen timing). `npm test` is part of ordinary CI and the production upload gate. The save-only baseline run 49076251286 passed Android unit tests, release lint, debug/release APK+AAB packaging, Firebase absence, signer verification, 16 KB checks and the offline merged-manifest assertion. Expanded 16-case suite passed with the complete web/native Android release verification in run 49077560918. Remaining test debt: combat/mission-flow and native lifecycle instrumentation need dedicated coverage. Previous full gate run 49043039418 verified the same offline Android release gates.
+- [x] Latest current-main CI [run 49077560918](https://github.com/mindoblivion/USA-Commander/actions/runs/49077560918) passed the 16-case Node suite (nine save/migration + seven hull/repair), Android unit tests, release lint, debug/release APK+AAB, Firebase absence, signer verification, 16 KB and offline merged-manifest checks. CI artifact [16660494372](https://github.com/mindoblivion/USA-Commander/actions/runs/49077560918/artifacts/16660494372) is ephemeral-key only / NOT FOR PLAY. Device acceptance remains open; production signing and Play Console tasks are owner gates. Remaining test debt: combat/mission-flow and native lifecycle instrumentation need dedicated coverage.
 - [x] Harden production release workflow to verify both the AAB and release APK signatures match `USA_COMMANDER_UPLOAD_CERT_SHA256` before uploading the candidate artifact.
 - [ ] Manually dispatch `android-play-upload.yml` on `main` after the production upload key and `USA_COMMANDER_UPLOAD_CERT_SHA256` are configured; run 49012444456 was normal CI and does not exercise this manual-only upload workflow.
 - [ ] Build production-key AAB and verify signer.
@@ -141,7 +141,7 @@ Play Console:
 - [x] Automatic main-push release rehearsal 49013560903 passed: throwaway release AAB/APK built and signed; R8 mapping confirms MainActivity, SaveBridge and exportSave are preserved.
 - [x] Update release documentation to match the live validated suite.
 - [x] Expand push/PR CI to run the complete `test:all` suite.
-- [x] Latest current-main CI [run 49071674604](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49071674604) passed `test:all` + Playwright smoke; latest Android rehearsal [run 49071674546](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49071674546) passed full suites, disposable signing and R8 bridge guard. [VersionCode 149 QA APK](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49071674546/artifacts/16658706052) is NOT FOR PLAY.
+- [x] Latest current-main CI [run 49077778712](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49077778712) passed `test:all` + Playwright smoke after casket/raid reward integrity fixes. Android rehearsal [run 49077778701](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49077778701) passed full suites, debug APK, disposable-key release APK and R8 bridge guard at v1.1.0 / versionCode 156. [Rehearsal APK 16660881522](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49077778701/artifacts/16660881522) is NOT FOR PLAY; production signing, physical-device acceptance and Console tasks remain open.
 - [ ] Complete device acceptance: exploration, combat, quests, equipment, progression, saves and recovery.
 - [x] Verify store icon (512×512) and feature graphic (1024×500) are present and documented; the old discrepancy is stale.
 - [ ] Replace build-capture screenshots with genuine signed-build phone screenshots; produce production-key AAB and complete Console tasks.
@@ -150,7 +150,7 @@ Play Console:
 
 - [x] Reconcile the stale 2026-11-20 state snapshot with current main; the old release/colosseum-60d branch is absent from current branch refs, so main is the only active release source.
 - [x] Point Android device acceptance at authoritative `main`; document that the old release branch no longer exists.
-- [x] Confirm current environment gate run 48988775027 passed.
+- [x] Latest environment gate [run 49077854954](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49077854954) passed the full unit/surface suite and production build/startup asset check after fixing `.env.example` and `.gitignore` environment hygiene.
 - [x] Branch audit: the old release/colosseum-60d ref is absent; all finishing-* branches are fully behind main; `fix/colosseum-entry-flow` is 18 ahead / 55 behind but its Colosseum routing, door panel and test work are already represented in main; the city-camera branch is 4 ahead / 801 behind and its old scene implementation is superseded. No merge candidate remains.
 - [x] Reconciled the outdated October `SHIP.md` v1.0 scope with the owner-approved Nov 14 Colosseum-only reset; current launch target is the Android-first Colosseum career vertical slice. Racing expansion, broad city activities and other explicitly deferred systems are not release blockers. Existing prototypes are preserved (commit `334615ac`).
 - [x] Node24 action-upgrade run 49011007056 passed typecheck, Biome, unit/surface, collision, combat and production-build checks, including the new hardware-tier tests.
@@ -161,7 +161,7 @@ Play Console:
 - [ ] Reconcile Firebase Auth, user-initiated Google Drive backup, any diagnostics/Crashlytics flags and final dependencies against the live Data Safety declarations; the Drive file is created/read by the app, so confirm whether a user-initiated-transfer exception applies before selecting Shares = No. Owner must confirm final Play Console answers.
 - [x] Keep release scope to the playable Colosseum vertical slice; unbuilt roadmap features are not release blockers.
 - [x] Configure automatic throwaway-key Android release rehearsal on relevant `main` pushes; production secrets remain isolated to approved tag/manual release job. Initial auto-rehearsal 49013434679 exposed 11 stale workflow-structure assertions (tests still expected dispatch-only rehearsal); updated the trigger/security matrix and rerun 49013776882 is validating the new main-push path.
-- [ ] Confirm run 49013434679 passes, then complete physical-device acceptance on the target phone.
+- [ ] Complete physical-device acceptance on the target phone: the environment gate is green, but low-end performance, duel/save/lifecycle, orientation, background/resume and safe-area behavior still require hands-on verification.
 - [ ] Fix any controls, safe-area, lifecycle, save or performance defects.
 - [ ] Produce production-key AAB and complete store listing/declarations/assets/testing.
 
@@ -188,7 +188,7 @@ Play Console:
 - [x] Extend CI and production upload workflow to verify the release APK signer matches the ephemeral/owner upload certificate, in addition to the AAB.
 - [x] Fix APK verification tool lookup to use the Android SDK build-tools directory instead of assuming `apksigner` is on PATH.
 - [x] Add explicit digest diagnostics for AAB, APK and ephemeral key after run 49039414982 showed a fingerprint mismatch; the AAB digest matched, but the APK digest parser returned empty. Capturing combined output and parsing the certificate digest fixed the false failure.
-- [x] Follow-up Android CI run 49042835790 passed the AAB/APK ephemeral signer checks after the parser fix; this is still a CI-only key, not a production-signed candidate.
+- [x] Latest Android CI [run 49077299522](https://github.com/mindoblivion/Bloomline/actions/runs/49077299522) passed the Int.MIN_VALUE seed regression, unit tests, release lint, debug APK/release AAB, offline manifest, privacy-policy reachability, APK alignment and native 16 KB checks. Artifact [16660588969](https://github.com/mindoblivion/Bloomline/actions/runs/49077299522/artifacts/16660588969) is ephemeral-key only / NOT FOR PLAY.
 - [ ] Complete `LICENSES.md` provenance for all 7 OBJ models, both TTF fonts, biome images and launcher artwork; do not ship unverified assets.
 - [ ] Create/export Play store icon and feature graphic, then capture genuine phone screenshots from the signed build.
 - [ ] Validate gameplay loop, progression, saves, restore and accessibility.
@@ -198,7 +198,7 @@ Play Console:
 
 ### Priority 7 — Hero's Trials: Horde Survivor
 
-- [x] Verify main contains only a README; no source, assets, Android project, tests, CI or store package exists. Updated README with a recovery/rebuild plan and removed stale repo-name notes.
+- [x] Recovered the original Base44 React/Vite game source into dedicated branch `recovery/base44-source-export` and draft PR #1; exported 128 source/config files. Recovery CI [run 49077488545](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49077488545) passed dependency install, ESLint, eight save/progression tests and Vite production build after disabling Base44 analytics/editor/HMR/navigation hooks. No Android wrapper or standalone backend yet.
 - [ ] Recover/import the intended game source or explicitly re-scope the project.
 - [ ] Select Android architecture and establish a reproducible build.
 - [ ] Implement a complete playable loop, progression, content, save system, menus/tutorial and required assets.
@@ -226,12 +226,12 @@ These artifacts are available for fresh-install testing on physical Android devi
 
 | Game | Passing build | Device-QA artifact |
 |---|---|---|
-| Scrap Yard Simulator | [run 49072171138](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49072171138), versionName 2.0 / versionCode 136 | [Rehearsal APK — NOT FOR PLAY](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49072171138/artifacts/16658915685) |
-| ScrapRush | [run 49040810407](https://github.com/mindoblivion/ScrapRush/actions/runs/49040810407), v1.3.6 / vc23 | [Rehearsal APK + AAB](https://github.com/mindoblivion/ScrapRush/actions/runs/49040810407/artifacts/16644937971) |
-| USA Commander | [latest CI 49070681568](https://github.com/mindoblivion/USA-Commander/actions/runs/49070681568), commit `4d4bf19d`, version 1.0 / code 1 | [CI-only artifact — ephemeral key, NOT FOR PLAY](https://github.com/mindoblivion/USA-Commander/actions/runs/49070681568/artifacts/16656964874) |
-| Eldmere RPG | [latest Android rehearsal 49071674546](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49071674546), vc149 | [Rehearsal APK — ephemeral key, NOT FOR PLAY](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49071674546/artifacts/16658706052) |
-| Sand & Steel | [run 49040465599](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49040465599), commit `8b665d4c` | [Rehearsal APK + AAB](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49040465599/artifacts/16644674038) |
-| Bloomline | [run 49042835790](https://github.com/mindoblivion/Bloomline/actions/runs/49042835790), commit `53b9d72f`, version 1.0 / code 1 | [CI-only APK + AAB — ephemeral key, NOT FOR PLAY](https://github.com/mindoblivion/Bloomline/actions/runs/49042835790/artifacts/16646326316) |
+| Scrap Yard Simulator | [run 49078126283](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283), v2.0 / vc155 | [Rehearsal APK — NOT FOR PLAY](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283/artifacts/16661441466) |
+| ScrapRush | [run 49077168898](https://github.com/mindoblivion/ScrapRush/actions/runs/49077168898), v1.3.7 / vc24 | [Rehearsal APK — NOT FOR PLAY](https://github.com/mindoblivion/ScrapRush/actions/runs/49077168898/artifacts/16660354134) |
+| USA Commander | [run 49077560918](https://github.com/mindoblivion/USA-Commander/actions/runs/49077560918), version 1.0 / code 1 | [CI-only artifact — ephemeral key, NOT FOR PLAY](https://github.com/mindoblivion/USA-Commander/actions/runs/49077560918/artifacts/16660494372) |
+| Eldmere RPG | [Android rehearsal 49077778701](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49077778701), v1.1.0 / vc156 | [Rehearsal APK — ephemeral key, NOT FOR PLAY](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49077778701/artifacts/16660881522) |
+| Sand & Steel | [run 49075108191](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49075108191), Colosseum vertical slice | [Rehearsal AAB — NOT FOR PLAY](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49075108191/artifacts/16659791734) |
+| Bloomline | [run 49077299522](https://github.com/mindoblivion/Bloomline/actions/runs/49077299522), version 1.0 / code 1 | [CI-only APK + AAB — ephemeral key, NOT FOR PLAY](https://github.com/mindoblivion/Bloomline/actions/runs/49077299522/artifacts/16660588969) |
 
 For each artifact, follow that game's device-acceptance checklist and record the exact commit, version, device, results and defects. A successful rehearsal does not equal physical-device acceptance.
 
