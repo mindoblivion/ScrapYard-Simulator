@@ -19,3 +19,6 @@ debug.keystore
 web/node_modules
 web/dist
 *.tsbuildinfo
+*.jks
+*.keystore
+.vite/
