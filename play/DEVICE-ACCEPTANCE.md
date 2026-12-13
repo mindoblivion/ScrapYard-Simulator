@@ -4,7 +4,7 @@ Candidate: record the exact release artifact versionName/versionCode from the An
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
 
-Latest disposable release rehearsal passed: [GitHub Actions run 49073128070](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49073128070), commit `e9a522a0`, generated versionName `2.0` / versionCode `142`. [Download the rehearsal APK artifact](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49073128070/artifacts/16658752052) (`scrapyard-release-rehearsal-NOT-FOR-PLAY-142`). This is a minified release build for device QA only; it is signed with a disposable CI key and must never be uploaded to Play or used to update a production-key install. The production AAB step was skipped because the four owner signing secrets are not configured.
+Latest disposable release rehearsal passed: [GitHub Actions run 49074754948](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49074754948), versionName `2.0` / versionCode `147`. [Download the rehearsal APK artifact](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49074754948/artifacts/16659134913) (`scrapyard-release-rehearsal-NOT-FOR-PLAY-147`). This is a minified release build for device QA only; it is signed with a disposable CI key and must never be uploaded to Play or used to update a production-key install. The production AAB step was skipped because the four owner signing secrets are not configured.
 
 ## Install and identify the build
 
