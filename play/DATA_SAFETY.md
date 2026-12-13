@@ -32,15 +32,11 @@ Official guidance:
 - https://developer.android.com/privacy-and-security/declare-data-use#financial-info
 - https://support.google.com/googleplay/android-developer/answer/10787469
 
-**Privacy-policy consistency check:** the current EN/ES policy copies already disclose that Google Play returns a purchase token and ownership status, and that the token is processed in memory only. However, the short-form statements “We do not collect any personal data” and “the game itself does not connect to the internet” should be reconciled with the final Purchase history classification and the Billing Library's network traffic. If the final Data Safety answer declares Purchase history, revise those absolute statements to distinguish developer-operated storage/servers and payment credentials from Google Play purchase/ownership processing; update both languages and both hosted pages together.
+**Privacy-policy consistency check:** on December 13, 2026, the English and Spanish policy copies in this repository and both hosted HTML pages were revised to remove the inaccurate blanket “no personal data” and “no internet connection” claims. They now distinguish offline gameplay/local saves and the absence of a developer backend from Google Play Billing's product queries, purchase-state/token handling and acknowledgement traffic. Confirm the published GitHub Pages deployment has completed and that the Play Console Data Safety label matches the final binary before submission.
 
 This review is separate from the Play Console **Financial features** declaration: the app offers no banking, lending, investment, insurance, or other financial service; its fictional in-game economy and one-time digital unlock do not make it a financial-services app.
 
-If Play Console requires Purchase history to be declared, use **Financial info → Purchase history**
-with purpose **App functionality**; confirm whether it is collected/shared according to the actual
-Billing Library behavior. Do not claim user payment information (card/bank account), which the app never
-accesses. The app receives only the purchase token and owned state needed to unlock the pass, keeps no
-payment credentials and sends no purchase record to a developer server.
+**Recommended data-type selection:** Financial info → Purchase history; purpose **App functionality**. Mark collection based on the app's use of the Billing Library and purchase record/token flow. Do not claim user payment information (card/bank account), which the app never accesses. Keep the sharing toggle subject to owner confirmation of the user-initiated-action exception: purchase acknowledgement is part of a user-requested purchase/restore flow, while ownership queries also run automatically on app resume.
 
 ### Local saves, Android Auto Backup and Play Billing are separate data flows
 
@@ -48,7 +44,7 @@ payment credentials and sends no purchase record to a developer server.
 
 **Android Auto Backup:** the manifest allows Android backup and the default backup rules may include app-private DataStore data. Android's backup service can transfer eligible app data to the user's Google account/device-transfer destination under system and account settings. The developer does not receive those copies, but this is still a platform-managed off-device transfer. Keep the privacy-policy disclosure and verify whether the exact backup configuration needs a Data Safety declaration; do not assume it is an exemption without confirming the current Play guidance.
 
-**Google Play Billing:** this is not a local-only flow. `BillingManager.kt` queries owned purchases, receives the product ID, purchase state and purchase token, and sends the token to Google Play through `acknowledgePurchase`. The app does not persist the token and has no developer backend, but Google Play's Data Safety definition explicitly includes data transmitted off-device by SDKs, and its payment-service FAQ says to consider purchase history separately from card/bank credentials. Therefore, do not categorically describe all Billing traffic as an excluded platform exception. Keep **Financial info → Purchase history** pending until the owner verifies the final SDK behavior and Play Console's form. Do not declare user payment info: the app never accesses card/bank credentials.
+**Google Play Billing:** this is not a local-only flow. `BillingManager.kt` queries owned purchases, receives the product ID, purchase state and purchase token, and sends the token to Google Play through `acknowledgePurchase`. The app does not persist the token and has no developer backend. Google's Android data-use guide explicitly lists use of Play Billing as an indicator under Financial info; its form defines Purchase history as information about purchases or transactions. The recommended declaration is therefore **Financial info → Purchase history → App functionality**. Do not declare user payment info: the app never accesses card/bank credentials. Review the sharing exception and final release SDK behavior in Play Console.
 
 ## Related declarations elsewhere in App content
 
