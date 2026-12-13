@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 13, 2026. Latest standard CI [run 49078126300](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126300) passed Android compile + web checks. Latest Android release rehearsal [run 49078126283](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283) passed web tests, debug APK, minified disposable-key release APK, R8 bridge verification and 16 KB checks at main source commit `53341184`, versionName 2.0 / versionCode 155 (workflow run #55 uses run number + 100). Device-QA rehearsal artifact [16661441466](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283/artifacts/16661441466), debug APK [16661356627](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283/artifacts/16661356627), and R8 mapping [16661271765](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49078126283/artifacts/16661271765) are disposable-key / CI artifacts and NOT FOR PLAY; the production AAB was not produced because owner signing secrets are absent. Data Safety collection/encryption/deletion remain pending until Play Billing Purchase history and Android Auto Backup classifications are confirmed. CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Node24 CI passed in run 49010838246 (listing/assets validation, npm audit, 357 web tests, Vite build, Android Kotlin compilation and JVM tests). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
@@ -17,13 +17,11 @@ Status reviewed December 13, 2026. Latest standard CI [run 49078126300](https://
 2. Add GitHub secrets (repo → Settings → Secrets and variables → Actions):
    - `KEYSTORE_BASE64` = `base64 -w0 my-upload-key.jks`
    - `STORE_PASSWORD`, `KEY_PASSWORD`
-   - `UPLOAD_CERT_SHA256` = SHA-256 fingerprint for alias `upload`; obtain it with `keytool -list -v -keystore my-upload-key.jks -alias upload` and copy the `SHA256:` value. The workflow compares both the built AAB and release APK signer fingerprints to this value and refuses to upload an artifact if either differs.
+   - `UPLOAD_CERT_SHA256` = SHA-256 fingerprint for alias `upload`; obtain it with `keytool -list -v -keystore my-upload-key.jks -alias upload` and copy the `SHA256:` value. The workflow compares the built AAB signer to this value and refuses to upload an artifact if it differs.
 3. Run **Actions → Android release build → Run workflow**. Leave `version_code` **blank**
    (defaults to workflow run number + 100; check that it exceeds the last Play upload) or set it explicitly higher than
-   the last upload. `version_name` blank = `2.0` default from `gradle.properties`.
+   the last upload. `version_name` blank = `1.0.0` default.
    Download the `scrapyard-release-aab-*` artifact (production-signed AAB + release APK + R8 mapping; keep all three). Use the signed release APK for physical-device acceptance; upload only the AAB to Play.
-If an AAB already exists outside Actions, do not assume it is production-signed: verify its signer with `keytool -printcert -jarfile existing.aab` and compare the SHA-256 fingerprint with the owner-confirmed upload certificate; also confirm its package ID and versionCode exceed the Play Console values. A disposable CI/rehearsal AAB must never be uploaded.
-
 4. In Play Console, when you upload the first AAB, accept **Play App Signing** (Google keeps the app
    signing key; your key above is only the upload key). If the upload key is ever lost, request an
    upload-key reset in Play Console.
@@ -65,7 +63,7 @@ Billing Library — upload to the internal or closed track first):
 ## 8. Privacy policy URL ✅
 - Live at **https://mindoblivion.github.io/scrapyard-privacy/** and Spanish
   **https://mindoblivion.github.io/scrapyard-privacy/es/** (public repo `mindoblivion/scrapyard-privacy`,
-  GitHub Pages; latest deployment run 49042136902 passed on Dec 12, 2026 and both source pages were updated that day. Recheck the public URLs in a browser after deployment.). Paste the English
+  GitHub Pages, both verified HTTP 200 on Dec 11, 2026; last updated Dec 11, 2026). Paste the English
   URL into Play Console → App content → Privacy policy (Spanish listing may use the /es/ URL).
 - `play/PRIVACY_POLICY.md` + `play/PRIVACY_POLICY_ES.md` mirror the published pages and are bundled
   in-app (Settings → About, shown per selected language). If you edit one, update the other.
@@ -74,11 +72,11 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** standard CI [run 49073547775](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49073547775) passed web validation plus Android compile/JVM tests on current `main`. Android release rehearsal [run 49073547840](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49073547840) passed the minified release build, disposable signer verification, R8 JS bridge/Billing retention and 16 KB native alignment at versionName 2.0 / versionCode 142. Device-QA APK artifact [16658752052](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49073547840/artifacts/16658752052) is disposable-key only and **NOT FOR PLAY**; the production AAB was not produced because the four owner signing secrets are absent. The Data Safety worksheet now marks collection/encryption/deletion answers pending until Billing Purchase history and Android Auto Backup classification are resolved. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace production-signed device acceptance.
+**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258). The Play release workflow now produces a minified release APK + AAB and verifies both signers; it still requires the owner's four production signing secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
 
 
-- ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing also
-  merges INTERNET + ACCESS_NETWORK_STATE (disclosed in the privacy policy, unused by the game).
+- ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
+  merges in INTERNET + ACCESS_NETWORK_STATE (disclosed in the privacy policy, unused by the game).
 - ✅ Landscape game (`sensorLandscape`), edge-to-edge with safe-area insets.
 - ✅ Back button: closes the top sheet → pause → "Leave the yard?" confirm.
 - ✅ Autosave on background (onPause) and two rotating save copies per slot.
@@ -118,9 +116,10 @@ Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%
   longer sent to the WebView or shown to players. Restore Purchases in Settings → About now shows
   its result and disables while busy (previously silent there).
 - ✅ WebView navigation lock also checks the scheme (`https` + bundled-asset host only).
-- ✅ License ledger completed: title/badge/icon art rows, transitive ieee754 (BSD-3-Clause) and
-  tslib (0BSD), 2026-12-11 lockfile sweep (shipped: MIT/ISC/BSD/0BSD only; no NC/GPL/MPL shipped;
-  Blender GPL and dev deps are tool-only). In-app license list mirrors the shipped rows.
+- ✅ License ledger completed: title/badge/icon art rows, transitive ieee754 (BSD-3-Clause),
+  2026-12-12 lockfile sweep (174 packages; shipped 27× MIT + 1× ISC + 1× BSD-3-Clause; tslib no
+  longer in the tree; no NC/GPL/MPL shipped; Blender GPL and dev deps are tool-only). In-app
+  license list mirrors the shipped rows.
 - ✅ Privacy URL written out in both listings + data-safety doc (unchanged:
   https://mindoblivion.github.io/scrapyard-privacy/); Android-backup nuance documented in
   `DATA_SAFETY.md`. `play/PRIVACY_POLICY.md` itself was **not** edited, so it stays identical to the
