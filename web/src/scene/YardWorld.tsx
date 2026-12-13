@@ -34,6 +34,8 @@ import { VehicleCrusherStation } from './VehicleCrusherStation';
 import { IndustrialForklift } from './IndustrialForklift';
 import { FoundryStation } from './FoundryStation';
 import { YardProps } from './YardProps';
+import { KenneyProps } from './KenneyProps';
+import { Cc0Props } from './Cc0Props';
 import { YardZones } from './YardZones';
 import {
   FLOOR_STENCILS,
@@ -679,6 +681,10 @@ export function YardWorld() {
       <StaticBatch name="batch_props" rebuildKey={batchKey}>
         <YardProps />
       </StaticBatch>
+      {/* Kenney CC0 neighbourhood dressing, all outside the fence */}
+      <KenneyProps />
+      {/* KayKit + Quaternius CC0 dressing, all outside the fence */}
+      <Cc0Props />
       <YardFloorSigns />
       <InstancedYardAtmosphereProps />
       <ObjectiveBeacon />
