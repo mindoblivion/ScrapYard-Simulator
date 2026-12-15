@@ -44,7 +44,31 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import org.json.JSONObject
+
+private const val MAX_SAVE_IMPORT_BYTES = 8 * 1024 * 1024
+
+/** Read a user-selected save with a hard byte ceiling to avoid unbounded WebView-host memory use. */
+internal fun readUtf8Limited(input: InputStream, maxBytes: Int = MAX_SAVE_IMPORT_BYTES): String {
+  require(maxBytes > 0) { "maxBytes must be positive" }
+  val output = ByteArrayOutputStream(minOf(maxBytes, 8192))
+  val buffer = ByteArray(8192)
+  var total = 0
+  while (true) {
+    val count = input.read(buffer)
+    if (count < 0) break
+    if (count == 0) continue
+    if (count > maxBytes - total) {
+      throw IOException("Save file exceeds the " + maxBytes + "-byte import limit")
+    }
+    output.write(buffer, 0, count)
+    total += count
+  }
+  return output.toString(Charsets.UTF_8.name())
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -87,8 +111,8 @@ class MainActivity : ComponentActivity() {
         if (uri != null) {
           try {
             val content =
-                contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
-                  it.readText()
+                contentResolver.openInputStream(uri)?.use { input ->
+                  readUtf8Limited(input)
                 }
             if (content != null) {
               dispatchToWeb(
