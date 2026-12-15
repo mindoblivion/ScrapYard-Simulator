@@ -16,6 +16,9 @@ class IndustrialAudioEngine {
   private musicBus: GainNode | null = null;
   private ambientBus: GainNode | null = null;
   private musicStarted = false;
+  private musicTimer: number | null = null;
+  private musicScene: 'title' | 'gameplay' = 'gameplay';
+  private musicStep = 0;
   private suspendedByHost = false;
 
   setEnabled(enabled: boolean) {
@@ -74,6 +77,13 @@ class IndustrialAudioEngine {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => undefined);
   }
 
+  /** Select the distinct 16-bit title or gameplay arrangement. */
+  setMusicScene(scene: 'title' | 'gameplay') {
+    if (this.musicScene === scene) return;
+    this.musicScene = scene;
+    this.musicStep = 0;
+  }
+
   /**
    * Procedural yard ambience: a low, slowly breathing two-oscillator drone
    * under sparse, soft pentatonic plucks. Synthesised (no audio files), so the
@@ -109,26 +119,47 @@ class IndustrialAudioEngine {
     lfoGain.connect(droneGain.gain);
     lfo.start();
 
-    const scale = [220, 246.94, 293.66, 329.63, 392, 440];
-    let step = 0;
-    setInterval(() => {
+    // Original 16-bit-style junkyard soundtrack: square-wave lead,
+    // triangle bass and a different motif for title vs. active yard play.
+    // Notes are sequenced deterministically so each loop is recognizable.
+    const title = [392, 440, 523.25, 659.25, 587.33, 523.25, 440, 392,
+      329.63, 392, 440, 523.25, 440, 392, 329.63, 293.66];
+    const gameplay = [220, 293.66, 329.63, 392, 329.63, 293.66, 246.94, 220,
+      164.81, 220, 246.94, 293.66, 246.94, 220, 196, 164.81];
+    const timer = window.setInterval(() => {
       if (!this.ctx || !this.musicBus || this.suspendedByHost || !this.enabled) return;
-      step += 1;
-      if (step % 3 === 0) return; // breathing room
+      const notes = this.musicScene === 'title' ? title : gameplay;
+      const step = this.musicStep++ % notes.length;
       const now = this.ctx.currentTime;
-      const f = scale[Math.floor(Math.random() * scale.length)] / (Math.random() < 0.5 ? 2 : 1);
-      const o = this.ctx.createOscillator();
-      o.type = 'triangle';
-      o.frequency.value = f;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.06, now + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
-      o.connect(g);
-      g.connect(this.musicBus);
-      o.start(now);
-      o.stop(now + 2.5);
-    }, 2300);
+      const f = notes[step];
+      const lead = this.ctx.createOscillator();
+      lead.type = 'square';
+      lead.frequency.setValueAtTime(f, now);
+      const leadGain = this.ctx.createGain();
+      leadGain.gain.setValueAtTime(0.0001, now);
+      leadGain.gain.linearRampToValueAtTime(0.032, now + 0.012);
+      leadGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.27);
+      lead.connect(leadGain);
+      leadGain.connect(this.musicBus);
+      lead.start(now);
+      lead.stop(now + 0.29);
+
+      if (step % 2 === 0) {
+        const bass = this.ctx.createOscillator();
+        bass.type = 'triangle';
+        bass.frequency.setValueAtTime(f / 2, now);
+        const bassGain = this.ctx.createGain();
+        bassGain.gain.setValueAtTime(0.0001, now);
+        bassGain.gain.linearRampToValueAtTime(0.022, now + 0.015);
+        bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+        bass.connect(bassGain);
+        bassGain.connect(this.musicBus);
+        bass.start(now);
+        bass.stop(now + 0.34);
+      }
+    }, 300);
+    // Retain the timer handle for teardown/background lifecycle.
+    this.musicTimer = timer;
   }
 
   unlock() {
