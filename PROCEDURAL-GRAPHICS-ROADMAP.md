@@ -65,7 +65,7 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 - [x] Bounded Scrap Yard Simulator particle requests to the 64-instance pool and added regression tests.
 - [x] Bloomline moved blocking AudioTrack playback work off the CPU-bound default dispatcher.
 - [x] USA Commander bounds synthesized explosion and vehicle-ram gain for loud cinematic requests.
-- [x] Bloomline caps concurrent synthesized sound jobs at four voices and balances the voice counter when muted or disabled.
+- [x] Bloomline caps concurrent synthesized sound jobs at four voices, balances the voice counter when muted/disabled, and releases native AudioTrack resources on failure/interruption.
 - [ ] Verify/complete event wiring and performance for punchy sound and particle feedback in each game.
 - [x] Bloomline static biome banner replaced by a procedural Canvas renderer (Android CI pending).
 - [x] USA Commander pedestrian dressing now has deterministic per-theater variation (Android CI pending).
