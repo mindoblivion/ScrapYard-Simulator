@@ -49,7 +49,7 @@ import java.io.IOException
 import java.io.InputStream
 import org.json.JSONObject
 
-private const val MAX_SAVE_IMPORT_BYTES = 8 * 1024 * 1024
+private const val MAX_SAVE_IMPORT_BYTES = 4_000_000
 
 /** Read a user-selected save with a hard byte ceiling to avoid unbounded WebView-host memory use. */
 internal fun readUtf8Limited(input: InputStream, maxBytes: Int = MAX_SAVE_IMPORT_BYTES): String {
