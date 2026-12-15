@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,6 +88,23 @@ class ExampleRobolectricTest {
     val noPriceJson = org.json.JSONObject(BillingManager.stateJson("product", false, false, true, null))
     assertTrue(noPriceJson.has("price"))
     assertTrue(noPriceJson.isNull("price"))
+  }
+
+  @Test
+  fun `save import accepts bounded JSON and rejects oversized input`() {
+    val json = """{"cash":100,"items":[]}"""
+    assertEquals(
+        json,
+        readUtf8Limited(ByteArrayInputStream(json.toByteArray(Charsets.UTF_8)), json.toByteArray(Charsets.UTF_8).size),
+    )
+
+    var rejected = false
+    try {
+      readUtf8Limited(ByteArrayInputStream("12345".toByteArray(Charsets.UTF_8)), 4)
+    } catch (_: IOException) {
+      rejected = true
+    }
+    assertTrue("Oversized save imports must be rejected before unbounded allocation", rejected)
   }
 }
 
