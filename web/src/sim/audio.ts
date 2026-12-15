@@ -81,7 +81,8 @@ class IndustrialAudioEngine {
   setMusicScene(scene: 'title' | 'gameplay') {
     if (this.musicScene === scene) return;
     this.musicScene = scene;
-    this.musicStep = 0;
+    // Restart the phrase at its downbeat when changing between menu and yard.
+    if (this.musicTimer !== null) this.musicStep = 0;
   }
 
   /**
