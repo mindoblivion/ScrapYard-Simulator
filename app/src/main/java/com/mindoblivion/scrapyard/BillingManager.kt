@@ -257,6 +257,9 @@ class BillingManager(
       stateJson("state", owned, pending, client.isReady, if (client.isReady) price() else null)
 
   fun end() {
-    if (client.isReady) client.endConnection()
+    // endConnection also cancels an in-flight setup; checking isReady here
+    // leaks the client when the Activity is destroyed during initial connect.
+    connecting = false
+    client.endConnection()
   }
 }
