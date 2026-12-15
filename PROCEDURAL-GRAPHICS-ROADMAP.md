@@ -44,6 +44,20 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 | Bloomline | Procedural Android PCM synth for pickup, seat, bloom, spill, clog, level-clear, resonance and bounty; Compose canvas ambient particles/ripples. Bloom/chain now adds a short strike transient (commit `ebb4789`); blocking AudioTrack work runs on `Dispatchers.IO` (commit `3ae8940`); synthesized effects are capped at four concurrent voices and native AudioTrack resources are released in a `finally` path (commits `095ed94`, `3e8f906`, `af9c1c8`). | Strengthen high-value bloom/chain feedback with a short layered transient and expand token burst/ripple effects while keeping the calm organic tone. |
 | Hero's Trials | Recovered source includes `audioEngine.js`; hit/death/coin/boss/level-up cues and gameplay particle bursts are event-wired. Recovery branch commit `948b7ee` caps particle count at 700 and validates burst inputs. | Profile dense waves, consider reusing the bounded array to reduce per-frame filter allocation, verify mobile audio unlock/volume lifecycle and reconcile recovery branch before merge. |
 
+## Original 16-bit soundtrack implementation
+
+Each game must have a distinct looping title-screen theme and a separate in-game theme. Use original pulse/square-wave leads with supporting bass/percussion, keep music on a separate gain path, and default it well below combat/interaction SFX. Respect the game's existing mute/volume controls and mobile audio lifecycle.
+
+| Game | Title / gameplay music status | Mix and lifecycle notes |
+|---|---|---|
+| ScrapRush | Existing dedicated `music_title_theme.ogg` title track and five stage-aware battle loops; separate authored tracks are already selected for menu, combat and boss/storm states. | Existing mix uses a 0.5 music base versus full SFX gain and ducks music for boss/impact events. Listen-test the existing tracks to confirm their 16-bit/chiptune character; do not replace the game's established score without a quality comparison. |
+| Scrap Yard Simulator | Added deterministic square-lead/triangle-bass title and yard-play sequences; title screen selects title motif and starting a yard switches to gameplay motif. | Separate music bus remains below SFX; first pointer/key interaction unlocks browser audio. Verify pause/background and settings behavior on device. |
+| Sand & Steel | Looping title, city/training, arena and boss tracks now use original square-lead/triangle-bass 16-bit arrangements selected by track ID. | Music bus is capped at 18% of the configured music slider; mute/unmute now preserves that cap. Verify scene transitions and Android resume. |
+| Eldmere RPG | Added a distinct title melody and converted looping exploration/combat arrangements to square-lead/triangle-bass 16-bit sequencing; title starts after first gesture and realm entry selects gameplay music. | Separate music bus is capped at 18% of music volume, versus a stronger SFX bus. Verify title-to-realm transition and background resume. |
+| USA Commander | Added separate original 16-bit title and tactical gameplay motifs, switched by the title/deploy state. | Dedicated music gain is 0.055 while SFX remain on their own louder bus; title waits for a browser gesture. |
+| Bloomline | Added separate original title and gameplay pulse-wave/triangle-bass themes, switched by navigation route. | Synthesized music amplitude is deliberately low relative to bloom/impact SFX; sound settings stop music when sound is disabled. Verify Android route/lifecycle transitions. |
+| Hero's Trials | Recovery branch now has distinct 16-bit title and horde-combat patterns, with a separate boss motif retained; MainMenu and Game mount select menu/battle themes. | Music gain is limited to 22% of the music slider; settings/mute updates apply to the music bus. Recovery branch is not yet merged to main. |
+
 ## Cross-game acceptance gates
 
 - Deterministic seed produces the same map, placement and visual variation.
