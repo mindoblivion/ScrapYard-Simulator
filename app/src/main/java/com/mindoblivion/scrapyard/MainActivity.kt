@@ -43,6 +43,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
@@ -397,6 +398,17 @@ private fun ScrapYardWebHost(
                       view: WebView?,
                       request: WebResourceRequest,
                   ): WebResourceResponse? {
+                    if (request.url.host == "appassets.androidplatform.net" &&
+                        request.url.path == "/favicon.ico") {
+                      return WebResourceResponse(
+                          "image/x-icon",
+                          null,
+                          204,
+                          "No Content",
+                          emptyMap(),
+                          ByteArrayInputStream(ByteArray(0)),
+                      )
+                    }
                     return assetLoader.shouldInterceptRequest(request.url)
                   }
 

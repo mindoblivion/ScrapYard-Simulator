@@ -29,6 +29,15 @@ class ExampleRobolectricTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("web/index.html").bufferedReader().use { it.readText() }
     assertTrue(html.contains("Scrap Yard Simulator"))
+    assertFalse("Android bundle deletes icon-512.png so HTML must not request it", html.contains("icon-512.png"))
+
+    val assetRefs = Regex("""(?:src|href)="\./([^"]+)"""").findAll(html).map { it.groupValues[1] }.toList()
+    assertTrue("index.html should reference bundled assets", assetRefs.isNotEmpty())
+    for (relPath in assetRefs) {
+      context.assets.open("web/$relPath").use { stream ->
+        assertTrue("Expected non-empty asset web/$relPath", stream.available() > 0)
+      }
+    }
   }
 
   @Test
