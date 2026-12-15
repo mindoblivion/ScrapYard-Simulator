@@ -41,7 +41,7 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 | Sand & Steel | Procedural Web Audio crowd/weapon effects; pooled 128-particle Three.js impact system with spark/sand/crit recipes wired to duel events. | Tune shield clang, glancing hit, heavy wound and boss impact layers; verify volume/crowd ducking and reduced-motion behavior. |
 | Eldmere RPG | Procedural Web Audio attack/hit/spell sounds; Canvas FX module has cached lighting, water sparkles and deterministic ambient detail. Combat hit now adds a cached filtered-noise transient to the existing tonal impact (commit `2367244`). | Add/verify distinct parry, critical, armor, loot and spell particle bursts; ensure reduced motion and background audio lifecycle remain respected. |
 | USA Commander | Procedural Web Audio explosions, jet flyby, loot, radio, ram, hull alarm and victory cues. | Add/verify localized impact/debris/smoke particle feedback and per-unit hit/confirmation cues; existing sound synthesis already covers several punchy events. |
-| Bloomline | Procedural Android PCM synth for pickup, seat, bloom, spill, clog, level-clear, resonance and bounty; Compose canvas ambient particles/ripples. Bloom/chain now adds a short strike transient (commit `ebb4789`). | Strengthen high-value bloom/chain feedback with a short layered transient and expand token burst/ripple effects while keeping the calm organic tone. |
+| Bloomline | Procedural Android PCM synth for pickup, seat, bloom, spill, clog, level-clear, resonance and bounty; Compose canvas ambient particles/ripples. Bloom/chain now adds a short strike transient (commit `ebb4789`); blocking AudioTrack synthesis/playback is moved to `Dispatchers.IO` so it does not occupy the CPU-bound default dispatcher (commit `3ae8940`). | Strengthen high-value bloom/chain feedback with a short layered transient and expand token burst/ripple effects while keeping the calm organic tone. |
 | Hero's Trials | Recovered source inventory includes `audioEngine.js`; character/enemy/map rendering is code-defined. | Inspect actual event wiring, generated sound recipes, particle pools and mobile browser unlock/volume lifecycle after recovery branch is reconciled. |
 
 ## Cross-game acceptance gates
@@ -63,6 +63,7 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 - [x] Eldmere combat hit now layers a cached filtered-noise transient over its existing tonal impact (commit `2367244`).
 - [x] Verified Scrap Yard Simulator's machine clanks, stripper/baler sparks, forklift brake dust and sale confetti are gameplay-event driven.
 - [x] Bounded Scrap Yard Simulator particle requests to the 64-instance pool and added regression tests.
+- [x] Bloomline moved blocking AudioTrack playback work off the CPU-bound default dispatcher.
 - [ ] Verify/complete event wiring and performance for punchy sound and particle feedback in each game.
 - [x] Bloomline static biome banner replaced by a procedural Canvas renderer (Android CI pending).
 - [x] USA Commander pedestrian dressing now has deterministic per-theater variation (Android CI pending).
