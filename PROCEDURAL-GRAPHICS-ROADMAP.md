@@ -42,7 +42,7 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 | Eldmere RPG | Procedural Web Audio attack/hit/spell sounds; Canvas FX module has cached lighting, water sparkles and deterministic ambient detail. Combat hit now adds a cached filtered-noise transient to the existing tonal impact (commit `2367244`). | Add/verify distinct parry, critical, armor, loot and spell particle bursts; ensure reduced motion and background audio lifecycle remain respected. |
 | USA Commander | Procedural Web Audio explosions, jet flyby, loot, radio, ram, hull alarm and victory cues; confirmed tactical scene calls explosions at combat events and loot/radio cues at pickup/engagement events. | Explosion synthesis now sanitizes intensity, bounds duration and caps noise/sub-bass peak gain (commit `48467b1`); vehicle ram impacts also sanitize intensity and cap peak gain (commit `14f3011`). Add/verify localized impact/debris/smoke particle feedback and per-unit hit/confirmation cues. |
 | Bloomline | Procedural Android PCM synth for pickup, seat, bloom, spill, clog, level-clear, resonance and bounty; Compose canvas ambient particles/ripples. Bloom/chain now adds a short strike transient (commit `ebb4789`); blocking AudioTrack synthesis/playback is moved to `Dispatchers.IO` so it does not occupy the CPU-bound default dispatcher (commit `3ae8940`). | Strengthen high-value bloom/chain feedback with a short layered transient and expand token burst/ripple effects while keeping the calm organic tone. |
-| Hero's Trials | Recovered source inventory includes `audioEngine.js`; character/enemy/map rendering is code-defined. | Inspect actual event wiring, generated sound recipes, particle pools and mobile browser unlock/volume lifecycle after recovery branch is reconciled. |
+| Hero's Trials | Recovered source includes `audioEngine.js`; hit/death/coin/boss/level-up cues and gameplay particle bursts are event-wired. Recovery branch commit `948b7ee` caps particle count at 700 and validates burst inputs. | Profile dense waves, consider reusing the bounded array to reduce per-frame filter allocation, verify mobile audio unlock/volume lifecycle and reconcile recovery branch before merge. |
 
 ## Cross-game acceptance gates
 
@@ -66,6 +66,7 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 - [x] Bloomline moved blocking AudioTrack playback work off the CPU-bound default dispatcher.
 - [x] USA Commander bounds synthesized explosion and vehicle-ram gain for loud cinematic requests.
 - [x] Bloomline caps concurrent synthesized sound jobs at four voices, balances the voice counter when muted/disabled, and releases native AudioTrack resources on failure/interruption.
+- [x] Hero's Trials recovery branch now caps horde particles at 700 and sanitizes burst inputs (`948b7ee`).
 - [ ] Verify/complete event wiring and performance for punchy sound and particle feedback in each game.
 - [x] Bloomline static biome banner replaced by a procedural Canvas renderer (Android CI pending).
 - [x] USA Commander pedestrian dressing now has deterministic per-theater variation (Android CI pending).
