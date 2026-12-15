@@ -32,8 +32,8 @@ Without the secrets the workflow builds a **debug APK** and a minified **release
 `versionCode` comes from the workflow input (default: workflow run number + 100) or `-PVERSION_CODE=`. The default increases with workflow runs but is not guaranteed to exceed a previously uploaded manually chosen code. Before each Play upload, check the current Play Console version code and set `version_code` explicitly to a higher value if needed.
 
 ## 4. Target API ✅
-`targetSdk = 36` (Android 16), `compileSdk 36.1`, `minSdk 24`. Play requires new apps/updates to target
-API 35+ from Aug 31, 2025, and API 36 is expected to be required from Aug 31, 2026 — already met.
+`targetSdk = 36` (Android 16), `compileSdk 36.1`, `minSdk 24`. Google Play requires new apps and updates to target
+API 36 from Aug 31, 2026; this project already meets the current requirement.
 Play Billing Library is pinned to **9.2.1** in `gradle/libs.versions.toml`.
 
 ## 5. Create the app in Play Console 🧑
