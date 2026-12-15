@@ -37,7 +37,7 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 | Game | Existing foundation found | Next improvement / verification |
 |---|---|---|
 | ScrapRush | LibGDX SFX map, music layers, damage numbers, FX model/line arrays and a pooled particle class. | Verify every resolved hit/crit/pickup/boss event has distinct audible/visual feedback; improve box-fallback impact readability and check rapid-hit voice limits. |
-| Scrap Yard Simulator | Web Audio synthesis with separate SFX/music/ambient buses and settings; 64-slot instanced particle pool for sparks, embers, dust and cash. | Add richer machine-specific clanks/ratchets/air releases and impact feedback; particle queue and pool are bounded, but verify quality scaling and high-rate bursts. |
+| Scrap Yard Simulator | Web Audio synthesis with separate SFX/music/ambient buses and settings; 64-slot instanced particle pool for sparks, embers, dust and cash. Confirmed machine clanks, wire-stripper/baler sparks, forklift braking dust and cash-sale confetti are connected to gameplay events. | Particle event producer now clamps each burst to the 64-slot renderer capacity, rejects empty/non-finite counts and sanitizes non-finite origins (commit `d32e307`). Added Vitest coverage for burst caps, invalid inputs and queue overflow (commit `7db9326`). Next: richer machine-specific clanks/ratchets/air releases and low-end profiling. |
 | Sand & Steel | Procedural Web Audio crowd/weapon effects; pooled 128-particle Three.js impact system with spark/sand/crit recipes wired to duel events. | Tune shield clang, glancing hit, heavy wound and boss impact layers; verify volume/crowd ducking and reduced-motion behavior. |
 | Eldmere RPG | Procedural Web Audio attack/hit/spell sounds; Canvas FX module has cached lighting, water sparkles and deterministic ambient detail. Combat hit now adds a cached filtered-noise transient to the existing tonal impact (commit `2367244`). | Add/verify distinct parry, critical, armor, loot and spell particle bursts; ensure reduced motion and background audio lifecycle remain respected. |
 | USA Commander | Procedural Web Audio explosions, jet flyby, loot, radio, ram, hull alarm and victory cues. | Add/verify localized impact/debris/smoke particle feedback and per-unit hit/confirmation cues; existing sound synthesis already covers several punchy events. |
@@ -61,6 +61,8 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 - [ ] Procedural implementation and visual acceptance still need to be completed game by game.
 - [x] Sound/particle standards committed to all seven repositories.
 - [x] Eldmere combat hit now layers a cached filtered-noise transient over its existing tonal impact (commit `2367244`).
+- [x] Verified Scrap Yard Simulator's machine clanks, stripper/baler sparks, forklift brake dust and sale confetti are gameplay-event driven.
+- [x] Bounded Scrap Yard Simulator particle requests to the 64-instance pool and added regression tests.
 - [ ] Verify/complete event wiring and performance for punchy sound and particle feedback in each game.
 - [x] Bloomline static biome banner replaced by a procedural Canvas renderer (Android CI pending).
 - [x] USA Commander pedestrian dressing now has deterministic per-theater variation (Android CI pending).
