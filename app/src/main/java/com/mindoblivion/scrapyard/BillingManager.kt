@@ -214,6 +214,7 @@ class BillingManager(
   }
 
   override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
+    if (ended) return
     when (result.responseCode) {
       BillingClient.BillingResponseCode.OK -> {
         purchaseUpdateGeneration += 1
