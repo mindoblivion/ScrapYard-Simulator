@@ -30,6 +30,21 @@ export function TitleScreen() {
   const t = useT();
 
   useEffect(() => {
+    audioEngine.setMusicScene('title');
+    const unlockTitle = () => {
+      audioEngine.unlock();
+      window.removeEventListener('pointerdown', unlockTitle);
+      window.removeEventListener('keydown', unlockTitle);
+    };
+    window.addEventListener('pointerdown', unlockTitle, { once: true });
+    window.addEventListener('keydown', unlockTitle, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockTitle);
+      window.removeEventListener('keydown', unlockTitle);
+    };
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     void Promise.all([readSaveSlotSummary(1), readSaveSlotSummary(2)])
       .then((r) => {
@@ -53,6 +68,7 @@ export function TitleScreen() {
   const go = async (slot: SaveSlot, fresh: boolean) => {
     if (busy) return;
     audioEngine.unlock();
+    audioEngine.setMusicScene('gameplay');
     setBusy(true);
     try {
       const ok = await startFromTitle(slot, fresh);
