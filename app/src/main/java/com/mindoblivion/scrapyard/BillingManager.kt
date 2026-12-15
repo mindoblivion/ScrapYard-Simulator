@@ -107,7 +107,6 @@ class BillingManager(
           override fun onBillingSetupFinished(result: BillingResult) {
             if (ended) {
               connecting = false
-              client.endConnection()
               return
             }
             connecting = false
