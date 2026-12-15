@@ -82,6 +82,7 @@ class BillingManager(
   @Volatile private var owned = false
   @Volatile private var pending = false
   @Volatile private var connecting = false
+  @Volatile private var ended = false
   // Prevent an older restore query from revoking a purchase confirmed while it was in flight.
   @Volatile private var purchaseUpdateGeneration = 0L
 
@@ -94,6 +95,7 @@ class BillingManager(
   }
 
   fun start() {
+    if (ended) return
     if (client.isReady) {
       refresh()
       return
@@ -103,6 +105,11 @@ class BillingManager(
     client.startConnection(
         object : BillingClientStateListener {
           override fun onBillingSetupFinished(result: BillingResult) {
+            if (ended) {
+              connecting = false
+              client.endConnection()
+              return
+            }
             connecting = false
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
               queryProduct()
@@ -114,7 +121,7 @@ class BillingManager(
 
           override fun onBillingServiceDisconnected() {
             connecting = false
-            report("unavailable")
+            if (!ended) report("unavailable")
             // enableAutoServiceReconnection() reconnects on the next call.
           }
         }
@@ -123,6 +130,7 @@ class BillingManager(
 
   /** Re-query product + owned purchases (called on resume and on "Restore"). */
   fun refresh(event: String = "restore") {
+    if (ended) return
     if (!client.isReady) {
       start()
       return
@@ -146,6 +154,7 @@ class BillingManager(
             )
             .build()
     client.queryProductDetailsAsync(params) { result, detailsResult ->
+      if (ended) return@queryProductDetailsAsync
       if (result.responseCode == BillingClient.BillingResponseCode.OK) {
         passDetails =
             detailsResult.productDetailsList.firstOrNull { it.productId == PASS_PRODUCT_ID }
@@ -162,6 +171,7 @@ class BillingManager(
     val params =
         QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
     client.queryPurchasesAsync(params) { result, purchases ->
+      if (ended) return@queryPurchasesAsync
       if (!shouldApplyOwnedQuery(generationAtStart, purchaseUpdateGeneration)) {
         // A purchase callback arrived after this query started. Its empty result
         // is no longer authoritative; query again against the newer Play state.
@@ -175,6 +185,7 @@ class BillingManager(
   }
 
   fun launchPurchase(activity: Activity) {
+    if (ended) return
     val details = passDetails
     // Price gate: never launch Play's flow before Play returned the real
     // localized price the player was shown.
@@ -246,6 +257,7 @@ class BillingManager(
   private fun acknowledge(p: Purchase) {
     val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()
     client.acknowledgePurchase(params) { result ->
+      if (ended) return@acknowledgePurchase
       if (result.responseCode != BillingClient.BillingResponseCode.OK) {
         // Will be retried on the next resume / restore query (still unacknowledged).
         report("ack_error")
@@ -259,6 +271,7 @@ class BillingManager(
   fun end() {
     // endConnection also cancels an in-flight setup; checking isReady here
     // leaks the client when the Activity is destroyed during initial connect.
+    ended = true
     connecting = false
     client.endConnection()
   }
