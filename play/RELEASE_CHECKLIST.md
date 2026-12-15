@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 12, 2026. The main branch includes PR #64 (machine/vehicle component deduplication); latest Node24 CI passed in run 49010838246 (listing/assets validation, npm audit, 357 web tests, Vite build, Android Kotlin compilation and JVM tests). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 15, 2026. Main now includes the billing restore-query generation guard, idempotent BillingClient teardown, suppression of post-destroy callbacks, and a 4 MB bounded UTF-8 save-import reader. Latest web + Android compile/JVM test gate passed in run 49652712101; latest Android release rehearsal passed in run 49652712132 at versionName 2.0 / versionCode 186 (disposable key only). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
@@ -72,7 +72,7 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49012285258](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49012285258). The Play release workflow now produces a minified release APK + AAB and verifies both signers; it still requires the owner's four production signing secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
+**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49652712101](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49652712101). The disposable-key Android release rehearsal passed in [run 49652712132](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49652712132), versionCode 186. The Play release workflow produces a minified release rehearsal APK when production signing secrets are absent; a production-signed AAB still requires the owner's four upload-key secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
 
 
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
@@ -127,3 +127,9 @@ Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%
 - 🧑 Still Walter/Console: create+activate `yard_owner_pass` at USD 4.99, license testers, and the
   §6 buy/restore/refund/pending device tests (add: airplane-mode open of the pass card shows
   "price unavailable" with Buy disabled; Restore from Settings → About shows its result).
+
+
+## 13. Upcoming Play technical-quality requirements (Feb 15, 2027)
+- 🧑 After publishing, monitor Android vitals' rolling 7-day P90 memory metrics (Anonymous RSS + Swap and bitmap memory) across supported RAM tiers. No production vitals data exists before release.
+- ✅ Current CI release APK DEX payload is approximately 1.53 MB, well below the 50 MB DEX threshold that triggers the 25% obfuscation/optimization/shrinking metrics for games. Recheck the production-signed AAB in Play Console App Bundle Explorer before upload.
+- 🧑 Physical-device profiling on the Galaxy S24 and the declared low-end device floor remains required; record peak memory, background bitmap retention, thermal state and frame pacing in `DEVICE-ACCEPTANCE.md`.
