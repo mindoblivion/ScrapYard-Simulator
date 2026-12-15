@@ -40,6 +40,10 @@ class BillingManager(
   companion object {
     const val PASS_PRODUCT_ID = "yard_owner_pass"
 
+    /** Discard owned-purchase query results made stale by a newer purchase callback. */
+    internal fun shouldApplyOwnedQuery(queryGeneration: Long, currentGeneration: Long): Boolean =
+        queryGeneration == currentGeneration
+
     /** Pure mapping used by the bridge and unit tests. */
     fun stateJson(
         event: String,
@@ -78,6 +82,8 @@ class BillingManager(
   @Volatile private var owned = false
   @Volatile private var pending = false
   @Volatile private var connecting = false
+  // Prevent an older restore query from revoking a purchase confirmed while it was in flight.
+  @Volatile private var purchaseUpdateGeneration = 0L
 
   private fun price(): String? = passDetails?.oneTimePurchaseOfferDetails?.formattedPrice
 
@@ -152,10 +158,15 @@ class BillingManager(
   }
 
   private fun queryOwned(event: String) {
+    val generationAtStart = purchaseUpdateGeneration
     val params =
         QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
     client.queryPurchasesAsync(params) { result, purchases ->
-      if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+      if (!shouldApplyOwnedQuery(generationAtStart, purchaseUpdateGeneration)) {
+        // A purchase callback arrived after this query started. Its empty result
+        // is no longer authoritative; query again against the newer Play state.
+        queryOwned(event)
+      } else if (result.responseCode == BillingClient.BillingResponseCode.OK) {
         applyPurchases(purchases, event, authoritative = true)
       } else {
         report("restore_error")
@@ -194,10 +205,15 @@ class BillingManager(
 
   override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
     when (result.responseCode) {
-      BillingClient.BillingResponseCode.OK ->
-          applyPurchases(purchases ?: emptyList(), "purchase", authoritative = false)
+      BillingClient.BillingResponseCode.OK -> {
+        purchaseUpdateGeneration += 1
+        applyPurchases(purchases ?: emptyList(), "purchase", authoritative = false)
+      }
       BillingClient.BillingResponseCode.USER_CANCELED -> report("cancelled")
-      BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> queryOwned("restore")
+      BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+        purchaseUpdateGeneration += 1
+        queryOwned("restore")
+      }
       else -> report("purchase_error")
     }
   }
