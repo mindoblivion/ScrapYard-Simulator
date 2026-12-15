@@ -89,6 +89,7 @@ class BillingManager(
   private fun price(): String? = passDetails?.oneTimePurchaseOfferDetails?.formattedPrice
 
   private fun report(event: String, message: String? = null, authoritative: Boolean = false) {
+    if (ended) return
     val ready = client.isReady
     // Never leave a stale price enabled after the Play billing connection drops.
     emit(stateJson(event, owned, pending, ready, if (ready) price() else null, message, authoritative))
