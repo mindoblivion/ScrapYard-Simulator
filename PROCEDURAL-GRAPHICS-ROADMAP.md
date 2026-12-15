@@ -32,6 +32,18 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 5. **Scrap Yard Simulator and Sand & Steel:** expand existing procedural systems rather than rewrite them; profile instancing, material complexity and low-end device frame time.
 6. **Hero's Trials:** first complete source recovery/Base44 separation, then verify and harden its existing procedural renderer before adding more content.
 
+## Sound and particle audit
+
+| Game | Existing foundation found | Next improvement / verification |
+|---|---|---|
+| ScrapRush | LibGDX SFX map, music layers, damage numbers, FX model/line arrays and a pooled particle class. | Verify every resolved hit/crit/pickup/boss event has distinct audible/visual feedback; improve box-fallback impact readability and check rapid-hit voice limits. |
+| Scrap Yard Simulator | Web Audio synthesis with separate SFX/music/ambient buses and settings; 64-slot instanced particle pool for sparks, embers, dust and cash. | Add richer machine-specific clanks/ratchets/air releases and impact feedback; particle queue and pool are bounded, but verify quality scaling and high-rate bursts. |
+| Sand & Steel | Procedural Web Audio crowd/weapon effects; pooled 128-particle Three.js impact system with spark/sand/crit recipes wired to duel events. | Tune shield clang, glancing hit, heavy wound and boss impact layers; verify volume/crowd ducking and reduced-motion behavior. |
+| Eldmere RPG | Procedural Web Audio attack/hit/spell sounds; Canvas FX module has cached lighting, water sparkles and deterministic ambient detail. Combat hit now adds a cached filtered-noise transient to the existing tonal impact (commit `2367244`). | Add/verify distinct parry, critical, armor, loot and spell particle bursts; ensure reduced motion and background audio lifecycle remain respected. |
+| USA Commander | Procedural Web Audio explosions, jet flyby, loot, radio, ram, hull alarm and victory cues. | Add/verify localized impact/debris/smoke particle feedback and per-unit hit/confirmation cues; existing sound synthesis already covers several punchy events. |
+| Bloomline | Procedural Android PCM synth for pickup, seat, bloom, spill, clog, level-clear, resonance and bounty; Compose canvas ambient particles/ripples. | Strengthen high-value bloom/chain feedback with a short layered transient and expand token burst/ripple effects while keeping the calm organic tone. |
+| Hero's Trials | Recovered source inventory includes `audioEngine.js`; character/enemy/map rendering is code-defined. | Inspect actual event wiring, generated sound recipes, particle pools and mobile browser unlock/volume lifecycle after recovery branch is reconciled. |
+
 ## Cross-game acceptance gates
 
 - Deterministic seed produces the same map, placement and visual variation.
@@ -47,6 +59,9 @@ Keep authored assets when they provide meaningful identity or fidelity: signatur
 - [x] Standard committed to all seven game repositories.
 - [x] Initial source evidence gathered for each repository.
 - [ ] Procedural implementation and visual acceptance still need to be completed game by game.
+- [x] Sound/particle standards committed to all seven repositories.
+- [x] Eldmere combat hit now layers a cached filtered-noise transient over its existing tonal impact (commit `2367244`).
+- [ ] Verify/complete event wiring and performance for punchy sound and particle feedback in each game.
 - [x] Bloomline static biome banner replaced by a procedural Canvas renderer (Android CI pending).
 - [x] USA Commander pedestrian dressing now has deterministic per-theater variation (Android CI pending).
 - [ ] Do not label a game “fully procedural” until its core scenes pass the acceptance gates above.
