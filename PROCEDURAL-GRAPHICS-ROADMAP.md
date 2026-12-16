@@ -167,3 +167,10 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 - Removed an unused legacy canvas ground-texture helper that generated texture speckles with unseeded `Math.random()`. It had no call sites; active procedural ground/terrain and vegetation are built from the seeded map pipeline. Commit `04e4fa9d37048e59ef62b05bb10bac5b75424ff9`.
 - Removed the orphaned, unrouted MFA page whose auth helper imports had already been deleted. Commit `93af11ce6228559a78cd250fceece9993ade844a`.
 - Latest source CI [49720979718](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979718) and Android rehearsal [49720979714](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979714) are running on latest SHA `04e4fa9d37048e59ef62b05bb10bac5b75424ff9`. Visual and collision parity still require hands-on device testing.
+
+
+## Hero's Trials latest procedural validation and gameplay integration test — Dec 16, 2026
+
+- Source CI [49720979718](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979718) passed for SHA `04e4fa9d37048e59ef62b05bb10bac5b75424ff9`, including lint, existing local save/progression/map tests and Vite production build. The final unmounted MFA screen and unused unseeded ground texture helper were removed before this pass.
+- Added an offline progression integration test at `base44-source/scripts/offlineGameplayIntegration.test.js`: simulated run stats/history, gold rewards, quest perk unlock, character purchase, app reload, and duplicate-claim/purchase idempotency. Commit `8c004a3c10c7a3c08e5b183a47cb88e1a8cf5265`.
+- New source CI [49721181843](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721181843) and Android rehearsal [49721181829](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721181829) are queued/pending for that test commit. The preceding Android rehearsal [49720979714](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979714) is still in progress on the cleanup SHA.
