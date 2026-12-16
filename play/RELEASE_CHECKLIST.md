@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 15, 2026. Main now includes the billing restore-query generation guard, idempotent BillingClient teardown, suppression of post-destroy callbacks, and a 4 MB bounded UTF-8 save-import reader. Latest web + Android compile/JVM test gate passed in run 49652712101; latest Android release rehearsal passed in run 49652712132 at versionName 2.0 / versionCode 186 (disposable key only). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 16, 2026. Main includes the billing restore-query generation guard, idempotent BillingClient teardown, suppression of post-destroy callbacks, a 4 MB bounded UTF-8 save-import reader, and bounded particle-event queues with invalid-event preservation. Latest combined web + Android compile/JVM test and release rehearsal passed in run 49691405528 at versionName 2.0 / versionCode 193 (disposable key only). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
