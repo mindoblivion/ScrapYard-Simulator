@@ -576,3 +576,11 @@ Use this section as the latest status where earlier dated entries conflict:
 ## Hero's Trials CI result correction — Dec 16, 2026
 
 Recovery branch validation [49699621948](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49699621948) completed successfully at `0c58cd95ae3222a2df12ce22f25e8e98934eedef`. All workflow steps passed: dependency install, ESLint, local save/progression tests (including seeded map determinism and variation, reset/backup recovery and progression coverage), and production Vite build. This is a recovered web-source validation only; no Android packaging, full playthrough, physical-device acceptance, production signing or Play Console approval is implied. The source branch remains `recovery/base44-source-export` and has not been merged to main.
+
+
+## Hero's Trials quest claims and procedural CI — Dec 16, 2026
+
+- Recovery source [49700040305](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49700040305) passed all steps at `ec1605537dcf`: dependency installation, ESLint, local save/progression tests and production Vite build.
+- Added one-time gold reward claims for completed General, Weapon, Tome and Challenge quests, duplicate-claim protection, and persistence for title/character unlock data. Other legacy perk/cosmetic reward labels are stored but their actual in-game effects remain open.
+- Also included the deterministic seeded map variation/shuffle fix and pass-and-play progression persistence fix from the prior passing source run [49699621948](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49699621948).
+- Hero's Trials remains unmerged on `recovery/base44-source-export`; the successful checks cover the web source only. Android packaging, complete gameplay validation, physical device acceptance, production signing and Play Console work remain outstanding.
