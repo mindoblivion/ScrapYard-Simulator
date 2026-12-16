@@ -1,6 +1,6 @@
 # Scrap Yard Simulator — physical Android acceptance
 
-Candidate: versionName `2.0` / versionCode `186` from main rehearsal run [49652712132](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49652712132), source commit `91dac011` (billing lifecycle/query and bounded save-import hardening). The workflow derives versionCode from run number + 100; later code changes can produce a higher code, so record the exact artifact metadata before testing.  
+Candidate: versionName `2.0` / versionCode `193` from main rehearsal run [49691405528](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405528), source commit `d66aab0025fe` (bounded particle-event queue and invalid-event preservation). The workflow derives versionCode from run number + 100; later code changes can produce a higher code, so record the exact artifact metadata before testing.  
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
 
@@ -105,3 +105,11 @@ Capture genuine screenshots from the final release build or Play test-track inst
 | Blockers / notes | ☐ Record |
 
 **Release gate:** no crash, save-loss, payout duplication, broken machine/job, blocking control issue, false purchase unlock, unresolved privacy/policy issue or unacceptable performance on the declared supported-device floor.
+
+
+## Procedural soundtrack and impact feedback
+
+- [ ] Confirm the title theme plays on the title screen and a distinct yard/gameplay loop starts on entering the yard.
+- [ ] Confirm music stays quieter than machine operation, impacts, tool use, deliveries, negotiation and UI SFX; verify mute/volume and background/resume behavior.
+- [ ] Trigger machine, material, delivery and impact particle events; verify bursts remain bounded, invalid events do not evict valid queued effects, and effects do not obscure machine controls.
+- [ ] Run a busy shift with repeated machine effects; check frame pacing, audio dropouts, memory and thermal behavior.
