@@ -4,6 +4,7 @@ import {
   computeSaveChecksum,
   createSavePayload,
   loadLatestSave,
+  nextSaveRotationIndex,
   pickNewestValidSave,
   saveToStorage,
   validateSavePayload,
@@ -918,6 +919,27 @@ describe('clock handling when picking the newest copy', () => {
     const backup = payloadAt('2026-12-11T10:00:00.000Z', 100);
     expect(pickNewestValidSave([latest, '{corrupt', backup, null], now).usedBackup).toBe(false);
     expect(pickNewestValidSave(['{corrupt', null, backup, null], now).usedBackup).toBe(true);
+  });
+});
+
+describe('IndexedDB rotation selection', () => {
+  it('alternates away from the newest valid copy when the active marker is blocked', () => {
+    const older = payloadAt('2026-12-11T10:00:00.000Z', 100);
+    const newer = payloadAt('2026-12-11T11:00:00.000Z', 200);
+    expect(nextSaveRotationIndex([older, newer], null)).toBe(0);
+    expect(nextSaveRotationIndex([newer, older], null)).toBe(1);
+  });
+
+  it('uses the durable copy timestamps instead of a stale marker', () => {
+    const older = payloadAt('2026-12-11T10:00:00.000Z', 100);
+    const newer = payloadAt('2026-12-11T11:00:00.000Z', 200);
+    expect(nextSaveRotationIndex([newer, older], '0')).toBe(1);
+    expect(nextSaveRotationIndex([older, newer], '1')).toBe(0);
+  });
+
+  it('uses the marker only when neither IndexedDB slot contains a valid save', () => {
+    expect(nextSaveRotationIndex([null, '{corrupt'], '0')).toBe(1);
+    expect(nextSaveRotationIndex([null, null], null)).toBe(0);
   });
 });
 
