@@ -94,6 +94,7 @@ class IndustrialAudioEngine {
     // its continuous oscillator bed resumes smoothly instead of restarting.
     this.sfxBus = replaceAudioBus(this.ctx, this.sfxBus, this.ctx.destination, g.sfx);
     this.musicBus = replaceAudioBus(this.ctx, this.musicBus, this.ctx.destination, g.music);
+    this.ambientBus?.gain.setValueAtTime(g.ambient, this.ctx.currentTime);
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => undefined);
   }
 
