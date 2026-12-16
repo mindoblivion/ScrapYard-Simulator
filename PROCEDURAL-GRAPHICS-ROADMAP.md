@@ -91,3 +91,11 @@ Each game must have a distinct looping title-screen theme and a separate in-game
 - [x] Bloomline static biome banner replaced by a procedural Canvas renderer (Android CI [49678031039](https://github.com/mindoblivion/Bloomline/actions/runs/49678031039) passed).
 - [x] USA Commander pedestrian dressing now has deterministic per-theater variation; latest Android/web CI [49678219963](https://github.com/mindoblivion/USA-Commander/actions/runs/49678219963) passed.
 - [ ] Do not label a game “fully procedural” until its core scenes pass the acceptance gates above.
+
+
+## Latest validation update (2026-12-15)
+
+- Sand & Steel impact-particle input hardening: commit `3a14fcfd0b1669e90179427bdefc79679ac0aa0d`; CI passed: https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49691308632 (typecheck, Biome, unit/surface, collision, combat, production build).
+- Scrap Yard Simulator particle queue integrity: commits `68e68920` and `d66aab00`; CI passed: https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405528 (web build, Android debug build/unit tests, release rehearsal, signature and 16 KB checks; production upload-key build skipped).
+- Bloomline bounded particle bursts: commit `beab39f394a3bbdc8ec39b84035222d61ac6f0e2`; CI passed: https://github.com/mindoblivion/Bloomline/actions/runs/49690158451 (unit tests, lint, Android package builds, manifest and 16 KB checks).
+- These are CI validations, not physical-device acceptance or production Play signing.
