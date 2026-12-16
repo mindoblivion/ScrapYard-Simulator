@@ -12,6 +12,33 @@
 - A project is **upload-ready** only when all three tracks are green and the production AAB is signed with the correct upload key.
 - Status is evidence-based. Unknown means not verified, not assumed complete.
 
+## Live release-preparation pass — December 16, 2026
+
+This section records a fresh connected-GitHub review started after the prior audit. It supersedes older open-PR counts below where they conflict; historical work-log entries remain historical.
+
+### Current pull-request triage
+
+- **Scrap Yard Simulator:** PR [#116](https://github.com/mindoblivion/ScrapYard-Simulator/pull/116) hardens queued SFX and output-bus behavior across host background/resume; PR [#117](https://github.com/mindoblivion/ScrapYard-Simulator/pull/117) protects IndexedDB A/B save rotation when localStorage markers are unavailable or stale. Both are open and mergeable by GitHub metadata. Source reviewed; no repository-level CI status checks were returned for either head. Keep both unmerged until Vitest, TypeScript, production build, Android release rehearsal and device checks can run.
+- **ScrapRush:** PR [#5](https://github.com/mindoblivion/ScrapRush/pull/5) clamps corrupt/non-finite per-run storm time and adds NaN/Infinity regression cases; PR [#6](https://github.com/mindoblivion/ScrapRush/pull/6) persists an interrupted settings-slider drag and clears held furnace confirmation on Android pause. Both are open and mergeable by GitHub metadata. No CI status checks were returned for either head. Keep unmerged pending Android unit/regression and release validation.
+- **USA Commander:** PR [#12](https://github.com/mindoblivion/USA-Commander/pull/12) pauses strike cooldown progression outside active foreground gameplay. GitHub currently reports it not mergeable; resolve the underlying merge state before review/merge. Do not force-merge.
+- **Bloomline:** PR [#1](https://github.com/mindoblivion/Bloomline/pull/1) wires original title/gameplay music and lifecycle-safe audio; stacked PR [#3](https://github.com/mindoblivion/Bloomline/pull/3) prevents default progress from overwriting saved progress before DataStore hydration. Both are open; #3 targets #1, so validate and merge in dependency order. No production acceptance until Android tests, lint, release build and device audio/save checks pass.
+- **Hero's Trials:** PRs #1 and #4–#8 remain part of the recovered-source/migration workstream. The project is not a standalone Android release candidate; prioritize reproducible dependency locking, full build/test, offline save integrity and Android packaging before store preparation.
+- **Eldmere RPG and Sand & Steel:** the current open-PR search returned no open PRs for these repositories. Reconcile this live result against older historical PR references in the work log before considering those branches resolved.
+
+### Validation and merge policy
+
+GitHub Actions monthly usage is recorded as exhausted. A GitHub PR being marked mergeable is not evidence that tests passed. No PR above is approved for merge solely from this source review. Do not merge disposable-key APK/AAB artifacts or represent them as Play candidates. Production upload remains gated on the original upload key, certificate match, production-signed AAB, physical-device acceptance, store assets and complete Play Console declarations.
+
+### Portfolio execution order
+
+1. Scrap Yard Simulator — close save/audio regressions, then production signing, billing/Data Safety, device acceptance and listing.
+2. ScrapRush — finish the two small gameplay/pause fixes, then signing, device acceptance and store assets.
+3. Eldmere RPG — reconcile version metadata and complete release/device gates.
+4. USA Commander — resolve PR #12 merge state, then complete audio/lifecycle and release validation.
+5. Sand & Steel — finish WebGL/device performance and full gameplay acceptance before signing.
+6. Bloomline — resolve the startup-save and audio PR dependency chain, then artwork provenance, signing and device acceptance.
+7. Hero's Trials — finish standalone migration and reproducible Android build before treating it as a Play submission.
+
 ## Repository inventory scope
 
 The linked GitHub account currently exposes seven game repositories in this release board: Scrap Yard Simulator, ScrapRush, USA Commander, Eldmere RPG, Sand & Steel, Bloomline, and Hero's Trials. The archived `123` repository is an AI Studio starter template, `Glb-files-for-military-vehicles` is an asset repository, and the privacy-policy repositories are support infrastructure, not standalone games. I did not find a repository named `Scrapyard Singularity` or `Scrap-N-Steel` in the accessible repository inventory/search; if that game lives under another owner or account, it is not included in this board yet.
