@@ -146,3 +146,9 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 
 - Procedural map seeds are now stable unsigned 32-bit values driving deterministic terrain hills and shop inventory; vegetation uses the same map seed. Regression tests cover repeatability, variation and invalid seeds. Source CI passed before the latest auth-file cleanup.
 - The disconnected Base44 auth route files and helpers were removed from the isolated recovery branch. The Android rehearsal on the prior commit passed (run 49718130228); artifact is explicitly NOT FOR PLAY. Final post-cleanup source CI is still pending because intermediate runs were cancelled by subsequent commits.
+
+
+## Hero's Trials local data integrity increment — Dec 16, 2026
+
+- Audited active offline game/profile/shop/quest/leaderboard modules for Base44 entity/API use; none was found in the reviewed files. Legacy run-history records are now normalized at read time to prevent malformed localStorage values reaching UI components.
+- Added malformed-history regression coverage. Source CI run 49718920080 is pending; Android rehearsal 49718920100 is in progress. Procedural map seed work remains deterministic and regression-tested on the recovery branch.
