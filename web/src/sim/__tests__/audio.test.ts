@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPlayAudio, sliderToGain } from '../audio';
+import { canPlayAudio, shouldPlayDelayedAudio, sliderToGain } from '../audio';
 import { replaceAudioBus } from '../audioBus';
 
 describe('procedural audio lifecycle', () => {
@@ -60,6 +60,13 @@ describe('procedural audio lifecycle', () => {
 
     replaceAudioBus(context, null, {} as AudioNode, Number.NaN);
     expect(nextGain).toBe(0);
+  });
+
+  it('invalidates delayed SFX callbacks across background and mute transitions', () => {
+    expect(shouldPlayDelayedAudio(4, 4, true, false)).toBe(true);
+    expect(shouldPlayDelayedAudio(4, 5, true, false)).toBe(false);
+    expect(shouldPlayDelayedAudio(4, 4, true, true)).toBe(false);
+    expect(shouldPlayDelayedAudio(4, 4, false, false)).toBe(false);
   });
 
 });
