@@ -11,6 +11,16 @@ export function canPlayAudio(enabled: boolean, suspendedByHost: boolean): boolea
   return enabled && !suspendedByHost;
 }
 
+/** A delayed SFX callback is valid only in the audio lifecycle generation that scheduled it. */
+export function shouldPlayDelayedAudio(
+  scheduledGeneration: number,
+  currentGeneration: number,
+  enabled: boolean,
+  suspendedByHost: boolean,
+): boolean {
+  return scheduledGeneration === currentGeneration && canPlayAudio(enabled, suspendedByHost);
+}
+
 class IndustrialAudioEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
@@ -27,8 +37,10 @@ class IndustrialAudioEngine {
   private musicScene: 'title' | 'gameplay' = 'gameplay';
   private musicStep = 0;
   private suspendedByHost = false;
+  private sfxGeneration = 0;
 
   setEnabled(enabled: boolean) {
+    if (this.enabled && !enabled) this.sfxGeneration += 1;
     this.enabled = enabled;
     this.updateBuses();
   }
@@ -43,6 +55,7 @@ class IndustrialAudioEngine {
     ambientVolume?: number;
     muteInBackground?: boolean;
   }) {
+    if (this.enabled && !s.soundEnabled) this.sfxGeneration += 1;
     this.enabled = s.soundEnabled;
     if (typeof s.sfxVolume === 'number') this.sfxVolume = s.sfxVolume;
     if (typeof s.musicVolume === 'number') this.musicVolume = s.musicVolume;
@@ -77,6 +90,7 @@ class IndustrialAudioEngine {
   hostPause() {
     if (!this.muteInBackground) return;
     this.suspendedByHost = true;
+    this.sfxGeneration += 1;
     const now = this.ctx?.currentTime ?? 0;
     // Silence current buses immediately. Their scheduled oscillator nodes will
     // be detached when the host returns, rather than replaying frozen notes.
@@ -209,6 +223,19 @@ class IndustrialAudioEngine {
     }
   }
 
+  private scheduleSfx(callback: () => void, delayMs: number) {
+    const scheduledGeneration = this.sfxGeneration;
+    window.setTimeout(() => {
+      if (!shouldPlayDelayedAudio(
+        scheduledGeneration,
+        this.sfxGeneration,
+        this.enabled,
+        this.suspendedByHost,
+      )) return;
+      callback();
+    }, delayMs);
+  }
+
   private playTone(
     freqStart: number,
     freqEnd: number,
@@ -255,12 +282,12 @@ class IndustrialAudioEngine {
 
   playCashRegister() {
     this.playTone(660, 660, 0.08, 'sine', 0.14);
-    setTimeout(() => this.playTone(990, 1320, 0.18, 'triangle', 0.16), 75);
+    this.scheduleSfx(() => this.playTone(990, 1320, 0.18, 'triangle', 0.16), 75);
   }
 
   playHotSaleChime() {
-    setTimeout(() => this.playTone(1318, 1568, 0.14, 'triangle', 0.13), 130);
-    setTimeout(() => this.playTone(1760, 1975, 0.2, 'sine', 0.11), 220);
+    this.scheduleSfx(() => this.playTone(1318, 1568, 0.14, 'triangle', 0.13), 130);
+    this.scheduleSfx(() => this.playTone(1760, 1975, 0.2, 'sine', 0.11), 220);
   }
 
   playGateBell() {
@@ -269,7 +296,7 @@ class IndustrialAudioEngine {
 
   playMagnetSnap() {
     this.playTone(150, 420, 0.09, 'square', 0.18);
-    setTimeout(() => this.playTone(320, 140, 0.08, 'triangle', 0.14), 55);
+    this.scheduleSfx(() => this.playTone(320, 140, 0.08, 'triangle', 0.14), 55);
   }
 
   playMagnetClear() {
@@ -306,7 +333,7 @@ class IndustrialAudioEngine {
 
   playJamAlarm() {
     this.playTone(260, 180, 0.15, 'square', 0.18);
-    setTimeout(() => this.playTone(220, 140, 0.18, 'square', 0.16), 130);
+    this.scheduleSfx(() => this.playTone(220, 140, 0.18, 'square', 0.16), 130);
   }
 
   playEStop() {
@@ -332,42 +359,42 @@ class IndustrialAudioEngine {
 
   playBaleDischarge() {
     this.playTone(180, 95, 0.22, 'sawtooth', 0.15);
-    setTimeout(() => this.playTone(520, 780, 0.16, 'triangle', 0.13), 120);
+    this.scheduleSfx(() => this.playTone(520, 780, 0.16, 'triangle', 0.13), 120);
   }
 
   playVehicleArrive() {
     this.playTone(68, 105, 0.28, 'sawtooth', 0.14);
-    setTimeout(() => this.playTone(95, 58, 0.34, 'triangle', 0.12), 160);
+    this.scheduleSfx(() => this.playTone(95, 58, 0.34, 'triangle', 0.12), 160);
   }
 
   playWrenchRatchet() {
     this.playTone(340, 210, 0.06, 'square', 0.11);
-    setTimeout(() => this.playTone(410, 260, 0.05, 'square', 0.1), 55);
+    this.scheduleSfx(() => this.playTone(410, 260, 0.05, 'square', 0.1), 55);
   }
 
   playPartRemoved() {
     this.playTone(250, 120, 0.16, 'sawtooth', 0.15);
-    setTimeout(() => this.playTone(580, 740, 0.12, 'triangle', 0.12), 80);
+    this.scheduleSfx(() => this.playTone(580, 740, 0.12, 'triangle', 0.12), 80);
   }
 
   playFluidDrain() {
     this.playTone(190, 110, 0.28, 'sine', 0.11);
-    setTimeout(() => this.playTone(240, 140, 0.22, 'triangle', 0.09), 110);
+    this.scheduleSfx(() => this.playTone(240, 140, 0.22, 'triangle', 0.09), 110);
   }
 
   playVehicleTow() {
     this.playTone(95, 160, 0.36, 'sawtooth', 0.13);
-    setTimeout(() => this.playTone(150, 90, 0.28, 'triangle', 0.12), 200);
+    this.scheduleSfx(() => this.playTone(150, 90, 0.28, 'triangle', 0.12), 200);
   }
 
   playCrusherStartup() {
     this.playTone(58, 128, 0.42, 'sawtooth', 0.15);
-    setTimeout(() => this.playTone(92, 118, 0.24, 'triangle', 0.1), 160);
+    this.scheduleSfx(() => this.playTone(92, 118, 0.24, 'triangle', 0.1), 160);
   }
 
   playMetalDeformation() {
     this.playTone(142, 64, 0.24, 'sawtooth', 0.14);
-    setTimeout(() => this.playTone(310, 125, 0.14, 'square', 0.08), 80);
+    this.scheduleSfx(() => this.playTone(310, 125, 0.14, 'square', 0.08), 80);
   }
 
   playCrusherGuardLock(locked: boolean) {
@@ -376,17 +403,17 @@ class IndustrialAudioEngine {
 
   playCrusherOverload() {
     this.playTone(195, 130, 0.2, 'sawtooth', 0.19);
-    setTimeout(() => this.playTone(175, 115, 0.22, 'square', 0.17), 150);
+    this.scheduleSfx(() => this.playTone(175, 115, 0.22, 'square', 0.17), 150);
   }
 
   playShellSeparate() {
     this.playTone(320, 180, 0.15, 'sawtooth', 0.13);
-    setTimeout(() => this.playTone(480, 720, 0.16, 'triangle', 0.13), 100);
+    this.scheduleSfx(() => this.playTone(480, 720, 0.16, 'triangle', 0.13), 100);
   }
 
   playForkliftEngineStart() {
     this.playTone(65, 145, 0.38, 'sawtooth', 0.16);
-    setTimeout(() => this.playTone(110, 85, 0.45, 'triangle', 0.13), 150);
+    this.scheduleSfx(() => this.playTone(110, 85, 0.45, 'triangle', 0.13), 150);
   }
 
   playForkliftEngineStop() {
@@ -412,12 +439,12 @@ class IndustrialAudioEngine {
 
   playForkliftClunk() {
     this.playTone(165, 80, 0.12, 'square', 0.18);
-    setTimeout(() => this.playTone(310, 140, 0.09, 'sawtooth', 0.12), 40);
+    this.scheduleSfx(() => this.playTone(310, 140, 0.09, 'sawtooth', 0.12), 40);
   }
 
   playForkliftDeposit() {
     this.playTone(140, 70, 0.18, 'sawtooth', 0.16);
-    setTimeout(() => this.playTone(220, 110, 0.12, 'triangle', 0.1), 60);
+    this.scheduleSfx(() => this.playTone(220, 110, 0.12, 'triangle', 0.1), 60);
   }
 
   playForkliftAlarm() {
@@ -426,7 +453,7 @@ class IndustrialAudioEngine {
 
   playFurnaceIgnite() {
     this.playTone(62, 138, 0.38, 'sawtooth', 0.15);
-    setTimeout(() => this.playTone(110, 175, 0.25, 'triangle', 0.11), 140);
+    this.scheduleSfx(() => this.playTone(110, 175, 0.25, 'triangle', 0.11), 140);
   }
 
   playFurnaceHumPulse(tempRatio: number) {
@@ -436,22 +463,22 @@ class IndustrialAudioEngine {
 
   playMoltenPour() {
     this.playTone(170, 95, 0.32, 'sawtooth', 0.12);
-    setTimeout(() => this.playTone(320, 210, 0.24, 'sine', 0.09), 110);
+    this.scheduleSfx(() => this.playTone(320, 210, 0.24, 'sine', 0.09), 110);
   }
 
   playCoolingComplete() {
     this.playTone(540, 820, 0.16, 'triangle', 0.14);
-    setTimeout(() => this.playTone(820, 1080, 0.18, 'sine', 0.12), 110);
+    this.scheduleSfx(() => this.playTone(820, 1080, 0.18, 'sine', 0.12), 110);
   }
 
   playFoundryAlarm() {
     this.playTone(290, 175, 0.18, 'square', 0.18);
-    setTimeout(() => this.playTone(230, 145, 0.2, 'square', 0.16), 140);
+    this.scheduleSfx(() => this.playTone(230, 145, 0.2, 'square', 0.16), 140);
   }
 
   playIngotCollect() {
     this.playTone(380, 560, 0.1, 'triangle', 0.14);
-    setTimeout(() => this.playTone(620, 880, 0.14, 'triangle', 0.13), 80);
+    this.scheduleSfx(() => this.playTone(620, 880, 0.14, 'triangle', 0.13), 80);
   }
 
   playFootstep(sprinting = false) {
@@ -460,31 +487,31 @@ class IndustrialAudioEngine {
 
   playContractComplete() {
     this.playTone(523, 659, 0.12, 'triangle', 0.15);
-    setTimeout(() => this.playTone(659, 784, 0.12, 'triangle', 0.15), 90);
-    setTimeout(() => this.playTone(784, 1046, 0.24, 'sine', 0.17), 180);
+    this.scheduleSfx(() => this.playTone(659, 784, 0.12, 'triangle', 0.15), 90);
+    this.scheduleSfx(() => this.playTone(784, 1046, 0.24, 'sine', 0.17), 180);
   }
 
   playShiftBell() {
     this.playTone(660, 650, 0.4, 'triangle', 0.17);
-    setTimeout(() => this.playTone(880, 870, 0.45, 'sine', 0.13), 140);
+    this.scheduleSfx(() => this.playTone(880, 870, 0.45, 'sine', 0.13), 140);
   }
 
   /** Rising major arpeggio + shimmer: career level up. */
   playLevelUp() {
-    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, f * 1.01, 0.16, 'triangle', 0.16), i * 85));
-    setTimeout(() => this.playTone(1568, 2093, 0.45, 'sine', 0.1), 360);
+    [523, 659, 784, 1046].forEach((f, i) => this.scheduleSfx(() => this.playTone(f, f * 1.01, 0.16, 'triangle', 0.16), i * 85));
+    this.scheduleSfx(() => this.playTone(1568, 2093, 0.45, 'sine', 0.1), 360);
   }
 
   /** Bright two-note chime: achievement unlocked. */
   playAchievement() {
     this.playTone(988, 988, 0.1, 'sine', 0.15);
-    setTimeout(() => this.playTone(1318, 1318, 0.32, 'sine', 0.15), 110);
+    this.scheduleSfx(() => this.playTone(1318, 1318, 0.32, 'sine', 0.15), 110);
   }
 
   /** Short "ding-dong": daily job done. */
   playJobDone() {
     this.playTone(784, 784, 0.12, 'triangle', 0.14);
-    setTimeout(() => this.playTone(1046, 1040, 0.22, 'triangle', 0.14), 120);
+    this.scheduleSfx(() => this.playTone(1046, 1040, 0.22, 'triangle', 0.14), 120);
   }
 
   /** Soft low thud: putting something down on the ground. */
@@ -495,31 +522,31 @@ class IndustrialAudioEngine {
   /** Hydraulic whir + clunk: crane / material handler cycle. */
   playCraneCycle() {
     this.playTone(90, 160, 0.5, 'sawtooth', 0.06);
-    setTimeout(() => this.playTone(160, 110, 0.35, 'sawtooth', 0.05), 450);
-    setTimeout(() => this.playMetalClank(), 800);
+    this.scheduleSfx(() => this.playTone(160, 110, 0.35, 'sawtooth', 0.05), 450);
+    this.scheduleSfx(() => this.playMetalClank(), 800);
   }
 
   playUpgradeInstalled() {
     this.playTone(280, 420, 0.1, 'square', 0.12);
-    setTimeout(() => this.playTone(460, 740, 0.18, 'triangle', 0.15), 85);
+    this.scheduleSfx(() => this.playTone(460, 740, 0.18, 'triangle', 0.15), 85);
   }
 
   playDailyJobDone() {
     this.playTone(587.33, 587.33, 0.09, 'triangle', 0.13);
-    setTimeout(() => this.playTone(880, 1046.5, 0.18, 'sine', 0.15), 80);
+    this.scheduleSfx(() => this.playTone(880, 1046.5, 0.18, 'sine', 0.15), 80);
   }
 
   playAchievementUnlock() {
     this.playTone(523.25, 659.25, 0.11, 'triangle', 0.14);
-    setTimeout(() => this.playTone(783.99, 1046.5, 0.16, 'triangle', 0.16), 95);
-    setTimeout(() => this.playTone(1318.5, 1318.5, 0.22, 'sine', 0.14), 195);
+    this.scheduleSfx(() => this.playTone(783.99, 1046.5, 0.16, 'triangle', 0.16), 95);
+    this.scheduleSfx(() => this.playTone(1318.5, 1318.5, 0.22, 'sine', 0.14), 195);
   }
 
   playRankUp() {
     this.playTone(440, 554.37, 0.12, 'triangle', 0.15);
-    setTimeout(() => this.playTone(554.37, 659.25, 0.12, 'triangle', 0.15), 95);
-    setTimeout(() => this.playTone(659.25, 880, 0.14, 'triangle', 0.16), 190);
-    setTimeout(() => this.playTone(880, 1174.66, 0.28, 'sine', 0.17), 285);
+    this.scheduleSfx(() => this.playTone(554.37, 659.25, 0.12, 'triangle', 0.15), 95);
+    this.scheduleSfx(() => this.playTone(659.25, 880, 0.14, 'triangle', 0.16), 190);
+    this.scheduleSfx(() => this.playTone(880, 1174.66, 0.28, 'sine', 0.17), 285);
   }
 }
 
