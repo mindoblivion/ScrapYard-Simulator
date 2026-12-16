@@ -7,8 +7,8 @@ export function sliderToGain(v: number): number {
 }
 
 /** Delayed SFX callbacks must not enqueue sounds while the host is backgrounded. */
-export function canPlayAudio(enabled: boolean, suspendedByHost: boolean): boolean {
-  return enabled && !suspendedByHost;
+export function canPlayAudio(enabled: boolean, suspendedByHost: boolean, sfxVolume: number = 1): boolean {
+  return enabled && !suspendedByHost && sliderToGain(sfxVolume) > 0;
 }
 
 /** A delayed SFX callback is valid only in the audio lifecycle generation that scheduled it. */
@@ -17,8 +17,9 @@ export function shouldPlayDelayedAudio(
   currentGeneration: number,
   enabled: boolean,
   suspendedByHost: boolean,
+  sfxVolume: number = 1,
 ): boolean {
-  return scheduledGeneration === currentGeneration && canPlayAudio(enabled, suspendedByHost);
+  return scheduledGeneration === currentGeneration && canPlayAudio(enabled, suspendedByHost, sfxVolume);
 }
 
 class IndustrialAudioEngine {
@@ -56,8 +57,10 @@ class IndustrialAudioEngine {
     muteInBackground?: boolean;
   }) {
     if (this.enabled && !s.soundEnabled) this.sfxGeneration += 1;
+    const wasSfxAudible = sliderToGain(this.sfxVolume) > 0;
     this.enabled = s.soundEnabled;
     if (typeof s.sfxVolume === 'number') this.sfxVolume = s.sfxVolume;
+    if (wasSfxAudible && sliderToGain(this.sfxVolume) === 0) this.sfxGeneration += 1;
     if (typeof s.musicVolume === 'number') this.musicVolume = s.musicVolume;
     if (typeof s.masterVolume === 'number') this.masterVolume = s.masterVolume;
     if (typeof s.ambientVolume === 'number') this.ambientVolume = s.ambientVolume;
@@ -231,6 +234,7 @@ class IndustrialAudioEngine {
         this.sfxGeneration,
         this.enabled,
         this.suspendedByHost,
+        this.sfxVolume,
       )) return;
       callback();
     }, delayMs);
@@ -243,7 +247,7 @@ class IndustrialAudioEngine {
     type: OscillatorType,
     gainPeak: number
   ) {
-    if (!canPlayAudio(this.enabled, this.suspendedByHost)) return;
+    if (!canPlayAudio(this.enabled, this.suspendedByHost, this.sfxVolume)) return;
     this.unlock();
     if (!this.ctx) return;
 
