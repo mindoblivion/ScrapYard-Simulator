@@ -702,3 +702,10 @@ This addendum records the latest live repository checks after the earlier board 
 - **Scrap Yard Simulator:** latest inspected Android release rehearsal [97](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49701244951) passed at v2.0 / versionCode 197. The release rehearsal is disposable-key signed / NOT FOR PLAY. Production signing, physical-device acceptance, Yard Owner Pass billing verification, screenshots and closed testing remain.
 
 **Cross-project gameplay completeness rule:** a successful build or content-count test is not a full-game verdict. Each game must demonstrate its genre's complete player loop, progression, failure/victory or ending state, meaningful replay, onboarding, save/lifecycle behavior and device-ready controls before it can be marked release-ready. For Hero's Trials in particular, keep the original Base44 project as fallback until the recovered offline branch passes a complete run from title through death/victory, results, rewards and restart.
+
+
+### Follow-up code audit — December 16, 2026
+
+- **Hero's Trials:** audio settings hardening is proposed in [PR #2](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/pull/2) on `fix/audio-settings-sanitize`. It clamps stored SFX/music levels to 0–1, restores defaults for malformed storage, preserves valid values on partial updates and adds four regression tests. Not merged; hosted validation is unavailable while monthly Actions usage is exhausted.
+- **Sand & Steel:** music-volume hardening is proposed in [PR #613](https://github.com/mindoblivion/Sand-and-Steel/pull/613) on `fix/music-volume-finite`. It prevents non-finite values such as NaN from contaminating the Web Audio gain node and tests non-finite inputs plus finite boundary clamping. Not merged; hosted validation is unavailable while monthly Actions usage is exhausted.
+- These are narrow defensive fixes, not substitutes for gameplay or device acceptance. Keep both PRs open until the relevant local test suites, typechecks and production builds pass; do not merge unvalidated changes merely to clear the queue.
