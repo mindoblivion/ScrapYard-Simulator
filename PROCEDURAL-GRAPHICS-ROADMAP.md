@@ -128,3 +128,10 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 - Procedural terrain hill placement, seeded shop inventory and vegetation remain deterministic from the map seed; same-seed/different-seed tests pass.
 - Recovery CI [49701200637](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49701200637) passed lint, all local progression/map/perk/cosmetic tests and Vite production build at `e63305415f04`.
 - These changes remain on the recovery branch and have no Android or physical-device performance evidence yet.
+
+## Hero's Trials seeded terrain correction and profile titles — Dec 16, 2026
+
+- A regression test caught that different map seeds did not change hill placement. Replaced the legacy random function with a deterministic unsigned 32-bit `Math.imul` generator and increased hill position/radius variation. Same-seed reproducibility remains the contract; different seeds now have distinct procedural terrain and seeded shop inventories.
+- The profile screen now displays persisted earned quest titles as local profile badges.
+- Commits: `b0aa09db2a9e8f9e55ed2eff156efa804fb6bdcc` (seeded PRNG/terrain) and `6bba9f02645b41f07a6c4917a54b9d21e6c14dff` (profile titles). Source workflow [49718130249](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130249) and Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) are pending at documentation time.
+- Android rehearsal [49702205891](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49702205891) succeeded on the immediately preceding recovery commit, but does not validate these newest changes. All Hero's Trials work remains unmerged and device performance remains unverified.
