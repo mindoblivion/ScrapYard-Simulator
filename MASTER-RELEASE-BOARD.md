@@ -477,3 +477,18 @@ Update this board whenever a task changes state. Keep human/device/Console work 
 - **Hero's Trials:** recovery PR #1 remains a draft and GitHub reports it non-mergeable/dirty. The successful recovery CI proves clean install, ESLint, local save/progression tests and Vite build only; it does not prove standalone operation. `RECOVERY-AND-MIGRATION.md` now records that evidence and the exact Base44/Stripe dependency audit. Preserve the original Base44 app; reconcile PR history before merging.
 - **Bloomline:** post-R8 package inspected directly; DEX reduced from 43.31 MB baseline to 2,529,988 bytes (~2.41 MiB). This is ample DEX headroom; artwork provenance and production signing remain blockers.
 - **Eldmere:** versionCode 206 emulator launch passed; this remains disposable-key CI evidence, not real-device acceptance or a Play-signed build.
+
+
+## December 15 soundtrack integration verification
+
+The cross-game soundtrack pass is now green in automated CI. These runs validate the committed source/build state; they do not replace listening tests on physical Android devices.
+
+- **ScrapRush:** generated 16-bit PCM title theme and five stage/boss loops, OGG fallback, and music gain below gameplay SFX passed Android CI [49678802864](https://github.com/mindoblivion/ScrapRush/actions/runs/49678802864) (commit `a16ca8c`).
+- **Scrap Yard Simulator:** title/yard procedural music scene switching and lower music-bus gain passed combined web/Android CI [49678347237](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49678347237) (commit `cb6fa1f`).
+- **Sand & Steel:** distinct synthesized 16-bit title/city/training/arena/boss arrangements and capped music gain passed environment and Android rehearsal [49678632660](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49678632660) and [49678632730](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49678632730) (commit `5e508ec`). The production-signing job was correctly skipped.
+- **Bloomline:** separate synthesized title/gameplay themes, lifecycle switching and lower music amplitude passed Android unit/lint/package CI [49678031039](https://github.com/mindoblivion/Bloomline/actions/runs/49678031039) (commit `ccc58ba`).
+- **Eldmere RPG:** title/exploration/combat/boss procedural themes and music-volume cap passed web smoke/build CI [49677800188](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49677800188) (commit `791871a`).
+- **USA Commander:** separate title/tactical themes, first-gesture unlock and reduced music gain passed web/Android CI [49678219963](https://github.com/mindoblivion/USA-Commander/actions/runs/49678219963) (commit `f22ba2d`).
+- **Hero's Trials:** menu/battle/boss pulse-wave themes, mute/volume handling and transition cleanup passed recovery-branch CI [49678872600](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49678872600) (commit `d7f0332`). This remains on the unmerged recovery branch and is not part of main.
+
+**Remaining audio acceptance:** listen on representative Android phones; confirm title-to-game transitions, loop seams, music/SFX balance, mute/volume persistence, background/foreground lifecycle and no overlapping playback. No physical-device listening test has been performed remotely. Keep all rehearsal artifacts marked CI-only / NOT FOR PLAY until owner production signing and release gates are complete.
