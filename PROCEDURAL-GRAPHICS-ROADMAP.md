@@ -180,3 +180,10 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 
 - Corrected the progression integration test to reflect the actual Game.jsx persistence boundary: profile best time is saved after lifetime counters, not inside `recordRunStats()`. Commits `1647a8c2` and `f3cdf5a9`.
 - Latest source CI [49721721853](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721721853) and Android rehearsal [49721721789](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721721789) fail at job startup with zero steps and no logs. Earlier retries show the same behavior. The test correction is logically aligned with the app's completion flow but is not yet CI-verified.
+
+
+## Hero's Trials main-map geometry correction — Dec 16, 2026
+
+- Reconnected the already-defined seeded wall and river generators to the main map output. The renderer reads solid geometry and river visuals from `map.walls`; generated river segments are included there as non-solid entries and separately exposed as `map.river`.
+- Regression test verifies deterministic generation still holds, main-map walls exist, fortress geometry is present, and river segments remain traversable. Commits `9ac4b8d7`, `c7e37355`.
+- CI runs [49722235129](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49722235129) and [49722235213](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49722235213) again failed before first step with no logs; verification remains pending infrastructure recovery.
