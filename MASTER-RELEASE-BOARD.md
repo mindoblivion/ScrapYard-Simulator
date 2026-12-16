@@ -659,3 +659,11 @@ Hero's Trials remains a web-source recovery branch, unmerged to main. The next m
 - Added `scripts/offlineGameplayIntegration.test.js` to exercise a complete offline progression chain: record run stats/history, apply run rewards, claim a permanent quest perk, buy a character, simulate a fresh WebView session over retained storage, and verify duplicate claims/purchases do not double-spend or double-reward. Commit `8c004a3c10c7a3c08e5b183a47cb88e1a8cf5265`.
 - New source CI [49721181843](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721181843) and Android rehearsal [49721181829](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721181829) are pending/queued for the integration test commit. Previous Android rehearsal [49720979714](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979714) is still compiling the earlier cleanup SHA.
 - Recovery branch remains unmerged; full interactive gameplay E2E and physical-device acceptance are still outstanding. All Android rehearsal artifacts remain NOT FOR PLAY.
+
+
+## Hero's Trials offline progression integration-test correction — Dec 16, 2026
+
+- The initial integration test on `b0184478` correctly surfaced a test-model issue: the actual Game.jsx completion handler writes best-run time in a separate local-profile update after `recordRunStats()`. Corrected the test to mirror this two-stage flow in commit `1647a8c263ff5493b4b36bd7143433cf3c1f777b`.
+- The preceding test run [49721335926](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721335926) had 27/28 tests pass; the one failure was the incorrect assertion that best_time had already been updated by recordRunStats.
+- Corrected-code source CI [49721518456](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721518456) and Android rehearsal [49721518455](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721518455) failed at job startup with no recorded steps/logs, including after reruns. They do not provide code validation. Await a fresh successful workflow run before marking the test or Android build green.
+- Hero's Trials remains on its isolated recovery branch; PR #1 remains unmerged. Physical-device playthrough, production signing and Play Console work remain outstanding.
