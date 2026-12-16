@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPlayAudio, shouldPlayDelayedAudio, sliderToGain } from '../audio';
+import { canPlayAudio, shouldPlayDelayedAudio, shouldReplaceAudioBusesOnResume, sliderToGain } from '../audio';
 import { replaceAudioBus } from '../audioBus';
 
 describe('procedural audio lifecycle', () => {
@@ -25,6 +25,11 @@ describe('procedural audio lifecycle', () => {
     expect(sliderToGain(Number.NaN)).toBe(0);
     expect(sliderToGain(Number.POSITIVE_INFINITY)).toBe(0);
   });
+  it('rebuilds audio buses only when host background muting actually suspended them', () => {
+    expect(shouldReplaceAudioBusesOnResume(true)).toBe(true);
+    expect(shouldReplaceAudioBusesOnResume(false)).toBe(false);
+  });
+
   it('disconnects the previous output bus so pre-background oscillator nodes cannot leak on resume', () => {
     let previousDisconnected = false;
     let nextConnectedTo: unknown = null;
