@@ -628,3 +628,10 @@ Hero's Trials remains a web-source recovery branch, unmerged to main. The next m
 - Recovery branch `recovery/base44-source-export`: removed seven unreachable legacy Base44 auth files (login/register/password reset/OAuth/MFA helpers). Active `App.jsx` routes are offline game screens only; recursive path scan no longer finds auth/login/password/Base44-client filenames.
 - Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) **passed** on the immediately preceding gameplay commit. Artifact `hero-trials-android-rehearsal-NOT-FOR-PLAY` (ID `16962946676`) contains debug APK/release AAB rehearsal outputs signed with a disposable key; explicitly not for Play.
 - Source workflows triggered by sequential file deletions were cancelled before completion. Final cleanup commit's source CI still needs a clean pass. Recovery docs updated in commit `e693b690`. PR #1 remains unmerged; remaining Base44 API/entity scan, gameplay E2E and physical-device acceptance are release gates.
+
+
+## Hero's Trials offline data hardening — Dec 16, 2026
+
+- On isolated recovery branch `recovery/base44-source-export`, audited the active Game/Profile/Shop/Quests/Leaderboard pages plus game engine, save and audio modules; the reviewed modules contain no Base44 entity/SDK/email calls. Active routes are offline-only.
+- Local run-history reads now normalize malformed legacy records before UI use and retain only safe primitive fields; regression test covers invalid scores, kills, wave values, item entries and non-record rows. Code commits `ca727e1` and `7129460`; recovery docs commit `6b24370`.
+- Source CI run [49718920080](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718920080) is pending for the tested code commit; Android rehearsal [49718920100](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718920100) is in progress. Earlier Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) passed on the prior profile-title commit; its artifact is NOT FOR PLAY. No merge to main.
