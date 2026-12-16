@@ -113,7 +113,7 @@ class IndustrialAudioEngine {
     if (!this.ctx) return;
     // When background muting is disabled, hostPause deliberately leaves the
     // live buses untouched. Do not disconnect their active oscillators here.
-    if (wasSuspendedByHost) {
+    if (shouldReplaceAudioBusesOnResume(wasSuspendedByHost)) {
       const g = this.busGains();
       // Replace only one-shot/music buses. The ambient drone stays connected so
       // its continuous oscillator bed resumes smoothly instead of restarting.
