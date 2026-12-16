@@ -62,6 +62,13 @@ describe('procedural audio lifecycle', () => {
     expect(nextGain).toBe(0);
   });
 
+  it('does not schedule or replay delayed SFX at zero volume', () => {
+    expect(canPlayAudio(true, false, 0)).toBe(false);
+    expect(canPlayAudio(true, false, 0.01)).toBe(true);
+    expect(shouldPlayDelayedAudio(4, 4, true, false, 0)).toBe(false);
+    expect(shouldPlayDelayedAudio(4, 4, true, false, 0.01)).toBe(true);
+  });
+
   it('invalidates delayed SFX callbacks across background and mute transitions', () => {
     expect(shouldPlayDelayedAudio(4, 4, true, false)).toBe(true);
     expect(shouldPlayDelayedAudio(4, 5, true, false)).toBe(false);
