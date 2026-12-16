@@ -120,3 +120,11 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 - Pass-and-play now persists each participant's progression before advancing, using that participant's own player inventory/character.
 - The later recovery workflow [49700040305](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49700040305) passed lint, all local save/progression and procedural map tests, and Vite production build at `ec1605537dcf`. It also validates new one-time quest reward claims and duplicate-claim protection.
 - Work remains on the preserved `recovery/base44-source-export` branch, not merged to main. This is web-source CI only; no Android package or physical-device performance evidence exists. Legacy perk/cosmetic quest reward effects still need implementation.
+
+
+## Hero's Trials procedural quest cosmetics validated — Dec 16, 2026
+
+- Quest unlocks now activate procedural Crimson Trail spark meshes and a rotating Golden Aura ring around the player model. Each cosmetic is allocated once per player model and disposed with the model, avoiding per-frame geometry/material churn.
+- Procedural terrain hill placement, seeded shop inventory and vegetation remain deterministic from the map seed; same-seed/different-seed tests pass.
+- Recovery CI [49701200637](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49701200637) passed lint, all local progression/map/perk/cosmetic tests and Vite production build at `e63305415f04`.
+- These changes remain on the recovery branch and have no Android or physical-device performance evidence yet.
