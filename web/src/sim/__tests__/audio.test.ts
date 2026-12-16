@@ -21,5 +21,7 @@ describe('procedural audio lifecycle', () => {
     expect(sliderToGain(1)).toBe(1);
     expect(sliderToGain(-1)).toBe(0);
     expect(sliderToGain(2)).toBe(1);
+    expect(sliderToGain(Number.NaN)).toBe(0);
+    expect(sliderToGain(Number.POSITIVE_INFINITY)).toBe(0);
   });
 });
