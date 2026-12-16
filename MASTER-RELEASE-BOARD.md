@@ -511,3 +511,8 @@ The cross-game soundtrack pass is now green in automated CI. These runs validate
 - **Hero's Trials:** menu/battle/boss pulse-wave themes, mute/volume handling and transition cleanup passed recovery-branch CI [49678872600](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49678872600) (commit `d7f0332`). This remains on the unmerged recovery branch and is not part of main.
 
 **Remaining audio acceptance:** listen on representative Android phones; confirm title-to-game transitions, loop seams, music/SFX balance, mute/volume persistence, background/foreground lifecycle and no overlapping playback. No physical-device listening test has been performed remotely. Keep all rehearsal artifacts marked CI-only / NOT FOR PLAY until owner production signing and release gates are complete.
+
+
+## ScrapRush v1.3.10 metadata repair — Dec 16, 2026
+
+The v1.3.10 / versionCode 27 candidate had an initial CI metadata-guard failure because the privacy audit and store What's New heading still identified v1.3.9. Corrected the privacy audit, Data Safety basis, README version, changelog release heading, store What's New text, and aligned Play/device/signing/store documents. A direct preflight confirmed all 10 release-metadata checks match v1.3.10 / versionCode 27. Latest Android CI [49695745843](https://github.com/mindoblivion/ScrapRush/actions/runs/49695745843) is running against the final metadata commit; no build pass is claimed yet. Prior audio-cache code CI [49695038752](https://github.com/mindoblivion/ScrapRush/actions/runs/49695038752) passed. CI rehearsal outputs are NOT FOR PLAY; production-key signing and physical-device acceptance remain owner/device gates.
