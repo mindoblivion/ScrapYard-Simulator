@@ -174,3 +174,9 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 - Source CI [49720979718](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979718) passed for SHA `04e4fa9d37048e59ef62b05bb10bac5b75424ff9`, including lint, existing local save/progression/map tests and Vite production build. The final unmounted MFA screen and unused unseeded ground texture helper were removed before this pass.
 - Added an offline progression integration test at `base44-source/scripts/offlineGameplayIntegration.test.js`: simulated run stats/history, gold rewards, quest perk unlock, character purchase, app reload, and duplicate-claim/purchase idempotency. Commit `8c004a3c10c7a3c08e5b183a47cb88e1a8cf5265`.
 - New source CI [49721181843](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721181843) and Android rehearsal [49721181829](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721181829) are queued/pending for that test commit. The preceding Android rehearsal [49720979714](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979714) is still in progress on the cleanup SHA.
+
+
+## Hero's Trials integration-test CI runner issue — Dec 16, 2026
+
+- Corrected the progression integration test to reflect the actual Game.jsx persistence boundary: profile best time is saved after lifetime counters, not inside `recordRunStats()`. Commits `1647a8c2` and `f3cdf5a9`.
+- Latest source CI [49721721853](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721721853) and Android rehearsal [49721721789](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721721789) fail at job startup with zero steps and no logs. Earlier retries show the same behavior. The test correction is logically aligned with the app's completion flow but is not yet CI-verified.
