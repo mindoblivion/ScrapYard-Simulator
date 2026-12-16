@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { canPlayAudio, sliderToGain } from '../audio';
+import { canPlayAudio, shouldPlayDelayedAudio, sliderToGain } from '../audio';
+import { replaceAudioBus } from '../audioBus';
 
 describe('procedural audio lifecycle', () => {
   it('allows sound when enabled and in the foreground', () => {
@@ -24,4 +25,48 @@ describe('procedural audio lifecycle', () => {
     expect(sliderToGain(Number.NaN)).toBe(0);
     expect(sliderToGain(Number.POSITIVE_INFINITY)).toBe(0);
   });
+  it('disconnects the previous output bus so pre-background oscillator nodes cannot leak on resume', () => {
+    let previousDisconnected = false;
+    let nextConnectedTo: unknown = null;
+    let nextGain = -1;
+    const previous = {
+      disconnect: () => { previousDisconnected = true; },
+    } as unknown as GainNode;
+    const next = {
+      gain: { setValueAtTime: (value: number) => { nextGain = value; } },
+      connect: (destination: unknown) => { nextConnectedTo = destination; },
+    } as unknown as GainNode;
+    const destination = {} as AudioNode;
+    const context = {
+      currentTime: 12,
+      createGain: () => next,
+    } as unknown as AudioContext;
+
+    const result = replaceAudioBus(context, previous, destination, 0.42);
+
+    expect(previousDisconnected).toBe(true);
+    expect(result).toBe(next);
+    expect(nextConnectedTo).toBe(destination);
+    expect(nextGain).toBeCloseTo(0.42);
+  });
+
+  it('clamps invalid replacement bus gain to silence', () => {
+    let nextGain = -1;
+    const next = {
+      gain: { setValueAtTime: (value: number) => { nextGain = value; } },
+      connect: () => undefined,
+    } as unknown as GainNode;
+    const context = { currentTime: 0, createGain: () => next } as unknown as AudioContext;
+
+    replaceAudioBus(context, null, {} as AudioNode, Number.NaN);
+    expect(nextGain).toBe(0);
+  });
+
+  it('invalidates delayed SFX callbacks across background and mute transitions', () => {
+    expect(shouldPlayDelayedAudio(4, 4, true, false)).toBe(true);
+    expect(shouldPlayDelayedAudio(4, 5, true, false)).toBe(false);
+    expect(shouldPlayDelayedAudio(4, 4, true, true)).toBe(false);
+    expect(shouldPlayDelayedAudio(4, 4, false, false)).toBe(false);
+  });
+
 });
