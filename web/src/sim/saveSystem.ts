@@ -1916,6 +1916,16 @@ export function nextSaveRotationIndex(
   rotationCopies: [unknown, unknown],
   activeMeta: string | null
 ): number {
+  const parsedCopies = rotationCopies.map(parseStoredSave);
+  if (parsedCopies[0] && parsedCopies[1]) {
+    const firstTimestamp = saveTimestampMs(parsedCopies[0], Date.now());
+    const secondTimestamp = saveTimestampMs(parsedCopies[1], Date.now());
+    // Equal/undated timestamps cannot establish which durable copy is newest.
+    // In that ambiguous case preserve the slot identified by the active marker.
+    if (firstTimestamp === secondTimestamp && (activeMeta === '0' || activeMeta === '1')) {
+      return activeMeta === '0' ? 1 : 0;
+    }
+  }
   const newest = pickNewestValidSave(rotationCopies);
   if (newest.index === 0 || newest.index === 1) return newest.index === 0 ? 1 : 0;
   return activeMeta === '0' ? 1 : 0;
