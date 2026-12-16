@@ -140,3 +140,9 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 
 - Source CI [49718130249](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130249) passed for seeded map PRNG, terrain/shop variation and profile earned-title UI: lint, tests and Vite build are green.
 - Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) passed web build and Capacitor sync and is currently compiling Android artifacts; final result pending.
+
+
+## Hero's Trials procedural/migration update — December 16, 2026
+
+- Procedural map seeds are now stable unsigned 32-bit values driving deterministic terrain hills and shop inventory; vegetation uses the same map seed. Regression tests cover repeatability, variation and invalid seeds. Source CI passed before the latest auth-file cleanup.
+- The disconnected Base44 auth route files and helpers were removed from the isolated recovery branch. The Android rehearsal on the prior commit passed (run 49718130228); artifact is explicitly NOT FOR PLAY. Final post-cleanup source CI is still pending because intermediate runs were cancelled by subsequent commits.
