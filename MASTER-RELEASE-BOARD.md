@@ -599,3 +599,11 @@ Recovery branch validation [49699621948](https://github.com/mindoblivion/Hero-Tr
 Recovery source [49701200637](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49701200637) passed all steps at `e63305415f04`: dependency installation, ESLint, local save/progression/map/perk/cosmetic tests and production Vite build. Quest claims now grant functional Iron Skin, Lucky Start, Gold Magnet and Speed Demon permanent perks, plus procedural Crimson Trail and Golden Aura cosmetics. GameCanvas now waits for local-profile hydration before its first frame, so permanent upgrades apply from the first run. Quest-only perks are hidden from the paid shop.
 
 Hero's Trials remains a web-source recovery branch, unmerged to main. The next major gate is Android packaging; a full gameplay playthrough, physical-device acceptance, production signing and Play Console approval are still outstanding. Earned title display in the profile UI remains a polish task.
+
+
+## Scrap Yard Simulator audio hardening follow-up — Dec 16, 2026
+
+- Added finite-value validation to the music/SFX slider gain conversion. Corrupted `NaN`/infinite settings now resolve to silence rather than propagating invalid Web Audio gain values.
+- Latest CI [49701244980](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49701244980) passed web Vitest/build, Android Kotlin compilation and JVM unit tests.
+- Release rehearsal [49701244951](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49701244951) passed debug APK/unit tests, disposable-key release verification, AAB signature and 16 KB checks, R8 bridge/Billing retention. Debug artifact [16955815711](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49701244951/artifacts/16955815711); release rehearsal [16955960444](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49701244951/artifacts/16955960444) is **NOT FOR PLAY**. Production upload key was not configured; no production-signed AAB was created.
+- Physical-device audio/lifecycle acceptance, production signing and Play Console owner tasks remain open.
