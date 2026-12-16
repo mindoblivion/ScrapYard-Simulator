@@ -45,6 +45,10 @@ The following shared quality requirements are now implemented across all seven g
 
 The procedural graphics implementation details are tracked in [PROCEDURAL-GRAPHICS-ROADMAP.md](PROCEDURAL-GRAPHICS-ROADMAP.md). Do not mark any project upload-ready based on these CI results alone.
 
+
+
+**Live CI refresh (Dec 16):** Scrap Yard Simulator particle-queue regression CI [49691405528](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405528) and Android rehearsal [49691405443](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405443) passed. Sand & Steel environment gate [49691308632](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49691308632) and Android rehearsal [49691308596](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/49691308596) passed. Eldmere CI [49690719015](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49690719015) and Android bundle [49690718981](https://github.com/mindoblivion/eldmere-rpg/actions/runs/49690718981) passed. USA Commander CI [49690514084](https://github.com/mindoblivion/USA-Commander/actions/runs/49690514084) passed. Bloomline Android CI [49690158451](https://github.com/mindoblivion/Bloomline/actions/runs/49690158451) passed. ScrapRush latest audio-cache fix [769c2629](https://github.com/mindoblivion/ScrapRush/commit/769c2629309a2bb2cd0bfd1e656fc966a063362b) is under Android CI [49695038752](https://github.com/mindoblivion/ScrapRush/actions/runs/49695038752), still running at this review. All artifact outputs remain CI-only unless separately signed with the owner’s production upload key and validated on device.
+
 ## Historical work log and archived work queues
 
 The detailed project checklists below are preserved as historical context from earlier audit passes. Their run IDs, version codes and checkbox states may be stale. **Use the current seven-row Priority order table above as the sole live status source.** Do not treat an older section below as current release evidence.
