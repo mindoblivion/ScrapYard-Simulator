@@ -584,3 +584,11 @@ Recovery branch validation [49699621948](https://github.com/mindoblivion/Hero-Tr
 - Added one-time gold reward claims for completed General, Weapon, Tome and Challenge quests, duplicate-claim protection, and persistence for title/character unlock data. Other legacy perk/cosmetic reward labels are stored but their actual in-game effects remain open.
 - Also included the deterministic seeded map variation/shuffle fix and pass-and-play progression persistence fix from the prior passing source run [49699621948](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49699621948).
 - Hero's Trials remains unmerged on `recovery/base44-source-export`; the successful checks cover the web source only. Android packaging, complete gameplay validation, physical device acceptance, production signing and Play Console work remain outstanding.
+
+
+## Scrap Yard Simulator audio lifecycle validation — Dec 16, 2026
+
+- Added a foreground/background guard to the procedural audio engine so delayed SFX callbacks are discarded while the Android host is paused; music and ambient bus levels remain separately mixed below SFX. Added pure lifecycle/gain tests.
+- Web build and Vitest passed in [49700359344](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359344); Android Kotlin compilation and JVM unit tests also passed in that run.
+- Release rehearsal [49700359417](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359417) passed debug APK build, throwaway-key release verification, AAB signature checks, 16 KB alignment and R8 JS bridge/Play Billing retention. Debug artifact [16955730141](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359417/artifacts/16955730141); release rehearsal artifact [16955257739](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359417/artifacts/16955257739) is **NOT FOR PLAY**. No production upload key was supplied, so no production-signed AAB was produced.
+- Physical-device acceptance, production signing and Play Console owner tasks remain outstanding.
