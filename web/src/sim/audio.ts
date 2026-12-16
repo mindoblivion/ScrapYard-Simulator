@@ -1,6 +1,6 @@
 /** Linear 0..1 slider -> perceptual gain. */
 export function sliderToGain(v: number): number {
-  const c = Math.max(0, Math.min(1, v));
+  const c = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
   return c * c;
 }
 
