@@ -615,3 +615,9 @@ Hero's Trials remains a web-source recovery branch, unmerged to main. The next m
 - Prior Android rehearsal [49702205891](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49702205891) passed web build, Capacitor sync, Android debug APK and release AAB rehearsal with disposable signing. It predates the latest seed/profile commits and is **NOT FOR PLAY**.
 - Latest source validation [49718130249](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130249) and Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) are pending for the latest profile commit. Do not treat the latest changes as validated until both finish.
 - Hero's Trials remains isolated on `recovery/base44-source-export`; no merge to main. Full gameplay playthrough, physical-device acceptance, production signing and Play Console approval remain open.
+
+### Hero's Trials validation refresh — Dec 16, 2026
+
+- Recovered-source workflow [49718130249](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130249) passed on latest code commit `6bba9f02645b41f07a6c4917a54b9d21e6c14dff`: dependency install, ESLint, all save/progression/map-generation tests, and Vite production build.
+- Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) has completed web tests/build, Capacitor sync, JDK/SDK setup and is still running Gradle debug APK/AAB build. No final Android pass claimed yet.
+- Recovery branch remains isolated. Legacy unreachable Base44 auth pages/helper modules still exist as exported dead source and need cleanup or deliberate migration; full gameplay/device acceptance, production signing and Play Console tasks remain open.
