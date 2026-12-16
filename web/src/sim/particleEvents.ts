@@ -13,11 +13,9 @@ export function emitParticles(
   origin: [number, number, number],
   count = 12
 ) {
-  if (pendingBursts.length >= 24) {
-    pendingBursts.shift();
-  }
-  // Keep the producer contract bounded too: the renderer owns a fixed 64-slot
-  // pool, so a malformed/high-volume event must never request unbounded work.
+  // Validate before applying queue pressure: a malformed event must not
+  // evict a valid pending burst when the queue is already full.
+  // The renderer owns a fixed 64-slot pool, so requests cannot exceed it.
   const safeCount = Number.isFinite(count)
     ? Math.max(0, Math.min(64, Math.floor(count)))
     : 0;
@@ -27,6 +25,7 @@ export function emitParticles(
     Number.isFinite(origin[1]) ? origin[1] : 0,
     Number.isFinite(origin[2]) ? origin[2] : 0,
   ];
+  if (pendingBursts.length >= 24) pendingBursts.shift();
   pendingBursts.push({ kind, origin: safeOrigin, count: safeCount });
 }
 
