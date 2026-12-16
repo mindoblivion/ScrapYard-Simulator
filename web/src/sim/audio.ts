@@ -4,6 +4,11 @@ export function sliderToGain(v: number): number {
   return c * c;
 }
 
+/** Delayed SFX callbacks must not enqueue sounds while the host is backgrounded. */
+export function canPlayAudio(enabled: boolean, suspendedByHost: boolean): boolean {
+  return enabled && !suspendedByHost;
+}
+
 class IndustrialAudioEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
@@ -195,7 +200,7 @@ class IndustrialAudioEngine {
     type: OscillatorType,
     gainPeak: number
   ) {
-    if (!this.enabled) return;
+    if (!canPlayAudio(this.enabled, this.suspendedByHost)) return;
     this.unlock();
     if (!this.ctx) return;
 
