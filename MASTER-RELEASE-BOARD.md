@@ -549,3 +549,8 @@ All listed artifacts are disposable CI outputs, not production Play uploads. The
 ## ScrapRush v1.3.10 validation refresh — Dec 16, 2026
 
 The latest current app-source CI [49697671861](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861) passed all 21 workflow steps at `7695a6ccd101`: gameplay/save/accessibility/localization/layout harnesses, debug APK, minified release APK+AAB rehearsal, ephemeral signer verification, and 16 KB native-library alignment. Device QA artifact [16953618774](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861/artifacts/16953618774); release rehearsal artifact [16953818064](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861/artifacts/16953818064) remains disposable-key **NOT FOR PLAY**. Physical-device acceptance and production signing remain outstanding.
+
+
+## Scrap Yard Simulator combined web/Android validation refresh — Dec 16, 2026
+
+Latest CI [49697536458](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49697536458) passed both jobs: web privacy/listing checks, dependency security audit, Vitest and production build; Android Kotlin compilation and JVM unit tests. This is automated validation only; physical-device job walkthroughs, production signing, Play Console owner tasks and store-asset acceptance remain separate gates.
