@@ -152,3 +152,11 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 
 - Audited active offline game/profile/shop/quest/leaderboard modules for Base44 entity/API use; none was found in the reviewed files. Legacy run-history records are now normalized at read time to prevent malformed localStorage values reaching UI components.
 - Added malformed-history regression coverage. Source CI run 49718920080 is pending; Android rehearsal 49718920100 is in progress. Procedural map seed work remains deterministic and regression-tested on the recovery branch.
+
+
+## Hero's Trials run-history validation and scoped migration audit — Dec 16, 2026
+
+- Source CI [49718920080](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718920080) passed for malformed legacy run-history normalization and tests at `71294605e249579da0b38edc433c5fad630001c7`.
+- Android rehearsal [49718920100](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718920100) passed for the same SHA; artifact [16961764699](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718920100/artifacts/16961764699) is explicitly NOT FOR PLAY.
+- Scoped audit of active gameplay, HUD, overlays, route pages, procedural renderers and audio found no Base44 API/entity calls in the reviewed modules. An unmounted `Mfa.jsx` orphan remains; it is not part of the active App routes. Full-tree migration and E2E checks remain open.
+- Hero's Trials procedural terrain/vegetation/shop seed consistency remains covered by deterministic map tests. Visual collision parity and low-end Android performance still require device validation.
