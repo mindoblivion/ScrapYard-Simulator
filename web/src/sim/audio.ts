@@ -103,14 +103,19 @@ class IndustrialAudioEngine {
   }
 
   hostResume() {
+    const wasSuspendedByHost = this.suspendedByHost;
     this.suspendedByHost = false;
     if (!this.ctx) return;
-    const g = this.busGains();
-    // Replace only one-shot/music buses. The ambient drone stays connected so
-    // its continuous oscillator bed resumes smoothly instead of restarting.
-    this.sfxBus = replaceAudioBus(this.ctx, this.sfxBus, this.ctx.destination, g.sfx);
-    this.musicBus = replaceAudioBus(this.ctx, this.musicBus, this.ctx.destination, g.music);
-    this.ambientBus?.gain.setValueAtTime(g.ambient, this.ctx.currentTime);
+    // When background muting is disabled, hostPause deliberately leaves the
+    // live buses untouched. Do not disconnect their active oscillators here.
+    if (wasSuspendedByHost) {
+      const g = this.busGains();
+      // Replace only one-shot/music buses. The ambient drone stays connected so
+      // its continuous oscillator bed resumes smoothly instead of restarting.
+      this.sfxBus = replaceAudioBus(this.ctx, this.sfxBus, this.ctx.destination, g.sfx);
+      this.musicBus = replaceAudioBus(this.ctx, this.musicBus, this.ctx.destination, g.music);
+      this.ambientBus?.gain.setValueAtTime(g.ambient, this.ctx.currentTime);
+    }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => undefined);
   }
 
