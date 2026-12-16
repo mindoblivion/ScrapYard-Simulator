@@ -675,3 +675,9 @@ Hero's Trials remains a web-source recovery branch, unmerged to main. The next m
 - Fresh source CI [49721721853](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721721853) and Android rehearsal [49721721789](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721721789) both terminated at job startup with zero steps and no downloadable logs. The same occurred after rerunning [49721518456](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721518456) and [49721518455](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721518455). This appears to be a GitHub Actions runner/workflow startup issue; it is not a verified code pass and not a test-level diagnostic.
 - The last completed source pass remains [49720979718](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979718) on the pre-integration-test cleanup SHA. Do not claim the new integration test or latest Android build passed until a run actually executes steps and completes.
 - All six other main-branch game repositories retain their latest green CI checks. Hero's Trials recovery remains isolated and unmerged.
+
+
+## Hero's Trials CI workflow maintenance — Dec 16, 2026
+
+- Updated recovery-source and Android rehearsal workflows to stable v4 action majors; corrected the Android JDK step label to JDK 21 (the actual configured version). Commits: `17314cb1`, `d7d52700`.
+- The change did not clear the infrastructure-level failure: source [49721909288](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721909288) and Android [49721913818](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721913818) failed before any steps were recorded and have no downloadable logs. Root cause remains unconfirmed; latest integration test remains unverified.
