@@ -1911,6 +1911,16 @@ function saveTimestampMs(p: SavePayload, nowMs: number): number {
   return t;
 }
 
+/** Choose the IDB slot opposite the newest valid copy, even when localStorage's marker is blocked or stale. */
+export function nextSaveRotationIndex(
+  rotationCopies: [unknown, unknown],
+  activeMeta: string | null
+): number {
+  const newest = pickNewestValidSave(rotationCopies);
+  if (newest.index === 0 || newest.index === 1) return newest.index === 0 ? 1 : 0;
+  return activeMeta === '0' ? 1 : 0;
+}
+
 export function pickNewestValidSave(
   candidates: unknown[],
   nowMs: number = Date.now()
@@ -1998,8 +2008,19 @@ async function saveToStorageNow(
   try {
     db = await openSaveDb();
     let lastIndexRaw: string | null = null;
-    try { lastIndexRaw = localStorage.getItem(keys.activeMeta); } catch { /* rotation still writes a valid copy */ }
-    const nextIndex = lastIndexRaw === '0' ? 1 : 0;
+    try { lastIndexRaw = localStorage.getItem(keys.activeMeta); } catch { /* derive rotation from the durable copies below */ }
+
+    // The marker is only a hint. If it is unavailable, read both durable
+    // copies and write opposite the newest valid one; defaulting to A on every
+    // blocked-marker save would otherwise destroy the A/B recovery guarantee.
+    const rotationCopies = await Promise.all([
+      idbGet(db, keys.rotation[0]),
+      idbGet(db, keys.rotation[1]),
+    ]);
+    const nextIndex = nextSaveRotationIndex(
+      rotationCopies as [unknown, unknown],
+      lastIndexRaw
+    );
     await idbPut(db, keys.rotation[nextIndex], payload);
     dbOk = true;
     try { localStorage.setItem(keys.activeMeta, String(nextIndex)); } catch { /* newest-copy scan checks both rotations */ }
