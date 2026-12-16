@@ -737,3 +737,8 @@ This addendum records the latest live repository checks after the earlier board 
 - **Hero's Trials PR #4:** all three completion-guard tests passed in an isolated Node 22 harness using the exact guard/test logic. The full recovered-source npm test/lint/build has not run.
 - **USA Commander PR #9:** all four audio lifecycle helper tests passed in an isolated Node 22 harness using the exact helper/test logic. Full repository npm test, TypeScript, web build and Android build remain unrun.
 - These isolated checks reduce risk but do not replace dependency-resolved repository builds, integration validation or physical-device acceptance. No hosted Actions workflows were launched.
+
+### Hero's Trials app-wide audio lifecycle — December 16, 2026
+
+- Continued review found the earlier gameplay lifecycle listener did not cover title/menu music while users were on Main Menu, Shop, Profile, Quests or Settings. The current Hero's Trials [PR #3](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/pull/3) now mounts an audio lifecycle manager above the router and adds pause/resume state to the shared audio engine. It suspends Web Audio and clears the music scheduler on pagehide/visibility hidden, then restores the exact requested menu/battle/boss track only when it remains desired. Manual stop cancels restoration; delayed SFX cannot resume the background AudioContext. GameCanvas now handles gameplay pause/resume only, avoiding duplicate audio lifecycle ownership.
+- PR #3 now includes four gameplay lifecycle tests plus two app-wide audio lifecycle tests. All six helper tests passed in isolated Node 22 harnesses. Full recovered-source npm tests, ESLint, typecheck, production build and Android device checks remain outstanding; PR is open and unmerged.
