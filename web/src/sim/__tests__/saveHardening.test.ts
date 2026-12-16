@@ -937,6 +937,19 @@ describe('IndexedDB rotation selection', () => {
     expect(nextSaveRotationIndex([older, newer], '1')).toBe(0);
   });
 
+  it('preserves the marked active copy when both durable timestamps are equal', () => {
+    const sameA = payloadAt('2026-12-11T11:00:00.000Z', 100);
+    const sameB = payloadAt('2026-12-11T11:00:00.000Z', 200);
+    expect(nextSaveRotationIndex([sameA, sameB], '0')).toBe(1);
+    expect(nextSaveRotationIndex([sameA, sameB], '1')).toBe(0);
+  });
+
+  it('uses the first valid slot deterministically when equal timestamps have no marker', () => {
+    const sameA = payloadAt('2026-12-11T11:00:00.000Z', 100);
+    const sameB = payloadAt('2026-12-11T11:00:00.000Z', 200);
+    expect(nextSaveRotationIndex([sameA, sameB], null)).toBe(1);
+  });
+
   it('uses the marker only when neither IndexedDB slot contains a valid save', () => {
     expect(nextSaveRotationIndex([null, '{corrupt'], '0')).toBe(1);
     expect(nextSaveRotationIndex([null, null], null)).toBe(0);
