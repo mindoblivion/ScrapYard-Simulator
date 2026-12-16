@@ -112,3 +112,11 @@ Each game must have a distinct looping title-screen theme and a separate in-game
 ## Hero's Trials procedural-world increment — Dec 16, 2026
 
 On the preserved `recovery/base44-source-export` branch, procedural world generation now carries an explicit normalized seed in the generated map data. Game state accepts an optional map seed (default remains 42), and voxel-renderer tree placement consumes that same seed rather than using one hard-coded value. This aligns generated vegetation with terrain/shop placement and allows reproducible alternate world layouts. Added tests for same-seed repeatability, different-seed variation and invalid-seed fallback. Commits: `3cf89d4c` (map seed), `13ebac9b` (game-state seed input), `22e2796c` (seeded vegetation), `a587d791` (regression tests). Recovery CI [49699126351](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49699126351) is pending; visual/collision parity and device performance remain unverified. This work is not merged to main.
+
+
+## Hero's Trials latest procedural validation — Dec 16, 2026
+
+- Seeded world generation now normalizes the map seed, varies procedural hill positions/radii deterministically, uses a deterministic Fisher–Yates shop inventory shuffle and feeds the same seed into procedural vegetation placement. Same-seed reproducibility, different-seed terrain/shop variation and invalid-seed fallback tests passed.
+- Pass-and-play now persists each participant's progression before advancing, using that participant's own player inventory/character.
+- The later recovery workflow [49700040305](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49700040305) passed lint, all local save/progression and procedural map tests, and Vite production build at `ec1605537dcf`. It also validates new one-time quest reward claims and duplicate-claim protection.
+- Work remains on the preserved `recovery/base44-source-export` branch, not merged to main. This is web-source CI only; no Android package or physical-device performance evidence exists. Legacy perk/cosmetic quest reward effects still need implementation.
