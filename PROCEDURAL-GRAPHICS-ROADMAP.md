@@ -135,3 +135,8 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 - The profile screen now displays persisted earned quest titles as local profile badges.
 - Commits: `b0aa09db2a9e8f9e55ed2eff156efa804fb6bdcc` (seeded PRNG/terrain) and `6bba9f02645b41f07a6c4917a54b9d21e6c14dff` (profile titles). Source workflow [49718130249](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130249) and Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) are pending at documentation time.
 - Android rehearsal [49702205891](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49702205891) succeeded on the immediately preceding recovery commit, but does not validate these newest changes. All Hero's Trials work remains unmerged and device performance remains unverified.
+
+### Hero's Trials latest source validation — Dec 16, 2026
+
+- Source CI [49718130249](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130249) passed for seeded map PRNG, terrain/shop variation and profile earned-title UI: lint, tests and Vite build are green.
+- Android rehearsal [49718130228](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718130228) passed web build and Capacitor sync and is currently compiling Android artifacts; final result pending.
