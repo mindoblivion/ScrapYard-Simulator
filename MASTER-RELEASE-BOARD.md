@@ -729,3 +729,11 @@ This addendum records the latest live repository checks after the earlier board 
 - **USA Commander background audio:** continued cross-project lifecycle review found that the 16-bit music scheduler and commander speech had no explicit visibility/page lifecycle handling. [PR #9](https://github.com/mindoblivion/USA-Commander/pull/9) adds a testable lifecycle adapter: stop the music timer, cancel speech and suspend Web Audio on background; resume the selected theme only if music remains enabled/requested, respecting a manual stop. Three Node regression tests cover duplicate background events, cancellation, hidden startup and listener cleanup. PR is open and unvalidated; require npm tests, TypeScript, web/Android builds and physical-device background/resume checks.
 
 - **USA Commander audio lifecycle test update:** [PR #9](https://github.com/mindoblivion/USA-Commander/pull/9) now has four Node regression tests. Follow-up review added an explicit foreground callback so a manual music stop while backgrounded clears the host-background latch without restarting audio; a later intentional title/gameplay music start can then work normally. Latest PR head: `f9d5708fa78ee4e4c3adbb8913192559de428182`. Still open and unvalidated.
+
+### Isolated regression checks — December 16, 2026
+
+- **Hero's Trials PR #2:** all six audio-settings tests passed in an isolated Node 22 harness using the exact normalization and localStorage persistence logic. The full recovered-source npm test/lint/build has not run.
+- **Hero's Trials PR #3:** all four lifecycle tests passed in an isolated Node 22 harness using the exact lifecycle helper/test logic. The full recovered-source npm test/lint/build has not run.
+- **Hero's Trials PR #4:** all three completion-guard tests passed in an isolated Node 22 harness using the exact guard/test logic. The full recovered-source npm test/lint/build has not run.
+- **USA Commander PR #9:** all four audio lifecycle helper tests passed in an isolated Node 22 harness using the exact helper/test logic. Full repository npm test, TypeScript, web build and Android build remain unrun.
+- These isolated checks reduce risk but do not replace dependency-resolved repository builds, integration validation or physical-device acceptance. No hosted Actions workflows were launched.
