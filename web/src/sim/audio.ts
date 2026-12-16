@@ -11,6 +11,11 @@ export function canPlayAudio(enabled: boolean, suspendedByHost: boolean, sfxVolu
   return enabled && !suspendedByHost && sliderToGain(sfxVolume) > 0;
 }
 
+/** Rebuild output buses only when hostPause actually suspended the engine. */
+export function shouldReplaceAudioBusesOnResume(wasSuspendedByHost: boolean): boolean {
+  return wasSuspendedByHost;
+}
+
 /** A delayed SFX callback is valid only in the audio lifecycle generation that scheduled it. */
 export function shouldPlayDelayedAudio(
   scheduledGeneration: number,
