@@ -592,3 +592,10 @@ Recovery branch validation [49699621948](https://github.com/mindoblivion/Hero-Tr
 - Web build and Vitest passed in [49700359344](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359344); Android Kotlin compilation and JVM unit tests also passed in that run.
 - Release rehearsal [49700359417](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359417) passed debug APK build, throwaway-key release verification, AAB signature checks, 16 KB alignment and R8 JS bridge/Play Billing retention. Debug artifact [16955730141](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359417/artifacts/16955730141); release rehearsal artifact [16955257739](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49700359417/artifacts/16955257739) is **NOT FOR PLAY**. No production upload key was supplied, so no production-signed AAB was produced.
 - Physical-device acceptance, production signing and Play Console owner tasks remain outstanding.
+
+
+## Hero's Trials quest perk/cosmetic validation — Dec 16, 2026
+
+Recovery source [49701200637](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49701200637) passed all steps at `e63305415f04`: dependency installation, ESLint, local save/progression/map/perk/cosmetic tests and production Vite build. Quest claims now grant functional Iron Skin, Lucky Start, Gold Magnet and Speed Demon permanent perks, plus procedural Crimson Trail and Golden Aura cosmetics. GameCanvas now waits for local-profile hydration before its first frame, so permanent upgrades apply from the first run. Quest-only perks are hidden from the paid shop.
+
+Hero's Trials remains a web-source recovery branch, unmerged to main. The next major gate is Android packaging; a full gameplay playthrough, physical-device acceptance, production signing and Play Console approval are still outstanding. Earned title display in the profile UI remains a polish task.
