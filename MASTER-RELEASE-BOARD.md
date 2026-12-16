@@ -544,3 +544,8 @@ Updated the physical-device checklists so they point at the latest verified CI a
 - **Scrap Yard Simulator:** [release rehearsal 49691405528](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405528), debug artifact [16949813844](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405528/artifacts/16949813844), rehearsal artifact [16950966468](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405528/artifacts/16950966468); corrected candidate to versionCode 193 and added title/yard music, machinery SFX, bounded particle queue and busy-shift checks.
 
 All listed artifacts are disposable CI outputs, not production Play uploads. The device acceptance sections remain open until a human tests actual phones. Documentation-only CI validations for these updates were running at the time of this board entry.
+
+
+## ScrapRush v1.3.10 validation refresh — Dec 16, 2026
+
+The latest current app-source CI [49697671861](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861) passed all 21 workflow steps at `7695a6ccd101`: gameplay/save/accessibility/localization/layout harnesses, debug APK, minified release APK+AAB rehearsal, ephemeral signer verification, and 16 KB native-library alignment. Device QA artifact [16953618774](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861/artifacts/16953618774); release rehearsal artifact [16953818064](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861/artifacts/16953818064) remains disposable-key **NOT FOR PLAY**. Physical-device acceptance and production signing remain outstanding.
