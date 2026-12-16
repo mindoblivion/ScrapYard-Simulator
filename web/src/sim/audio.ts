@@ -227,7 +227,7 @@ class IndustrialAudioEngine {
 
   private scheduleSfx(callback: () => void, delayMs: number) {
     const scheduledGeneration = this.sfxGeneration;
-    window.setTimeout(() => {
+    setTimeout(() => {
       if (!shouldPlayDelayedAudio(
         scheduledGeneration,
         this.sfxGeneration,
