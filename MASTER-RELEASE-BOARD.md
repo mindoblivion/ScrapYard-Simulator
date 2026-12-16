@@ -571,3 +571,8 @@ Use this section as the latest status where earlier dated entries conflict:
 - Pass-and-play progression now records every participant's run before moving to the next player, and reads the active participant's collected inventory/character rather than always using player zero. Commit `0c58cd95ae32`.
 - The first seed-variation test correctly caught that hills were seed-independent. The code was corrected; latest recovery workflow [49699489534](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49699489534) is still in progress and [49699621948](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49699621948) is queued for the subsequent pass-and-play commit. No new green result is claimed yet.
 - These changes remain on `recovery/base44-source-export`; no source merge, Android package or physical-device acceptance has occurred.
+
+
+## Hero's Trials CI result correction — Dec 16, 2026
+
+Recovery branch validation [49699621948](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49699621948) completed successfully at `0c58cd95ae3222a2df12ce22f25e8e98934eedef`. All workflow steps passed: dependency install, ESLint, local save/progression tests (including seeded map determinism and variation, reset/backup recovery and progression coverage), and production Vite build. This is a recovered web-source validation only; no Android packaging, full playthrough, physical-device acceptance, production signing or Play Console approval is implied. The source branch remains `recovery/base44-source-export` and has not been merged to main.
