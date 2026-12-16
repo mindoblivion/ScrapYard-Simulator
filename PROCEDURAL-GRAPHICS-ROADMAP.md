@@ -1,6 +1,6 @@
 # Cross-Game Procedural Graphics Roadmap
 
-**Reviewed:** December 15, 2026  
+**Reviewed:** December 16, 2026  
 **Scope:** The seven active game repositories owned by mindoblivion.
 
 This is a graphics-engineering roadmap, not a claim that all assets have already been converted. Each game now has a repository-local `PROCEDURAL-GRAPHICS-STANDARD.md` defining its acceptance criteria.
@@ -99,3 +99,11 @@ Each game must have a distinct looping title-screen theme and a separate in-game
 - Scrap Yard Simulator particle queue integrity: commits `68e68920` and `d66aab00`; CI passed: https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49691405528 (web build, Android debug build/unit tests, release rehearsal, signature and 16 KB checks; production upload-key build skipped).
 - Bloomline bounded particle bursts: commit `beab39f394a3bbdc8ec39b84035222d61ac6f0e2`; CI passed: https://github.com/mindoblivion/Bloomline/actions/runs/49690158451 (unit tests, lint, Android package builds, manifest and 16 KB checks).
 - These are CI validations, not physical-device acceptance or production Play signing.
+
+
+## Latest validation and migration update (2026-12-16)
+
+- **ScrapRush v1.3.10:** current app-source commit `7695a6ccd101` passed all 21 Android CI steps in [49697671861](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861), including gameplay/save/accessibility/layout harnesses, debug APK, minified release rehearsal, ephemeral signature verification and 16 KB native alignment. Debug artifact [16953618774](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861/artifacts/16953618774) is for device QA; release artifact [16953818064](https://github.com/mindoblivion/ScrapRush/actions/runs/49697671861/artifacts/16953818064) is **NOT FOR PLAY**. The procedural 16-bit WAV cache now uses versioned private filenames so existing installations regenerate updated title/stage/boss arrangements instead of replaying stale cached loops. Production signing and physical listening remain open.
+- **Hero's Trials offline migration:** the preserved `recovery/base44-source-export` branch now includes local guest auth, local profile and purchase storage, quest/achievement progression, bounded run history, local personal records, local reset that clears both primary and backup saves, and removal of Base44 SDK/Vite plugin plus unused Stripe packages. The 404 route no longer calls Base44. A previous build failure was traced to that remaining import and corrected. Additional fixes now make lifetime quest totals independent of the 100-entry display history. Current recovery validation [49698008793](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49698008793) is still running; do not call the migration build-green until it completes. The branch is not merged and no Android build/device validation exists yet.
+- **Scrap Yard Simulator:** latest combined validation [49697536458](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49697536458) had web checks passed while Android JVM tests were still running at the latest poll.
+- **Cross-game status:** the six main game repositories (ScrapRush, Scrap Yard Simulator, Sand & Steel, Eldmere, USA Commander and Bloomline) retain their committed original title/gameplay 16-bit music systems and bounded/procedural effect foundations. Automated CI success does not replace listening, lifecycle, low-end device performance, visual-seed parity or physical-device acceptance. Hero's Trials remains a separate recovery branch until the Base44 migration and release path are complete.
