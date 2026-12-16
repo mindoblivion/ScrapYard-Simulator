@@ -160,3 +160,10 @@ On the preserved `recovery/base44-source-export` branch, procedural world genera
 - Android rehearsal [49718920100](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718920100) passed for the same SHA; artifact [16961764699](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49718920100/artifacts/16961764699) is explicitly NOT FOR PLAY.
 - Scoped audit of active gameplay, HUD, overlays, route pages, procedural renderers and audio found no Base44 API/entity calls in the reviewed modules. An unmounted `Mfa.jsx` orphan remains; it is not part of the active App routes. Full-tree migration and E2E checks remain open.
 - Hero's Trials procedural terrain/vegetation/shop seed consistency remains covered by deterministic map tests. Visual collision parity and low-end Android performance still require device validation.
+
+
+## Hero's Trials procedural renderer cleanup — Dec 16, 2026
+
+- Removed an unused legacy canvas ground-texture helper that generated texture speckles with unseeded `Math.random()`. It had no call sites; active procedural ground/terrain and vegetation are built from the seeded map pipeline. Commit `04e4fa9d37048e59ef62b05bb10bac5b75424ff9`.
+- Removed the orphaned, unrouted MFA page whose auth helper imports had already been deleted. Commit `93af11ce6228559a78cd250fceece9993ade844a`.
+- Latest source CI [49720979718](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979718) and Android rehearsal [49720979714](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49720979714) are running on latest SHA `04e4fa9d37048e59ef62b05bb10bac5b75424ff9`. Visual and collision parity still require hands-on device testing.
