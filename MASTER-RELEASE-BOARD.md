@@ -681,3 +681,10 @@ Hero's Trials remains a web-source recovery branch, unmerged to main. The next m
 
 - Updated recovery-source and Android rehearsal workflows to stable v4 action majors; corrected the Android JDK step label to JDK 21 (the actual configured version). Commits: `17314cb1`, `d7d52700`.
 - The change did not clear the infrastructure-level failure: source [49721909288](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721909288) and Android [49721913818](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49721913818) failed before any steps were recorded and have no downloadable logs. Root cause remains unconfirmed; latest integration test remains unverified.
+
+
+## Hero's Trials procedural world geometry repair — Dec 16, 2026
+
+- Found and fixed a major map-generation omission on the isolated recovery branch: `generateMap()` previously returned empty wall/river arrays despite defined generators. It now populates border, fortress and structure collision geometry and passes non-solid river segments through the collection consumed by the Three.js renderer. Seeded hills and shop inventory remain deterministic.
+- Regression coverage added for generated wall presence, fortress walls, river rendering data and traversability. Commits: `9ac4b8d7` (map), `c7e37355` (tests).
+- Source run [49722235129](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49722235129) and Android rehearsal [49722235213](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/49722235213) failed before any job steps/logs, even after retry. CI runner startup remains a blocker; this code is not CI-verified. All six other main-branch game repositories' latest recorded checks remain green.
