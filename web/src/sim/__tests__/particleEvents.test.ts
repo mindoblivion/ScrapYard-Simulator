@@ -27,6 +27,15 @@ describe('particle event queue', () => {
     ]);
   });
 
+  it('does not let an invalid event evict a valid request from a full queue', () => {
+    for (let i = 0; i < 24; i += 1) emitParticles('cash', [i, 0, 0], 1);
+    emitParticles('dust', [99, 0, 0], Number.NaN);
+    const queued = drainPendingParticleBursts();
+    expect(queued).toHaveLength(24);
+    expect(queued[0].origin[0]).toBe(0);
+    expect(queued[23].origin[0]).toBe(23);
+  });
+
   it('bounds queued burst requests under event storms', () => {
     for (let i = 0; i < 40; i += 1) emitParticles('cash', [i, 0, 0], 1);
     const queued = drainPendingParticleBursts();
