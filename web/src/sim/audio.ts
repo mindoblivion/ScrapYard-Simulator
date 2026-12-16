@@ -1,3 +1,5 @@
+import { replaceAudioBus } from "./audioBus";
+
 /** Linear 0..1 slider -> perceptual gain. */
 export function sliderToGain(v: number): number {
   const c = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
@@ -64,9 +66,10 @@ class IndustrialAudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     const g = this.busGains();
-    this.sfxBus?.gain.setTargetAtTime(g.sfx, now, 0.05);
-    this.musicBus?.gain.setTargetAtTime(g.music, now, 0.4);
-    this.ambientBus?.gain.setTargetAtTime(g.ambient, now, 0.4);
+    const hostGain = this.suspendedByHost ? 0 : 1;
+    this.sfxBus?.gain.setTargetAtTime(g.sfx * hostGain, now, 0.05);
+    this.musicBus?.gain.setTargetAtTime(g.music * hostGain, now, 0.4);
+    this.ambientBus?.gain.setTargetAtTime(g.ambient * hostGain, now, 0.4);
     if (g.music > 0 || g.ambient > 0) this.startMusic();
   }
 
@@ -74,12 +77,24 @@ class IndustrialAudioEngine {
   hostPause() {
     if (!this.muteInBackground) return;
     this.suspendedByHost = true;
+    const now = this.ctx?.currentTime ?? 0;
+    // Silence current buses immediately. Their scheduled oscillator nodes will
+    // be detached when the host returns, rather than replaying frozen notes.
+    this.sfxBus?.gain.setValueAtTime(0, now);
+    this.musicBus?.gain.setValueAtTime(0, now);
+    this.ambientBus?.gain.setValueAtTime(0, now);
     this.ctx?.suspend().catch(() => undefined);
   }
 
   hostResume() {
     this.suspendedByHost = false;
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => undefined);
+    if (!this.ctx) return;
+    const g = this.busGains();
+    // Replace only one-shot/music buses. The ambient drone stays connected so
+    // its continuous oscillator bed resumes smoothly instead of restarting.
+    this.sfxBus = replaceAudioBus(this.ctx, this.sfxBus, this.ctx.destination, g.sfx);
+    this.musicBus = replaceAudioBus(this.ctx, this.musicBus, this.ctx.destination, g.music);
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => undefined);
   }
 
   /** Select the distinct 16-bit title or gameplay arrangement. */
