@@ -46,7 +46,6 @@ class IndustrialAudioEngine {
     this.updateBuses();
   }
 
-  /** Master switch + the two volume sliders from settings. */
   /** Master switch, master gain and the per-bus sliders from settings. */
   applySettings(s: {
     soundEnabled: boolean;
