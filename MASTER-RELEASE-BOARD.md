@@ -1206,3 +1206,11 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - Verification: fetched the committed manifest and policy copies after edits; the manifest now has `allowBackup=false` and each policy copy states automatic cloud backup is disabled. Tests/build and live Pages deployment verification have not yet run. No production signing material was touched.
 
 - Updated Sand & Steel's physical acceptance checklist to test the manual Google Drive backup/restore flow separately and avoid claiming Android device-to-device transfer is disabled without OEM-specific verification (commit `941b4ea`).
+
+
+## Hero's Trials — save integrity and lifecycle PR source review — December 17, 2026
+
+- Re-reviewed PR #8 (fix/report-local-run-save-failures, head 36bf263). Confirmed the earlier corrupt-primary rotation defect is fixed: the current writeSave captures the prior primary through readStoredSave, so corrupt primary JSON cannot overwrite the valid recovery backup. Added a PR follow-up comment acknowledging this resolution.
+- PR #8 still has a release-blocking partial-commit gap. completeLocalRun writes lifetime stats, run history and local profile progression separately. A crash/storage failure between those writes can leave the run only partly applied; the in-memory completion guard does not survive reload. Reiterated the requirement for a durable journal or idempotent atomic completion record and fault-injection tests at each persistence boundary, including simulated restart. PR remains unmerged.
+- Source-reviewed PR #6 audio settings (78b143a) and PR #7 lifecycle handling (75a2efa). No source blocker found in the reviewed changes: malformed audio settings are normalized/clamped, and lifecycle handling deduplicates signals, avoids resuming while hidden, preserves deliberate pauses and removes listeners. Added review comments recording that full package tests/lint/build, browser playthrough and Android/device validation are still outstanding. Both remain unmerged.
+- No GitHub Actions were run; monthly usage remains exhausted. No Play readiness claim is made.
