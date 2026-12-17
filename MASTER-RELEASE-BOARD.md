@@ -1308,3 +1308,14 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 
 
 - USA Commander follow-up commit verification: privacy wording finalized in `5cd2401` (main blob subsequently re-fetched as `c34d38a`); device acceptance now explicitly marks the older CI run as pre-hardening and adds merged-manifest/OEM D2D checks (`100eec5`, blob `ba5ef4b`); `PLAY.md` now marks the old CI result as historical baseline only (`500e730`). The hosted policy HTML was re-fetched after update and contains the new December 17 date and device-transfer caveat. A public URL fetch attempt was inaccessible to this verifier, so deployment is still unconfirmed.
+
+
+### Sand & Steel — explicit Android backup and transfer exclusions — December 17, 2026
+
+- Found the same Android 12+ device-transfer ambiguity previously corrected in USA Commander: Sand & Steel had `allowBackup=false` but no explicit legacy or modern backup-rule resources. Its documentation cautioned against claiming device-transfer exclusion without checking OEM behavior.
+- Added manifest references to `@xml/backup_rules` and `@xml/data_extraction_rules`, retained `allowBackup=false`, and created legacy exclusions for file/database/shared-preference/external/root domains plus Android 12+ cloud-backup and device-transfer exclusions for the supported app-data domains.
+- Extended `src/services/androidBackupPolicy.test.ts` to assert manifest wiring, legacy exclusions, Android 12+ cloud/device-transfer exclusions, and the existing user-initiated Google Drive backup distinction. Corrected an initial escaped-newline formatting issue before the final test file was committed; re-fetched source now contains real line breaks and no literal escaped-newline sequences.
+- Updated the in-app policy, repository privacy policy, Android release guide, device-acceptance checklist and hosted `mindoblivion/game-privacy/sand-and-steel/index.html` disclosure. Manual Google Drive backup remains user-directed and available.
+- Key commits: manifest `90958e0`; legacy rules `683e689`; modern rules `4b39188`; regression test `ed1af71` (latest test-file blob `13a864c`); release guide `e939466`; device acceptance `19ffffe`; in-app policy `551d480`; hosted policy `25c9654`.
+- Source files were re-fetched and checked for manifest wiring, rule resources, test assertions and policy wording. No test suite or Android build was executed; the previous green rehearsal run predates these changes and is not current-head validation.
+- Remaining gates: run Bun tests/typecheck/build when runner capacity is available; inspect the merged release manifest; verify OEM behavior on real Android devices; confirm hosted Pages deployment; review the exact Google Drive Data Safety classification and final Android auth behavior; complete device acceptance, production upload-key custody and Play Console declarations. No production signing material was generated or changed.
