@@ -986,3 +986,20 @@ Several exact-head PR jobs (ScrapRush #5/#6, Bloomline #1/#3, Hero's Trials reco
 
 
 - **Scrap Yard Simulator QA paperwork refresh:** `play/RELEASE_CHECKLIST.md` and `play/DEVICE-ACCEPTANCE.md` now both point to the current versionName 2.0 / versionCode 199 rehearsal (run `49805065423`). The current disposable APK artifact is `17004157745`; debug APK `17003912869`; R8 mapping `17003518978`. These files explicitly prohibit Play upload of the disposable-key APK. Device acceptance itself remains pending.
+
+
+### CI retry attempt — December 17, 2026
+I retried the four failed Actions jobs that were previously terminating before runner initialization:
+- ScrapRush PR #5 Android build: retry attempt 8, job `154162982835` — failed with zero executed steps.
+- ScrapRush PR #6 Android build: retry attempt 8, job `154162995607` — failed with zero executed steps.
+- Hero's Trials PR #1 recovered-source build: retry attempt 6, job `154163023639` — failed with zero executed steps.
+- Hero's Trials PR #1 Android rehearsal: retry attempt 5, job `154163006512` — failed with zero executed steps.
+
+The rerun requests were accepted by GitHub, but the new attempts again ended before any workflow step ran. This confirms that simply retrying these jobs does not restore runner execution. It does **not** establish a source-code compilation failure. No merge was made.
+
+Bloomline PR #1 and #3 still have no associated GitHub Actions PR workflow runs for their current exact heads. Their green main-branch checks do not validate the PR changes.
+
+### Asset archive inventory refresh
+- Eldmere main has a growing set of individual prop WebP assets and store art, but the required 138-WebP character/creature/armor sprite archive is still not present in its main Git tree. The existing prop assets do not satisfy that missing sprite dependency.
+- Bloomline has staged Blender/CC0 archives and biome image assets in its tree; the remaining explicit store-asset blocker is cleared only when the owner confirms the biome imagery is commercially licensed/owned and final Play listing screenshots/feature art are present.
+- Hero's Trials has staged model archives and a few GLB assets, but still has no Android workflow or Android app project on main. Staged 3D assets do not resolve the migration/release-pipeline blocker.
