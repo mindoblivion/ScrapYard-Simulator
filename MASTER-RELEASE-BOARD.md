@@ -938,3 +938,18 @@ The latest visible check runs for PRs #5 and #8 contain only a skipped CodeRabbi
 ### Google Play policy confirmation — December 17, 2026
 - Google's current official policy requires new apps and app updates to target Android 16 / API 36 or higher from August 31, 2026. All six existing Android projects inspected above are configured for targetSdk 36; Hero's Trials has no Android target yet. This is a target-API floor, not full compliance.
 - If the Play developer account is a personal account created after November 13, 2023, each app must complete a closed test with at least 12 testers continuously opted in for at least 14 days before applying for production access. Confirm the account type/creation date in Console; do not assume this requirement applies without that check.
+
+
+### Fresh PR check-run verification — December 17, 2026
+Exact-head GitHub check runs were re-read after the previous board update.
+
+- **ScrapRush PR #5** (`3898e3c0`) and **PR #6** (`d5dbab75`): GitHub Actions reports the build check as failed, but the corresponding jobs contain **zero runner steps** and no retrievable job log. This is an infrastructure/runner-start failure, not a demonstrated source compilation failure. The code changes were inspected: PR #5's finite clamp handles NaN and both infinities; PR #6 persists an active settings drag before releasing the pointer and resets the furnace hold timer on pause. Both remain unmerged until the Java migration harness, Android build and real-device interruption tests execute successfully.
+- **Bloomline PR #1** (`83c3087f`) and **PR #3** (`e48ea06c`): same condition — the Actions job has zero steps and no log archive. No Kotlin compiler, unit test, lint or Android packaging result was produced for these PR heads. PR #3 remains stacked on PR #1; do not merge out of order.
+- **Eldmere PR #17** (`dda7e663`): exact-head build, smoke and submit-gradle checks all report success. This is good code/CI evidence for the sprite/HUD changes. The PR remains draft because the actual 138-WebP asset archive has not been located/imported; tests currently permit the file-presence check to skip. Do not represent the sprite art as present until the archive is in the repo and the asset-file check reports PASS.
+- **Hero's Trials PR #8** has only a skipped CodeRabbit check; no application test/build workflow is attached to the head. The same absence of automated app checks applies to the current stacked migration workstream.
+
+### Manual review of blocked changes
+- ScrapRush PR #5's `clampF` explicitly maps NaN to zero and clamps positive/negative infinity to the finite bounds. The added regression inputs cover NaN, +Infinity, -Infinity and a normal duration.
+- ScrapRush PR #6's pause path calls `saveSettings()` while a settings drag is active and preferences exist, then clears held pointers and `furnaceHold`. The change is logically targeted to Android pause interruption; actual lifecycle persistence still needs device verification.
+- Bloomline PR #1 correctly nulls/releases an AudioTrack in separate guarded steps and releases a partially constructed candidate in `finally`; PR #3 blocks startup writes while DataStore progress is loading and adds a retryable load-failure state. Neither change has a completed Kotlin/Android build on its current PR head.
+- No production release or merge decision is based solely on static source inspection.
