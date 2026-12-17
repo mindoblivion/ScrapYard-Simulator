@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Guard the bundled EN/ES privacy policies against known Billing disclosure drift."""
+"""Guard privacy disclosures against Android backup and Google Play Billing drift."""
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 EN = ROOT / "play" / "PRIVACY_POLICY.md"
 ES = ROOT / "play" / "PRIVACY_POLICY_ES.md"
 BILLING = ROOT / "app" / "src" / "main" / "java" / "com" / "mindoblivion" / "scrapyard" / "BillingManager.kt"
+MANIFEST = ROOT / "app" / "src" / "main" / "AndroidManifest.xml"
+MODERN_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "data_extraction_rules.xml"
+LEGACY_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "backup_rules.xml"
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 checks = []
 failures = []
+
 
 def require(label: str, text: str, phrases: tuple[str, ...]) -> None:
     missing = [phrase for phrase in phrases if phrase.casefold() not in text.casefold()]
@@ -18,6 +24,7 @@ def require(label: str, text: str, phrases: tuple[str, ...]) -> None:
     else:
         checks.append(f"{label}: required disclosures present")
 
+
 def forbid(label: str, text: str, phrases: tuple[str, ...]) -> None:
     found = [phrase for phrase in phrases if phrase.casefold() in text.casefold()]
     if found:
@@ -25,7 +32,21 @@ def forbid(label: str, text: str, phrases: tuple[str, ...]) -> None:
     else:
         checks.append(f"{label}: outdated absolute claims absent")
 
-for path in (EN, ES, BILLING):
+
+def require_root_exclusion(label: str, section: ET.Element) -> None:
+    excluded = any(
+        child.tag == "exclude"
+        and child.get("domain") == "root"
+        and child.get("path") == "."
+        for child in section
+    )
+    if excluded:
+        checks.append(f"{label}: all app-private data explicitly excluded")
+    else:
+        failures.append(f"{label}: missing <exclude domain=\"root\" path=\".\" />")
+
+
+for path in (EN, ES, BILLING, MANIFEST, MODERN_RULES, LEGACY_RULES):
     if not path.is_file():
         failures.append(f"missing required file: {path.relative_to(ROOT)}")
 
@@ -52,6 +73,7 @@ if not failures:
         "servidor del desarrollador",
         "https://mindoblivion.github.io/scrapyard-privacy/es/",
         "desactiva la copia de seguridad en la nube de Android",
+        "transferencia de datos privados entre dispositivos",
     ))
     require("Billing implementation evidence", billing, (
         "queryPurchasesAsync",
@@ -62,13 +84,55 @@ if not failures:
     forbid("English privacy policy", en, (
         "We do not collect any personal data.",
         "The game itself does not connect to the internet",
-        "Android's own device backup\nmay include the app's data",
+        "Android's own device backup\\nmay include the app's data",
     ))
     forbid("Spanish privacy policy", es, (
         "No recopilamos ningún dato personal.",
         "El juego en sí no se conecta a internet",
-        "La copia de seguridad de Android\npuede incluir los datos de la aplicación",
+        "La copia de seguridad de Android\\npuede incluir los datos de la aplicación",
     ))
+
+    try:
+        manifest = ET.parse(MANIFEST).getroot()
+        application = manifest.find("application")
+        if application is None:
+            failures.append("Android manifest: missing application element")
+        else:
+            if application.get(ANDROID_NS + "allowBackup") == "false":
+                checks.append("Android manifest: allowBackup is false")
+            else:
+                failures.append("Android manifest: allowBackup must remain false")
+            if application.get(ANDROID_NS + "dataExtractionRules") == "@xml/data_extraction_rules":
+                checks.append("Android manifest: modern data extraction rules are attached")
+            else:
+                failures.append("Android manifest: dataExtractionRules must reference @xml/data_extraction_rules")
+            if application.get(ANDROID_NS + "fullBackupContent") == "@xml/backup_rules":
+                checks.append("Android manifest: legacy backup rules are attached")
+            else:
+                failures.append("Android manifest: fullBackupContent must reference @xml/backup_rules")
+
+        modern = ET.parse(MODERN_RULES).getroot()
+        if modern.tag != "data-extraction-rules":
+            failures.append("Modern backup rules: root must be data-extraction-rules")
+        else:
+            cloud = modern.find("cloud-backup")
+            transfer = modern.find("device-transfer")
+            if cloud is None:
+                failures.append("Modern backup rules: missing cloud-backup section")
+            else:
+                require_root_exclusion("Modern cloud backup rules", cloud)
+            if transfer is None:
+                failures.append("Modern backup rules: missing device-transfer section")
+            else:
+                require_root_exclusion("Modern device-transfer rules", transfer)
+
+        legacy = ET.parse(LEGACY_RULES).getroot()
+        if legacy.tag != "full-backup-content":
+            failures.append("Legacy backup rules: root must be full-backup-content")
+        else:
+            require_root_exclusion("Legacy backup rules", legacy)
+    except (ET.ParseError, OSError) as error:
+        failures.append(f"Android backup configuration could not be parsed: {error}")
 
 for line in checks:
     print(f"OK: {line}")
