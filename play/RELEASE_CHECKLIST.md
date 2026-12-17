@@ -1,6 +1,6 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
-Status reviewed December 16, 2026. Main includes the billing restore-query generation guard, idempotent BillingClient teardown, suppression of post-destroy callbacks, a 4 MB bounded UTF-8 save-import reader, and bounded particle-event queues with invalid-event preservation. Latest combined web + Android compile/JVM test and release rehearsal passed in run 49691405528 at versionName 2.0 / versionCode 193 (disposable key only). CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
+Status reviewed December 17, 2026. Main includes the billing restore-query generation guard, idempotent BillingClient teardown, suppression of post-destroy callbacks, a 4 MB bounded UTF-8 save-import reader, and bounded particle-event queues with invalid-event preservation. Latest Android release workflow run [49805065423](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423) passed the debug build/JVM tests, release rehearsal, AAB signature integrity and 16 KB checks at versionName 2.0 / versionCode 199 (disposable key only). Main CI run [49805065477](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065477) also passed. Production signing was skipped because the four owner upload-key secrets are absent; CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
 - `APP_ID=com.mindoblivion.scrapyard` in `gradle.properties` (decided Dec 3, 2026). Permanent once the
@@ -29,7 +29,7 @@ Status reviewed December 16, 2026. Main includes the billing restore-query gener
 Without the secrets the workflow builds a **debug APK** and a minified **release rehearsal APK** signed with a disposable key. The rehearsal APK is uploaded separately as `scrapyard-release-rehearsal-NOT-FOR-PLAY-*` for disposable-device smoke testing only; it cannot update a production-key install and must never be uploaded to Play. Once production secrets are configured, the release artifact contains the production-signed AAB and matching release APK.
 
 ## 3. Version codes ✅
-`versionCode` comes from the workflow input (default: workflow run number + 100) or `-PVERSION_CODE=`. The default increases with workflow runs but is not guaranteed to exceed a previously uploaded manually chosen code. Before each Play upload, check the current Play Console version code and set `version_code` explicitly to a higher value if needed.
+`versionCode` comes from the workflow input (default: workflow run number + 100) or `-PVERSION_CODE=`. The latest verified Android release workflow was run number 99 and therefore built **versionCode 199** (versionName 2.0). This is the latest CI rehearsal code, not proof of the last version uploaded to Play. Before each Play upload, check the current Play Console version code and set `version_code` explicitly to a higher value if needed.
 
 ## 4. Target API ✅
 `targetSdk = 36` (Android 16), `compileSdk 36.1`, `minSdk 24`. Google Play requires new apps and updates to target
@@ -72,7 +72,7 @@ Billing Library — upload to the internal or closed track first):
 
 ## 9. Pre-launch checks — repository verified / owner pending
 
-**Latest automated evidence:** Android Kotlin compilation + JVM tests and web listing/security checks, Vitest and production build passed on main in [run 49652712101](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49652712101). The disposable-key Android release rehearsal passed in [run 49652712132](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49652712132), versionCode 186. The Play release workflow produces a minified release rehearsal APK when production signing secrets are absent; a production-signed AAB still requires the owner's four upload-key secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a signed-device test.
+**Latest automated evidence:** Main CI [run 49805065477](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065477) passed. Android release workflow [run 49805065423](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423) passed Android Kotlin compilation/JVM tests, listing and privacy-policy checks, release rehearsal, AAB signature integrity, R8 bridge/Billing preservation, and 16 KB alignment at versionCode 199. The workflow explicitly skipped production AAB signing and upload because the four production signing secrets are absent; its release APK is signed with a disposable key and is **NOT FOR PLAY**. A production-signed AAB still requires the owner's four upload-key secrets. See [`DEVICE-ACCEPTANCE.md`](DEVICE-ACCEPTANCE.md) for the physical test matrix. Automated CI does not replace a production-signed device test.
 
 
 - ✅ No ads/analytics SDKs. Declared permissions: VIBRATE + Billing; Play Billing's transport library also
