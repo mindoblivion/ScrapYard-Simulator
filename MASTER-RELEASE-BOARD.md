@@ -909,3 +909,17 @@ Never paste keystores, passwords, Base64 key material or private certificate fil
 - **Hero's Trials:** PRs #1 and #4–#8 remain open across recovery/migration branches. Their bases are intentionally stacked across multiple feature branches; do not merge out of order. The app still lacks a standalone Android release project and Play pipeline.
 
 No remaining open PR in this snapshot qualifies for an evidence-based merge today. The next safe merges require either already-green CI on the exact head plus complete inputs (Eldmere #17's missing binary art) or restored Android validation (ScrapRush/Bloomline/Hero's Trials).
+
+
+### Hero's Trials — current open-PR dependency graph — December 17, 2026
+The recovered offline-first migration work is on `recovery/base44-source-export`, not `main`. The recovery notes record successful web validation on earlier recovery SHAs, but no Android project or physical-device acceptance exists. The latest recovery branch head observed in this pass is `473d11978c8031f01a96e8c792bd82b7cf5a2dc6`; this is not a release build.
+
+Open changes are deliberately stacked:
+- PR #1 preserves the recovered Base44 source on main; it remains a draft and should not be merged blindly.
+- PR #4 adds run-completion idempotency on top of the recovery branch.
+- PR #5 adds integration coverage on top of PR #4.
+- PR #8 reports local save failures/quota recovery on top of PR #5.
+- PR #6 sanitizes persisted audio settings on top of the recovery branch.
+- PR #7 adds app lifecycle audio/gameplay pause on top of PR #6.
+
+The latest visible check runs for PRs #5 and #8 contain only a skipped CodeRabbit check; no application test/build result is present. The branches report clean mergeability, but clean mergeability is not test evidence. Do not merge stacked PRs out of order or merge any of them into main until their full dependency chain has been reviewed, validated, and the standalone migration itself is accepted. This project remains the last portfolio release priority.
