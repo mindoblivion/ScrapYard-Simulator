@@ -52,7 +52,7 @@ Do not substitute a desktop browser or emulator for the physical touch, thermal,
 - [ ] Background/resume during gameplay and while a machine is active; verify no stuck input, duplicated payout or lost job.
 - [ ] Test low storage and app process recreation using a disposable profile.
 - [ ] Test export/import and two-copy recovery using disposable saves only; never overwrite the primary save during corruption testing.
-- [ ] Verify Android backup/restore behavior and that restored data does not create duplicated currency or machine unlocks.
+- [ ] Verify app data is excluded from Android cloud backup and device-to-device transfer; confirm save export/import is the supported manual backup path.
 
 ## Yard Owner Pass and connectivity
 
