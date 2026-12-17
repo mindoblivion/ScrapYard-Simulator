@@ -933,3 +933,8 @@ The latest visible check runs for PRs #5 and #8 contain only a skipped CodeRabbi
 - **Eldmere RPG — revalidate final binary.** The store form currently claims no data collected/shared and local-only progress. Reconfirm that the shipped Android dependency/manifest set has no new analytics, crash-reporting, sign-in or network feature before carrying that answer into Play Console.
 - **Bloomline and USA Commander — no declaration should be copied blindly.** Require final merged-manifest/dependency review and confirm the published privacy-policy URL/contact before submission; the repository inventory pass did not establish a complete owner-approved Play Console declaration for either title.
 - **Hero's Trials — no Play declaration yet.** Finish the offline migration and Android manifest/dependency inventory first; the old Base44 entity/auth architecture is not an acceptable basis for a declaration about a future standalone binary.
+
+
+### Google Play policy confirmation — December 17, 2026
+- Google's current official policy requires new apps and app updates to target Android 16 / API 36 or higher from August 31, 2026. All six existing Android projects inspected above are configured for targetSdk 36; Hero's Trials has no Android target yet. This is a target-API floor, not full compliance.
+- If the Play developer account is a personal account created after November 13, 2023, each app must complete a closed test with at least 12 testers continuously opted in for at least 14 days before applying for production access. Confirm the account type/creation date in Console; do not assume this requirement applies without that check.
