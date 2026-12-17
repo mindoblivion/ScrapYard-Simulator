@@ -1165,3 +1165,11 @@ A fresh open-PR sweep across all seven repositories found no open PRs in Scrap Y
 - **Bloomline #3:** Rechecked current source and PR metadata. The load failure state and retry are implemented, but no ViewModel regression test is included. The missing test request remains open; no Android compile/test run was attempted.
 
 No GitHub Actions workflows were triggered. Source review only; no new build, emulator or device validation is claimed.
+
+
+## Scrap Yard Simulator — save-backup disclosure correction — December 17, 2026
+
+- Found a mismatch between Android runtime configuration and store/privacy documentation: `allowBackup=false` plus explicit root exclusions in `data_extraction_rules.xml` and `backup_rules.xml` disable Android cloud backup and device-to-device transfer for private app data, while the EN/ES privacy policies previously implied Android backup could include saves.
+- Updated both public GitHub Pages policy documents (English and Spanish), both in-repository EN/ES policy copies, the Data Safety worksheet, README and physical-device checklist. The materials now state that saves are local-only and are not included in Android backup/device transfer; manual save export is the supported separate-backup path.
+- Verified all seven edited documents on `main` no longer contain the obsolete backup claim. This is a documentation/policy consistency correction only; no Android source behavior changed and no CI/device test was run.
+- Remaining owner action: confirm the live public policy pages have deployed the updated commits before entering their URLs in Play Console. Continue to review Play Billing purchase-history classification separately; Data Safety answers remain pending and must not be submitted from the worksheet as-is.
