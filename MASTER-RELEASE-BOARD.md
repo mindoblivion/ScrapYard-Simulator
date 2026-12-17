@@ -1322,3 +1322,25 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 
 
 - Android rule schema cross-check: verified the legacy and Android 12+ domain lists against the current Android Developers Auto Backup documentation. The configured domain set (`file`, `database`, `sharedpref`, `external`, `root`, and the corresponding `device_*` domains supported by the Android 12+ schema) matches the documented schema. The Android guide also explains that Android 12+ requires both the modern extraction rules and a separate legacy rule file for Android 11 and lower. Reference: https://developer.android.com/identity/data/autobackup. This is a source/schema review, not a merged-manifest or OEM device test.
+
+
+## Cross-game Google Play asset audit — repository inventory, December 17, 2026
+
+This is a source-tree inventory, not an assertion that any art has been approved or that screenshots are genuine captures. Only media explicitly identified as gameplay captures is treated as screenshot evidence.
+
+| Game | Present in tracked tree | Still missing / owner-side gate |
+|---|---|---|
+| Scrap Yard Simulator | Play asset folder contains a 512×512 icon, 1024×500 feature graphic, key art, and seven 1920×1080 candidate images. Android launcher mipmaps exist. | Confirm which of the seven images are genuine final-build gameplay captures; replace any marketing render/mockup. Capture final signed-build screenshots if needed. Check current listing package against live Console before upload. |
+| ScrapRush | 512×512 store icon and Android launcher icon exist. Store package documents a Canva feature graphic export and eight real phone screenshots still required. Several ZIP asset archives are tracked at repo root; promo art/trailer references in the package need archive-to-tree reconciliation. | Export/commit the final 1024×500 feature graphic; produce eight genuine landscape phone captures from the v1.3.10 candidate; reconcile archived promo/trailer assets and verify no marketing art is misrepresented as gameplay. |
+| Eldmere: The Ninth Oath | 512×512 store icon, 1024×500 feature graphic, four 1280×720 screenshot files, PWA icons and Android launcher icon exist. | Re-capture screenshots on a real device to correct emoji glyph rendering and ensure they match the final signed build. The separate 138-WebP user-made sprite archive remains absent from the accessible repository tree; this blocks the planned sprite integration, not the current store icon. |
+| USA Commander | Android launcher mipmaps and game art/model directories exist. A `usa-commander-store-assets.zip` archive is tracked at repo root. | Inspect/extract the archive and verify its icon/feature graphic dimensions and contents; confirm final 512×512 icon and 1024×500 feature graphic are available as individual files. Capture genuine final-build phone screenshots. |
+| Sand & Steel | 512×512 app icon and web/PWA icons exist. Seven music files are tracked under `public/music`. | Feature graphic is described as a Canva file outside the repository; place/export the approved 1024×500 image into a tracked release-assets location. Capture 4–8 genuine screenshots from the final Colosseum-scope Android build. |
+| Bloomline | Android launcher icons and in-game biome/valley artwork exist; two staged asset ZIPs are tracked. | No Play listing artwork or genuine device screenshots are tracked in `store-assets/`. Export a separate 512×512 Play icon and 1024×500 feature graphic; capture 2–8 genuine phone screenshots. Clear commercial redistribution rights for biome/valley and launcher artwork before submission; see `LICENSES.md`. |
+| Hero's Trials | Four original GLB props and two promotional key-art images exist. The 1024×500 promo art is explicitly labelled as promo/not gameplay. | Main has no standalone game source or Android wrapper. Recover/decouple the full game first. Then create a clean 512×512 Play icon and 1024×500 feature graphic without promo watermark, capture genuine gameplay screenshots, and complete the license ledger. |
+
+### Asset handling notes
+
+- Do not generate or substitute fake gameplay screenshots. Screenshots must come from the final candidate build on a physical device.
+- Do not treat an Android launcher mipmap as proof that a compliant Play Store 512×512 listing icon has been exported; validate the standalone listing file and its dimensions/alpha/size separately.
+- Do not treat ZIP archives as submission-ready assets until their contents, dimensions, provenance and individual exported files have been inspected.
+- ScrapRush's two current-head Android build workflows still show completed failures, but the job-log download endpoint returns GitHub `BlobNotFound`; the exact failure cause is therefore unresolved. Do not call this a source failure or a runner/quota failure without the logs. No rerun was launched.
