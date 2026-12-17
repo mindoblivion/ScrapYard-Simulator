@@ -1188,3 +1188,9 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - Added `GameViewModelHydrationTest` using a fake store that first throws a simulated DataStore read exception, verifies settings writes and background autosave are blocked, then allows retry and verifies the pre-existing currency/unlock values hydrate before later writes are permitted.
 - Posted the follow-up on PR #3. Commit containing the new test: `cff7d76d0d0b7a3b17ab2455a377b61bc5954038`. The interface and ViewModel seam are in the preceding branch commits.
 - This closes the requested regression-test authoring gap at source level only. Gradle/Robolectric/Android tests and build have not run; do not mark PR #3 validated or merge it until execution succeeds.
+
+
+### Eldmere asset handoff recheck — December 17, 2026
+
+- Searched the accessible conversation Library for the Eldmere 138-WebP archive and related item/character sprite pack. No matching Eldmere archive or individual asset set was returned. Unrelated OSRS skillcape reference sheets and other game's assets were excluded from consideration; they are not substitutes and were not imported.
+- The Eldmere repository still lacks the expected `web/public/assets/items/` pack. Keep the sprite-presence gate blocked until the actual creator-supplied archive is available and its contents can be verified.
