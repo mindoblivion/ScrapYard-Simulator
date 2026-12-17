@@ -85,12 +85,12 @@ if not failures:
     forbid("English privacy policy", en, (
         "We do not collect any personal data.",
         "The game itself does not connect to the internet",
-        "Android's own device backup\\nmay include the app's data",
+        "Android's own device backup may include the app's data",
     ))
     forbid("Spanish privacy policy", es, (
         "No recopilamos ningún dato personal.",
         "El juego en sí no se conecta a internet",
-        "La copia de seguridad de Android\\npuede incluir los datos de la aplicación",
+        "La copia de seguridad de Android puede incluir los datos de la aplicación",
     ))
 
     try:
