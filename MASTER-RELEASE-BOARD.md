@@ -1180,3 +1180,11 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - Added automated EN/ES privacy-policy assertions that require the Android backup opt-out disclosure and reject the previous statement that Android backup may include app data. This makes future backup-policy drift fail the existing release workflow's privacy-policy check.
 - Corrected `play/RELEASE_CHECKLIST.md` version-name guidance: a blank manual input uses the `gradle.properties` default (currently `2.0`), while a `v*` tag derives the name from the tag. The previous `1.0.0` note did not match the workflow or project configuration.
 - These are documentation and release-guard changes only. No CI was run and no build/test pass is claimed; GitHub Actions usage remains conserved.
+
+
+## Bloomline PR #3 — failed-hydration regression coverage authored — December 17, 2026
+
+- On `fix/gate-gameplay-until-progress-hydrated-stacked`, introduced a small `ProgressStore` contract and constructor injection while preserving the normal `GameViewModel(Application)` factory constructor.
+- Added `GameViewModelHydrationTest` using a fake store that first throws a simulated DataStore read exception, verifies settings writes and background autosave are blocked, then allows retry and verifies the pre-existing currency/unlock values hydrate before later writes are permitted.
+- Posted the follow-up on PR #3. Commit containing the new test: `cff7d76d0d0b7a3b17ab2455a377b61bc5954038`. The interface and ViewModel seam are in the preceding branch commits.
+- This closes the requested regression-test authoring gap at source level only. Gradle/Robolectric/Android tests and build have not run; do not mark PR #3 validated or merge it until execution succeeds.
