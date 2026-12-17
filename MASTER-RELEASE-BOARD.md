@@ -1173,3 +1173,10 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - Updated both public GitHub Pages policy documents (English and Spanish), both in-repository EN/ES policy copies, the Data Safety worksheet, README and physical-device checklist. The materials now state that saves are local-only and are not included in Android backup/device transfer; manual save export is the supported separate-backup path.
 - Verified all seven edited documents on `main` no longer contain the obsolete backup claim. This is a documentation/policy consistency correction only; no Android source behavior changed and no CI/device test was run.
 - Remaining owner action: confirm the live public policy pages have deployed the updated commits before entering their URLs in Play Console. Continue to review Play Billing purchase-history classification separately; Data Safety answers remain pending and must not be submitted from the worksheet as-is.
+
+
+### Scrap Yard Simulator — release documentation guard hardening — December 17, 2026
+
+- Added automated EN/ES privacy-policy assertions that require the Android backup opt-out disclosure and reject the previous statement that Android backup may include app data. This makes future backup-policy drift fail the existing release workflow's privacy-policy check.
+- Corrected `play/RELEASE_CHECKLIST.md` version-name guidance: a blank manual input uses the `gradle.properties` default (currently `2.0`), while a `v*` tag derives the name from the tag. The previous `1.0.0` note did not match the workflow or project configuration.
+- These are documentation and release-guard changes only. No CI was run and no build/test pass is claimed; GitHub Actions usage remains conserved.
