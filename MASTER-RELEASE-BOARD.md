@@ -866,3 +866,18 @@ Repository file presence is not the same as a final Play Console upload check; d
 - ScrapRush contains historical AAB/APK files (up to v1.3.1 in the root inventory); these are not evidence of a current v1.3.10 production-signed upload candidate. The current checklist still explicitly requires a fresh AAB signed with the documented production upload key.
 - Sand & Steel's current main has a green rehearsal and environment-gate workflow, while the production signed-AAB workflow is explicitly skipped. Treat all rehearsal APK/AAB outputs as non-uploadable.
 - Hero's Trials remains a source-recovery/migration project, not an Android release candidate: the migration record still identifies Base44 auth/entity dependencies and no complete Android project/Play pipeline in the GitHub repo.
+
+
+### Android identity / target API cross-check — December 16, 2026
+
+| Game | Android applicationId | Source version | targetSdk | Current release note |
+|---|---|---:|---:|---|
+| Scrap Yard Simulator | `com.mindoblivion.scrapyard` | `2.0`; workflow computes upload versionCode (blank input = run number + 100) | 36 | Confirm the next generated code is above the actual Play Console code. Gradle's local fallback is deliberately not the release workflow's code. |
+| ScrapRush | `com.studiosalvage.scraprush` | `1.3.10 / 27` | 36 | Current source metadata is explicit. Existing older AABs in repo are not the current release candidate. |
+| Eldmere RPG | `com.phatass.eldmere` | `1.1.0`; local fallback code 103, CI passes an explicit increasing code | 36 | Check the latest workflow-generated code against Play Console before upload; never upload the fallback build by accident. |
+| USA Commander | `com.phatass.usacommander` | `1.0 / 1` | 36 | Confirm the permanent package ID and whether a listing/code already exists before first upload. |
+| Sand & Steel | `com.phatass.sandandsteel` | `1.0 / 1` | 36 | Confirm package/listing history before any upload; keep this exact applicationId. |
+| Bloomline | `com.aistudio.bloomline.kxmpzq` | `1.0 / 1` | 36 | Confirm package/listing history before any upload; namespace `com.example` is internal and does not change applicationId. |
+| Hero's Trials | Not yet established in an Android project | — | — | Do not create a Play listing or reserve a package ID until the standalone Android migration and identity review are complete. |
+
+All six existing Android projects inspected in this pass target API 36. This clears the current target-API floor only; it does not clear production signing, version monotonicity, binary integrity or Play Console review.
