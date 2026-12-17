@@ -804,3 +804,30 @@ This addendum records the latest live repository checks after the earlier board 
 - **Scrap Yard Simulator delayed-SFX race:** [PR #94](https://github.com/mindoblivion/ScrapYard-Simulator/pull/94) now invalidates all 39 delayed sound callbacks whenever the host backgrounds or audio is disabled. This prevents a timer scheduled just before backgrounding from firing after a quick resume and replaying stale chimes/effects. Four generation-gate assertions pass in an isolated Node 22 logic harness; repository Vitest/typecheck/build and device checks remain pending. Latest PR head: `8de53c844cc66a3451aaa80538c0d31df845dd28`.
 
 - **Sand & Steel music fade/resume race:** [PR #615](https://github.com/mindoblivion/Sand-and-Steel/pull/615) fixes a track-change race when Android returns before the previous fade-out timeout completes. The requested replacement now starts after the interrupted fade retires the old element; a stop-request generation prevents obsolete fade callbacks from clearing a newer track. Two Bun regression tests were added, but Bun is unavailable locally and Actions quota is exhausted, so tests/build remain unverified. Latest PR head: `6d284e1dec308d45cab68832fff999ba8401f7be`.
+
+
+## Live portfolio verification update — December 16, 2026
+
+### Scrap Yard Simulator
+- Save-rotation hardening from PR #117 is merged to `main` as `194cd3e915340f13b54995c740dffb30bc02f407`. The current-main rebase includes equal-timestamp copy-selection coverage. Its PR CI run completed successfully.
+- Audio lifecycle hardening from PR #118 is merged to `main` as `e2d38beba0621d4024d867313bde4b3b962a2e47`. The change replaces stale SFX/music buses only after a host-muted pause, preserves live buses when background muting is disabled, keeps the ambient bus continuous, invalidates delayed SFX after pause/mute/zero volume, and uses cross-runtime `setTimeout`. All three merge-commit check runs (web, Android compile, build) completed successfully.
+- Earlier PR #116 was closed as superseded by #118; it was not merged. Do not count its failed CI run against the final rebased change.
+- These are source/CI milestones, not Play release approval. Production signing, final AAB, device acceptance, Play Console declarations, listing assets and closed-testing obligations remain separate gates.
+
+### ScrapRush
+- PR #5 (storm-duration sanitization) and PR #6 (flush settings on Android pause and clear held furnace prompt) remain open.
+- Both latest available Android workflow attempts failed before any runner steps were recorded (runner ID 0; no step logs). This is not evidence that the code itself failed compilation, but it is also not a passing build. Do not merge either PR until a real Android build and the Java/mobile harnesses run successfully.
+- Production AAB, production signing provenance, store listing assets, device acceptance and Play declarations remain outstanding.
+
+### Eldmere RPG
+- PR #17 adds sprite rendering/fallbacks, creature portraits, armor previews, and the compact mobile-landscape HUD. Its latest head `dda7e6637408de5d19294cf58e2a8346371169de` has successful build and smoke checks (including compact-landscape and portrait viewport coverage).
+- Keep the sprite-pack import as an explicit release dependency: the PR documents that the expected 138-WebP archive is not present in the accessible repository/Library, so the components currently fall back to emoji until the actual files are imported. Do not claim the sprite artwork is integrated merely because the UI mapping is present.
+- Android emulator launch used a disposable signing key; no production-signed AAB or physical-device landscape/touch acceptance is confirmed.
+
+### Bloomline
+- PR #1 (title/gameplay music and lifecycle-safe audio) and stacked PR #3 (prevent default progress overwriting the save before DataStore hydration) remain open. PR #3 targets PR #1's branch; preserve that dependency order.
+- Both are documented as source-reviewed only, without Kotlin compile, unit-test, Android build or physical-device evidence. Keep unmerged until validation is restored.
+
+### Portfolio release gate
+- No game is certified upload-ready solely by source changes or a rehearsal APK. For each title, still require: current version/package identity check; production keystore continuity and signed release AAB; Play policy/Data Safety/content declarations; privacy policy and store listing assets; device launch/gameplay/audio/lifecycle acceptance; and the applicable testing-track requirement.
+- GitHub Actions availability is inconsistent across projects. Treat a green check as valid only for the exact current commit and workflow; a run that never acquired a runner is an infrastructure failure, not a source-code pass.
