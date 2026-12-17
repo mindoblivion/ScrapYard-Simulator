@@ -1249,3 +1249,11 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - PR #5 current head `3898e3c0b8e7264419f0b50342d9244b4c5a9af8`: bounded storm-duration sanitization and NaN/±Infinity/finite-value migration-harness cases appear sound at source level. Added comment `7819254179`; current-head Android/harness execution and device regression remain required.
 - PR #6 current head `8129e1e58d025c28f725151ec6551ea307cbd253`: settings drag is flushed before pointer reset when preferences are available; interrupted furnace hold is reset. Added comment `7819254949`; current-head Android validation and physical-device pause/resume checks remain required.
 - Neither PR was approved or merged. No GitHub Actions were run.
+
+
+### Scrap Yard Simulator — Android D2D backup guarantee verified and guarded — December 17, 2026
+
+- Checked Android's current backup documentation after noticing that `android:allowBackup=false` alone does not guarantee device-to-device exclusion on some Android 12+ manufacturer builds.
+- The actual Scrap Yard manifest references both modern and legacy backup rules. The modern `data_extraction_rules.xml` explicitly excludes the app-private root under both `<cloud-backup>` and `<device-transfer>`; the legacy `backup_rules.xml` also excludes the root. Therefore the existing EN/ES disclosure that app-private data is excluded from cloud backup and automatic device transfer is supported by the checked configuration; no policy wording change was needed.
+- Hardened `play/check_privacy_policy.py` to parse the Android manifest and both XML rule files, require `allowBackup=false`, require both rule references, and require root exclusions for modern cloud backup, modern device transfer and legacy backup. Also added a Spanish-language assertion for the device-transfer disclosure and normalized whitespace when rejecting outdated absolute backup claims.
+- Checker source changes committed on main: `6851b05`, `3202e74`, `a649739`. Files/config were re-fetched after commit for static inspection. The checker itself was not executed and no CI/build was run; do not mark the guard runtime-validated until local or CI execution is available.
