@@ -1,6 +1,6 @@
 # Política de privacidad — Scrap Yard Simulator
 
-_Última actualización: 13 de diciembre de 2026._ Desarrollador: Phatass. Contacto: phatass731@gmail.com._
+_Última actualización: 17 de diciembre de 2026._ Desarrollador: Phatass. Contacto: phatass731@gmail.com._
 _Versión en vivo: https://mindoblivion.github.io/scrapyard-privacy/es/ (inglés: https://mindoblivion.github.io/scrapyard-privacy/)_
 
 Scrap Yard Simulator («el juego») está creado por el desarrollador independiente Phatass
