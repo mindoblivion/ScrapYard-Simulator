@@ -1145,3 +1145,10 @@ This addendum records the latest PR and release-gate verification. It supersedes
 4. Keep all production upload gates closed until the original upload-key fingerprint, production-signed AAB, genuine current-build screenshots, device acceptance and Play Console declarations are verified.
 
 **Validation constraint:** Do not trigger repeated GitHub Actions reruns while the account's monthly allowance is exhausted. Use local/offline checks where a trustworthy environment exists, and record runner-start failures separately from code/test failures.
+
+
+## Engineering follow-up — December 17, 2026 (continued)
+
+- **Hero's Trials PR #8:** Re-reviewed the exact PR head (fix/report-local-run-save-failures). The primary-first save write and backup-preservation logic are now present, with regression tests covering corrupt-primary preservation and quota retry when the backup is the only recoverable copy. This resolves the earlier backup-rotation concern at source level. A separate high-risk gap remains: completeLocalRun commits run stats, run history and profile progression as three independent writes. If one succeeds and a later one fails, the run reports save_failed, but a retry after reload can duplicate stats/rewards. A detailed review comment was added to PR #8 requiring a durable per-run recovery record (or one atomic completion record) and fault-injection tests at each persistence boundary. Do not merge yet.
+- **Bloomline PR #3:** Re-reviewed the exact stacked branch. The loader correctly remains fail-closed after non-cancellation exceptions, exposes Retry, and gates persistence until successful hydration. A detailed review comment was added requiring deterministic coverage for failed DataStore reads, blocked writes/background persistence during failure, and successful retry hydration. The ViewModel currently constructs its repository internally, so a small injectable seam may be needed. Do not merge yet.
+- No GitHub Actions runs were launched; the monthly allowance remains exhausted. These are source-review findings and review comments, not claims of passing Kotlin/Node/Android builds.
