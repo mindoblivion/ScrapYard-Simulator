@@ -31,9 +31,11 @@ Al comprar o restaurar el pase, la biblioteca Google Play Billing se comunica co
 | Indicador guardado de «pase adquirido» | Para que el pase funcione sin conexión | Solo en tu dispositivo |
 
 Puedes exportar un archivo de partida desde el menú de pausa e importar un archivo que elijas.
-Los archivos exportados van donde tú decidas; nunca los vemos. La copia de seguridad de Android
-puede incluir los datos de la aplicación si la tienes activada; eso depende de los ajustes de tu
-cuenta de Google.
+Los archivos exportados van donde tú decidas; nunca los vemos. La aplicación desactiva la copia
+de seguridad en la nube de Android y la transferencia de datos privados entre dispositivos. Por
+tanto, las partidas no se incluyen en las copias de seguridad de Android ni en la transferencia
+automática al cambiar de dispositivo. Conserva un archivo exportado en una ubicación que controles
+si quieres tener una copia aparte.
 
 ## Acceso a la red
 
