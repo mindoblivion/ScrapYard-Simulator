@@ -30,9 +30,10 @@ When you buy or restore the pass, the Google Play Billing Library communicates w
 | A cached "Yard Owner Pass owned" flag | So the pass works offline | On your device only |
 
 You can export a save file yourself from the pause menu, and import a save file you choose.
-Exported files go wherever you choose to put them; we never see them. Android's own device backup
-may include the app's data if you have backup turned on; that is governed by your Google account
-settings.
+Exported files go wherever you choose to put them; we never see them. The app disables Android
+cloud backup and device-to-device transfer for its private app data. Your saves therefore are not
+included in Android backup or automatic device transfer. Keep an exported save file in a location
+you control if you want a separate backup.
 
 ## Network access
 
