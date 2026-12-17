@@ -881,3 +881,18 @@ Repository file presence is not the same as a final Play Console upload check; d
 | Hero's Trials | Not yet established in an Android project | — | — | Do not create a Play listing or reserve a package ID until the standalone Android migration and identity review are complete. |
 
 All six existing Android projects inspected in this pass target API 36. This clears the current target-API floor only; it does not clear production signing, version monotonicity, binary integrity or Play Console review.
+
+
+### Production signing custody audit — December 16, 2026
+
+| Game | Repository evidence | Current production upload status |
+|---|---|---|
+| Scrap Yard Simulator | Release workflow requires four owner secrets: keystore Base64, store password, key password and expected upload-cert SHA-256. | No production-signed AAB evidenced. Configure/confirm the correct key and fingerprint, then build and verify the candidate. |
+| ScrapRush | Custody document records a documented upload certificate fingerprint and says production-key AABs existed through v1.3.1 / versionCode 18. Current v1.3.10 / code 27 has no production-key AAB yet. | Key continuity must be confirmed against the existing Play listing; configure the three secrets and generate a new signed v1.3.10 candidate. Do not upload old v1.3.1 artifacts. |
+| Eldmere RPG | Android workflow uses owner secrets when present; current bundle run produced only a disposable-key rehearsal artifact. No standalone signing-custody file was found at repository root. | No production-signed AAB evidenced. Confirm key continuity, record certificate fingerprint/custody, then build a production candidate. |
+| USA Commander | `SIGNING-CUSTODY.md` explicitly says no production upload keystore/fingerprint is present in the repository; five production workflow secrets are required. | Production signing not verified. Owner must confirm listing history and establish/restore the correct upload key before configuring secrets. |
+| Sand & Steel | `docs/ANDROID_RELEASE.md` documents an owner-held `Sand-and-Steel.keystore` and passwords outside Git; current main's production release job was skipped while rehearsal passed. | The existence of a documented local key is not proof the current workflow has its secrets or that the AAB matches its fingerprint. Configure/verify the production path before upload. |
+| Bloomline | `SIGNING-CUSTODY.md` explicitly says no production upload keystore/fingerprint is recorded; the production workflow is not configured. | Production signing not verified. Confirm first-upload vs existing-listing status, create/restore the correct key and configure the four required secrets. |
+| Hero's Trials | No Android project or signing custody workflow exists yet. | Not applicable until Android migration and permanent applicationId are established. |
+
+Never paste keystores, passwords, Base64 key material or private certificate files into chat or commit them to Git. These are owner-controlled release credentials; I can validate the workflow and fingerprint checks without seeing the secret values.
