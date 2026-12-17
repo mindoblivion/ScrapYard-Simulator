@@ -5,7 +5,7 @@ build on `main` has no analytics, ads, account system or developer-operated back
 Billing for the one-time `yard_owner_pass`. The merged manifest contains INTERNET and
 ACCESS_NETWORK_STATE, added transitively by Play Billing 9.2.1 (asserted in
 `ExampleRobolectricTest`). Do not infer the final Data safety answers from the absence of a developer
-server: the Billing Library's purchase-history handling and the app's explicit Android backup opt-out is reflected in the privacy policy and must be confirmed against the merged release manifest.
+server: the Billing Library's purchase-history handling must be reviewed against the current Play form. The app's Android backup opt-out is documented in the privacy policy and must be confirmed against the merged release manifest.
 
 ## Data collection and security
 
