@@ -19,9 +19,7 @@ No ads or analytics. The game itself makes no network calls and its gameplay
 works offline; Google Play Billing is the only online service and contributes
 the `BILLING`, `INTERNET`, and `ACCESS_NETWORK_STATE` permissions through its
 library manifest. Haptics use `VIBRATE`. Gameplay saves use local WebView
-storage (IndexedDB with a localStorage fallback); Android's optional system
-backup may copy app data to the player's Google account under their device
-backup settings, as disclosed in `play/PRIVACY_POLICY.md`.
+storage (IndexedDB with a localStorage fallback); Android cloud backup and device-to-device transfer are disabled for the app's private data (`allowBackup=false`; explicit exclusions also cover legacy and modern backup rules). Players should export a save file to a location they control if they want a separate backup.
 
 ## Requirements
 
