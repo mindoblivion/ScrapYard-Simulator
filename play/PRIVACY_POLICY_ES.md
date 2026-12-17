@@ -53,7 +53,8 @@ El juego no está dirigido a menores de 13 años. El desarrollador no opera cuen
 
 ## Eliminar tus datos
 
-No hay ninguna cuenta ni servidor del desarrollador que almacene partidas. Desinstalar el juego o borrar su almacenamiento en los ajustes de Android elimina los datos de la aplicación de tu dispositivo (según tus ajustes de copia de seguridad de Android). Google Play gestiona los registros de compra asociados a tu cuenta de Google conforme a sus propias políticas. Empezar un «Nuevo desguace» borra esa ranura de guardado.
+No hay ninguna cuenta ni servidor del desarrollador que almacene partidas. Desinstalar el juego o borrar su almacenamiento en los ajustes de Android elimina los datos de la aplicación de tu dispositivo. La copia de seguridad en la nube de Android
+y la transferencia entre dispositivos están desactivadas para los datos privados de la aplicación. Google Play gestiona los registros de compra asociados a tu cuenta de Google conforme a sus propias políticas. Empezar un «Nuevo desguace» borra esa ranura de guardado.
 
 ## Compras, reembolsos y asistencia
 
