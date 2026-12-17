@@ -20,7 +20,7 @@ Status reviewed December 17, 2026. Main includes the billing restore-query gener
    - `UPLOAD_CERT_SHA256` = SHA-256 fingerprint for alias `upload`; obtain it with `keytool -list -v -keystore my-upload-key.jks -alias upload` and copy the `SHA256:` value. The workflow compares the built AAB signer to this value and refuses to upload an artifact if it differs.
 3. Run **Actions → Android release build → Run workflow**. Leave `version_code` **blank**
    (defaults to workflow run number + 100; check that it exceeds the last Play upload) or set it explicitly higher than
-   the last upload. `version_name` blank = `1.0.0` default.
+   the last upload. `version_name` blank = the `gradle.properties` default (currently `2.0`); a `v*` tag uses the tag without its leading `v` unless an explicit input overrides it.
    Download the `scrapyard-release-aab-*` artifact (production-signed AAB + release APK + R8 mapping; keep all three). Use the signed release APK for physical-device acceptance; upload only the AAB to Play.
 4. In Play Console, when you upload the first AAB, accept **Play App Signing** (Google keeps the app
    signing key; your key above is only the upload key). If the upload key is ever lost, request an
