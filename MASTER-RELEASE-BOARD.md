@@ -1063,3 +1063,9 @@ The recovery branch does already define a proposed Capacitor package identity: `
 - On the new merge commit `89755ea4db354304362cbf061e7e31792c38e039`, the exact-head build job in [50014107295](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014107295) completed successfully: clean `npm ci`, production build and the full `npm run test:all` suite.
 - The Chromium smoke/performance job in the same run has installed its browser dependencies and is still executing `npm run test:smoke`; do not mark the whole workflow green until that job and `test:perf` complete.
 - The Gradle dependency submission workflow [50014097729](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014097729) is progressing separately. It is not an Android app release build.
+
+
+### Eldmere synced-branch CI final result — December 17, 2026
+- Exact synced PR #17 head `89755ea4db354304362cbf061e7e31792c38e039` passed both jobs in [workflow 50014107295](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014107295): production build + full `test:all`, and Chromium `test:smoke` + `test:perf`. All steps completed successfully.
+- The separate Gradle dependency-submission workflow [50014097729](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014097729) also completed successfully. This submits dependency metadata; it is not an Android release build.
+- PR #17 now has successful exact-head web validation after branch synchronization. It remains **draft / not ready to merge** because the user-created 138-WebP sprite archive is still absent, actual asset import/file checks have not been completed, and landscape touch/visual acceptance on a physical device is outstanding. Production signing and Play Console declarations are also still release gates.
