@@ -1265,3 +1265,17 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - No new source-code blocker was found in the focused review. However, the archive itself is still not in the PR/repository: `web/public/assets/items/` is absent, and `npm run test:sprite-assets` explicitly SKIPs on-disk file verification until the creator's 138-WebP archive is imported. The current checkout therefore continues to show emoji fallbacks instead of the intended user artwork.
 - Added PR comment `7819310767`: keep draft/unmerged until the real archive is supplied/imported, the asset test reports PASS (not SKIP), and complete tests/build/browser smoke/performance plus landscape-phone touch/readability acceptance are verified.
 - Attempted to verify the live English and Spanish Scrap Yard privacy Pages URLs through the public web fetch; both URLs were inaccessible to the verifier. This is inconclusive, not proof that Pages are down. Keep live deployment verification as an outstanding Play Console gate and verify directly in a normal browser before submitting either URL.
+
+
+### Hero's Trials PR #8 — completion recovery review correction — December 17, 2026
+
+- Re-fetched the exact PR #8 branch sources for completeLocalRun.js, saveSystem.js, localProfileRepository.js, runHistoryRepository.js, Game.jsx, and the integration test.
+- Confirmed the blocking defect remains the three independent persistence writes: lifetime stats, run history, then derived profile. The UI guard is an in-memory Set, so it cannot prevent duplicate completion after process restart. No durable completion ID, journal replay, or cross-store recovery exists in the inspected code.
+- Added PR #8 comments 7819345098 and 7819346742: the second explicitly corrects an initial false-positive about stale achievement counters. The profile is reloaded after stats are written, so the run/kill threshold concern was not a valid defect. Keep the review focused on multi-write partial completion and restart idempotency.
+- No code change or CI run was made; a safe implementation must apply the same stable completion ID to idempotent stats/profile updates and deduplicated history, retain a durable pending record until all stages finish, and replay it during startup. Add injected failures after each persistence boundary and simulate a fresh module/app instance before considering merge.
+
+### ScrapRush PR #5/#6 — patch-level confirmation — December 17, 2026
+
+- Re-fetched exact PR patches. PR #5 changes only runBestStormTime sanitization to the existing finite-aware clampF helper and adds NaN, positive/negative infinity, and ordinary finite-value migration-harness cases; no source-level defect found in the patch.
+- PR #6 flushes an interrupted settings-slider drag before clearing pointer state and resets the furnace hold timer on pause; its device checklist adds the matching interruption scenarios. Source-level behavior appears coherent; the documented prior CI run predates these PR heads and is not validation of these changes.
+- Both PRs remain open/unmerged. Do not spend exhausted Actions quota; local harness/build execution or a future available runner and physical-device checks remain required.
