@@ -1057,3 +1057,9 @@ The recovery branch does already define a proposed Capacitor package identity: `
 - Reconciled the two main-branch release/device documentation updates into `feature/eldmere-sprite-assets` without dropping the sprite integration notes. Created merge commit `89755ea4db354304362cbf061e7e31792c38e039` with both branch heads as parents.
 - Branch is now based on current main (0 commits behind; 77 commits ahead) and GitHub refreshed PR #17 as mergeable. Fresh exact-head CI is running: build/full test suite [50014107295](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014107295), plus Android dependency-submission workflow [50014097729](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014097729).
 - This resolves the documentation divergence, **not** the release blockers. Keep PR draft: the actual WebP pack is still absent, sprite file-existence verification still skips, and no physical-device landscape acceptance or production signing has occurred.
+
+
+### Eldmere synced-branch CI progress — December 17, 2026
+- On the new merge commit `89755ea4db354304362cbf061e7e31792c38e039`, the exact-head build job in [50014107295](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014107295) completed successfully: clean `npm ci`, production build and the full `npm run test:all` suite.
+- The Chromium smoke/performance job in the same run has installed its browser dependencies and is still executing `npm run test:smoke`; do not mark the whole workflow green until that job and `test:perf` complete.
+- The Gradle dependency submission workflow [50014097729](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50014097729) is progressing separately. It is not an Android app release build.
