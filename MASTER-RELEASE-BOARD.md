@@ -847,3 +847,22 @@ This snapshot is tied to the exact `main` SHAs checked during this pass; a later
 | Hero's Trials | `b7db4a9` | No checks attached to current main SHA. | Migration and release validation remain incomplete. |
 
 The CI snapshot does not certify Play policy compliance, production signing, store listing readiness, real-device acceptance, or closed-testing completion.
+
+
+### Store-art inventory audit — December 16, 2026
+Repository file presence is not the same as a final Play Console upload check; dimensions, actual in-game fidelity, and current build/version still need verification.
+
+| Game | Assets found in repository | Remaining listing-art work |
+|---|---|---|
+| Scrap Yard Simulator | 512px icon, 1024×500 feature graphic, key art, and seven numbered 1920×1080 store screenshots under `play/assets/`. | Recheck all screenshots against the final release candidate and ensure screenshot 04 price matches the live Yard Owner Pass price. |
+| ScrapRush | 512px icon and a Canva feature-graphic source documented in `play-readiness/PLAY-CHECKLIST.md`; promo renders and trailer are present. | Export/commit the 1024×500 feature graphic. Capture genuine 16:9 gameplay screenshots from the current v1.3.10 build; promo renders are not valid gameplay screenshots. |
+| Eldmere RPG | 512px icon, 1024×500 feature graphic, and four 1280×720 screenshots are present under `store-assets/`. | Retake screenshots on a real device if emoji glyphs render incorrectly; import the missing 138-WebP gameplay sprite pack; verify screenshots against the final release build. |
+| USA Commander | Store-art archive exists at repository root; listing and policy docs exist. | Extract/review the archive contents and verify final icon, feature graphic and genuine gameplay screenshot dimensions/claims. No dedicated tracked store-assets folder was found in the root inventory. |
+| Sand & Steel | Store-art archive exists at repository root; title/loading artwork and web app icons are present under `public/`. | Inspect the archive's exact Play icon/feature/screenshot contents and capture/verify real Android gameplay screenshots. Web title art is not a substitute for all Play listing assets. |
+| Bloomline | A store-assets checklist exists, but its README explicitly states no Play listing artwork or genuine device screenshots are tracked. | Create commercial-cleared 512px icon and 1024×500 feature graphic; capture 2–8 genuine gameplay screenshots from the final physical-device build. Asset licensing for biome/valley images remains a blocker. |
+| Hero's Trials | Promotional title artwork exists under `assets/title/`; model/CC0 staging archives are present. | First finish the standalone Android migration, then create/verify Play icon, feature graphic, genuine gameplay screenshots, policy package and listing copy. |
+
+### Additional portfolio integrity findings
+- ScrapRush contains historical AAB/APK files (up to v1.3.1 in the root inventory); these are not evidence of a current v1.3.10 production-signed upload candidate. The current checklist still explicitly requires a fresh AAB signed with the documented production upload key.
+- Sand & Steel's current main has a green rehearsal and environment-gate workflow, while the production signed-AAB workflow is explicitly skipped. Treat all rehearsal APK/AAB outputs as non-uploadable.
+- Hero's Trials remains a source-recovery/migration project, not an Android release candidate: the migration record still identifies Base44 auth/entity dependencies and no complete Android project/Play pipeline in the GitHub repo.
