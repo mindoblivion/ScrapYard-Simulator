@@ -831,3 +831,19 @@ This addendum records the latest live repository checks after the earlier board 
 ### Portfolio release gate
 - No game is certified upload-ready solely by source changes or a rehearsal APK. For each title, still require: current version/package identity check; production keystore continuity and signed release AAB; Play policy/Data Safety/content declarations; privacy policy and store listing assets; device launch/gameplay/audio/lifecycle acceptance; and the applicable testing-track requirement.
 - GitHub Actions availability is inconsistent across projects. Treat a green check as valid only for the exact current commit and workflow; a run that never acquired a runner is an infrastructure failure, not a source-code pass.
+
+
+### Current default-branch CI snapshot — December 16, 2026
+This snapshot is tied to the exact `main` SHAs checked during this pass; a later commit requires a fresh check.
+
+| Game | Main SHA (short) | Latest visible main checks | Release interpretation |
+|---|---|---|---|
+| Scrap Yard Simulator | `abaf1ea` | No checks attached to the latest documentation-only board commit. The immediately preceding merged audio fix `e2d38be` had successful web, Android-compile and build checks. | Code CI evidence exists for the merged fixes; latest docs commit itself has not been rebuilt. |
+| ScrapRush | `8f8f4a6` | Android build passed. | Main baseline build is green; PR #5/#6 attempts have no runner steps and are not validated. |
+| Eldmere RPG | `4eab316` | Build, smoke, bundle and Android submission checks passed. | Main CI green. PR #17 also has green build/smoke checks, but artwork archive import and device checks remain. |
+| USA Commander | `aecf377` | Web and native Android release verification passed. | Main CI green; still requires production signing and Play/device gates. |
+| Sand & Steel | `2d0325f` | Typecheck/suites/production build and rehearsal build passed; production signed-AAB workflow skipped. | Rehearsal only; no uploadable signed AAB established. |
+| Bloomline | `33b017b` | Unit tests, lint and Android package builds passed. | Main baseline green; open audio and save-hydration PRs remain unvalidated and stacked. |
+| Hero's Trials | `b7db4a9` | No checks attached to current main SHA. | Migration and release validation remain incomplete. |
+
+The CI snapshot does not certify Play policy compliance, production signing, store listing readiness, real-device acceptance, or closed-testing completion.
