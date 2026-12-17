@@ -1204,3 +1204,5 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - Added `src/services/androidBackupPolicy.test.ts` to guard the manifest/privacy-policy contract against regression.
 - Main commits: manifest `e276ac6`; policy and docs `c190197`, `4fd49ed`, `35a3558`, `e7fdacd`, `d6ed8ed`, `02bd50a`, `2b0dec7`; regression test `34a4071`. Hosted policy commits `31fb2e0`, `c9dfe23`, `6a6cdc0`.
 - Verification: fetched the committed manifest and policy copies after edits; the manifest now has `allowBackup=false` and each policy copy states automatic cloud backup is disabled. Tests/build and live Pages deployment verification have not yet run. No production signing material was touched.
+
+- Updated Sand & Steel's physical acceptance checklist to test the manual Google Drive backup/restore flow separately and avoid claiming Android device-to-device transfer is disabled without OEM-specific verification (commit `941b4ea`).
