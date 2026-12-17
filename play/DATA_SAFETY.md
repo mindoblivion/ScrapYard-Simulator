@@ -41,10 +41,7 @@ payment credentials and sends no purchase record to a developer server.
 ### Why local saves do not count as collection
 Data that is processed only on the device is not "collected" under the Data safety definitions. The game
 sends saves nowhere. Two platform exceptions, both disclosed in the privacy policy and neither is
-developer collection: (1) Google Play Billing traffic for the optional pass, handled by Google; (2) if the
-player has Android backup turned on, Android's own backup may copy app data (saves, settings, the cached
-pass flag) into the player's own Google account under their backup settings — the developer never
-receives it. The purchase token is received in memory only, to acknowledge the purchase; it is not stored
+developer collection: (1) Google Play Billing traffic for the optional pass, handled by Google; (2) Android cloud backup and device-to-device transfer are disabled for this app's private data by `allowBackup=false` and explicit exclusions in both `data_extraction_rules.xml` and `backup_rules.xml`; saves, settings and the cached pass flag are not included in those transfers. The purchase token is received in memory only, to acknowledge the purchase; it is not stored
 or sent to any developer server (there is none).
 
 ## Related declarations elsewhere in App content
