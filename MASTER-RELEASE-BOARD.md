@@ -1194,3 +1194,13 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 
 - Searched the accessible conversation Library for the Eldmere 138-WebP archive and related item/character sprite pack. No matching Eldmere archive or individual asset set was returned. Unrelated OSRS skillcape reference sheets and other game's assets were excluded from consideration; they are not substitutes and were not imported.
 - The Eldmere repository still lacks the expected `web/public/assets/items/` pack. Keep the sprite-presence gate blocked until the actual creator-supplied archive is available and its contents can be verified.
+
+
+## Sand & Steel — Android automatic-backup privacy alignment — December 17, 2026
+
+- Found a mismatch: Android manifest had `android:allowBackup=true` while the published/in-app policy said saves stay on-device unless the player explicitly creates a Google Drive backup. Android automatic backup could therefore contradict the intended manual-only backup contract.
+- Changed `android/app/src/main/AndroidManifest.xml` to `android:allowBackup=false`. The manual, player-initiated Google Drive backup flow is unchanged.
+- Updated `src/data/privacyPolicy.ts`, `docs/play/privacy-policy.md`, `docs/play/data-safety.md`, `docs/ANDROID_RELEASE.md`, and the hosted policy at `mindoblivion/game-privacy/sand-and-steel/index.html` to state automatic Android cloud backup is disabled. Avoid claiming device-to-device transfer is disabled without separate OEM/device verification.
+- Added `src/services/androidBackupPolicy.test.ts` to guard the manifest/privacy-policy contract against regression.
+- Main commits: manifest `e276ac6`; policy and docs `c190197`, `4fd49ed`, `35a3558`, `e7fdacd`, `d6ed8ed`, `02bd50a`, `2b0dec7`; regression test `34a4071`. Hosted policy commits `31fb2e0`, `c9dfe23`, `6a6cdc0`.
+- Verification: fetched the committed manifest and policy copies after edits; the manifest now has `allowBackup=false` and each policy copy states automatic cloud backup is disabled. Tests/build and live Pages deployment verification have not yet run. No production signing material was touched.
