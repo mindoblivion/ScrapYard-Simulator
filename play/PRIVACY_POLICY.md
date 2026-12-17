@@ -51,7 +51,8 @@ The game is not directed at children under 13. The developer does not operate ac
 
 ## Deleting your data
 
-There is no developer-operated account or game backend containing player saves. Uninstalling the game, or clearing its storage in Android Settings, deletes app data from your device (subject to your Android backup settings). Google Play manages purchase records associated with your Google account under its own policies. Starting a "New Yard" in the game erases that save slot.
+There is no developer-operated account or game backend containing player saves. Uninstalling the game, or clearing its storage in Android Settings, deletes app data from your device. Android cloud backup and device-to-device transfer are
+disabled for the app's private data. Google Play manages purchase records associated with your Google account under its own policies. Starting a "New Yard" in the game erases that save slot.
 
 ## Purchases, refunds and support
 
