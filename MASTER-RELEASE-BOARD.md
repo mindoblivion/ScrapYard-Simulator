@@ -1242,3 +1242,10 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - Eldmere PR #17 remains a draft against `main`; the missing creator-supplied sprite archive remains a separate content gate.
 - Hero's Trials PR #6 is based on `recovery/base44-source-export`, PR #7 is stacked on PR #6, and PR #8 is based on `test/run-completion-service-integration`; preserve their dependency chain and do not merge PR #8 until durable completion recovery and restart fault-injection coverage are complete. All are currently open and GitHub reports them mergeable, which is not a substitute for validation.
 - No CI workflows were dispatched and no physical-device tests were performed during this refresh. GitHub Actions monthly usage remains exhausted.
+
+
+### ScrapRush PR #5 and #6 — focused source-review comments — December 17, 2026
+
+- PR #5 current head `3898e3c0b8e7264419f0b50342d9244b4c5a9af8`: bounded storm-duration sanitization and NaN/±Infinity/finite-value migration-harness cases appear sound at source level. Added comment `7819254179`; current-head Android/harness execution and device regression remain required.
+- PR #6 current head `8129e1e58d025c28f725151ec6551ea307cbd253`: settings drag is flushed before pointer reset when preferences are available; interrupted furnace hold is reset. Added comment `7819254949`; current-head Android validation and physical-device pause/resume checks remain required.
+- Neither PR was approved or merged. No GitHub Actions were run.
