@@ -42,6 +42,7 @@ if not failures:
         "acknowledgement request",
         "developer-operated server",
         "https://mindoblivion.github.io/scrapyard-privacy/",
+        "Android cloud backup and device-to-device transfer are disabled",
     ))
     require("Spanish privacy policy", es, (
         "Google Play Billing",
@@ -50,6 +51,7 @@ if not failures:
         "token",
         "servidor del desarrollador",
         "https://mindoblivion.github.io/scrapyard-privacy/es/",
+        "desactiva la copia de seguridad en la nube de Android",
     ))
     require("Billing implementation evidence", billing, (
         "queryPurchasesAsync",
@@ -60,10 +62,12 @@ if not failures:
     forbid("English privacy policy", en, (
         "We do not collect any personal data.",
         "The game itself does not connect to the internet",
+        "Android's own device backup\nmay include the app's data",
     ))
     forbid("Spanish privacy policy", es, (
         "No recopilamos ningún dato personal.",
         "El juego en sí no se conecta a internet",
+        "La copia de seguridad de Android\npuede incluir los datos de la aplicación",
     ))
 
 for line in checks:
