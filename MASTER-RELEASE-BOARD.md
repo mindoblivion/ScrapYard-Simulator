@@ -1352,3 +1352,18 @@ This is a source-tree inventory, not an assertion that any art has been approved
 - **ScrapRush PR #5 / #6:** re-fetched both current-head workflow job records. Both runs remain completed with `failure` (run IDs 49745132100 and 50012883286). The GitHub job-log endpoint again returns `BlobNotFound` for both job IDs, so the root cause remains unknown. Do not infer source failure or runner/quota failure; do not merge or rerun blindly.
 - **Cross-game store-art inventory:** verified tracked directory contents and read the current ScrapRush, Bloomline, Eldmere, Sand & Steel, USA Commander and Hero's Trials store-art instructions. Added the asset matrix above. This identifies concrete export/capture/licensing gaps and archive-inspection tasks without mislabelling promo art as gameplay.
 - No PRs merged and no CI workflows started during this continuation. No production signing credentials created.
+
+
+### Original 16-bit music coverage audit — December 17, 2026
+
+Source inspection of the current default branches and the active Hero's Trials recovery branch:
+
+- **Scrap Yard Simulator:** `web/src/sim/audio.ts` synthesizes separate original square-wave title and gameplay motifs with triangle bass, plus a quieter procedural ambience bed. Source presence confirmed; device mix/transition acceptance remains on the device checklist.
+- **ScrapRush:** `app/src/main/assets/audio/` contains `music_title_theme.ogg`, five battle tracks, ambience and a broad SFX set. Its license ledger attributes the audio to original synthesis. Track-mix and lifecycle acceptance remain device gates.
+- **Eldmere:** `web/src/audio.ts` contains procedural music synthesis and an extensive procedural SFX engine; `web/public/audio/voice/` contains NPC voice lines. Recheck exact title-vs-gameplay scene routing and music mix during device acceptance; no standalone music files are required for a synthesized implementation.
+- **USA Commander:** `src/audio/soundEngine.ts` explicitly implements original 16-bit-style title and gameplay motifs using square-wave lead and triangle bass at a deliberately low music gain; SFX are procedural.
+- **Sand & Steel:** `src/audio/musicEngine.ts` synthesizes distinct title, arena-combat and boss 16-bit arrangements; `public/music/` also contains licensed stingers and other authored audio. The in-game mix defaults music below the effects bus. Verify the final device mix and lifecycle transitions.
+- **Bloomline:** `app/src/main/java/com/example/audio/ChiptuneMusicEngine.kt` contains distinct original title/gameplay PCM loops with low music gain; `SoundEngine.kt` handles effects. Device audio acceptance remains pending.
+- **Hero's Trials:** the recovered-source PR contains a title/gameplay music and SFX implementation, but the default branch still has no game source or Android wrapper. Treat music as not yet integrated into a release candidate until the source recovery and standalone rebuild are completed.
+
+No new audio source blocker was found in the inspected current implementations for the six projects with usable source. This is a code-presence audit, not proof of perceived sound quality, correct routing, balanced loudness or device playback.
