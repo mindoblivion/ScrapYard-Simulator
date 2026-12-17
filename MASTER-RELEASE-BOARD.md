@@ -1367,3 +1367,10 @@ Source inspection of the current default branches and the active Hero's Trials r
 - **Hero's Trials:** the recovered-source PR contains a title/gameplay music and SFX implementation, but the default branch still has no game source or Android wrapper. Treat music as not yet integrated into a release candidate until the source recovery and standalone rebuild are completed.
 
 No new audio source blocker was found in the inspected current implementations for the six projects with usable source. This is a code-presence audit, not proof of perceived sound quality, correct routing, balanced loudness or device playback.
+
+### Portfolio continuation refresh — December 17, 2026
+
+- Reconciled the live open-PR inventory against GitHub: Eldmere PR #17 is open (draft) for sprite integration/mobile-landscape HUD. Corrected the board's stale “no open PRs” statement and aligned the priority table with the established portfolio order: Eldmere #3, USA Commander #4.
+- Re-reviewed Bloomline PR #3's current source. The DataStore failure path is now explicit: navigation remains gated, the player sees a save-preservation warning and Retry button, and the ViewModel allows retry without persisting defaults. The Robolectric test covers failed hydration, blocked writes and successful retry. This resolves the previously documented source-level gap, but the test/build remain unexecuted and PR #3 remains stacked on PR #1.
+- Rechecked current Actions job metadata for ScrapRush PR #5/#6 and Bloomline PR #3. Jobs are marked failed, but job-step lists are empty and downloadable logs remain unavailable; exact causes cannot be established. No reruns were triggered.
+- No source PRs were merged, no CI workflows were started, and no production signing credentials were created during this refresh.
