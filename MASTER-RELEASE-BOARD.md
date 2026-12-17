@@ -1,7 +1,7 @@
 # Master Game Release Board
 
 **Maintainer:** mindoblivion  
-**Last reviewed:** December 16, 2026  
+**Last reviewed:** December 17, 2026  
 **Purpose:** Single source of truth for engineering readiness, physical-device acceptance, and Google Play Console readiness across the active Android game repositories.
 
 ## How to read this board
@@ -1285,3 +1285,12 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - Re-fetched the complete PR #1 audio lifecycle patches and PR #3 hydration patches. PR #1's music engine releases failed candidate AudioTracks; the SFX engine bounds concurrent voices, tracks active native tracks, silences them on mute/background, and uses a generation token to prevent stale queued sounds from starting after a lifecycle transition. GameViewModel stops/resumes music according to menu/gameplay/pause/terminal state and MainActivity forwards host lifecycle events. No new source blocker found in this focused review; Android tests/build and physical-device audio/lifecycle acceptance remain unexecuted.
 - PR #3's ProgressStore injection retains the Application-only constructor used by Android's default ViewModel factory. Failed hydration keeps navigation gated and persistCurrentState refuses writes until successful hydration; retry is guarded against duplicate loads. The Robolectric test covers initial read failure, blocked writes, then successful retry with saved currency/unlock values intact. Added comment 7819379440; no Gradle/Robolectric execution or device validation has occurred.
 - PR #1 and PR #3 remain open. Preserve dependency ordering: PR #3 is stacked on PR #1 and must not be merged independently onto main. No CI run was dispatched.
+
+### Current-head GitHub Actions status recheck — December 17, 2026
+
+- Checked workflow-run records for the exact current PR heads rather than relying on the earlier general note that runner startup had failed.
+- **ScrapRush PR #5** head `3898e3c0b8e7264419f0b50342d9244b4c5a9af8`: Android build run [49745132100](https://github.com/mindoblivion/ScrapRush/actions/runs/49745132100) is completed with conclusion `failure`.
+- **ScrapRush PR #6** head `8129e1e58d025c28f725151ec6551ea307cbd253`: Android build run [50012883286](https://github.com/mindoblivion/ScrapRush/actions/runs/50012883286) is completed with conclusion `failure`.
+- **Bloomline PR #3** head `cff7d76d0d0b7a3b17ab2455a377b61bc5954038`: Android CI run [50122768047](https://github.com/mindoblivion/Bloomline/actions/runs/50122768047) is completed with conclusion `failure`.
+- The workflow job records exist, but the Actions log artifacts for all three jobs returned BlobNotFound. Therefore the exact failure causes cannot currently be distinguished between runner/quota/setup failure and source/test failure. Do not repeat the earlier claim that these exact runs merely failed before runner steps; the available metadata only proves that each run concluded `failure`.
+- No reruns were started and no Actions quota was consumed by this audit. Keep all three PRs unmerged until the failure cause is recovered and the relevant current-head checks pass. ScrapRush PRs #5/#6 remain source-reviewed but unvalidated; Bloomline PR #3 remains stacked on PR #1 and must preserve that dependency.
