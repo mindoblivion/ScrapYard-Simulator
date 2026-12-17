@@ -1344,3 +1344,11 @@ This is a source-tree inventory, not an assertion that any art has been approved
 - Do not treat an Android launcher mipmap as proof that a compliant Play Store 512×512 listing icon has been exported; validate the standalone listing file and its dimensions/alpha/size separately.
 - Do not treat ZIP archives as submission-ready assets until their contents, dimensions, provenance and individual exported files have been inspected.
 - ScrapRush's two current-head Android build workflows still show completed failures, but the job-log download endpoint returns GitHub `BlobNotFound`; the exact failure cause is therefore unresolved. Do not call this a source failure or a runner/quota failure without the logs. No rerun was launched.
+
+
+### Latest continuation recheck — December 17, 2026
+
+- **Hero's Trials PR #8:** re-fetched `completeLocalRun.js`, `saveSystem.js`, `localProfileRepository.js`, `runHistoryRepository.js`, `Game.jsx`, and the integration test. Confirmed the partial-write/restart issue remains: statistics, history and profile progression are independent writes; the duplicate-completion Set is in-memory only. Keep PR #8 unmerged until a durable completion journal/atomic progression record and restart fault-injection tests exist.
+- **ScrapRush PR #5 / #6:** re-fetched both current-head workflow job records. Both runs remain completed with `failure` (run IDs 49745132100 and 50012883286). The GitHub job-log endpoint again returns `BlobNotFound` for both job IDs, so the root cause remains unknown. Do not infer source failure or runner/quota failure; do not merge or rerun blindly.
+- **Cross-game store-art inventory:** verified tracked directory contents and read the current ScrapRush, Bloomline, Eldmere, Sand & Steel, USA Commander and Hero's Trials store-art instructions. Added the asset matrix above. This identifies concrete export/capture/licensing gaps and archive-inspection tasks without mislabelling promo art as gameplay.
+- No PRs merged and no CI workflows started during this continuation. No production signing credentials created.
