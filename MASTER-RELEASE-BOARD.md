@@ -1216,3 +1216,11 @@ No GitHub Actions workflows were triggered. Source review only; no new build, em
 - No GitHub Actions were run; monthly usage remains exhausted. No Play readiness claim is made.
 
 - Bloomline PR #1 (title/gameplay music and SFX lifecycle, current patch) received source review. Music track cleanup, SFX generation cancellation/silencing, mute/background behavior and Activity lifecycle wiring appear internally coherent. No source blocker found; Gradle build/tests and physical-device audio/mix/lifecycle acceptance remain unrun. PR remains unmerged.
+
+
+### Hero's Trials PR #8 — durable completion recovery requirements confirmed — December 17, 2026
+
+- Inspected the exact PR head implementation in `completeLocalRun.js`, `saveSystem.js`, `localProfileRepository.js`, `runHistoryRepository.js`, `Game.jsx`, and `App.jsx`.
+- Confirmed the three writes are separate: `recordRunStats()` increments lifetime totals in `heroTrials_save`; `addLocalRun()` writes `heroTrials_run_history`; and `persistLocalProfile()` later reloads and writes the save again. A component-local in-memory completion guard cannot recover after process death, and the app root currently has no pending-completion recovery hook.
+- Added a detailed PR #8 follow-up comment (GitHub comment 7819206106) specifying a stable completion ID, durable pending journal, idempotent stats+profile application recorded in the primary save, history deduplication by the same ID, startup replay, and fault-injection/restart tests at each boundary. This explicitly avoids claiming cross-key localStorage atomicity.
+- PR #8 remains blocked and unmerged. No code was changed because a partial journal without startup recovery and idempotent stage application would risk making duplicate rewards or lost history worse. No CI/build/test run was started.
