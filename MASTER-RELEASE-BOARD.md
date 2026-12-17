@@ -896,3 +896,16 @@ All six existing Android projects inspected in this pass target API 36. This cle
 | Hero's Trials | No Android project or signing custody workflow exists yet. | Not applicable until Android migration and permanent applicationId are established. |
 
 Never paste keystores, passwords, Base64 key material or private certificate files into chat or commit them to Git. These are owner-controlled release credentials; I can validate the workflow and fingerprint checks without seeing the secret values.
+
+
+### Open pull-request disposition — December 16, 2026
+
+- **Scrap Yard Simulator:** no open PRs. PR #117 and PR #118 are merged; both have successful CI on their final merged changes.
+- **ScrapRush:** PR #5 and PR #6 remain open. Their most recent Android workflow attempts completed without allocating a runner or executing steps; retain both until the Java harnesses, Android build and device lifecycle checks have real pass evidence.
+- **Eldmere RPG:** PR #17 remains a draft despite green build/smoke/Android submission checks. The UI code deliberately falls back when the actual WebP asset pack is absent; keep draft status until the generated art archive is imported and the final on-device appearance is reviewed.
+- **USA Commander:** no open PRs; the current main commit includes the strike-cooldown pause fix and its main verification check passed.
+- **Sand & Steel:** no open PRs; current main includes the WebGL context recovery fix. Rehearsal and environment checks pass, production signing job is skipped.
+- **Bloomline:** PR #1 is the audio/music lifecycle foundation; PR #3 is intentionally stacked on #1. Neither has full Kotlin/Android validation. Merge only in dependency order after CI and device acceptance.
+- **Hero's Trials:** PRs #1 and #4–#8 remain open across recovery/migration branches. Their bases are intentionally stacked across multiple feature branches; do not merge out of order. The app still lacks a standalone Android release project and Play pipeline.
+
+No remaining open PR in this snapshot qualifies for an evidence-based merge today. The next safe merges require either already-green CI on the exact head plus complete inputs (Eldmere #17's missing binary art) or restored Android validation (ScrapRush/Bloomline/Hero's Trials).
