@@ -26,7 +26,8 @@ def require(label: str, text: str, phrases: tuple[str, ...]) -> None:
 
 
 def forbid(label: str, text: str, phrases: tuple[str, ...]) -> None:
-    found = [phrase for phrase in phrases if phrase.casefold() in text.casefold()]
+    normalized = " ".join(text.casefold().split())
+    found = [phrase for phrase in phrases if " ".join(phrase.casefold().split()) in normalized]
     if found:
         failures.append(f"{label}: outdated or misleading absolute claim(s): {', '.join(found)}")
     else:
