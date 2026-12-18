@@ -1516,3 +1516,10 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - The original Hero's Trials Base44 app audit found 31 advisories, including critical Windows command-injection exposure in cross-spawn and high-severity XSS, ReDoS, and parser issues across its dependency tree. Applied the compatible npm audit fix updates, removed unused react-quill and zod packages after source search confirmed neither was imported, and upgraded React Router DOM from v6 to patched v7.18.8 (the existing BrowserRouter/Route/Link APIs remain available).
 - Final verification: npm run lint passed, npm run build passed, npm audit --audit-level=low reports **zero vulnerabilities**, and dependency inspection confirms react-router-dom 7.18.8 with unused quill/zod removed. Saved Base44 checkpoint 6b2518e9e71fed6159a570ee.
 - No dedicated test script exists in this Base44 app, and no browser gameplay/login smoke or whole-project typecheck pass is claimed. The known TypeScript/JSX diagnostic backlog remains a separate issue. This is the live Base44 source, not the separate GitHub offline-recovery branch; no files were copied between them.
+
+
+### Eldmere RPG Base44 app dependency security refresh — December 18, 2026
+
+- The separate 2D Eldmere Base44 prototype initially reported 12 dependency advisories (including 2 critical and 7 high). Applied compatible npm audit fixes, updated the compatible transitive toolchain, and removed react-quill-new after a full source search confirmed it was not imported anywhere.
+- Final verification: npm run lint passed, npm run build passed, and npm audit --audit-level=low reports **zero vulnerabilities**. Checkpoint 6b251918c8f7395212193b68 saved.
+- The Base44 app-status endpoint continues to report error even though the fresh Vite build and lint both pass; its screenshot/version changed after the dependency refresh. This preview/platform error remains unresolved and must not be called fixed. No runtime browser test or physical-device test was performed. Keep this 2D prototype separate from the 3D Android Eldmere repository.
