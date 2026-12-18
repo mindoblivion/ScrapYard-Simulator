@@ -1495,3 +1495,10 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - **Hero's Trials original Base44 app** (6a6e568f57eb4d23d5c00606): fresh npm run lint and npm run build both pass. Checkpoint 6b2517fdf87900a02143968e saved. Its package has no test script, so no test suite was run here. This does not replace validation of the separate GitHub offline-recovery PR stack.
 - **USA Commander (Copy)** (6ae6bed8f2dd759bf8db0fa3): legacy duplicate also passes its configured TypeScript lint and production build, but its smaller tree and older asset/gameplay state remain reasons not to treat it as the release source or copy it over the active app.
 - No GitHub PR was merged in this pass. ScrapRush, Bloomline and Hero's Trials PR stacks still need executable repository-level validation; Eldmere PR #17 still needs the original 138-WebP archive; physical-device, production-signing and Play Console gates remain separate. No production keys were accessed or created.
+
+
+### USA Commander Base44 test and Android packaging probe — December 18, 2026
+
+- The active USA Commander Base44 sandbox ran its configured Node regression suite: 33 tests passed, 0 failed. The previously recorded TypeScript lint and production web build also pass.
+- Android-mode Vite production build and Capacitor asset/plugin sync both passed. The Gradle wrapper initially lacked its executable bit; restored it and saved checkpoint 6b25185a7d00c510f411732e. The actual Gradle assembleDebug step could not start because this Base44 sandbox has no Java/JDK installed (JAVA_HOME unset and no java executable). Do not call this an Android APK build or a passing Android compile.
+- Follow-up environment requirement: run the Gradle build on a runner with JDK 17+ and Android SDK configured. No signing keys were involved.
