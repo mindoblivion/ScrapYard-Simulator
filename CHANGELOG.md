@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — progression next-step guidance (Dec 18, 2026)
+
+Objective progress now prints the amount, not just a percentage: the
+HUD chip and the campaign sheet show "25 kg / 40 kg", "$12,400 /
+$25,000", "Lv 4 / 5" (weight honours the kg/lb setting) so the player
+can see exactly how far the next step is. After the final objective
+the chip no longer disappears — it stays as the shift-quota/contract
+readout under a "Campaign complete" title, so the endgame keeps its
+next-step guidance. Pure label helper + unit tests added. No gameplay,
+save, economy, IAP or permission change.
+
 ## Unreleased — original Blender wave-2 props (Dec 18, 2026)
 
 Four more original Blender 5.2.3 GLB props (water tower, stacked
