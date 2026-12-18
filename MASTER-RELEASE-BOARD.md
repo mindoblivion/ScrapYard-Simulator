@@ -39,6 +39,7 @@ GitHub Actions is available for some workflows again: Scrap Yard Simulator PR #1
 5. Sand & Steel — finish WebGL/device performance and full gameplay acceptance before signing.
 6. Bloomline — resolve PR #1/#3 validation and the DataStore failure-path review, then artwork provenance, signing and device acceptance.
 7. Hero's Trials — make run completion recoverable across partial writes, validate the recovered source, and finish standalone Android packaging before store preparation.
+8. Frequency Z3R0 — complete a clean-clone build, localize Base44-hosted art/video/models, validate auth/save fallback and gameplay progression, add regression coverage, then choose Android packaging.
 
 ### Verification update — December 18, 2026
 
