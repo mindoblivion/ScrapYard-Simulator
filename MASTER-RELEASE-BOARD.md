@@ -1427,3 +1427,20 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - **USA Commander** (6ae64845eb08a4d763b47e3) remains the active Base44 app matching the current repository. Its source tree includes the Android/Play documentation and full vehicle roster. No new app edits were needed during this inventory.
 
 **Hero's Trials correction:** the stale coopPlayerPositions prop declaration was removed from the original Base44 GameCanvas because no implementation consumed it and the caller did not provide it. Lint and production build pass after that change; the configured whole-project TypeScript check still fails with hundreds of unrelated JS/JSX and declaration diagnostics. The earlier note's wording that this specific prop mismatch remained should be read as describing the pre-fix diagnostic; it is now resolved. No production keys were used and no Base44 source was bulk-copied into a different game.
+
+### Frequency Z3R0 standalone repository established — December 18, 2026
+
+- Created public repository [mindoblivion/Frequency-Z3R0](https://github.com/mindoblivion/Frequency-Z3R0) after the owner created the empty repository.
+- Imported 273 tracked project files from Base44 app `6aa896808963e897bf513ee0`, including the game source, UI, data, package manifest/lockfile, Base44 entity/function definitions, and the previously verified ESLint configuration. The repository tree contains 272 `src/` entries including directory entries, with no `buildtmp/` artifacts.
+- Excluded the 54-file, approximately 66.3 MB `buildtmp/` generated/intermediate model-generation directory from the initial import. It remains preserved in Base44 and should be selectively regenerated or promoted only after runtime dependency review.
+- Updated the repository README and Base44 config project name, and added `docs/RELEASE-READINESS.md` plus a manual `.github/workflows/quality.yml`. The workflow is manual-only while Actions usage is constrained; it has not been run.
+- Source baseline remains lint/build passing in the Base44 sandbox (December 18). This is not yet a clean-clone GitHub validation.
+- `GameSave` create/read/update/delete RLS is owner-scoped by `created_by_id`.
+- No Android wrapper, Android package identity, Play release pipeline, physical-device evidence, production signing, or Play Console declaration has been completed. Frequency Z3R0 is a newly tracked development project, not an upload candidate.
+- GitHub and Base44 remain separate working copies; repository edits do not automatically publish to the Base44 app. Future work should target the new repository and mirror/publish to Base44 deliberately when a live preview update is required.
+
+### Portfolio pull-request inventory recheck — December 18, 2026 (after Frequency Z3R0 import)
+
+- Confirmed current open PRs through GitHub API: ScrapRush #5/#6; Bloomline #1/#3 (PR #3 stacked on #1); Eldmere #17 draft; Hero's Trials #1 and #4–#8 (multiple stacked base branches). Sand & Steel, USA Commander, and Scrap Yard Simulator have no open PRs at this recheck.
+- Existing merge/validation rules remain unchanged: do not merge ScrapRush or Bloomline PRs with failed/opaque CI; do not merge Hero's Trials stacked changes before the source-recovery and durable run-completion/idempotency work is reconciled; do not merge Eldmere #17 until the missing owned 138-WebP sprite archive is supplied and actually imported/verified.
+- No production signing credentials were created. No new physical-device testing or Play Console declarations were performed.
