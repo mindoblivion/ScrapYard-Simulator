@@ -1551,3 +1551,13 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 - Inspected the latest main-branch CI job logs (run 50285713392). Type-check, save-migration/corruption tests, web production build, Android offline asset sync, Firebase-absence check and ephemeral CI-only key creation all passed. The Gradle verification step failed resolving `org.hamcrest:hamcrest-library:1.3` from Maven Central with HTTP 429 Too Many Requests; no source compile failure was reported before dependency resolution stopped.
 - Added a narrow retry to `.github/workflows/ci.yml` on branch `ci/retry-gradle-on-maven-rate-limit`: cap Gradle workers at 2 and retry up to 3 attempts only when the failure log explicitly contains HTTP 429 / Too Many Requests. Other failures remain fail-fast; no app dependencies or signing behavior changed. Bash syntax check passed locally. Opened draft PR [#17](https://github.com/mindoblivion/USA-Commander/pull/17); keep it unmerged until a full clean CI run passes.
+
+
+### Additional main-branch CI evidence — December 18, 2026 (continued)
+
+- **Bloomline main** commit `33b017b3f1972489c65d0638b07854d79ba977da`: Android CI run 49697491728 passed. Unit tests, release lint, debug APK, release AAB, package/target metadata, privacy-policy availability, offline manifest, zip alignment, 16 KB compatibility and ephemeral CI-only signing verification all passed. This validates the main commit, not the stacked open PR #1/#3 heads.
+- **Sand & Steel main** commit `a528b005491b25fbbec3d11988e624afbd448be0`: environment gate run 50243452239 passed (typecheck, Biome, unit/surface, collision and combat harnesses, production build/startup assets). Android rehearsal run 50243452206 also passed: tests, typecheck, sync, disposable-key AAB/APK build, signatures and 16 KB compatibility. Production release job was skipped by design; this is not a production-signed Play artifact.
+- **Eldmere 3D Android repository** main commit `0917e11e083d5b2940b7e7af08aa476fbef5260d`: CI run 50012054741 passed both smoke/performance and full build/test jobs. This is separate from the Eldmere 2D Base44 prototype, whose editor preview status remains in error.
+- **ScrapRush main** latest push run 50011986510 also failed before any runner was assigned (`runner_id: 0`, no steps); this is runner availability, not a reported source build error.
+- **USA Commander main** latest CI run 50285713392: all checks before Gradle packaging passed; Gradle dependency resolution was rate-limited by Maven Central HTTP 429. Retry-only PR #17 is open/draft.
+- **Hero's Trials and Scrap Yard Simulator** had no workflow runs associated with their latest main commits at this check. Do not infer green CI from the Base44 app build or from older unrelated PR runs.
