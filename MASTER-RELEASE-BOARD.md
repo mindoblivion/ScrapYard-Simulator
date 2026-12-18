@@ -1,7 +1,7 @@
 # Master Game Release Board
 
 **Maintainer:** mindoblivion  
-**Last reviewed:** December 17, 2026  
+**Last reviewed:** December 18, 2026  
 **Purpose:** Single source of truth for engineering readiness, physical-device acceptance, and Google Play Console readiness across the active Android game repositories.
 
 ## How to read this board
@@ -39,6 +39,18 @@ GitHub Actions is available for some workflows again: Scrap Yard Simulator PR #1
 5. Sand & Steel — finish WebGL/device performance and full gameplay acceptance before signing.
 6. Bloomline — resolve PR #1/#3 validation and the DataStore failure-path review, then artwork provenance, signing and device acceptance.
 7. Hero's Trials — make run completion recoverable across partial writes, validate the recovered source, and finish standalone Android packaging before store preparation.
+
+### Verification update — December 18, 2026
+
+- **Sand & Steel:** privacy/backup contract PR #619 is merged. Both the post-merge Main quality gate and Environment gate passed, and the current main-branch Android bundle rehearsal and Environment gate also passed. The rehearsal is not a production-signed Play artifact.
+- **USA Commander:** backup-policy regression PR #14 is merged. Its post-merge CI passed, and the current main-branch CI run passed.
+- **ScrapRush:** PRs #5 and #6 remain open. Repeated Actions attempts still terminate before a runner is assigned or any job steps are recorded. Keep the changes unmerged until executable validation is available.
+- **Bloomline:** PRs #1 and #3 remain open and stacked. Their Actions attempts likewise terminate before runner steps; the latest known main CI pass does not validate these PR heads.
+- **Eldmere:** current main CI remains green. PR #17 is still blocked on the missing original 138-WebP artwork archive; do not treat a skipped asset check as a pass.
+- **Scrap Yard Simulator:** corrected the README signing instructions to list all four secrets required by the release workflow: `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`, and `UPLOAD_CERT_SHA256`. This is documentation-only and does not change the Android binary or release workflow.
+- **Hero's Trials:** repository README confirms that `main` is still recovery documentation only; it does not contain the playable game source or Android wrapper. PR #1 recovers the source on a branch, and the follow-on fixes are stacked across intermediate branches. No merge should be represented as release-ready until the standalone source and vertical slice are validated.
+
+The two merged regression fixes are now backed by green main-branch checks. Physical-device acceptance, production signing, and Play Console declarations remain separate gates. ScrapRush, Bloomline, and Hero's Trials remain blocked by unavailable runnable CI rather than proven source failures.
 
 ## Repository inventory scope
 
