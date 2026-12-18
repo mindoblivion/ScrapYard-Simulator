@@ -1601,3 +1601,9 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 - Verified the exact bounded Gradle retry script with `bash -n` (PASS). It retries only explicit Maven Central HTTP 429 / Too Many Requests failures, caps Gradle workers at 2, and fails immediately for all other errors.
 - Marked USA Commander PR #17 ready and merged it as squash commit `5eaa6916f6aadc53f7aa82640834666f059a68d7`. This is a CI reliability fix only. No Android Gradle build or full CI pass is claimed; the next Actions run must verify the retry and complete the APK/AAB, signer, 16 KB and offline-manifest gates. No workflow was manually dispatched, preserving the exhausted monthly Actions allocation.
+
+
+### Hero's Trials PR #12 final static cleanup — December 18, 2026 (continued)
+
+- Added pass-and-play transition timer cleanup on unmount/replay, reset persistence warning banners on replay, and corrected `persistLocalProfile` so invalid input returns `false` rather than a truthy profile object. This keeps the shared persistence contract strictly boolean and avoids stale timers updating an exited game.
+- Rechecked consolidated PR #12 after these commits: GitHub reports it mergeable. It remains draft pending the exact recovery-source Node test suite, ESLint, TypeScript check and production build. No CI run was triggered due Actions capacity.
