@@ -1509,3 +1509,10 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - Found eight dependency advisories in the active USA Commander Base44 source: two critical, five high and one moderate. Applied the non-breaking npm audit fix updates, then pinned safe transitive versions using package overrides: Vite 6.4.6, @grpc/grpc-js 1.14.7 and tar 8.1.9. No Firebase major upgrade was forced.
 - Re-ran all 33 regression tests, TypeScript lint, production web build, Android-mode web build, Capacitor sync and npm audit. All pass; npm audit now reports **zero vulnerabilities**.
 - Mirrored package.json and package-lock.json to GitHub PR [#16](https://github.com/mindoblivion/USA-Commander/pull/16) on branch fix/dependency-security-2026-12. PR is draft and intentionally unmerged pending Android Gradle compile on a runner with JDK and Android SDK. The Base44 sandbox has no Java executable, so assembleDebug could not start there.
+
+
+### Hero's Trials original Base44 app dependency security refresh — December 18, 2026
+
+- The original Hero's Trials Base44 app audit found 31 advisories, including critical Windows command-injection exposure in cross-spawn and high-severity XSS, ReDoS, and parser issues across its dependency tree. Applied the compatible npm audit fix updates, removed unused react-quill and zod packages after source search confirmed neither was imported, and upgraded React Router DOM from v6 to patched v7.18.8 (the existing BrowserRouter/Route/Link APIs remain available).
+- Final verification: npm run lint passed, npm run build passed, npm audit --audit-level=low reports **zero vulnerabilities**, and dependency inspection confirms react-router-dom 7.18.8 with unused quill/zod removed. Saved Base44 checkpoint 6b2518e9e71fed6159a570ee.
+- No dedicated test script exists in this Base44 app, and no browser gameplay/login smoke or whole-project typecheck pass is claimed. The known TypeScript/JSX diagnostic backlog remains a separate issue. This is the live Base44 source, not the separate GitHub offline-recovery branch; no files were copied between them.
