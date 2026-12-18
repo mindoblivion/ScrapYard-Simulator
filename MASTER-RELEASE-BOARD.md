@@ -1595,3 +1595,9 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - Reviewed the consolidated production completion service, local profile persistence, save recovery and integration tests directly on the PR head. Confirmed `recordRunStats` and `persistLocalProfile` return write-success booleans, while run-history persistence is checked separately; the existing failure banners are therefore driven by real write outcomes.
 - Caught and corrected an integration defect before merge: `Game.jsx` had duplicate `onPlayAgain` JSX props and lacked the import for `createRunCompletionGuard`. The duplicate prop was removed and the helper import added. The GameCanvas callback signature and run-summary callback were also checked against the parent replay reset.
 - PR #12 remains mergeable but draft. Its exact source package still requires `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` on a real repository checkout; no CI or browser/device pass is claimed.
+
+
+### USA Commander CI retry fix merged — December 18, 2026 (continued)
+
+- Verified the exact bounded Gradle retry script with `bash -n` (PASS). It retries only explicit Maven Central HTTP 429 / Too Many Requests failures, caps Gradle workers at 2, and fails immediately for all other errors.
+- Marked USA Commander PR #17 ready and merged it as squash commit `5eaa6916f6aadc53f7aa82640834666f059a68d7`. This is a CI reliability fix only. No Android Gradle build or full CI pass is claimed; the next Actions run must verify the retry and complete the APK/AAB, signer, 16 KB and offline-manifest gates. No workflow was manually dispatched, preserving the exhausted monthly Actions allocation.
