@@ -1486,3 +1486,12 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 
 **Frequency Z3R0 dependency/security refresh (Dec 18):** Removed unused `react-quill-new` and `zod` dependencies, applied compatible lockfile security updates, and upgraded the declarative SPA routing dependency to React Router 7.18.8. Clean `npm ci`, music smoke, lint and production build passed in the Base44 sandbox; `npm audit --audit-level=low` now reports zero vulnerabilities. GitHub Actions remains manual and has not been run on the imported repository. The dependency refresh is in `mindoblivion/Frequency-Z3R0` main; a physical Android install and browser route-flow test remain outstanding.
+
+
+### Base44 sandbox verification refresh — December 18, 2026 (late pass)
+
+- **Eldmere RPG Base44 app** (6b1a2f6a1f9fd2cdf6e3a3c1): fresh npm run lint and npm run build both exit 0. Checkpoint 6b2517001c36c166bab8098b saved. The Base44 app-status endpoint still reports error for the same source version after the successful local Vite build; the preview endpoint does return a live sandbox URL. Treat this as an unresolved platform/editor preview-health discrepancy, not as a source build failure or a fully healthy preview. No test script is configured. Do not merge this separate 2D Base44 prototype into the 3D Android repository.
+- **USA Commander active Base44 app** (6ae64845eb08a4d763b47e3e): fresh npm run lint (configured as tsc --noEmit) and npm run build both pass. Checkpoint 6b2517effa7402fedad7f6c6 saved. This confirms the Base44 working copy's current typecheck/build, not physical-device or Play readiness.
+- **Hero's Trials original Base44 app** (6a6e568f57eb4d23d5c00606): fresh npm run lint and npm run build both pass. Checkpoint 6b2517fdf87900a02143968e saved. Its package has no test script, so no test suite was run here. This does not replace validation of the separate GitHub offline-recovery PR stack.
+- **USA Commander (Copy)** (6ae6bed8f2dd759bf8db0fa3): legacy duplicate also passes its configured TypeScript lint and production build, but its smaller tree and older asset/gameplay state remain reasons not to treat it as the release source or copy it over the active app.
+- No GitHub PR was merged in this pass. ScrapRush, Bloomline and Hero's Trials PR stacks still need executable repository-level validation; Eldmere PR #17 still needs the original 138-WebP archive; physical-device, production-signing and Play Console gates remain separate. No production keys were accessed or created.
