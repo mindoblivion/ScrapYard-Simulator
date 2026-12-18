@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { noRaycast } from './interactPick';
 
 /**
- * Original Blender hero props (Dec 13, 2026): floodlight towers, a
+ * Original Blender hero props (Dec 13 + wave-2 Dec 18, 2026): floodlight towers, a
  * strapped scrap-bale stack, a horizontal oil tank and a roofed tire
  * rack filling the neighbourhood gaps the Kenney/KayKit/Quaternius
  * dressing left at the yard corners. All OUTSIDE the yard fence
@@ -39,6 +39,14 @@ const PLACEMENTS: Placement[] = [
   // East verge, south of the container/trees
   { file: 'scrap_bale_stack', position: [32, 0, 11], rotationY: -0.35, scale: 1 },
   { file: 'tire_rack', position: [32.5, 0, -20.5], rotationY: Math.PI / 2, scale: 1 },
+  // Wave-2 (Dec 18): water tower west verge, container stack east verge,
+  // weighbridge north verge, pipe bundle south-west corner. All outside
+  // the fence, clear of the Dec 13 spots above; verify against
+  // Cc0Props/KenneyProps spots on current main before placing.
+  { file: 'water_tower_w2', position: [-37, 0, -12], rotationY: Math.PI / 2, scale: 1 },
+  { file: 'container_stack_w2', position: [36.5, 0, -3], rotationY: Math.PI / 2, scale: 1 },
+  { file: 'weighbridge_w2', position: [0, 0, -28.5], rotationY: 0, scale: 1 },
+  { file: 'pipe_bundle_w2', position: [-35, 0, 23], rotationY: 0.4, scale: 1 },
 ];
 
 const cache = new Map<string, Promise<GLTF>>();
