@@ -1577,3 +1577,14 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 - Rechecked `main` package.json and package-lock.json directly. The patched overrides were already present on main (`@grpc/grpc-js` 1.14.7, `tar` 8.1.9, Vite 6.4.6), and the lockfile already resolves those versions. PR #16 contained no substantive change (only the final newline), so it has been closed as a no-op. The zero-vulnerability npm audit result remains valid for the current dependency tree; do not describe PR #16 as delivering the security fix.
 - USA Commander PR #17 is still the only outstanding USA Commander code change: a narrow Gradle retry for Maven Central HTTP 429. It remains draft until full Android CI passes.
+
+
+### Bloomline audio lifecycle hardening — December 18, 2026 (continued)
+
+- Reviewed the stacked Bloomline title/gameplay music and progress-hydration PRs. Added explicit SoundEngine shutdown on ViewModel destruction (backgrounds active voices and cancels pending SFX jobs) and require a complete static PCM write before starting an AudioTrack, avoiding truncated playback. Mirrored the same fix into PR #1's head and PR #3's stacked head; both remain mergeable.
+- Bloomline main CI is green, but these PR heads have not run their own tests/CI. Keep #1 and #3 open in dependency order until the test suite and device lifecycle checks pass.
+
+### Eldmere user-supplied visual references recheck — December 18, 2026
+
+- Library search surfaced five related user-provided images: a pixel mage spell illustration, a strength/magic hero pair, a 25-skill emote grid, and two skillcape emote sheets. The transparent skillcape sheet was inspected and split locally into 25 candidate skill thumbnails for visual review; several first-frame crops are incomplete because weapon/effect layers are disconnected, so they are not yet safe to ship as finished icons.
+- These reference images are separate from the missing 138-file optimized WebP item/creature/armor pack specified in `web/SPRITE_ASSET_IMPORT.md`. The archive itself still was not found. Do not substitute the reference sheets or partial crops for that pack, and do not mark PR #17's binary asset import complete.
