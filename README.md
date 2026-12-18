@@ -67,7 +67,7 @@ Defaults for `versionCode` / `versionName` live in `gradle.properties`
 the app, and produces:
 
 - a debug APK (always), and
-- a signed release AAB only when all three upload-key secrets are configured;
+- a signed release AAB only when all four upload-key secrets are configured;
   its R8 mapping is uploaded and checked by `scripts/verify-r8-mapping.sh`.
 
 Without the upload-key secrets, CI builds the debug APK and temporarily builds a
@@ -79,7 +79,7 @@ first Play submission.
 Run it from the Actions tab (**Run workflow**, optional `version_code` and
 `version_name`), by pushing a `v*` tag (`versionName` = the tag without `v`),
 or by pushing to `play-release`. Upload-key secrets (configure only when preparing the Play upload):
-`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD` (alias `upload`).
+`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`, and `UPLOAD_CERT_SHA256` (the owner-confirmed SHA-256 fingerprint for alias `upload`).
 
 Before a Play upload, walk through `play/RELEASE_CHECKLIST.md`.
 
