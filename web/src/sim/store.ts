@@ -1610,7 +1610,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const forecast =
       s.endOfDaySummary?.forecast ??
       s.marketForecast ??
-      generateMarketForecast(s.marketMultipliers);
+      generateMarketForecast(s.marketMultipliers, s.dayNumber);
     const nextDay = s.dayNumber + 1;
     const nextMultipliers = applyForecastToMultipliers(s.marketMultipliers, forecast, nextDay);
     const decrementedContracts = s.contracts
@@ -1852,10 +1852,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       forklift: createInitialForkliftState(),
       foundry: createInitialFoundryState(),
       upgrades: createInitialUpgrades(),
-      contracts: generateContractsForDay(1, 10),
+      contracts: generateContractsForDay(1, 10, [], 0),
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
       dailyStats: createEmptyDailyStats(),
-      marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
+      marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS, 1),
       shiftGuideDismissed: false,
       guideRewardsClaimed: [],
       guideFlags: [],
