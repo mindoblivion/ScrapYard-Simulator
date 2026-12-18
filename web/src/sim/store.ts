@@ -827,7 +827,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     contracts: d.contracts ?? generateContractsForDay(dayNumber, nonNeg(d.reputation), [], 0),
     shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
     dailyStats: d.dailyStats ?? createEmptyDailyStats(),
-    marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers, dayNumber),
+    marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
     shiftGuideDismissed: d.shiftGuideDismissed ?? false,
     ...guideProgressFromSave(d),
     playerAppearance: hasYardOwnerPass() ? appearance : stripPremiumCosmetics(appearance),
@@ -1152,7 +1152,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   contracts: generateContractsForDay(1, 10, [], 0),
   shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
   dailyStats: createEmptyDailyStats(),
-  marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS, 1),
+  marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
   shiftGuideDismissed: false,
   guideRewardsClaimed: [],
   guideFlags: [],
@@ -1518,7 +1518,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const forecast =
       s.marketForecast.length > 0
         ? s.marketForecast
-        : generateMarketForecast(s.marketMultipliers, s.dayNumber);
+        : generateMarketForecast(s.marketMultipliers);
 
     // Shift quota stars -> bell bonus, and the Yard Rank ladder (rewards paid once).
     const stars = shiftStars(s.dailyStats.grossSales, s.dayNumber);
@@ -1610,9 +1610,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const forecast =
       s.endOfDaySummary?.forecast ??
       s.marketForecast ??
-      generateMarketForecast(s.marketMultipliers, s.dayNumber);
+      generateMarketForecast(s.marketMultipliers);
     const nextDay = s.dayNumber + 1;
-    const nextMultipliers = applyForecastToMultipliers(s.marketMultipliers, forecast, nextDay);
+    const nextMultipliers = applyForecastToMultipliers(s.marketMultipliers, forecast);
     const decrementedContracts = s.contracts
       .filter((c) => !c.completed)
       .map((c) => ({ ...c, daysLeft: c.daysLeft - 1 }))
@@ -1623,7 +1623,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       decrementedContracts,
       0
     );
-    const nextForecast = generateMarketForecast(nextMultipliers, nextDay);
+    const nextForecast = generateMarketForecast(nextMultipliers);
 
     audioEngine.playGateBell();
     set({
@@ -1855,7 +1855,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       contracts: generateContractsForDay(1, 10, [], 0),
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
       dailyStats: createEmptyDailyStats(),
-      marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS, 1),
+      marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
       shiftGuideDismissed: false,
       guideRewardsClaimed: [],
       guideFlags: [],
