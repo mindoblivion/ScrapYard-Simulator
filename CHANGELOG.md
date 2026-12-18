@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — original Blender wave-2 props (Dec 18, 2026)
+
+Four more original Blender 5.2.3 GLB props (water tower, stacked
+freight containers, weighbridge with scale booth + signal post, and a
+strapped pipe bundle; 1,656–5,068 tris, meshopt-compressed, +213 KB)
+dress the neighbourhood outside the yard fence, clear of both south
+gates and the Dec 13 spots. Decorative only (no raycast/interact),
+load-failure tolerant. The default-off GLB machine trial is untouched.
+No gameplay, save, economy, IAP or permission changes. Facing/scale
+await device verdict; verify spots against Cc0Props/KenneyProps on
+current main before placing.
+
 ## Unreleased — original Blender hero props (Dec 13, 2026)
 
 Four original Blender 5.2.3 GLB props (floodlight tower ×2, strapped
