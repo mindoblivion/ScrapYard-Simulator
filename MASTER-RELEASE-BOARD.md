@@ -4,6 +4,24 @@
 **Last reviewed:** December 18, 2026  
 **Purpose:** Single source of truth for engineering readiness, physical-device acceptance, and Google Play Console readiness across the active Android game repositories.
 
+
+## Portfolio improvement squad — December 18, 2026
+
+Eight parallel game-specific improvement briefs have been opened. These are scoped work packages, not claims that unimplemented features are complete. Each must be implemented on a branch, tested, and merged only after its acceptance criteria pass.
+
+| Game | Squad mission | Tracking |
+|---|---|---|
+| Scrap Yard Simulator | Repeatable yard contracts, visible shift objectives and deterministic economy rewards | [Issue #119](https://github.com/mindoblivion/ScrapYard-Simulator/issues/119) |
+| ScrapRush | Workshop milestone chain tied to existing run actions and saved progression | [Issue #7](https://github.com/mindoblivion/ScrapRush/issues/7) |
+| Eldmere RPG | Complete mobile-landscape immersion and import the missing user-created sprite archive | [Issue #18](https://github.com/mindoblivion/eldmere-rpg/issues/18) |
+| USA Commander | Three-mission linked operation with persistent consequences and debrief | [Issue #15](https://github.com/mindoblivion/USA-Commander/issues/15) |
+| Sand & Steel | Rival-school escalation ladder and rematch career loop | [Issue #620](https://github.com/mindoblivion/Sand-and-Steel/issues/620) |
+| Bloomline | Biome mastery goals that extend the existing campaign without bloating sessions | [Issue #4](https://github.com/mindoblivion/Bloomline/issues/4) |
+| Hero's Trials | Recoverable, exactly-once run completion across partial persistence failures | [Issue #9](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/issues/9) |
+| Frequency Z3R0 | Offline-ready vertical slice, progression regression tests and focused typecheck | [Issue #1](https://github.com/mindoblivion/Frequency-Z3R0/issues/1) |
+
+**Execution rule:** preserve active branches and stacked PR dependencies; do not merge unvalidated Android changes. CI quota/capacity constraints are not a reason to claim a check passed. Physical-device acceptance, production signing, and Play Console tasks remain separate release gates. Keep procedural visuals, original 16-bit title/gameplay music, punchy effects and responsive particles as portfolio-wide quality standards.
+
 ## How to read this board
 
 - **Engineering / CI** means source code, automated tests, Android packaging, release workflow, and repository documentation.
