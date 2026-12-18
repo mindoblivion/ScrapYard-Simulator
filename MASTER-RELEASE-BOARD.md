@@ -1502,3 +1502,10 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - The active USA Commander Base44 sandbox ran its configured Node regression suite: 33 tests passed, 0 failed. The previously recorded TypeScript lint and production web build also pass.
 - Android-mode Vite production build and Capacitor asset/plugin sync both passed. The Gradle wrapper initially lacked its executable bit; restored it and saved checkpoint 6b25185a7d00c510f411732e. The actual Gradle assembleDebug step could not start because this Base44 sandbox has no Java/JDK installed (JAVA_HOME unset and no java executable). Do not call this an Android APK build or a passing Android compile.
 - Follow-up environment requirement: run the Gradle build on a runner with JDK 17+ and Android SDK configured. No signing keys were involved.
+
+
+### USA Commander dependency-security remediation — December 18, 2026
+
+- Found eight dependency advisories in the active USA Commander Base44 source: two critical, five high and one moderate. Applied the non-breaking npm audit fix updates, then pinned safe transitive versions using package overrides: Vite 6.4.6, @grpc/grpc-js 1.14.7 and tar 8.1.9. No Firebase major upgrade was forced.
+- Re-ran all 33 regression tests, TypeScript lint, production web build, Android-mode web build, Capacitor sync and npm audit. All pass; npm audit now reports **zero vulnerabilities**.
+- Mirrored package.json and package-lock.json to GitHub PR [#16](https://github.com/mindoblivion/USA-Commander/pull/16) on branch fix/dependency-security-2026-12. PR is draft and intentionally unmerged pending Android Gradle compile on a runner with JDK and Android SDK. The Base44 sandbox has no Java executable, so assembleDebug could not start there.
