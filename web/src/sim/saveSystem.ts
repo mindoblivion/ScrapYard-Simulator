@@ -549,7 +549,7 @@ export function migrateV8ToV9(v8Data: SaveDataV8): SaveDataV9 {
     contracts: generateContractsForDay(v8Data.dayNumber, v8Data.reputation, [], 0),
     shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
     dailyStats: createEmptyDailyStats(),
-    marketForecast: generateMarketForecast(marketMultipliers, v8Data.dayNumber),
+    marketForecast: generateMarketForecast(marketMultipliers),
     shiftGuideDismissed: false,
   };
 }
