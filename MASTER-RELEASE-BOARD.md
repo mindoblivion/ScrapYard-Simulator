@@ -1529,3 +1529,10 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 - Frequency Z3R0 was rechecked in its live Base44 sandbox: npm audit reports zero vulnerabilities; both music and save-recovery smoke suites pass; lint and production build pass. Its Base44 app status is ready. This remains web-source validation only; the GitHub repository's manual quality workflow has not run and Android packaging/device/store gates are still open.
 - USA Commander and Hero's Trials original Base44 apps both report ready after their latest verified edits. Eldmere's separate 2D Base44 app continues to report error despite lint/build success; keep the preview issue open.
+
+
+### Remaining external-input and environment blockers reconfirmed — December 18, 2026
+
+- Repeated Library search for the original Eldmere 138-WebP sprite archive returned no matching ZIP. The repository's asset integration cannot be completed faithfully without the creator's original archive; do not substitute generated or guessed files.
+- USA Commander PR #16 remains intentionally draft until a JDK/Android-SDK runner completes Gradle assembleDebug. The active Base44 sandbox itself has no Java executable. No production signing credentials are required for this step.
+- The remaining physical-device acceptance and Play Console tasks cannot be truthfully marked complete from source-only tooling. Preserve them as explicit release gates.
