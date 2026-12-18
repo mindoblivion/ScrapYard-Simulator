@@ -1536,3 +1536,12 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - Repeated Library search for the original Eldmere 138-WebP sprite archive returned no matching ZIP. The repository's asset integration cannot be completed faithfully without the creator's original archive; do not substitute generated or guessed files.
 - USA Commander PR #16 remains intentionally draft until a JDK/Android-SDK runner completes Gradle assembleDebug. The active Base44 sandbox itself has no Java executable. No production signing credentials are required for this step.
 - The remaining physical-device acceptance and Play Console tasks cannot be truthfully marked complete from source-only tooling. Preserve them as explicit release gates.
+
+
+### Repository PR queue re-audit — December 18, 2026 (continued)
+
+- **ScrapRush #5 and #6:** checked the current head commits against GitHub Actions. Both associated Android workflow runs ended in `failure` with `runner_id: 0`, an empty runner name and zero executed steps. This is a runner/Actions capacity failure before compilation, not a source-code test failure. The GitHub log endpoint returns BlobNotFound because no job logs were produced. Do not retry automatically while the monthly Actions allocation is exhausted; keep both PRs open and unmerged.
+- **Bloomline #1 and #3:** the current PR head commits have no associated pull-request workflow runs. Both patches remain unvalidated by Android CI; PR #3 is stacked on PR #1 and must be validated in order. Keep both open.
+- **Hero's Trials #4–#8:** #4 (run-completion idempotency) currently reports `mergeable: false`; resolve its merge conflict before considering the stacked integration test (#5). #6 (audio settings) -> #7 (lifecycle) are stacked in order; #8 adds recoverable quota behavior and failure reporting. These PRs contain substantive tests and safeguards, but no current-head repository-level green CI evidence was found. Keep the chain open. PR #1 remains the original-source recovery PR and is still draft.
+- **USA Commander #16:** still draft. Its dependency patch passed all available Base44 sandbox checks, but the GitHub PR is not independently validated and the Android Gradle compile remains blocked by missing JDK/SDK in that sandbox.
+- No PR was merged in this pass. The new evidence distinguishes runner unavailability from code failures and records the Hero's Trials merge conflict instead of treating mergeability as assumed.
