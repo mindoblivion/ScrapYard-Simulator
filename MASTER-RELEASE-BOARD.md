@@ -1588,3 +1588,10 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 - Library search surfaced five related user-provided images: a pixel mage spell illustration, a strength/magic hero pair, a 25-skill emote grid, and two skillcape emote sheets. The transparent skillcape sheet was inspected and split locally into 25 candidate skill thumbnails for visual review; several first-frame crops are incomplete because weapon/effect layers are disconnected, so they are not yet safe to ship as finished icons.
 - These reference images are separate from the missing 138-file optimized WebP item/creature/armor pack specified in `web/SPRITE_ASSET_IMPORT.md`. The archive itself still was not found. Do not substitute the reference sheets or partial crops for that pack, and do not mark PR #17's binary asset import complete.
+
+
+### Hero's Trials consolidated PR #12 static integration review — December 18, 2026 (continued)
+
+- Reviewed the consolidated production completion service, local profile persistence, save recovery and integration tests directly on the PR head. Confirmed `recordRunStats` and `persistLocalProfile` return write-success booleans, while run-history persistence is checked separately; the existing failure banners are therefore driven by real write outcomes.
+- Caught and corrected an integration defect before merge: `Game.jsx` had duplicate `onPlayAgain` JSX props and lacked the import for `createRunCompletionGuard`. The duplicate prop was removed and the helper import added. The GameCanvas callback signature and run-summary callback were also checked against the parent replay reset.
+- PR #12 remains mergeable but draft. Its exact source package still requires `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` on a real repository checkout; no CI or browser/device pass is claimed.
