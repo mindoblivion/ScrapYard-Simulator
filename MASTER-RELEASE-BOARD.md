@@ -1607,3 +1607,10 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 - Added pass-and-play transition timer cleanup on unmount/replay, reset persistence warning banners on replay, and corrected `persistLocalProfile` so invalid input returns `false` rather than a truthy profile object. This keeps the shared persistence contract strictly boolean and avoids stale timers updating an exited game.
 - Rechecked consolidated PR #12 after these commits: GitHub reports it mergeable. It remains draft pending the exact recovery-source Node test suite, ESLint, TypeScript check and production build. No CI run was triggered due Actions capacity.
+
+
+### ScrapRush workshop milestone chain implementation — December 18, 2026 (continued)
+
+- Implemented the previously assigned workshop progression feature in a separate branch and opened draft [PR #8](https://github.com/mindoblivion/ScrapRush/pull/8), linked to mission issue #7. Adds a fifth PROJECTS tab with four ordered, claimable milestones tied to already-saved run counters: lifetime Scrap, lifetime Bolts earned, best Storm duration and elite Brute kills. Rewards are 50/75/100/150 Bolts.
+- Project claims are one-time, require the previous project to be claimed, and persist in the existing meta save block. Progress derives from existing counters, so no legacy save data or run action is discarded. UI displays locked/active/claim/complete state and progress.
+- Extended the standalone Java MigrationHarness with tests for out-of-order claims, rewards, duplicate claims, full/meta-only serialization and GameState copy. Static diff review confirms the three-file patch is clean and GitHub reports PR #8 mergeable. The harness and Android build have not run on this head because Actions capacity is exhausted; PR #8 remains draft until those checks pass.
