@@ -1571,3 +1571,9 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - Consolidated the audio settings and app lifecycle PRs: audio volumes are normalized/clamped; menu and gameplay audio stop on background; actively running gameplay pauses and resumes only after a valid foreground transition; deliberate pauses remain paused. Added focused Node tests for settings, audio lifecycle and gameplay lifecycle.
 - Opened consolidated rebased PR [Hero's Trials #12](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/pull/12), 17 files changed, 1,085 additions / 168 deletions. GitHub now reports it mergeable. It remains draft because the exact recovery-source `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, and physical lifecycle/replay checks have not been run on this head. No CI quota was spent.
 - Closed superseded PRs #4, #5, #6, #7, #8, #10 and #11 with explanatory links; their work is retained in #12. The separate Base44 Hero's Trials app was not overwritten: its source is a different Base44-managed version (cloud-backed persistence) and must not be replaced with the exported local-only recovery branch.
+
+
+### USA Commander PR queue correction — December 18, 2026
+
+- Rechecked `main` package.json and package-lock.json directly. The patched overrides were already present on main (`@grpc/grpc-js` 1.14.7, `tar` 8.1.9, Vite 6.4.6), and the lockfile already resolves those versions. PR #16 contained no substantive change (only the final newline), so it has been closed as a no-op. The zero-vulnerability npm audit result remains valid for the current dependency tree; do not describe PR #16 as delivering the security fix.
+- USA Commander PR #17 is still the only outstanding USA Commander code change: a narrow Gradle retry for Maven Central HTTP 429. It remains draft until full Android CI passes.
