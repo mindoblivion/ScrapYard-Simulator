@@ -338,8 +338,35 @@ export function isObjectiveDone(def: ObjectiveDef, metrics: ProgressMetrics): bo
 export interface ObjectiveView {
   def: ObjectiveDef;
   progress: number;
+  /** Current metric value (uncapped), so the UI can print "25 / 40 kg"
+   *  instead of a bare percentage the player cannot act on. */
+  have: number;
   done: boolean;
   claimed: boolean;
+}
+
+/**
+ * "have / goal" label for an objective, in the unit the player thinks in.
+ * Weight metrics go through the caller's formatter so the lb setting is
+ * honoured; cash prints as dollars; career level as "Lv n / m". Pure:
+ * the formatter is injected, so this stays unit-testable without the UI.
+ */
+export function objectiveAmountLabel(
+  def: ObjectiveDef,
+  have: number,
+  fmtWeight: (kg: number, digits: number) => string
+): string {
+  const safe = Number.isFinite(have) ? Math.max(0, have) : 0;
+  if (def.metric === 'kgSold' || def.metric === 'wireStrippedKg') {
+    const digits = def.goal < 10 ? 1 : 0;
+    return `${fmtWeight(safe, digits)} / ${fmtWeight(def.goal, digits)}`;
+  }
+  if (def.metric === 'cash') {
+    const money = (n: number) => `$${Math.floor(n).toLocaleString('en-US')}`;
+    return `${money(safe)} / ${money(def.goal)}`;
+  }
+  if (def.metric === 'careerLevel') return `Lv ${Math.floor(safe)} / ${def.goal}`;
+  return `${Math.floor(safe)} / ${def.goal}`;
 }
 
 /**
@@ -356,6 +383,7 @@ export function getActiveObjective(
     return {
       def,
       progress: objectiveProgress(def, metrics),
+      have: metrics[def.metric] ?? 0,
       done: isObjectiveDone(def, metrics),
       claimed: false,
     };
@@ -372,6 +400,7 @@ export function getObjectiveChain(
   return OBJECTIVES.map((def) => ({
     def,
     progress: objectiveProgress(def, metrics),
+    have: metrics[def.metric] ?? 0,
     done: isObjectiveDone(def, metrics),
     claimed: claimed.has(def.id),
   }));
