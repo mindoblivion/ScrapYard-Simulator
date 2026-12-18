@@ -1408,3 +1408,11 @@ The repository ZIPs were read through their Git blobs and their central director
 - The staged archive contents are now recorded in this board; no archive was extracted into the game tree, no artwork was promoted to Play listing assets, and no unverified assets were declared cleared.
 
 - **Hero's Trials PR #8 review follow-up:** posted a concrete durable-idempotency acceptance checklist to PR #8 (comment 7828808752): stable run ID, durable pending journal, one progression write with completion ID, history dedupe by the same ID, startup recovery, and fault-injection/reload tests at every persistence boundary. PR remains unapproved and unmerged.
+
+
+### Hero's Trials original Base44 source — TypeScript check failure, December 18, 2026
+
+- Re-ran the original Base44 app's configured `npm run typecheck` after the lint cleanup and production build check. The command exits non-zero. The output contains extensive diagnostics from Three.js declaration files and checked JavaScript/JSX, including React component-prop inference errors; it also identifies a concrete `Game.jsx` / `GameCanvas` contract mismatch: the caller omits required `coopPlayerPositions`.
+- This is a separate validation result from the successful `npm run lint` and `npm run build`. Do not describe the original app as typecheck-clean, and do not disable `checkJs` merely to silence the report. First isolate declaration/toolchain noise from actionable application errors, then fix the component contract and rerun the check.
+- The source-recovery PR is an offline migration, not a direct mirror of this Base44 app. Preserve the offline-save and single-player design while reconciling newer live-source gameplay changes deliberately; do not wholesale-copy either version.
+- No source changes were made to the Base44 app in this check, no PR was merged, and no production signing credentials were used.
