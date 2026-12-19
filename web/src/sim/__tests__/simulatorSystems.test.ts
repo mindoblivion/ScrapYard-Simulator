@@ -295,12 +295,13 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
   });
 
   it('uses deterministic defaults when no economy seed is supplied', () => {
-    const firstForecast = generateMarketForecast(DEFAULT_MULTIPLIERS);
-    const secondForecast = generateMarketForecast(DEFAULT_MULTIPLIERS);
+    const current = useGameStore.getState().marketMultipliers;
+    const firstForecast = generateMarketForecast(current);
+    const secondForecast = generateMarketForecast(current);
     expect(secondForecast).toEqual(firstForecast);
 
-    const firstNext = applyForecastToMultipliers(DEFAULT_MULTIPLIERS, firstForecast);
-    const secondNext = applyForecastToMultipliers(DEFAULT_MULTIPLIERS, firstForecast);
+    const firstNext = applyForecastToMultipliers(current, firstForecast);
+    const secondNext = applyForecastToMultipliers(current, firstForecast);
     expect(secondNext).toEqual(firstNext);
   });
 
