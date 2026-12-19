@@ -1746,3 +1746,12 @@ The first clean-branch run [50481605590](https://github.com/mindoblivion/eldmere
 - The HUD smoke matrix found a 26px target/toast overlap at 740×360. Added a 700–799px shallow-landscape target lane (220px card shifted 20px left) on PR #21 head `d2b89da`.
 
 Both are targeted corrections from actual CI evidence. A new green CI run has not yet been observed; PR #21 remains draft. The previous 560×360, 640×360, 699×420, 800×360, 860×400, 900×405 and 360×640 smoke checks passed in that run.
+
+### Scrap Yard Simulator Dependabot sweep — 2026-12-19
+
+Eight new dependency PRs (#121–#128) were found. All eight are **1 commit ahead / 18 commits behind main**, so none is currently mergeable without rebasing.
+- **Green CI:** #122 (framer-motion 15.0.3), #124 (TypeScript 7.0.2), #127 (Kotlin Compose plugin 2.5.0), #128 (Gradle wrapper 9.9.4). Their CI evidence is from the old base and must be rerun after rebase before merge.
+- **Failed CI:** #121 (Compose BOM 2026.12.00) fails Android AAR metadata because Compose 1.13.1 requires compileSdk 37.1 while this app compiles against 36.1. Do not merge without a deliberate compileSdk/toolchain compatibility change.
+- **Failed CI:** #123 (@vitejs/plugin-react 6.3.1) and #125 (Vite 8.4.4) were raised separately and each fails `npm ci` due to the other's peer-version requirement. They need a coordinated Vite 8 + plugin-react 6 update, not individual merges.
+- **Failed CI:** #126 (react-dom / @types/react-dom 19.3.0) conflicts with the current React 18 type packages. Do not merge this isolated bump; React and type versions must remain aligned.
+No Dependabot rebases or extra Actions runs were requested in this pass because of the repository's limited Actions budget.
