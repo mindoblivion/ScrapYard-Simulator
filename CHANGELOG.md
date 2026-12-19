@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — customer memory: loyalty & repeat sellers (Dec 19, 2026)
+
+Sellers now keep a persistent memory. Every deal folds into a per-seller record
+(`web/src/sim/customerMemory.ts`): loyalty 0-100 starting neutral at 50, visit
+and purchase counts, total paid and the last six deals. Loyalty moves with the
+outcome — a fair purchase earns the most goodwill, a lowball less, and a
+walk-away costs loyalty. Repeat sellers are three times as likely to be picked
+at the gate, shave up to 5% off their ask (burned sellers add up to 3%), and
+loyal sellers (75+) stay for one extra negotiation round. The negotiation sheet
+shows a loyalty pill (first visit vs. "LOYALTY 74 · VISIT 3"). The memory rides
+the existing save as an optional `customerMemory` field, sanitized on load, so
+old saves load unchanged with no migration. Unit tests cover the deltas, caps,
+picking and save repair; store tests cover the save round-trip.
+
 ## Unreleased — progressive HUD unlocks (Dec 19, 2026)
 
 Day one now opens with only the core readouts: cash, the shift clock,

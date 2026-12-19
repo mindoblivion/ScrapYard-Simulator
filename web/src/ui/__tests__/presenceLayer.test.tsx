@@ -88,6 +88,15 @@ describe('Priority UI sheets render new controls & translations cleanly', () => 
     const html = renderToStaticMarkup(<CustomerNegotiationSheet />);
     expect(html).toContain('data-testid="cust-est-margin"');
     expect(html).toContain('EST. MARGIN AT OFFER');
+    // A seller the yard has never met shows the first-visit loyalty pill.
+    expect(html).toContain('data-testid="cust-loyalty"');
+    expect(html).toContain('FIRST VISIT');
+
+    useGameStore.setState({
+      activeCustomer: { ...customer, loyalty: 74, visitCount: 3, isReturning: true },
+    });
+    const returningHtml = renderToStaticMarkup(<CustomerNegotiationSheet />);
+    expect(returningHtml).toContain('LOYALTY 74 · VISIT 3');
   });
 
   it('renders EOD streak/new-record strip, contract overlap, and Ledger Hot & Orders filter', () => {

@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   SCALE_ZONE,
   SORTING_BINS,
+  buildSaveData,
   calculateScaleSummary,
+  stateFromSaveData,
   useGameStore,
 } from '../store';
 import { createSavePayload, validateSavePayload } from '../saveSystem';
@@ -108,5 +110,25 @@ describe('Scrap Yard Simulator Headless Core', () => {
     expect(validateSavePayload(payload)).not.toBeNull();
     const tampered = { ...payload, data: { ...payload.data, cash: 999999 } };
     expect(validateSavePayload(tampered)).toBeNull();
+  });
+
+  it('remembers a repeat seller across the save round-trip', () => {
+    useGameStore.setState({ cash: 100000 });
+    useGameStore.getState().spawnGateDropoff('regular');
+    const customer = useGameStore.getState().activeCustomer;
+    expect(customer).not.toBeNull();
+
+    useGameStore.getState().acceptCustomerAsking();
+    const after = useGameStore.getState();
+    const entry = after.customerMemory[customer!.customerKey];
+    expect(entry).toBeDefined();
+    expect(entry.visits).toBe(1);
+    expect(entry.purchases).toBe(1);
+    expect(entry.history[0].outcome).toBe('purchased');
+
+    const validated = validateSavePayload(createSavePayload(buildSaveData(after)));
+    expect(validated).not.toBeNull();
+    const loaded = stateFromSaveData(validated!.data);
+    expect(loaded.customerMemory?.[customer!.customerKey]).toEqual(entry);
   });
 });
