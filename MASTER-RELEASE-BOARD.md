@@ -1661,3 +1661,8 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 - **Sand & Steel:** latest main quality/environment checks after toolkit integration were still in progress at observation time; prior main quality and environment checks passed on Dec 18.
 - **Frequency Z3R0:** no Actions runs surfaced in the current query. Treat CI as unverified, not green.
 - **Tool installation limitation:** the bootstrap script is prepared in the shared toolkit, but it has not been executed because the connected GitHub integration does not expose the user's local coding-agent workstation. No CI reruns were triggered during this refresh to conserve limited Actions capacity.
+
+
+### Android CI dependency-throttling diagnosis — December 19, 2026
+
+Scrap Yard Simulator PR #120's failing CI was inspected at the job-log level: the web job passed, while Android unit-test dependency resolution repeatedly received HTTP 429 from Maven Central for Robolectric's `nativeruntime-dist-compat:1.0.20`. The existing retry script exhausted three attempts; no Kotlin compilation/test assertion failure was reported. PR [#131](https://github.com/mindoblivion/ScrapYard-Simulator/pull/131) now adds the official Gradle setup/cache action to the Android CI job. Its workflow run [50479621041](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479621041) was queued at the time of this update. Keep PR #120 unmerged until its source changes pass the full required checks; do not merge #131 until its own checks pass.
