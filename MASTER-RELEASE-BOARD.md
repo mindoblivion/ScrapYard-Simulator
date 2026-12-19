@@ -1755,3 +1755,15 @@ Eight new dependency PRs (#121–#128) were found. All eight are **1 commit ahea
 - **Failed CI:** #123 (@vitejs/plugin-react 6.3.1) and #125 (Vite 8.4.4) were raised separately and each fails `npm ci` due to the other's peer-version requirement. They need a coordinated Vite 8 + plugin-react 6 update, not individual merges.
 - **Failed CI:** #126 (react-dom / @types/react-dom 19.3.0) conflicts with the current React 18 type packages. Do not merge this isolated bump; React and type versions must remain aligned.
 No Dependabot rebases or extra Actions runs were requested in this pass because of the repository's limited Actions budget.
+
+### Open work-package sweep — 2026-12-19
+
+- **Eldmere #18:** draft PR #21 is the clean-mainline replacement for closed, diverged PR #17. Two CI issues have targeted fixes, but no green rerun or physical-phone acceptance is recorded; the original WebP archive remains unavailable.
+- **Sand & Steel #329/#575:** device acceptance, representative low-end performance metrics and policy/Play Console validation remain physical-device/owner gates.
+- **Scrap Yard #119:** current mill contracts already surface in ObjectiveTracker and settle on sale; PR #120 hardens determinism. Full repeatable-contract acceptance and green Android JVM tests remain outstanding.
+- **ScrapRush #7:** PR #8 implements the four-step persistent project chain and reward-driven Bolt progression; harness and Android validation remain outstanding.
+- **Hero Trials #9:** PR #12 does not yet provide the requested durable staged transaction across stats, history and profile writes.
+- **Bloomline #4:** unverified raster artwork is removed and procedural/vector replacements are in source; biome mastery remains unimplemented, and the latest Android CI runs failed without accessible steps/logs.
+- **Frequency Z3R0 #1:** offline-ready vertical slice, focused typecheck, full gameplay regression and Android packaging remain open.
+
+No current open PR is safe to merge. Dependency PRs #121–#128 are 18 commits behind main; only #122, #124, #127 and #128 passed CI on their stale bases. No signing keys or Play uploads were attempted.
