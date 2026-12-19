@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — progressive HUD unlocks (Dec 19, 2026)
+
+Day one now opens with only the core readouts: cash, the shift clock,
+END SHIFT, carried weight and the campaign objective. The career chip and the
+market ledger button appear after the first scale sale; the reputation chip,
+quota stars and mill-order line appear with the second shift. The rules live in
+`web/src/sim/hudUnlocks.ts` and derive from the existing monotonic metrics
+(`salesCount`, `dayNumber`), so an established save stays fully unlocked with no
+migration and no new persisted state. HUD-only change: no gameplay, economy,
+save, IAP or permission change.
+
 ## Unreleased — progression next-step guidance (Dec 18, 2026)
 
 Objective progress now prints the amount, not just a percentage: the
