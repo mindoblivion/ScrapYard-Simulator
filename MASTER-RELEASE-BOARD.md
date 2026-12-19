@@ -1688,3 +1688,12 @@ PR [#120](https://github.com/mindoblivion/ScrapYard-Simulator/pull/120), which a
 The current portfolio sweep also confirms the following are still separate release blockers: Eldmere PR #17 needs the original 138-WebP creator archive imported and its asset-file check passing; ScrapRush PRs #5/#6/#8 need a reliable green Android build; Hero Trials PR #12 needs its recovered-source CI failure diagnosed; Bloomline PRs #1/#3/#5 need a reliable green Android CI run and stacked-branch reconciliation. Failed-job logs for the latest ScrapRush, Hero Trials and Bloomline runs were unavailable through the connected GitHub API (404 BlobNotFound); no source-level root cause is asserted.
 
 No Actions reruns, physical-device tests, production signing, or Play Console actions were performed during this refresh.
+
+
+## Portfolio continuation milestone — December 19, 2026
+
+**Eldmere archive workaround implemented on feature branch:** the missing 138-WebP archive is no longer a hard runtime dependency. PR #17's feature branch now contains procedural React/SVG fallback art for item icons, creature portraits and armor previews. The original user-created WebP pack is documented as an optional future visual upgrade. This removes the need to locate an unknown archive just to render the UI.
+
+**Integration status remains open:** Eldmere PR #17 is still draft and non-mergeable. Its branch has diverged from main (83 commits ahead / 36 behind at the latest comparison), so conflict reconciliation and a fresh green validation are required before merge. The new fallback has not yet been verified by a post-change CI run; no Actions rerun was triggered due capacity constraints. Physical-device landscape/touch checks and production signing remain separate gates.
+
+Other portfolio blockers are unchanged from the December 19 evidence refresh above: ScrapRush, Hero Trials and Bloomline still need reliable CI diagnostics; Frequency Z3R0 still needs its typecheck backlog and Android packaging addressed. The next implementation milestone should be a conflict-clean Eldmere integration, followed by the first unresolved Android CI source diagnosis, rather than another broad cosmetic pass.
