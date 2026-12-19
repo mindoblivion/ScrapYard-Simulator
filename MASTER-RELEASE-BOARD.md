@@ -1,7 +1,7 @@
 # Master Game Release Board
 
 **Maintainer:** mindoblivion  
-**Last reviewed:** December 18, 2026  
+**Last reviewed:** December 19, 2026  
 **Purpose:** Single source of truth for engineering readiness, physical-device acceptance, and Google Play Console readiness across the active Android game repositories.
 
 
@@ -1677,3 +1677,14 @@ Scrap Yard Simulator PR #120's failing CI was inspected at the job-log level: th
 - **USA Commander:** toolkit integration main CI [50479256821](https://github.com/mindoblivion/USA-Commander/actions/runs/50479256821) passed.
 
 These are engineering/CI improvements only. They do not satisfy physical-device acceptance, production signing, store listing, privacy/data-safety declarations or other Play Console gates.
+
+
+## Follow-up evidence refresh — December 19, 2026
+
+The latest Scrap Yard Simulator CI run [50479621041](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479621041) completed successfully after PR #131 added Gradle dependency caching. Both Android steps passed (Kotlin compilation and JVM unit tests), and both web steps passed (tests and production build); the listing and privacy-policy checks also passed. This resolves the previously observed Maven Central HTTP 429 issue for this run. It does not satisfy physical-device acceptance or Play Console verification.
+
+PR [#120](https://github.com/mindoblivion/ScrapYard-Simulator/pull/120), which adds deterministic shift contracts and market rewards, remains open and is not currently mergeable in GitHub metadata. Its successful workflow run is useful evidence, but it is not permission to merge while the PR is marked non-mergeable. Review branch conflicts and dependency relationship before changing its state.
+
+The current portfolio sweep also confirms the following are still separate release blockers: Eldmere PR #17 needs the original 138-WebP creator archive imported and its asset-file check passing; ScrapRush PRs #5/#6/#8 need a reliable green Android build; Hero Trials PR #12 needs its recovered-source CI failure diagnosed; Bloomline PRs #1/#3/#5 need a reliable green Android CI run and stacked-branch reconciliation. Failed-job logs for the latest ScrapRush, Hero Trials and Bloomline runs were unavailable through the connected GitHub API (404 BlobNotFound); no source-level root cause is asserted.
+
+No Actions reruns, physical-device tests, production signing, or Play Console actions were performed during this refresh.
