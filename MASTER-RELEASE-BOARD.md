@@ -1716,3 +1716,7 @@ Eldmere procedural sprite regression coverage was extended on PR #17's feature b
 PR #120 received an additional source-level correction. Market forecast helpers were seeded in the feature branch, but production call sites still relied on their random default. All store and save-migration call sites now pass the relevant day number; applying forecast drift uses the next day number. The helper defaults are now deterministic (seed 0), and a regression test covers repeated calls with identical inputs. Commits: `5e41b42`, `f5382c1`, `24a5d06`, `c6c1fee`.
 
 This is a source-level correction only. The broader CI run still has a failed Android JVM unit-test job with unavailable logs; the PR is not release-cleared. No Actions rerun was started.
+
+### ScrapRush workshop follow-up — 2026-12-19
+
+PR #8's workshop project claim now increments `lifetimeBoltsEarned` as well as the wallet, consistent with the existing codex payout path. The regression harness now checks that reward accounting and Bolt Press progress include those rewards. Commits: `7d2dc1f`, `6b8ae51`. PR #8 remains draft and non-mergeable; the standalone migration harness and Android build are not yet validated. PR #5 and #6 remain unmerged pending validation.
