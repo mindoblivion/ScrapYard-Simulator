@@ -1767,3 +1767,9 @@ No Dependabot rebases or extra Actions runs were requested in this pass because 
 - **Frequency Z3R0 #1:** offline-ready vertical slice, focused typecheck, full gameplay regression and Android packaging remain open.
 
 No current open PR is safe to merge. Dependency PRs #121–#128 are 18 commits behind main; only #122, #124, #127 and #128 passed CI on their stale bases. No signing keys or Play uploads were attempted.
+
+### Hero Trials PR #12 transaction follow-up — 2026-12-19
+
+- Implemented a durable run-completion ID in the save (bounded to the latest 100), plus a staged journal containing the absolute post-run save snapshot and stable run-history row. The save and profile now commit in one write; history is an idempotent upsert by completion ID. Startup and subsequent completions replay any pending journal. Explicit profile reset discards a staged transaction.
+- Game session IDs are scoped by game instance and local pass-and-play player. Integration tests now cover an interrupted history write, primary-save failure/recovery, duplicate replay and distinct pass-and-play IDs.
+- PR #12 head: `0b501bbc7f0ca96a17266f73d8c3cd74ef6888c2`; PR metadata says mergeable. Its latest workflow [50482178506](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/50482178506) failed before GitHub exposed any job steps; log download returns BlobNotFound. The source changes are not validated yet. Do not merge until a full recovered-source test/lint/typecheck/build run succeeds.
