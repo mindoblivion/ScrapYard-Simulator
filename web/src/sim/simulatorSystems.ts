@@ -239,7 +239,7 @@ export function generateMarketForecast(
 export function applyForecastToMultipliers(
   current: Record<MetalGradeId, number>,
   forecast: MarketForecastItem[],
-  seed = Math.floor(Math.random() * 4294967296)
+  seed = 0
 ): Record<MetalGradeId, number> {
   const next: Record<MetalGradeId, number> = { ...current };
   const forecastMap = new Map<MetalGradeId, number>(
