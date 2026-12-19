@@ -11,6 +11,9 @@ import {
   SHIFT_DURATION_SECONDS,
   UPGRADE_SPECS,
   applySaleToContracts,
+  applyForecastToMultipliers,
+  generateContractsForDay,
+  generateMarketForecast,
   createInitialUpgrades,
   getUpgradeCost,
   type MillContract,
@@ -275,4 +278,43 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     const directV9 = migrateV8ToV9(v8Data);
     expect(directV9.marketForecast.length).toBe(3);
   });
+  it('generates the same mill contracts for the same shift, reputation and refresh salt', () => {
+    const first = generateContractsForDay(7, 42, [], 0);
+    const replay = generateContractsForDay(7, 42, [], 0);
+    expect(replay).toEqual(first);
+    expect(first).toHaveLength(2);
+    expect(new Set(first.map((contract) => contract.id)).size).toBe(2);
+
+    const withExisting = generateContractsForDay(7, 42, [first[0]], 0);
+    expect(withExisting[0]).toEqual(first[0]);
+    expect(withExisting).toHaveLength(2);
+
+    const refreshedA = generateContractsForDay(7, 42, [], 2751);
+    const refreshedB = generateContractsForDay(7, 42, [], 2751);
+    expect(refreshedB).toEqual(refreshedA);
+  });
+
+  it('uses deterministic defaults when no economy seed is supplied', () => {
+    const current = useGameStore.getState().marketMultipliers;
+    const firstForecast = generateMarketForecast(current);
+    const secondForecast = generateMarketForecast(current);
+    expect(secondForecast).toEqual(firstForecast);
+
+    const firstNext = applyForecastToMultipliers(current, firstForecast);
+    const secondNext = applyForecastToMultipliers(current, firstForecast);
+    expect(secondNext).toEqual(firstNext);
+  });
+
+  it('keeps market forecasts and their daily multiplier drift deterministic', () => {
+    const current = useGameStore.getState().marketMultipliers;
+    const forecastA = generateMarketForecast(current, 8);
+    const forecastB = generateMarketForecast(current, 8);
+    expect(forecastB).toEqual(forecastA);
+    expect(forecastA).toHaveLength(3);
+
+    const nextA = applyForecastToMultipliers(current, forecastA, 9);
+    const nextB = applyForecastToMultipliers(current, forecastA, 9);
+    expect(nextB).toEqual(nextA);
+  });
+
 });

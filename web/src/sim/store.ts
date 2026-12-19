@@ -833,10 +833,10 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     forklift: d.forklift ?? createInitialForkliftState(),
     foundry: d.foundry ?? createInitialFoundryState(),
     upgrades,
-    contracts: d.contracts ?? generateContractsForDay(dayNumber, nonNeg(d.reputation)),
+    contracts: d.contracts ?? generateContractsForDay(dayNumber, nonNeg(d.reputation), [], 0),
     shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
     dailyStats: d.dailyStats ?? createEmptyDailyStats(),
-    marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers),
+    marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers, dayNumber),
     shiftGuideDismissed: d.shiftGuideDismissed ?? false,
     ...guideProgressFromSave(d),
     playerAppearance: hasYardOwnerPass() ? appearance : stripPremiumCosmetics(appearance),
@@ -1169,10 +1169,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   foundry: createInitialFoundryState(),
   foundryModalOpen: false,
   upgrades: createInitialUpgrades(),
-  contracts: generateContractsForDay(1, 10),
+  contracts: generateContractsForDay(1, 10, [], 0),
   shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
   dailyStats: createEmptyDailyStats(),
-  marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
+  marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS, 1),
   shiftGuideDismissed: false,
   guideRewardsClaimed: [],
   guideFlags: [],
@@ -1538,7 +1538,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const forecast =
       s.marketForecast.length > 0
         ? s.marketForecast
-        : generateMarketForecast(s.marketMultipliers);
+        : generateMarketForecast(s.marketMultipliers, s.dayNumber);
 
     // Shift quota stars -> bell bonus, and the Yard Rank ladder (rewards paid once).
     const stars = shiftStars(s.dailyStats.grossSales, s.dayNumber);
@@ -1630,9 +1630,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const forecast =
       s.endOfDaySummary?.forecast ??
       s.marketForecast ??
-      generateMarketForecast(s.marketMultipliers);
-    const nextMultipliers = applyForecastToMultipliers(s.marketMultipliers, forecast);
+      generateMarketForecast(s.marketMultipliers, s.dayNumber);
     const nextDay = s.dayNumber + 1;
+    const nextMultipliers = applyForecastToMultipliers(s.marketMultipliers, forecast, nextDay);
     const decrementedContracts = s.contracts
       .filter((c) => !c.completed)
       .map((c) => ({ ...c, daysLeft: c.daysLeft - 1 }))
@@ -1640,9 +1640,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const nextContracts = generateContractsForDay(
       nextDay,
       s.reputation,
-      decrementedContracts
+      decrementedContracts,
+      0
     );
-    const nextForecast = generateMarketForecast(nextMultipliers);
+    const nextForecast = generateMarketForecast(nextMultipliers, nextDay);
 
     audioEngine.playGateBell();
     set({
@@ -1703,7 +1704,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.showToast(`Need $${fee} broker fee to refresh mill contracts`);
       return;
     }
-    const nextContracts = generateContractsForDay(s.dayNumber, s.reputation, []);
+    const nextContracts = generateContractsForDay(
+      s.dayNumber,
+      s.reputation,
+      [],
+      Math.round(s.dailyStats.operatingExpenses * 100) + 1
+    );
     audioEngine.playInspectTick();
     set({
       cash: Math.round((s.cash - fee) * 100) / 100,
@@ -1867,10 +1873,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       forklift: createInitialForkliftState(),
       foundry: createInitialFoundryState(),
       upgrades: createInitialUpgrades(),
-      contracts: generateContractsForDay(1, 10),
+      contracts: generateContractsForDay(1, 10, [], 0),
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
       dailyStats: createEmptyDailyStats(),
-      marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS),
+      marketForecast: generateMarketForecast(DEFAULT_MULTIPLIERS, 1),
       shiftGuideDismissed: false,
       guideRewardsClaimed: [],
       guideFlags: [],
