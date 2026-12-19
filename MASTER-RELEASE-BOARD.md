@@ -1733,3 +1733,8 @@ PR #8's workshop project claim now increments `lifetimeBoltsEarned` as well as t
 - Closed stale, diverged PR #17 after porting its relevant work to **draft PR #21**, branch `feature/eldmere-assets-mainline`. PR #21 is based on current main and compares as **15 commits ahead / 0 behind**; the old 83-ahead/36-behind history is no longer in the release path.
 - PR #21 carries procedural SVG fallbacks, item/creature/armor integrations, the mobile-landscape HUD treatment, and the sprite regression suite. Its current head is `42c1ba9807732080915b74028489f57d6fb4da02`.
 - PR #21 remains draft and unvalidated. No green CI, phone landscape acceptance, or production-signed AAB is claimed. Issue #18 remains open because the original creator-made WebP pack has not been imported and physical device checks are outstanding.
+
+### CI refresh — 2026-12-19, 11:30 UTC
+
+- **Bloomline:** Android CI runs [50481250895](https://github.com/mindoblivion/Bloomline/actions/runs/50481250895) and [50481298317](https://github.com/mindoblivion/Bloomline/actions/runs/50481298317) both report failure, but GitHub exposes no job steps (`steps: null`) and both log downloads return BlobNotFound. The failure reason is unknown; do not attribute it to the source changes. The second run includes the latest procedural-texture/launcher changes, but no green validation is recorded.
+- **Eldmere PR #21:** the clean-mainline PR's CI run [50481605590](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50481605590) was still in progress at this check. PR #21 is 15 commits ahead / 0 behind current main and remains draft. Await its final CI result before changing status.
