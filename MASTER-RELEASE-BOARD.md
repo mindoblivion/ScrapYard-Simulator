@@ -1711,3 +1711,8 @@ No Actions runs were started during this update. Treat CI failures with unavaila
 
 
 Eldmere procedural sprite regression coverage was extended on PR #17's feature branch (commit `a70f214f25de63a4ea84135eec02c7ecabfbd3f7`): the sprite-assets test now server-renders item, creature and armor fallbacks together and asserts all SVG gradient IDs are unique. The test is wired to the existing `npm run test:sprite-assets` script, but has not been executed in CI or locally. Main does not currently contain the `ItemSprite`/`CreatureSprite` components, so a direct fast-forward/one-file port is not possible; integration requires reconciling the feature branch's broader 83-ahead/36-behind history, not merely cherry-picking the sprite component.
+## Portfolio continuation — deterministic market progression correction (2026-12-19)
+
+PR #120 received an additional source-level correction. Market forecast helpers were seeded in the feature branch, but production call sites still relied on their random default. All store and save-migration call sites now pass the relevant day number; applying forecast drift uses the next day number. The helper defaults are now deterministic (seed 0), and a regression test covers repeated calls with identical inputs. Commits: `5e41b42`, `f5382c1`, `24a5d06`, `c6c1fee`.
+
+This is a source-level correction only. The broader CI run still has a failed Android JVM unit-test job with unavailable logs; the PR is not release-cleared. No Actions rerun was started.
