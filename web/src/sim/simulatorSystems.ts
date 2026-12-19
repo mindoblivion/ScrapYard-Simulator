@@ -190,7 +190,7 @@ export function createEmptyDailyStats(): ShiftDailyStats {
 
 export function generateMarketForecast(
   currentMultipliers: Record<MetalGradeId, number>,
-  seed = Math.floor(Math.random() * 4294967296)
+  seed = 0
 ): MarketForecastItem[] {
   const spotlightGrades: MetalGradeId[] = [
     'bare_bright_copper',
