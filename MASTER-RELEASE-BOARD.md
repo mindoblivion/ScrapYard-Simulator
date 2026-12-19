@@ -1666,3 +1666,14 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 ### Android CI dependency-throttling diagnosis — December 19, 2026
 
 Scrap Yard Simulator PR #120's failing CI was inspected at the job-log level: the web job passed, while Android unit-test dependency resolution repeatedly received HTTP 429 from Maven Central for Robolectric's `nativeruntime-dist-compat:1.0.20`. The existing retry script exhausted three attempts; no Kotlin compilation/test assertion failure was reported. PR [#131](https://github.com/mindoblivion/ScrapYard-Simulator/pull/131) now adds the official Gradle setup/cache action to the Android CI job. Its workflow run [50479621041](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479621041) was queued at the time of this update. Keep PR #120 unmerged until its source changes pass the full required checks; do not merge #131 until its own checks pass.
+
+
+### Confirmed merges — December 19, 2026
+
+- **Eldmere:** PR #19 (landscape HUD matrix and layout regression coverage) merged. Post-merge main CI [50479549363](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50479549363) passed. PR #17 remains blocked on the missing original sprite archive.
+- **Scrap Yard Simulator:** PR #131 (Gradle dependency caching) merged after web and Android compile/JVM test jobs passed in [50479621041](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479621041). The diagnosed Maven Central 429 issue now has a cache-backed mitigation. The post-merge main CI [50479783000](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479783000) was queued at observation time.
+- **Frequency Z3R0:** PR #3 merged. Quality workflow now runs on relevant pushes and pull requests and executes both music and persistence smoke tests, lint, production build and npm audit. PR validation [50479691446](https://github.com/mindoblivion/Frequency-Z3R0/actions/runs/50479691446) passed. Post-merge main run [50479787269](https://github.com/mindoblivion/Frequency-Z3R0/actions/runs/50479787269) was queued at observation time. The existing TypeScript typecheck backlog is still open and Android packaging is not implemented.
+- **Sand & Steel:** toolkit integration main quality/environment run [50479234159](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/50479234159) passed.
+- **USA Commander:** toolkit integration main CI [50479256821](https://github.com/mindoblivion/USA-Commander/actions/runs/50479256821) passed.
+
+These are engineering/CI improvements only. They do not satisfy physical-device acceptance, production signing, store listing, privacy/data-safety declarations or other Play Console gates.
