@@ -1738,3 +1738,11 @@ PR #8's workshop project claim now increments `lifetimeBoltsEarned` as well as t
 
 - **Bloomline:** Android CI runs [50481250895](https://github.com/mindoblivion/Bloomline/actions/runs/50481250895) and [50481298317](https://github.com/mindoblivion/Bloomline/actions/runs/50481298317) both report failure, but GitHub exposes no job steps (`steps: null`) and both log downloads return BlobNotFound. The failure reason is unknown; do not attribute it to the source changes. The second run includes the latest procedural-texture/launcher changes, but no green validation is recorded.
 - **Eldmere PR #21:** the clean-mainline PR's CI run [50481605590](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50481605590) was still in progress at this check. PR #21 is 15 commits ahead / 0 behind current main and remains draft. Await its final CI result before changing status.
+
+### Eldmere PR #21 first CI findings — 2026-12-19
+
+The first clean-branch run [50481605590](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50481605590) built the web app successfully but failed two tests:
+- `test:sprite-assets` bundled `react-dom/server` into ESM and hit esbuild's unsupported dynamic require of Node's `stream`. Fixed the script to use `--packages=external` on PR #21 head `b1c850b`.
+- The HUD smoke matrix found a 26px target/toast overlap at 740×360. Added a 700–799px shallow-landscape target lane (220px card shifted 20px left) on PR #21 head `d2b89da`.
+
+Both are targeted corrections from actual CI evidence. A new green CI run has not yet been observed; PR #21 remains draft. The previous 560×360, 640×360, 699×420, 800×360, 860×400, 900×405 and 360×640 smoke checks passed in that run.
