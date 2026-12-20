@@ -4,39 +4,48 @@ Section: **App content → Data safety**. This is a preparation worksheet, not a
 build on `main` has no analytics, ads, account system or developer-operated backend; it uses Google Play
 Billing for the one-time `yard_owner_pass`. The merged manifest contains INTERNET and
 ACCESS_NETWORK_STATE, added transitively by Play Billing 9.2.1 (asserted in
-`ExampleRobolectricTest`). Do not infer the final Data safety answers from the absence of a developer
-server: the Billing Library's purchase-history handling must be reviewed against the current Play form. The app's Android backup opt-out is documented in the privacy policy and must be confirmed against the merged release manifest.
+`ExampleRobolectricTest`). The Data safety answers below were finalized 2026-12-20: because the app uses the Play
+Billing Library and receives the pass purchase/ownership record, Purchase history is
+declared as collected (not shared), even though there is no developer server. The app's
+Android backup opt-out is documented in the privacy policy; confirm it against the merged
+release manifest of the final AAB before submitting.
 
 ## Data collection and security
 
+Reviewed 2026-12-20 against Google's Android data-use guidance, which lists use of the
+Google Play Billing Library as an indicator under **Financial info**, and the app's actual
+behavior on `main` (BillingManager receives the `yard_owner_pass` purchase/ownership record;
+no analytics, ads, accounts, or developer server). Enter exactly this in the Console form;
+Walter submits it — this worksheet is not itself a declaration. Re-check only if the final
+AAB adds an SDK or the merged manifest gains a permission beyond INTERNET /
+ACCESS_NETWORK_STATE (asserted in `ExampleRobolectricTest`).
+
 | Question | Answer |
 | --- | --- |
-| Does your app collect or share any of the required user data types? | **PENDING — do not submit an answer until the Billing Library Purchase history and backup reviews below are resolved.** |
-| Is all of the user data collected by your app encrypted in transit? | **PENDING** — answer only after the final collected-data classification is confirmed; Google Play Billing traffic is encrypted. |
-| Do you provide a way for users to request that their data is deleted? | **PENDING** — local saves can be erased via New Yard, clear storage or uninstall; confirm the final declaration against any data type Play requires to be declared. |
+| Does your app collect or share any of the required user data types? | **Yes** — one type only: Financial info → Purchase history (below). |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** — purchase traffic goes through Google Play over encrypted connections; the app sends nothing else off-device. |
+| Do you provide a way for users to request that their data is deleted? | **No** — the only collected data is the Google Play purchase record, held by Google under the user's Google account; the developer holds no copy to delete. Local saves/settings/cached pass flag are erased in-app (New Yard), via clear storage, or by uninstall, as the privacy policy states. |
 
-**Do not submit the proposed "No" answer until the billing-specific financial-info review below is completed.** If the final Play Console form treats the app's use of Play Billing and its access to the pass purchase/ownership record as collection of Purchase history, declare that data type for app functionality. Do not declare credit-card/bank-account data: the app never accesses payment credentials.
+### The one declared data type
 
-### Billing-specific review required before submitting Data Safety
-The app uses Google Play Billing and receives a purchase record/ownership result for `yard_owner_pass`.
-Google's current Android data-use guidance lists use of the Google Play Billing Library as an indicator
-under **Financial info**, including the **Purchase history** data type. Google Play's Data Safety help
-also says developers should consider whether their app collects purchase history or receives financial
-information from a payment service. The app never accesses card/bank details and sends no purchase
-record to a developer server, but the Console declaration must be checked against the exact final SDK
-behavior and Play's current form. Do not treat the "No" answer above as final until this review is done.
+| Field | Answer |
+| --- | --- |
+| Category → type | **Financial info → Purchase history** |
+| Collected? | **Yes** — the Billing Library returns the `yard_owner_pass` purchase/ownership record (product id, purchase token, owned state) to the app so it can unlock and restore the pass. |
+| Shared? | **No** — nothing is sent to a developer server (there is none) or any third party; Google processes the payment as the Play billing provider. |
+| Processed ephemerally? | **No** — ownership must persist across sessions via Google Play; the purchase token itself is used in memory only to acknowledge the purchase and is not stored by the app. |
+| Required or optional? | **Optional** — only users who buy or restore the one-time pass generate a purchase record; the full free game works without it. |
+| Purpose | **App functionality** only (delivering/restoring the purchased unlock). Not analytics, advertising, or personalization. |
+
+Do **not** declare User payment info (card/bank account), credit score, or other financial
+info: the app never accesses payment credentials. This is separate from the Play Console
+**Financial features** declaration: the app offers no banking, lending, investment,
+insurance, or other financial service; its fictional in-game economy and one-time digital
+unlock do not make it a financial-services app (answer in the table below).
 
 Official guidance:
 - https://developer.android.com/privacy-and-security/declare-data-use#financial-info
 - https://support.google.com/googleplay/android-developer/answer/10787469
-
-This review is separate from the Play Console **Financial features** declaration: the app offers no banking, lending, investment, insurance, or other financial service; its fictional in-game economy and one-time digital unlock do not make it a financial-services app.
-
-If Play Console requires Purchase history to be declared, use **Financial info → Purchase history**
-with purpose **App functionality**; confirm whether it is collected/shared according to the actual
-Billing Library behavior. Do not claim user payment information (card/bank account), which the app never
-accesses. The app receives only the purchase token and owned state needed to unlock the pass, keeps no
-payment credentials and sends no purchase record to a developer server.
 
 ### Why local saves do not count as collection
 Data that is processed only on the device is not "collected" under the Data safety definitions. The game

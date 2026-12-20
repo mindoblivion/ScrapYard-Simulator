@@ -10,6 +10,15 @@ import {
 } from './materials';
 import { WIRE_CONDITION_SPECS } from './wireStripper';
 import type { ScrapItemState } from './saveSystem';
+import {
+  NEUTRAL_LOYALTY,
+  customerKey,
+  getCustomerMemory,
+  loyaltyAskDiscount,
+  loyaltyExtraRounds,
+  pickCustomerName,
+  type CustomerMemoryMap,
+} from './customerMemory';
 import { RECEIVING_PAD_CENTER, CUSTOMER_SPAWN_POS } from './yardLayout';
 
 export type CustomerPersonality =
@@ -42,6 +51,13 @@ export interface CustomerDeliveryItemSpec {
 export interface CustomerDeliveryState {
   id: string;
   name: string;
+  /** Stable identity in the customer memory (name-based). */
+  customerKey: string;
+  /** 0-100 loyalty carried over from previous deals; neutral for a new seller. */
+  loyalty: number;
+  /** Deals completed before this visit. */
+  visitCount: number;
+  isReturning: boolean;
   personality: CustomerPersonality;
   personalityLabel: string;
   jacketColor: string;
@@ -183,7 +199,8 @@ export function generateCustomerDelivery(
   dayNumber: number,
   reputation: number,
   marketMultipliers: Record<MetalGradeId, number>,
-  forcedPersonality?: CustomerPersonality
+  forcedPersonality?: CustomerPersonality,
+  memory: CustomerMemoryMap = {}
 ): { customer: CustomerDeliveryState; worldItems: ScrapItemState[] } {
   const personalities: CustomerPersonality[] = [
     'regular',
@@ -194,7 +211,14 @@ export function generateCustomerDelivery(
   ];
   const personality = forcedPersonality ?? pickRandom(personalities);
   const meta = PERSONALITY_META[personality];
-  const name = pickRandom(meta.names);
+  // Repeat sellers come back more often, and their memory shapes the visit.
+  const name = pickCustomerName(meta.names, memory);
+  const memoryEntry = getCustomerMemory(memory, name);
+  const loyalty = memoryEntry?.loyalty ?? NEUTRAL_LOYALTY;
+  const visitCount = memoryEntry?.visits ?? 0;
+  const isReturning = visitCount > 0;
+  const loyaltyDiscount = loyaltyAskDiscount(loyalty);
+  const maxRounds = meta.maxRounds + loyaltyExtraRounds(loyalty);
   const deliveryId = `deliv_${Date.now().toString(36)}_${Math.floor(Math.random() * 999)}`;
 
   const itemCount =
@@ -345,9 +369,13 @@ export function generateCustomerDelivery(
   const urgency = Math.round(randBetween(meta.urgencyRange[0], meta.urgencyRange[1]) * 100) / 100;
   const repDiscount = Math.min(0.06, Math.max(0, (reputation - 10) * 0.001));
   const askFactor =
-    randBetween(meta.askFactorRange[0], meta.askFactorRange[1]) - repDiscount;
+    randBetween(meta.askFactorRange[0], meta.askFactorRange[1]) -
+    repDiscount -
+    loyaltyDiscount;
   const minFactor =
-    randBetween(meta.minFactorRange[0], meta.minFactorRange[1]) - repDiscount * 0.5;
+    randBetween(meta.minFactorRange[0], meta.minFactorRange[1]) -
+    repDiscount * 0.5 -
+    loyaltyDiscount * 0.5;
 
   const pricingBasis =
     personality === 'unreliable_seller' ? claimedTotalResale : trueTotalResale;
@@ -384,13 +412,17 @@ export function generateCustomerDelivery(
   const customer: CustomerDeliveryState = {
     id: deliveryId,
     name,
+    customerKey: customerKey(name),
+    loyalty,
+    visitCount,
+    isReturning,
     personality,
     personalityLabel: meta.label,
     jacketColor: meta.jacketColor,
     deliveryLabel,
     urgency,
-    patience: meta.maxRounds,
-    maxRounds: meta.maxRounds,
+    patience: maxRounds,
+    maxRounds: maxRounds,
     round: 0,
     status: 'arriving',
     position: [...CUSTOMER_SPAWN_POS],

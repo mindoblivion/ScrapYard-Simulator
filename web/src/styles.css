@@ -756,6 +756,7 @@ body,
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
+  flex-wrap: wrap;
 }
 
 .personality-pill {
@@ -774,6 +775,21 @@ body,
   background: #11161b;
   border: 1px solid var(--panel-border);
   color: var(--text-muted);
+}
+
+.loyalty-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: calc(11px * var(--text-scale, 1));
+  font-weight: 700;
+  background: #11161b;
+  border: 1px solid var(--panel-border);
+  color: var(--text-muted);
+}
+
+.loyalty-pill.returning {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: var(--amber);
 }
 
 .dialogue-box {

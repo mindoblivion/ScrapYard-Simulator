@@ -36,6 +36,7 @@ import { useShiftGuide } from './useShiftGuide';
 import { handleHostBack } from './hostBack';
 import { useInputMode } from './inputMode';
 import { getCareerProgress } from '../sim/career';
+import { hudUnlocks } from '../sim/hudUnlocks';
 import { ForkliftHud } from './ForkliftHud';
 import { GuideWaypointMeter } from './GuideWaypointMeter';
 import { ObjectiveTracker } from './ObjectiveTracker';
@@ -60,7 +61,13 @@ export function TouchHud({
   const reputation = useGameStore((s) => s.reputation);
   const dayNumber = useGameStore((s) => s.dayNumber);
   const xp = useGameStore((s) => s.xp);
+  const totalSalesCount = useGameStore((s) => s.totalSalesCount);
   const career = useMemo(() => getCareerProgress(xp), [xp]);
+  // Day one teaches; each deeper readout appears once its system can move.
+  const unlocks = useMemo(
+    () => hudUnlocks({ salesCount: totalSalesCount, dayNumber }),
+    [totalSalesCount, dayNumber]
+  );
   const cameraMode = useGameStore((s) => s.cameraMode);
   const equippedTool = useGameStore((s) => s.equippedTool);
   const heldItemId = useGameStore((s) => s.heldItemId);
@@ -1187,34 +1194,38 @@ export function TouchHud({
             <span className="stat-label">{t('hud.cash')}</span>
             <span className="stat-value tabular">${cash.toFixed(2)}</span>
           </div>
-          <div className="stat-pill">
-            <Star size={14} className="accent-icon" />
-            <span className="stat-value tabular">{t('hud.rep')} {reputation}</span>
-          </div>
-          <button
-            type="button"
-            className="stat-pill career-pill"
-            onClick={() => setCareerModalOpen(true)}
-            aria-label={tx("Career: level {0}, {1}. Open career ladder.", [career.level, career.rank.title])}
-            title={`${tx(career.rank.title)} — ${tx(career.rank.blurb)}${
-              career.payoutBonusPct > 0
-                ? tx(" (+{0}% sale bonus)", [(career.payoutBonusPct * 100).toFixed(0)])
-                : ''
-            }`}
-          >
-            <span className="career-badge">{career.rank.glyph}</span>
-            <span className="career-stack">
-              <span className="career-title">{tx("LV")}{' '}{career.level}
-                <span className="career-rank-name"> · {tx(career.rank.title)}</span>
+          {unlocks.reputation && (
+            <div className="stat-pill">
+              <Star size={14} className="accent-icon" />
+              <span className="stat-value tabular">{t('hud.rep')} {reputation}</span>
+            </div>
+          )}
+          {unlocks.career && (
+            <button
+              type="button"
+              className="stat-pill career-pill"
+              onClick={() => setCareerModalOpen(true)}
+              aria-label={tx("Career: level {0}, {1}. Open career ladder.", [career.level, career.rank.title])}
+              title={`${tx(career.rank.title)} — ${tx(career.rank.blurb)}${
+                career.payoutBonusPct > 0
+                  ? tx(" (+{0}% sale bonus)", [(career.payoutBonusPct * 100).toFixed(0)])
+                  : ''
+              }`}
+            >
+              <span className="career-badge">{career.rank.glyph}</span>
+              <span className="career-stack">
+                <span className="career-title">{tx("LV")}{' '}{career.level}
+                  <span className="career-rank-name"> · {tx(career.rank.title)}</span>
+                </span>
+                <span className="career-track">
+                  <span
+                    className="career-fill"
+                    style={{ width: `${Math.round(career.levelProgressPct * 100)}%` }}
+                  />
+                </span>
               </span>
-              <span className="career-track">
-                <span
-                  className="career-fill"
-                  style={{ width: `${Math.round(career.levelProgressPct * 100)}%` }}
-                />
-              </span>
-            </span>
-          </button>
+            </button>
+          )}
           <div className="stat-pill">
             <Clock size={14} className={shiftTimeRemainingSec <= 30 ? 'accent-icon' : ''} />
             <span className="stat-value tabular">
@@ -1277,17 +1288,19 @@ export function TouchHud({
             <Camera size={18} />
             <span className="btn-mini-label">{cameraMode.toUpperCase()}</span>
           </button>
-          <button
-            type="button"
-            className="hud-icon-btn"
-            onClick={() => setLedgerModalOpen(true)}
-            aria-label={tx("Open market ledger")}
-          >
-            <ClipboardList size={18} />
-            <span className="btn-mini-label">
-              {t('hud.ledger')}{activeContractsCount > 0 ? ` · ${activeContractsCount}` : ''}
-            </span>
-          </button>
+          {unlocks.ledger && (
+            <button
+              type="button"
+              className="hud-icon-btn"
+              onClick={() => setLedgerModalOpen(true)}
+              aria-label={tx("Open market ledger")}
+            >
+              <ClipboardList size={18} />
+              <span className="btn-mini-label">
+                {t('hud.ledger')}{activeContractsCount > 0 ? ` · ${activeContractsCount}` : ''}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             className="hud-icon-btn"

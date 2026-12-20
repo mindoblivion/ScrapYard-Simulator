@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased — original Blender wave-3 textured props (Dec 19, 2026)
+
+Four new original Blender 5.2.3 neighbourhood models with embedded
+procedural textures join the outside-the-fence dressing: a hi-vis yard
+worker figure (hard hat, ear muffs, wrench + clipboard; three spots),
+a siding office trailer with steps/porch light/propane tank, a stack of
+three scratched-paint cars on timbers, and a floodlit "SCRAP YARD — WE
+BUY METAL" billboard. Same BlenderProps decor contract (no raycast, no
+shadow casting, failed load leaves the spot empty), meshopt-compressed,
+real-world scale. No gameplay, save, economy, IAP or permission change;
+the GLB machine trial (`GLB_MACHINES_ENABLED=false`) is untouched.
+Placement/facing await device verdict.
+
+## Unreleased — customer memory: loyalty & repeat sellers (Dec 19, 2026)
+
+Sellers now keep a persistent memory. Every deal folds into a per-seller record
+(`web/src/sim/customerMemory.ts`): loyalty 0-100 starting neutral at 50, visit
+and purchase counts, total paid and the last six deals. Loyalty moves with the
+outcome — a fair purchase earns the most goodwill, a lowball less, and a
+walk-away costs loyalty. Repeat sellers are three times as likely to be picked
+at the gate, shave up to 5% off their ask (burned sellers add up to 3%), and
+loyal sellers (75+) stay for one extra negotiation round. The negotiation sheet
+shows a loyalty pill (first visit vs. "LOYALTY 74 · VISIT 3"). The memory rides
+the existing save as an optional `customerMemory` field, sanitized on load, so
+old saves load unchanged with no migration. Unit tests cover the deltas, caps,
+picking and save repair; store tests cover the save round-trip.
+
+## Unreleased — progressive HUD unlocks (Dec 19, 2026)
+
+Day one now opens with only the core readouts: cash, the shift clock,
+END SHIFT, carried weight and the campaign objective. The career chip and the
+market ledger button appear after the first scale sale; the reputation chip,
+quota stars and mill-order line appear with the second shift. The rules live in
+`web/src/sim/hudUnlocks.ts` and derive from the existing monotonic metrics
+(`salesCount`, `dayNumber`), so an established save stays fully unlocked with no
+migration and no new persisted state. HUD-only change: no gameplay, economy,
+save, IAP or permission change.
+
 ## Unreleased — progression next-step guidance (Dec 18, 2026)
 
 Objective progress now prints the amount, not just a percentage: the
