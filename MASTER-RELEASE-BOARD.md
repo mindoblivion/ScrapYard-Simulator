@@ -1806,3 +1806,7 @@ The Colosseum-only v1.0 ruling is implemented through `src/utils/releaseScope.ts
 ### Hero Trials live Base44 source access — 2026-12-20
 
 The connected Base44 app list confirms the original app **“Hero's Trails (wip) (Copy)”** is still present (app ID `6a6e568f57eb4d23d5c00606`). However, Base44 reports the workspace is out of integration credits and has paused sandbox-bridge tools. I stopped without retrying. The GitHub recovery snapshot remains inspectable, but the live Base44 workspace cannot currently be rechecked or exported again. To resume live-source reconciliation, the owner must add Base44 integration credits or wait for renewal; no GitHub source was changed based on an assumption about the inaccessible app.
+
+### Review-safety status — 2026-12-20
+
+To prevent accidental merge of code with failed/unavailable validation, these open PRs were converted to draft and their bodies now state the evidence gap: ScrapRush #5/#6/#10, Hero Trials #12, and Bloomline Alpha #1/#3. ScrapRush #11 and Bloomline #5 were already draft. These are review-state changes only; no CI reruns were started. Reopen for review only after the corresponding tests/builds pass.
