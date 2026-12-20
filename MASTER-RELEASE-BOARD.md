@@ -1821,3 +1821,5 @@ The linked GitHub account currently exposes 14 repositories under `mindoblivion`
 - **Archived placeholder:** `123` (archived README-only AI Studio stub; not a game release target).
 
 Duelz's play-money-only claim and current lack of real-money deposits/cashout are recorded in its README and release audit. Google Play's current [Real-Money Gambling, Games, and Contests policy](https://support.google.com/googleplay/android-developer/answer/9877032) distinguishes licensed real-money gambling from other content; the product still needs accurate simulated-gambling content rating and a separate submission review if Android distribution is ever considered.
+
+**Repository-location exception:** the separate **Scrapyard Singularity** project referenced in prior planning is not present as a standalone repository in the 14-repository inventory visible to this GitHub connection. No code was guessed or changed for it. Its repository may be under another owner/account or still need to be created/imported; it remains outside the verified board until its source location is available.
