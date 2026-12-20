@@ -11,15 +11,15 @@ Scrap Yard Simulator
 
 ## Short description (max 80)
 ```
-Run a gritty scrapyard: buy junk, strip wire, bale, crush cars and cast ingots.
+Run a scrapyard: buy junk, strip wire, bale, crush cars and cast ingots.
 ```
-(79 characters)
+(72 characters)
 
 ## Full description (max 4000)
 ```
-Turn rusty junk into in-game profit in Scrap Yard Simulator, a hands-on 3D yard sim built for phones.
+Turn rusty junk into in-game profit in Scrap Yard Simulator, a 3D yard sim.
 
-Start as a day-one Scrap Hand with $1,200 and an empty apron. Grab scrap, sort it into the right bins for a purity bonus, weigh it on the platform scale and sell it while the market is hot. Ring the gate bell and haggle with walk-in customers, but test their loads with your magnet first: not every "copper" is copper.
+Start as a day-one Scrap Hand with $1,200 and an empty apron. Grab scrap, sort it into the right bins for a purity bonus, weigh it on the platform scale and sell it at the day's market price. Ring the gate bell and haggle with walk-in customers, but test their loads with your magnet first: not every "copper" is copper.
 
 RUN REAL MACHINES
 • Wire stripper: set the blade gap and feed speed, clear jams, and turn insulated cable into bare bright copper.
@@ -31,20 +31,20 @@ RUN REAL MACHINES
 
 GROW YOUR YARD
 • Climb the career ladder from Scrap Hand to Industrial Magnate. Every level raises your payout bonus.
-• Three new daily jobs every shift, plus 20+ achievements to chase.
+• Three new daily jobs every shift, plus 21 achievements to chase.
 • Fulfil mill contracts for bonus cash and buy machine upgrades.
 • Read the market forecast and time your sales.
 • Customize your worker: hair, beard, coveralls, hi-vis, hard hats and more.
 
 MADE FOR MOBILE
-• Smooth touch controls with an on-screen guide for your first shift. Keyboard-friendly layout too.
+• Touch controls with an on-screen guide for your first shift. Keyboard-friendly layout too.
 • Graphics settings for older phones, a 30 FPS battery saver and full offline play.
 • No ads. No timers. No energy bars. Your progress saves on your device.
 
 OPTIONAL YARD OWNER PASS
-A single one-time purchase for players who want more: a tracked material-handler crane that grapple-feeds the baler and magnets steel onto the scale, an owner's wardrobe (gold hard hat, owner's vest, gold gloves), a second save slot, an auto-sort conveyor and a 2x shift-speed toggle. The full career stays free to finish.
+A single one-time purchase for players who want more: a tracked material-handler crane that grapple-feeds the baler and magnets steel onto the scale, an owner's wardrobe (gold hard hat, owner's vest, gold gloves), a second save slot, an auto-sort conveyor and a 2x shift-speed toggle. The Yard Owner Pass is a one-time purchase; Google Play shows the price for your country before you buy. The full career stays free to finish.
 
-Clock in, fire up the machines and build the biggest scrapyard in town.
+Clock in, fire up the machines and grow your yard from an empty apron to a working business.
 ```
 
 ## Category and tags
