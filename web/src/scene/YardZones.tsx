@@ -207,7 +207,7 @@ function rng(seed: number) {
 }
 
 function useInstances(
-  ref: RefObject<THREE.InstancedMesh>,
+  ref: RefObject<THREE.InstancedMesh | null>,
   items: Array<{ p: [number, number, number]; r?: [number, number, number]; s?: [number, number, number]; c?: string }>
 ) {
   useLayoutEffect(() => {

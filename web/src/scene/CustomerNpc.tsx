@@ -148,7 +148,7 @@ function CustomerBoxFigure({
 }: {
   jacketColor: string;
   isHovered: boolean;
-  legRefs: [React.RefObject<THREE.Mesh>, React.RefObject<THREE.Mesh>];
+  legRefs: [React.RefObject<THREE.Mesh | null>, React.RefObject<THREE.Mesh | null>];
 }) {
   return (
     <group>
