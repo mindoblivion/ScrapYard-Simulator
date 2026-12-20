@@ -554,10 +554,10 @@ export function migrateV8ToV9(v8Data: SaveDataV8): SaveDataV9 {
       leftHandedHud: v8Data.settings?.leftHandedHud ?? false,
     },
     upgrades: createInitialUpgrades(),
-    contracts: generateContractsForDay(v8Data.dayNumber, v8Data.reputation),
+    contracts: generateContractsForDay(v8Data.dayNumber, v8Data.reputation, [], 0),
     shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
     dailyStats: createEmptyDailyStats(),
-    marketForecast: generateMarketForecast(marketMultipliers),
+    marketForecast: generateMarketForecast(marketMultipliers, v8Data.dayNumber),
     shiftGuideDismissed: false,
   };
 }

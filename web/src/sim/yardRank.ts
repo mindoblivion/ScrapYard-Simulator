@@ -20,9 +20,12 @@ export function shiftQuotaTargets(dayNumber: number): [number, number, number] {
   const d = Math.max(1, Math.min(30, Math.floor(dayNumber)));
   // Calibrated on the economy sim (sim/economySim.ts): a plain trader grosses
   // ~$200 a shift (1 star early on), an operator who runs the machines and a
-  // salvage car $550-1,000 (2 stars, 3 on a great shift).
+  // salvage car $550-1,000 (2 stars, 3 on a great shift). The 3-star target
+  // was raised from 5x to 6x after deterministic contracts/market rewards
+  // (PR #120) made 3 stars land in 7 of the first 10 operator shifts; 6x
+  // keeps 3 stars a great-shift result rather than the default.
   const one = Math.round((150 + (d - 1) * 15) / 5) * 5;
-  return [one, one * 3, one * 5];
+  return [one, one * 3, one * 6];
 }
 
 export function shiftStars(grossSales: number, dayNumber: number): 0 | 1 | 2 | 3 {

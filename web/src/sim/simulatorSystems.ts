@@ -189,7 +189,8 @@ export function createEmptyDailyStats(): ShiftDailyStats {
 }
 
 export function generateMarketForecast(
-  currentMultipliers: Record<MetalGradeId, number>
+  currentMultipliers: Record<MetalGradeId, number>,
+  seed = 0
 ): MarketForecastItem[] {
   const spotlightGrades: MetalGradeId[] = [
     'bare_bright_copper',
@@ -202,10 +203,11 @@ export function generateMarketForecast(
     'brass_valve',
   ];
 
-  // Pick 3 distinct grades based on a random shuffle
+  // A day and its starting market state always produce the same forecast.
+  const random = seededEconomyRandom(economySeed('forecast', seed, ...MATERIAL_LIST.map((def) => `${def.id}:${currentMultipliers[def.id] ?? 1}`)));
   const pool = [...spotlightGrades];
   for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
@@ -214,10 +216,10 @@ export function generateMarketForecast(
     // Mean-reverting realistic market swing between -18% and +26%
     const rawDelta =
       cur > 1.18
-        ? -0.08 - Math.random() * 0.1
+        ? -0.08 - random() * 0.1
         : cur < 0.9
-          ? 0.1 + Math.random() * 0.16
-          : (Math.random() - 0.35) * 0.24;
+          ? 0.1 + random() * 0.16
+          : (random() - 0.35) * 0.24;
     const deltaPct = Math.round(rawDelta * 100) + 0; // +0: never -0 (JSON/save round-trip)
     const label = MATERIAL_REGISTRY[grade].shortLabel;
     const headline =
@@ -236,16 +238,18 @@ export function generateMarketForecast(
 
 export function applyForecastToMultipliers(
   current: Record<MetalGradeId, number>,
-  forecast: MarketForecastItem[]
+  forecast: MarketForecastItem[],
+  seed = 0
 ): Record<MetalGradeId, number> {
   const next: Record<MetalGradeId, number> = { ...current };
   const forecastMap = new Map<MetalGradeId, number>(
     forecast.map((f) => [f.grade, f.deltaPct / 100])
   );
+  const random = seededEconomyRandom(economySeed('forecast-apply', seed, ...forecast.map((item) => `${item.grade}:${item.deltaPct}`)));
 
   for (const def of MATERIAL_LIST) {
     const fDelta = forecastMap.get(def.id);
-    const delta = fDelta !== undefined ? fDelta : (Math.random() - 0.48) * 0.1;
+    const delta = fDelta !== undefined ? fDelta : (random() - 0.48) * 0.1;
     const clamped = Math.max(0.75, Math.min(1.48, (current[def.id] ?? 1.0) + delta));
     next[def.id] = Math.round(clamped * 100) / 100;
   }
@@ -358,6 +362,30 @@ export function advanceToastQueue(queue: ToastEntry[]): {
   return { active: next, queue: rest };
 }
 
+/** Deterministic seeded PRNG for persisted shift economy generation. */
+function seededEconomyRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function economySeed(...parts: Array<string | number>): number {
+  let hash = 2166136261;
+  for (const part of parts) {
+    const text = String(part);
+    for (let index = 0; index < text.length; index += 1) {
+      hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
+    }
+    hash = Math.imul(hash ^ 124, 16777619);
+  }
+  return hash >>> 0;
+}
+
 const CONTRACT_TEMPLATES: Array<{
   buyerName: string;
   title: string;
@@ -430,16 +458,18 @@ const CONTRACT_TEMPLATES: Array<{
   },
 ];
 
-let contractSeq = 1;
-
 export function generateContractsForDay(
   dayNumber: number,
   reputation: number,
-  existing: MillContract[] = []
+  existing: MillContract[] = [],
+  salt = 0
 ): MillContract[] {
   const active = existing.filter((c) => !c.completed && c.daysLeft > 0);
   const result = [...active];
 
+  const safeSalt = Number.isFinite(salt) ? Math.max(0, Math.floor(salt)) : 0;
+  const activeSignature = active.map((contract) => contract.id).sort().join('|');
+  const random = seededEconomyRandom(economySeed('contracts', dayNumber, Math.floor(reputation), safeSalt, activeSignature));
   const availableTemplates = CONTRACT_TEMPLATES.filter((t) => {
     if (reputation < 15 && (t.targetGrade === 'copper_ingot' || t.targetGrade === 'crushed_vehicle_shell')) {
       return false;
@@ -448,15 +478,14 @@ export function generateContractsForDay(
   });
 
   while (result.length < 2 && availableTemplates.length > 0) {
-    const idx = Math.floor(Math.random() * availableTemplates.length);
+    const idx = Math.floor(random() * availableTemplates.length);
     const tpl = availableTemplates.splice(idx, 1)[0];
-    contractSeq += 1;
     const scaleFactor = 1 + Math.min(0.6, Math.floor(reputation / 25) * 0.15);
     const targetKg = Math.round(
-      (tpl.minKg + Math.random() * (tpl.maxKg - tpl.minKg)) * scaleFactor
+      (tpl.minKg + random() * (tpl.maxKg - tpl.minKg)) * scaleFactor
     );
     result.push({
-      id: `ctr_d${dayNumber}_${contractSeq}`,
+      id: `ctr_d${dayNumber}_${tpl.targetGrade}`,
       buyerName: tpl.buyerName,
       title: tpl.title,
       targetGrade: tpl.targetGrade,
