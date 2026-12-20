@@ -1790,3 +1790,15 @@ This section records the latest repository state and overrides any earlier PR/CI
 | **War Commander** | Project rename PR #24 merged; [CI 50614424507](https://github.com/mindoblivion/War-Commander/actions/runs/50614424507) passed. Current docs retain the offline/no-ads/no-IAP declaration. | Real-device QA/screenshots, signing and Play Console closed testing. |
 
 No unvalidated PR was merged in this pass. Eldmere #21 is the only newly merged gameplay/UI feature here, because its full CI run passed after the final source correction. Failed runs are not being rerun while Actions capacity is constrained; their missing logs are recorded as unknown causes, not diagnosed code failures.
+
+### Sand & Steel scope-gate follow-up — 2026-12-20
+
+The Colosseum-only v1.0 ruling is implemented through `src/utils/releaseScope.ts`: racing entry and purchases are blocked while owned racing records/previews remain preserved. The pre-race panel shows a disabled “Racing deferred” action. Legacy source-string tests were updated and `releaseScope.test.ts` now checks the visible/functional gate. Commits: `c34081f`, `4779bc2`, `0d62ad4`, `ab8a570`. The previous PR #625 Main quality and Environment gates passed before these latest source/test commits; no CI result for this follow-up is recorded. Keep the new gate marked unvalidated until the suite runs.
+
+### Post-merge mainline follow-ups — 2026-12-20
+
+- **Eldmere:** main commit `de70f2d` adds a 44px More-actions control, explicit expanded/pressed accessibility states, and a Craft entry in the compact actions. PR #21's green CI predates this post-merge commit; run the existing checks when Actions capacity permits.
+- **Frequency Z3R0:** main commit `d14c8c8` adds a PWA favicon and standalone landscape web manifest. This is web metadata only, not Android packaging.
+- **Scrap Yard Simulator** and **ScrapRush:** latest main commits are store-copy/readme corrections only; no game source changes.
+- **War Commander** and **Bloomline Alpha:** latest main commits are README/store/device documentation updates only.
+- **Sand & Steel:** the Colosseum-only racing gate and its updated regression assertions are in main, but post-PR #625 validation is pending as noted above.
