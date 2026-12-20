@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — original Blender wave-3 textured props (Dec 19, 2026)
+
+Four new original Blender 5.2.3 neighbourhood models with embedded
+procedural textures join the outside-the-fence dressing: a hi-vis yard
+worker figure (hard hat, ear muffs, wrench + clipboard; three spots),
+a siding office trailer with steps/porch light/propane tank, a stack of
+three scratched-paint cars on timbers, and a floodlit "SCRAP YARD — WE
+BUY METAL" billboard. Same BlenderProps decor contract (no raycast, no
+shadow casting, failed load leaves the spot empty), meshopt-compressed,
+real-world scale. No gameplay, save, economy, IAP or permission change;
+the GLB machine trial (`GLB_MACHINES_ENABLED=false`) is untouched.
+Placement/facing await device verdict.
+
 ## Unreleased — customer memory: loyalty & repeat sellers (Dec 19, 2026)
 
 Sellers now keep a persistent memory. Every deal folds into a per-seller record
