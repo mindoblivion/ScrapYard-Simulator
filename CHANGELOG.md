@@ -1,5 +1,53 @@
 # Changelog
 
+## Unreleased — customer memory: loyalty & repeat sellers (Dec 19, 2026)
+
+Sellers now keep a persistent memory. Every deal folds into a per-seller record
+(`web/src/sim/customerMemory.ts`): loyalty 0-100 starting neutral at 50, visit
+and purchase counts, total paid and the last six deals. Loyalty moves with the
+outcome — a fair purchase earns the most goodwill, a lowball less, and a
+walk-away costs loyalty. Repeat sellers are three times as likely to be picked
+at the gate, shave up to 5% off their ask (burned sellers add up to 3%), and
+loyal sellers (75+) stay for one extra negotiation round. The negotiation sheet
+shows a loyalty pill (first visit vs. "LOYALTY 74 · VISIT 3"). The memory rides
+the existing save as an optional `customerMemory` field, sanitized on load, so
+old saves load unchanged with no migration. Unit tests cover the deltas, caps,
+picking and save repair; store tests cover the save round-trip.
+
+## Unreleased — progressive HUD unlocks (Dec 19, 2026)
+
+Day one now opens with only the core readouts: cash, the shift clock,
+END SHIFT, carried weight and the campaign objective. The career chip and the
+market ledger button appear after the first scale sale; the reputation chip,
+quota stars and mill-order line appear with the second shift. The rules live in
+`web/src/sim/hudUnlocks.ts` and derive from the existing monotonic metrics
+(`salesCount`, `dayNumber`), so an established save stays fully unlocked with no
+migration and no new persisted state. HUD-only change: no gameplay, economy,
+save, IAP or permission change.
+
+## Unreleased — progression next-step guidance (Dec 18, 2026)
+
+Objective progress now prints the amount, not just a percentage: the
+HUD chip and the campaign sheet show "25 kg / 40 kg", "$12,400 /
+$25,000", "Lv 4 / 5" (weight honours the kg/lb setting) so the player
+can see exactly how far the next step is. After the final objective
+the chip no longer disappears — it stays as the shift-quota/contract
+readout under a "Campaign complete" title, so the endgame keeps its
+next-step guidance. Pure label helper + unit tests added. No gameplay,
+save, economy, IAP or permission change.
+
+## Unreleased — original Blender wave-2 props (Dec 18, 2026)
+
+Four more original Blender 5.2.3 GLB props (water tower, stacked
+freight containers, weighbridge with scale booth + signal post, and a
+strapped pipe bundle; 1,656–5,068 tris, meshopt-compressed, +213 KB)
+dress the neighbourhood outside the yard fence, clear of both south
+gates and the Dec 13 spots. Decorative only (no raycast/interact),
+load-failure tolerant. The default-off GLB machine trial is untouched.
+No gameplay, save, economy, IAP or permission changes. Facing/scale
+await device verdict; verify spots against Cc0Props/KenneyProps on
+current main before placing.
+
 ## Unreleased — original Blender hero props (Dec 13, 2026)
 
 Four original Blender 5.2.3 GLB props (floodlight tower ×2, strapped

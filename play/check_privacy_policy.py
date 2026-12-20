@@ -18,7 +18,14 @@ failures = []
 
 
 def require(label: str, text: str, phrases: tuple[str, ...]) -> None:
-    missing = [phrase for phrase in phrases if phrase.casefold() not in text.casefold()]
+    # Normalize whitespace so a required disclosure still matches when the
+    # policy prose wraps it across lines (same treatment forbid() already had).
+    normalized = " ".join(text.casefold().split())
+    missing = [
+        phrase
+        for phrase in phrases
+        if " ".join(phrase.casefold().split()) not in normalized
+    ]
     if missing:
         failures.append(f"{label}: missing required disclosure(s): {', '.join(missing)}")
     else:

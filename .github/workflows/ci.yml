@@ -121,6 +121,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
       - name: Install Android SDK platform
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -130,9 +134,9 @@ jobs:
             SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
           fi
           "$SDKMANAGER" --install "platforms;android-36.1" "build-tools;36.1.0"
-      - name: Compile Android Kotlin sources
+      - name: Compile Android Kotlin sources (retry Maven Central 429 only)
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:compileDebugKotlin
+          bash scripts/gradle-retry-429.sh :app:compileDebugKotlin
       - name: Run Android JVM unit tests (retry Maven Central 429 only)
         run: bash scripts/gradle-retry-429.sh :app:testDebugUnitTest

@@ -19,6 +19,11 @@ import {
   type PurchaseRecord,
 } from './customers';
 import {
+  applyCustomerOutcome,
+  type CustomerDealInput,
+  type CustomerMemoryMap,
+} from './customerMemory';
+import {
   WIRE_CONDITION_SPECS,
   WIRE_STRIPPER_POS,
   calculateStrippingOutcome,
@@ -427,6 +432,8 @@ export interface GameState {
   items: ScrapItemState[];
   activeCustomer: CustomerDeliveryState | null;
   purchaseHistory: PurchaseRecord[];
+  /** Repeat-seller loyalty + deal history, keyed by customer name. */
+  customerMemory: CustomerMemoryMap;
   wireStripper: WireStripperState;
   hydraulicBaler: HydraulicBalerState;
   activeVehicle: VehicleState | null;
@@ -717,6 +724,7 @@ export function buildSaveData(s: GameState): SaveDataV11 {
     items: s.items,
     activeCustomer: s.activeCustomer,
     purchaseHistory: s.purchaseHistory,
+    customerMemory: s.customerMemory,
     wireStripper: s.wireStripper,
     hydraulicBaler: s.hydraulicBaler,
     activeVehicle: s.activeVehicle,
@@ -814,6 +822,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     items,
     activeCustomer: d.activeCustomer ?? null,
     purchaseHistory: d.purchaseHistory ?? [],
+    customerMemory: d.customerMemory ?? {},
     wireStripper: d.wireStripper ?? createInitialWireStripperState(),
     hydraulicBaler: d.hydraulicBaler ?? createInitialHydraulicBalerState(),
     activeVehicle: d.activeVehicle ?? null,
@@ -1002,6 +1011,16 @@ function buildPurchaseRecord(
   };
 }
 
+/** The seller's side of a finished deal, for the customer memory. */
+function customerDealInput(customer: CustomerDeliveryState): CustomerDealInput {
+  return {
+    name: customer.name,
+    personality: customer.personality,
+    weightKg: customer.items.reduce((acc, item) => acc + item.weightKg, 0),
+    fairValue: customer.estimatedTrueResale,
+  };
+}
+
 /** Shift-guide checklist from live state or a save's data (same fields). */
 export function guideStepsFromState(s: {
   totalSalesCount: number;
@@ -1117,6 +1136,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   items: createStarterItems(),
   activeCustomer: null,
   purchaseHistory: [],
+  customerMemory: {},
   wireStripper: createInitialWireStripperState(),
   hydraulicBaler: createInitialHydraulicBalerState(),
   activeVehicle: null,
@@ -1842,6 +1862,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       items: createStarterItems(),
       activeCustomer: null,
       purchaseHistory: [],
+      customerMemory: {},
       wireStripper: createInitialWireStripperState(),
       hydraulicBaler: createInitialHydraulicBalerState(),
       activeVehicle: null,
@@ -2391,7 +2412,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.dayNumber,
       state.reputation,
       state.marketMultipliers,
-      forcedPersonality
+      forcedPersonality,
+      state.customerMemory
     );
 
     audioEngine.playGateBell();
@@ -2650,6 +2672,13 @@ export const useGameStore = create<GameState>((set, get) => ({
           dialogue: evalResult.dialogue,
         },
         purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+        customerMemory: applyCustomerOutcome(
+          state.customerMemory,
+          customerDealInput(customer),
+          'purchased',
+          finalPrice,
+          state.dayNumber
+        ),
         lifetimeStats: bumpLifetime(state.lifetimeStats, { lotsBought: 1 }),
         dailyStats: {
           ...state.dailyStats,
@@ -2696,6 +2725,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         dialogue: evalResult.dialogue,
       },
       purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+      customerMemory: applyCustomerOutcome(
+        state.customerMemory,
+        customerDealInput(customer),
+        'rejected',
+        0,
+        state.dayNumber
+      ),
     });
 
     state.showToast(`${customer.name} packed up and left.`);
@@ -2730,6 +2766,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         dialogue: `"Fair enough. Maybe next time."`,
       },
       purchaseHistory: [record, ...state.purchaseHistory].slice(0, 40),
+      customerMemory: applyCustomerOutcome(
+        state.customerMemory,
+        customerDealInput(customer),
+        'rejected',
+        0,
+        state.dayNumber
+      ),
     });
 
     state.showToast(`Declined ${customer.name}'s delivery`);

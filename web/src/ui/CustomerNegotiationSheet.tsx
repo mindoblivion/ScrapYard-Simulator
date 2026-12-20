@@ -135,6 +135,17 @@ export function CustomerNegotiationSheet() {
               <span className="patience-pill tabular">
                 {t('cust.patience', { p: customer.patience, max: customer.maxRounds })}
               </span>
+              <span
+                className={`loyalty-pill tabular${customer.isReturning ? ' returning' : ''}`}
+                data-testid="cust-loyalty"
+              >
+                {customer.isReturning
+                  ? t('cust.loyaltyPill', {
+                      loyalty: Math.round(customer.loyalty),
+                      visits: customer.visitCount,
+                    })
+                  : t('cust.firstVisit')}
+              </span>
             </div>
             <h2>{customer.name}</h2>
             <p className="modal-sub">

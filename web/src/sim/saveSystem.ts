@@ -9,6 +9,11 @@ import {
 import type { CharacterAppearance } from './characterAppearance';
 import type { CustomerDeliveryState, PurchaseRecord } from './customers';
 import {
+  customerKey,
+  sanitizeCustomerMemory,
+  type CustomerMemoryMap,
+} from './customerMemory';
+import {
   createInitialWireStripperState,
   type WireStripperState,
 } from './wireStripper';
@@ -386,6 +391,9 @@ export interface SaveDataV11 extends SaveDataV10 {
   shiftEndedDay?: number | null;
   /** The paid shift's report, so a reload reopens it instead of re-grading. */
   endOfDaySummary?: EndOfDaySummary | null;
+  /** Repeat-seller loyalty + deal history, keyed by customer name. Optional:
+   *  absent in saves written before the customer memory existed. */
+  customerMemory?: CustomerMemoryMap;
 }
 
 export interface SavePayload {
@@ -1239,9 +1247,17 @@ function sanitizeCustomerDeliveryState(raw: unknown): CustomerDeliveryState | nu
     value === null || value === undefined || typeof value !== 'number' || !Number.isFinite(value)
       ? null
       : nonNeg(value, 0, MAX_CASH);
+  const name = boundedText(raw.name, 'Customer', 80);
   return {
     id: raw.id,
-    name: boundedText(raw.name, 'Customer', 80),
+    name,
+    customerKey:
+      typeof raw.customerKey === 'string' && raw.customerKey
+        ? raw.customerKey.slice(0, 80)
+        : customerKey(name),
+    loyalty: boundedNumber(raw.loyalty, 0, 100, 50),
+    visitCount: Math.floor(nonNeg(raw.visitCount, 0, 100_000)),
+    isReturning: raw.isReturning === true,
     personality: raw.personality as CustomerDeliveryState['personality'],
     personalityLabel: boundedText(raw.personalityLabel, 'Customer', 80),
     jacketColor,
@@ -1665,6 +1681,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     items,
     activeCustomer: sanitizeCustomerDeliveryState(d.activeCustomer),
     purchaseHistory: sanitizePurchaseHistory(d.purchaseHistory),
+    customerMemory: sanitizeCustomerMemory(d.customerMemory),
     wireStripper,
     hydraulicBaler: baler,
     activeVehicle,

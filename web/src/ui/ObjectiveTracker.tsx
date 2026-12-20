@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { Target } from 'lucide-react';
 import { MATERIAL_REGISTRY } from '../sim/materials';
-import { getActiveObjective } from '../sim/objectives';
+import { getActiveObjective, objectiveAmountLabel } from '../sim/objectives';
 import { computeMetrics } from '../sim/progression';
+import { hudUnlocks } from '../sim/hudUnlocks';
 import { pickPriorityContract, type MillContract } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
 import { shiftQuotaTargets, shiftStars } from '../sim/yardRank';
@@ -35,38 +36,47 @@ export function ObjectiveTracker() {
   const contracts = useGameStore((s) => s.contracts);
   const priorityContract = useMemo(() => pickPriorityContract(contracts), [contracts]);
 
-  const active = useMemo(() => {
-    const metrics = computeMetrics({
+  const metrics = useMemo(
+    () =>
+      computeMetrics({
+        totalKgSold,
+        totalSalesCount,
+        dayNumber,
+        cash,
+        xp,
+        wireStripper: { totalProcessedKg: wire },
+        hydraulicBaler: { totalBalesProduced: bales },
+        vehicleCrusher: { totalShellsCrushed: shells },
+        foundry: { totalBatchesCompleted: batches },
+        upgrades: upgrades as unknown as Record<string, number>,
+        lifetimeStats,
+      }),
+    [
       totalKgSold,
       totalSalesCount,
       dayNumber,
       cash,
       xp,
-      wireStripper: { totalProcessedKg: wire },
-      hydraulicBaler: { totalBalesProduced: bales },
-      vehicleCrusher: { totalShellsCrushed: shells },
-      foundry: { totalBatchesCompleted: batches },
-      upgrades: upgrades as unknown as Record<string, number>,
+      wire,
+      bales,
+      shells,
+      batches,
+      upgrades,
       lifetimeStats,
-    });
-    return getActiveObjective(metrics, claimed.map((c) => c.id));
-  }, [
-    totalKgSold,
-    totalSalesCount,
-    dayNumber,
-    cash,
-    xp,
-    wire,
-    bales,
-    shells,
-    batches,
-    upgrades,
-    lifetimeStats,
+    ]
+  );
+
+  // Day one shows the objective alone; quota stars and mill orders arrive
+  // with the second shift (see sim/hudUnlocks.ts).
+  const unlocks = useMemo(() => hudUnlocks(metrics), [metrics]);
+
+  const active = useMemo(() => getActiveObjective(metrics, claimed.map((c) => c.id)), [
+    metrics,
     claimed,
   ]);
-
-  // Nothing left to chase: the chip would just be noise.
-  if (!active && !priorityContract) return null;
+  // Campaign finished: the chip stays as the shift-quota / contract
+  // readout (it used to vanish with the last objective, taking the
+  // quota stars with it and leaving the endgame with no next step).
 
   const pct = active ? Math.round(active.progress * 100) : 0;
 
@@ -86,9 +96,12 @@ export function ObjectiveTracker() {
         <Target size={13} />
       </span>
       <span className="objective-chip-body">
-        {active && (
+        {active ? (
           <>
             <span className="objective-chip-title">{tx(active.def.title)}</span>
+            <span className="objective-chip-quota tabular" data-testid="objective-amount">
+              {objectiveAmountLabel(active.def, active.have, fmtKg)}
+            </span>
             <span className="objective-chip-track">
               <span
                 className="objective-chip-fill"
@@ -96,9 +109,11 @@ export function ObjectiveTracker() {
               />
             </span>
           </>
+        ) : (
+          <span className="objective-chip-title">{tx("Campaign complete")}</span>
         )}
-        <QuotaLine gross={shiftGross} day={dayNumber} />
-        {priorityContract && <ContractLine contract={priorityContract} />}
+        {unlocks.quota && <QuotaLine gross={shiftGross} day={dayNumber} />}
+        {unlocks.contracts && priorityContract && <ContractLine contract={priorityContract} />}
       </span>
       {active && (
         <span className="objective-chip-pct tabular">

@@ -1,7 +1,7 @@
 # Master Game Release Board
 
 **Maintainer:** mindoblivion  
-**Last reviewed:** December 18, 2026  
+**Last reviewed:** December 19, 2026  
 **Purpose:** Single source of truth for engineering readiness, physical-device acceptance, and Google Play Console readiness across the active Android game repositories.
 
 
@@ -1626,3 +1626,150 @@ A full Base44 account inventory found five apps. Four are additional to the prev
 
 - Opened draft [Bloomline PR #5](https://github.com/mindoblivion/Bloomline/pull/5) for 27 long-term mastery goals across all nine biomes. Each biome has 5 level clears (25 Seeds), 3 perfect three-star clears (50 Seeds), and full biome restoration (100 Seeds + 1 Spirit Dew). Progress is derived from the existing saved level-star map; claims use the existing persisted milestone ID set and the save sanitizer recognizes the new IDs. Valley Map displays the selected biome's mastery goals and claim controls; Valley Chronicles includes the full ledger.
 - Added four unit tests for all biome goal sets, biome-scoped progress, full-restoration thresholds and save sanitization. GitHub reports PR #5 mergeable. Tests/Android CI and device UI validation have not run on this head because Actions capacity is constrained; keep draft until verified. This PR touches GameViewModel and will need a clean integration pass with the stacked audio/lifecycle PRs #1/#3.
+
+
+### Sand & Steel Rival Schools rematch circuit — merged and verified — December 18, 2026
+
+- Merged [PR #621](https://github.com/mindoblivion/Sand-and-Steel/pull/621) and closed mission issue #620. The first rival-school victory still unlocks Chapter 2; afterward, three escalating opponents (Veteran, Doctore, Primus) form a sequential rematch circuit. Wins advance, losses/withdrawals remain retryable, invalid/out-of-order results are rejected, and stage/attempts/wins/losses/completion persist in the profile story record. The tournament card offers the next opponent and escalating purse; post-fight narration records rematch outcomes.
+- All PR checks passed: main quality/typecheck and combat harness, environment gate, Android rehearsal AAB/APK with disposable CI-only signing, 16 KB compatibility, and profiler package build. Production release job remained skipped by design. This is not a production-signed Play artifact.
+
+### Scrap Yard Simulator deterministic shift economy and Play privacy disclosure — in validation — December 18, 2026
+
+- Draft [PR #120](https://github.com/mindoblivion/ScrapYard-Simulator/pull/120) adds seeded contract generation with stable day/grade IDs, deterministic broker refresh salt, deterministic market forecast/drift from per-shift seeds, and regression tests for repeatable contracts and market snapshots. Existing daily jobs and the visible Objectives/Career UI already provide repeatable jobs and shift objective visibility; this change closes the remaining unseeded economy generation path.
+- Added `.github/workflows/web-ci.yml` to run Vitest, TypeScript/Vite production build and Android WebView asset packaging for relevant changes. The first CI pass found an existing privacy-policy wording check that required the Android backup disclosure to be contiguous. Updated local English/Spanish policies in the PR and also updated the live GitHub Pages source repository `mindoblivion/scrapyard-privacy` (both language pages, date Dec 18) to use the exact backup/device-transfer wording. Public page deployment could not be independently confirmed by the web preview, so treat the source update as complete but the live deploy check as pending.
+- The initial web test run exposed a balance assertion (7/10 simulated shifts reached three stars vs the existing maximum 5). Market forecast generation was revised to use a seeded local PRNG with a seed supplied at snapshot creation (the saved forecast remains stable across reloads), while contracts remain fully reproducible from day/reputation/refresh salt. A fresh CI run is pending; do not merge until both web and existing Play-policy workflows pass.
+
+### Hero's Trials recovery-source CI coverage — December 18, 2026
+
+- Merged workflow-only PR #13 into `recovery/base44-source-export`, adding that branch to the recovery validation workflow's PR filter and adding `npm run typecheck`. This fixes the previous condition where recovery PRs targeting that base branch received no CI at all. PR #12 has received an additional audio lifecycle repeat-cycle regression test, but no workflow run was visible at the time of this update; keep its stacked application changes unmerged until a clean run appears and passes.
+
+### Bloomline and ScrapRush feature work — December 18, 2026
+
+- Bloomline draft [PR #5](https://github.com/mindoblivion/Bloomline/pull/5) adds 27 biome mastery goals across nine biomes, with persistent Seed rewards and Spirit Dew for full restoration; tests cover progression and save sanitization. Its Actions failure had no job steps/logs (runner not assigned), so no source failure is established. Keep draft pending executable validation and integration with PRs #1/#3.
+- ScrapRush draft [PR #8](https://github.com/mindoblivion/ScrapRush/pull/8) adds a four-step claimable Workshop Projects chain, with progress derived from existing lifetime counters and claims persisted in meta saves. Its Actions job also failed before any runner/steps/logs were created. Keep draft until MigrationHarness and Android CI execute.
+
+
+### Tooling and live CI refresh — December 19, 2026
+
+- **Shared development toolkit:** `mindoblivion/game-dev-toolkit` now contains the tool registry, shared quality baseline, per-game profiles, audit workflow, installation guide, and a developer-workspace bootstrap script. Project-specific `AGENTS.md` guidance has been merged into all eight game repositories. These were documentation-only changes; no game runtime dependencies were added.
+- **Eldmere:** PR [#19](https://github.com/mindoblivion/eldmere-rpg/pull/19) merged after its CI run [50455494094](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50455494094) passed. It adds the landscape HUD geometry helpers and a layout regression suite for the 16:9 / 20:9 mobile matrix. PR [#17](https://github.com/mindoblivion/eldmere-rpg/pull/17) remains draft/blocked until the original user-created 138-WebP archive is imported and its asset existence test reports PASS rather than SKIP.
+- **Scrap Yard Simulator:** latest main Android release build [50461623723](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50461623723) and CI [50461623642](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50461623642) succeeded. PR #120's additional web/Android asset workflow passed [50296822315](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50296822315), but its main CI [50296822245](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50296822245) failed; do not merge until the failing check is understood.
+- **ScrapRush:** PRs #5, #6 and #8 remain unmerged. PR #8's Android workflow failed [50292622094](https://github.com/mindoblivion/ScrapRush/actions/runs/50292622094), and recent main run [50397011480](https://github.com/mindoblivion/ScrapRush/actions/runs/50397011480) failed. Previous evidence records zero-step runner-start failures and unavailable logs; source failure is not established.
+- **Bloomline:** PRs #1, #3 and #5 remain unmerged/stacked. PR #5 CI [50294664583](https://github.com/mindoblivion/Bloomline/actions/runs/50294664583) failed. Prior evidence records zero-step runner failures and unavailable logs; preserve the main branch baseline and do not infer a source defect from the job result alone.
+- **Hero's Trials:** recovery PR #1 and follow-on PR #12 remain unmerged. PR #12's recovered-source run [50297297128](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/50297297128) failed, but its job logs were unavailable through the current connector. Main still does not contain the complete playable Android source.
+- **USA Commander:** latest main CI after toolkit integration was still in progress at observation time; prior main CI [50383433329](https://github.com/mindoblivion/USA-Commander/actions/runs/50383433329) passed.
+- **Sand & Steel:** latest main quality/environment checks after toolkit integration were still in progress at observation time; prior main quality and environment checks passed on Dec 18.
+- **Frequency Z3R0:** no Actions runs surfaced in the current query. Treat CI as unverified, not green.
+- **Tool installation limitation:** the bootstrap script is prepared in the shared toolkit, but it has not been executed because the connected GitHub integration does not expose the user's local coding-agent workstation. No CI reruns were triggered during this refresh to conserve limited Actions capacity.
+
+
+### Android CI dependency-throttling diagnosis — December 19, 2026
+
+Scrap Yard Simulator PR #120's failing CI was inspected at the job-log level: the web job passed, while Android unit-test dependency resolution repeatedly received HTTP 429 from Maven Central for Robolectric's `nativeruntime-dist-compat:1.0.20`. The existing retry script exhausted three attempts; no Kotlin compilation/test assertion failure was reported. PR [#131](https://github.com/mindoblivion/ScrapYard-Simulator/pull/131) now adds the official Gradle setup/cache action to the Android CI job. Its workflow run [50479621041](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479621041) was queued at the time of this update. Keep PR #120 unmerged until its source changes pass the full required checks; do not merge #131 until its own checks pass.
+
+
+### Confirmed merges — December 19, 2026
+
+- **Eldmere:** PR #19 (landscape HUD matrix and layout regression coverage) merged. Post-merge main CI [50479549363](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50479549363) passed. PR #17 remains blocked on the missing original sprite archive.
+- **Scrap Yard Simulator:** PR #131 (Gradle dependency caching) merged after web and Android compile/JVM test jobs passed in [50479621041](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479621041). The diagnosed Maven Central 429 issue now has a cache-backed mitigation. The post-merge main CI [50479783000](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479783000) was queued at observation time.
+- **Frequency Z3R0:** PR #3 merged. Quality workflow now runs on relevant pushes and pull requests and executes both music and persistence smoke tests, lint, production build and npm audit. PR validation [50479691446](https://github.com/mindoblivion/Frequency-Z3R0/actions/runs/50479691446) passed. Post-merge main run [50479787269](https://github.com/mindoblivion/Frequency-Z3R0/actions/runs/50479787269) was queued at observation time. The existing TypeScript typecheck backlog is still open and Android packaging is not implemented.
+- **Sand & Steel:** toolkit integration main quality/environment run [50479234159](https://github.com/mindoblivion/Sand-and-Steel/actions/runs/50479234159) passed.
+- **USA Commander:** toolkit integration main CI [50479256821](https://github.com/mindoblivion/USA-Commander/actions/runs/50479256821) passed.
+
+These are engineering/CI improvements only. They do not satisfy physical-device acceptance, production signing, store listing, privacy/data-safety declarations or other Play Console gates.
+
+
+## Follow-up evidence refresh — December 19, 2026
+
+The latest Scrap Yard Simulator CI run [50479621041](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50479621041) completed successfully after PR #131 added Gradle dependency caching. Both Android steps passed (Kotlin compilation and JVM unit tests), and both web steps passed (tests and production build); the listing and privacy-policy checks also passed. This resolves the previously observed Maven Central HTTP 429 issue for this run. It does not satisfy physical-device acceptance or Play Console verification.
+
+PR [#120](https://github.com/mindoblivion/ScrapYard-Simulator/pull/120), which adds deterministic shift contracts and market rewards, remains open and is not currently mergeable in GitHub metadata. Its successful workflow run is useful evidence, but it is not permission to merge while the PR is marked non-mergeable. Review branch conflicts and dependency relationship before changing its state.
+
+The current portfolio sweep also confirms the following are still separate release blockers: Eldmere PR #17 needs the original 138-WebP creator archive imported and its asset-file check passing; ScrapRush PRs #5/#6/#8 need a reliable green Android build; Hero Trials PR #12 needs its recovered-source CI failure diagnosed; Bloomline PRs #1/#3/#5 need a reliable green Android CI run and stacked-branch reconciliation. Failed-job logs for the latest ScrapRush, Hero Trials and Bloomline runs were unavailable through the connected GitHub API (404 BlobNotFound); no source-level root cause is asserted.
+
+No Actions reruns, physical-device tests, production signing, or Play Console actions were performed during this refresh.
+
+
+## Portfolio continuation milestone — December 19, 2026
+
+**Eldmere archive workaround implemented on feature branch:** the missing 138-WebP archive is no longer a hard runtime dependency. PR #17's feature branch now contains procedural React/SVG fallback art for item icons, creature portraits and armor previews. The original user-created WebP pack is documented as an optional future visual upgrade. This removes the need to locate an unknown archive just to render the UI.
+
+**Integration status remains open:** Eldmere PR #17 is still draft and non-mergeable. Its branch has diverged from main (83 commits ahead / 36 behind at the latest comparison), so conflict reconciliation and a fresh green validation are required before merge. The new fallback has not yet been verified by a post-change CI run; no Actions rerun was triggered due capacity constraints. Physical-device landscape/touch checks and production signing remain separate gates.
+
+Other portfolio blockers are unchanged from the December 19 evidence refresh above: ScrapRush, Hero Trials and Bloomline still need reliable CI diagnostics; Frequency Z3R0 still needs its typecheck backlog and Android packaging addressed. The next implementation milestone should be a conflict-clean Eldmere integration, followed by the first unresolved Android CI source diagnosis, rather than another broad cosmetic pass.
+
+
+## Portfolio continuation update — December 19, 2026 (06:15 UTC)
+
+- **Eldmere:** PR #17 now includes a per-instance SVG gradient fix (commit `e41940a89822ea1bcbc85ca87c61ec8bc3574e8b`), preventing duplicate SVG gradient IDs when many procedural sprites render together. This remains feature-branch-only, with no post-change CI run. PR #17 is still non-mergeable and diverged from main.
+- **ScrapRush:** PR #5 and #6 are mergeable by GitHub metadata but their observed Android runs [49745132100](https://github.com/mindoblivion/ScrapRush/actions/runs/49745132100) and [50012883286](https://github.com/mindoblivion/ScrapRush/actions/runs/50012883286) failed; their logs are unavailable (404 BlobNotFound). PR #8 remains draft/non-mergeable and its Java migration harness has not been run. Do not merge based on source review alone.
+- **Hero Trials:** PR #12 remains unmerged. Its recovered-source workflow [50297297128](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/50297297128) failed and logs are unavailable. No source root cause is established.
+- **Bloomline:** PRs #1, #3 and #5 remain open. Their observed Android CI runs [50290749835](https://github.com/mindoblivion/Bloomline/actions/runs/50290749835), [50290766312](https://github.com/mindoblivion/Bloomline/actions/runs/50290766312) and [50294664583](https://github.com/mindoblivion/Bloomline/actions/runs/50294664583) failed; logs are unavailable. Keep the stack unmerged pending reliable validation.
+- **Scrap Yard Simulator PR #120:** latest commit's web-and-Android asset CI [50296822315](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50296822315) passed, but the broader CI [50296822245](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/50296822245) failed in Android JVM unit tests after Kotlin compilation passed. Web tests/build and listing/privacy checks passed. PR #120 remains draft and non-mergeable; diagnose Android test failure before merge.
+
+No Actions runs were started during this update. Treat CI failures with unavailable logs as unresolved evidence, not proof of a source defect. Physical-device and Play Console tasks remain separate from repository/CI completion.
+
+
+Eldmere procedural sprite regression coverage was extended on PR #17's feature branch (commit `a70f214f25de63a4ea84135eec02c7ecabfbd3f7`): the sprite-assets test now server-renders item, creature and armor fallbacks together and asserts all SVG gradient IDs are unique. The test is wired to the existing `npm run test:sprite-assets` script, but has not been executed in CI or locally. Main does not currently contain the `ItemSprite`/`CreatureSprite` components, so a direct fast-forward/one-file port is not possible; integration requires reconciling the feature branch's broader 83-ahead/36-behind history, not merely cherry-picking the sprite component.
+## Portfolio continuation — deterministic market progression correction (2026-12-19)
+
+PR #120 received an additional source-level correction. Market forecast helpers were seeded in the feature branch, but production call sites still relied on their random default. All store and save-migration call sites now pass the relevant day number; applying forecast drift uses the next day number. The helper defaults are now deterministic (seed 0), and a regression test covers repeated calls with identical inputs. Commits: `5e41b42`, `f5382c1`, `24a5d06`, `c6c1fee`.
+
+This is a source-level correction only. The broader CI run still has a failed Android JVM unit-test job with unavailable logs; the PR is not release-cleared. No Actions rerun was started.
+
+### ScrapRush workshop follow-up — 2026-12-19
+
+PR #8's workshop project claim now increments `lifetimeBoltsEarned` as well as the wallet, consistent with the existing codex payout path. The regression harness now checks that reward accounting and Bolt Press progress include those rewards. Commits: `7d2dc1f`, `6b8ae51`. PR #8 remains draft and non-mergeable; the standalone migration harness and Android build are not yet validated. PR #5 and #6 remain unmerged pending validation.
+
+### Bloomline art-provenance cleanup — 2026-12-19
+
+- Removed every unverified raster image from the current Android source tree: the eight biome banners, valley hero, two texture tiles, launcher foreground bitmap, and all density-specific launcher PNGs. The current tree contains no JPG/PNG assets under `app/src/main/res`.
+- Preserved biome panoramas in the repository-owned `BiomeArtCanvas.kt` procedural Compose renderer. Replaced slate/wood raster texture loading with deterministic in-memory bitmap patterns generated by `MaterialSurfaces.kt`; gameplay sluice and surface cards now use these generated tiles. Replaced the launcher bitmap with original vector XML and added API 24+ vector mipmap fallbacks.
+- Updated `LICENSES.md` to record the current shipped art as repository-owned procedural/vector work. This clears the known image-provenance blocker for the current source tree; it does not certify the removed images or any future third-party art.
+- Android CI run [50481250895](https://github.com/mindoblivion/Bloomline/actions/runs/50481250895) failed on the first push snapshot. GitHub exposed no job steps and the log download returns BlobNotFound, so the failure's cause is unknown; do not attribute it to these changes or claim validation. Later source commits were made after that run and have no recorded green run yet.
+
+### Eldmere branch reconciliation — 2026-12-19
+
+- Closed stale, diverged PR #17 after porting its relevant work to **draft PR #21**, branch `feature/eldmere-assets-mainline`. PR #21 is based on current main and compares as **15 commits ahead / 0 behind**; the old 83-ahead/36-behind history is no longer in the release path.
+- PR #21 carries procedural SVG fallbacks, item/creature/armor integrations, the mobile-landscape HUD treatment, and the sprite regression suite. Its current head is `42c1ba9807732080915b74028489f57d6fb4da02`.
+- PR #21 remains draft and unvalidated. No green CI, phone landscape acceptance, or production-signed AAB is claimed. Issue #18 remains open because the original creator-made WebP pack has not been imported and physical device checks are outstanding.
+
+### CI refresh — 2026-12-19, 11:30 UTC
+
+- **Bloomline:** Android CI runs [50481250895](https://github.com/mindoblivion/Bloomline/actions/runs/50481250895) and [50481298317](https://github.com/mindoblivion/Bloomline/actions/runs/50481298317) both report failure, but GitHub exposes no job steps (`steps: null`) and both log downloads return BlobNotFound. The failure reason is unknown; do not attribute it to the source changes. The second run includes the latest procedural-texture/launcher changes, but no green validation is recorded.
+- **Eldmere PR #21:** the clean-mainline PR's CI run [50481605590](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50481605590) was still in progress at this check. PR #21 is 15 commits ahead / 0 behind current main and remains draft. Await its final CI result before changing status.
+
+### Eldmere PR #21 first CI findings — 2026-12-19
+
+The first clean-branch run [50481605590](https://github.com/mindoblivion/eldmere-rpg/actions/runs/50481605590) built the web app successfully but failed two tests:
+- `test:sprite-assets` bundled `react-dom/server` into ESM and hit esbuild's unsupported dynamic require of Node's `stream`. Fixed the script to use `--packages=external` on PR #21 head `b1c850b`.
+- The HUD smoke matrix found a 26px target/toast overlap at 740×360. Added a 700–799px shallow-landscape target lane (220px card shifted 20px left) on PR #21 head `d2b89da`.
+
+Both are targeted corrections from actual CI evidence. A new green CI run has not yet been observed; PR #21 remains draft. The previous 560×360, 640×360, 699×420, 800×360, 860×400, 900×405 and 360×640 smoke checks passed in that run.
+
+### Scrap Yard Simulator Dependabot sweep — 2026-12-19
+
+Eight new dependency PRs (#121–#128) were found. All eight are **1 commit ahead / 18 commits behind main**, so none is currently mergeable without rebasing.
+- **Green CI:** #122 (framer-motion 15.0.3), #124 (TypeScript 7.0.2), #127 (Kotlin Compose plugin 2.5.0), #128 (Gradle wrapper 9.9.4). Their CI evidence is from the old base and must be rerun after rebase before merge.
+- **Failed CI:** #121 (Compose BOM 2026.12.00) fails Android AAR metadata because Compose 1.13.1 requires compileSdk 37.1 while this app compiles against 36.1. Do not merge without a deliberate compileSdk/toolchain compatibility change.
+- **Failed CI:** #123 (@vitejs/plugin-react 6.3.1) and #125 (Vite 8.4.4) were raised separately and each fails `npm ci` due to the other's peer-version requirement. They need a coordinated Vite 8 + plugin-react 6 update, not individual merges.
+- **Failed CI:** #126 (react-dom / @types/react-dom 19.3.0) conflicts with the current React 18 type packages. Do not merge this isolated bump; React and type versions must remain aligned.
+No Dependabot rebases or extra Actions runs were requested in this pass because of the repository's limited Actions budget.
+
+### Open work-package sweep — 2026-12-19
+
+- **Eldmere #18:** draft PR #21 is the clean-mainline replacement for closed, diverged PR #17. Two CI issues have targeted fixes, but no green rerun or physical-phone acceptance is recorded; the original WebP archive remains unavailable.
+- **Sand & Steel #329/#575:** device acceptance, representative low-end performance metrics and policy/Play Console validation remain physical-device/owner gates.
+- **Scrap Yard #119:** current mill contracts already surface in ObjectiveTracker and settle on sale; PR #120 hardens determinism. Full repeatable-contract acceptance and green Android JVM tests remain outstanding.
+- **ScrapRush #7:** PR #8 implements the four-step persistent project chain and reward-driven Bolt progression; harness and Android validation remain outstanding.
+- **Hero Trials #9:** PR #12 does not yet provide the requested durable staged transaction across stats, history and profile writes.
+- **Bloomline #4:** unverified raster artwork is removed and procedural/vector replacements are in source; biome mastery remains unimplemented, and the latest Android CI runs failed without accessible steps/logs.
+- **Frequency Z3R0 #1:** offline-ready vertical slice, focused typecheck, full gameplay regression and Android packaging remain open.
+
+No current open PR is safe to merge. Dependency PRs #121–#128 are 18 commits behind main; only #122, #124, #127 and #128 passed CI on their stale bases. No signing keys or Play uploads were attempted.
+
+### Hero Trials PR #12 transaction follow-up — 2026-12-19
+
+- Implemented a durable run-completion ID in the save (bounded to the latest 100), plus a staged journal containing the absolute post-run save snapshot and stable run-history row. The save and profile now commit in one write; history is an idempotent upsert by completion ID. Startup and subsequent completions replay any pending journal. Explicit profile reset discards a staged transaction.
+- Game session IDs are scoped by game instance and local pass-and-play player. Integration tests now cover an interrupted history write, primary-save failure/recovery, duplicate replay and distinct pass-and-play IDs.
+- PR #12 head: `0b501bbc7f0ca96a17266f73d8c3cd74ef6888c2`; PR metadata says mergeable. Its latest workflow [50482178506](https://github.com/mindoblivion/Hero-Trials-Horde-Survivor/actions/runs/50482178506) failed before GitHub exposed any job steps; log download returns BlobNotFound. The source changes are not validated yet. Do not merge until a full recovered-source test/lint/typecheck/build run succeeds.

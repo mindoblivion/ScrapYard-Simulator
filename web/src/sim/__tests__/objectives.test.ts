@@ -5,6 +5,7 @@ import {
   getObjectiveChain,
   isObjectiveDone,
   normalizeClaimedObjectives,
+  objectiveAmountLabel,
   objectiveProgress,
   syncObjectives,
 } from '../objectives';
@@ -96,6 +97,30 @@ describe('objectives: active objective', () => {
     const second = chain[1];
     expect(second.done).toBe(true);
     expect(second.claimed).toBe(false);
+  });
+});
+
+describe('objectives: amount label (have / goal, not just %)', () => {
+  const kg = (n: number, d: number) => `${n.toFixed(d)} kg`;
+  const byId = (id: string) => OBJECTIVES.find((o) => o.id === id)!;
+
+  it('prints weight progress in kg, one decimal only for small goals', () => {
+    expect(objectiveAmountLabel(byId('obj_sell_40'), 25.4, kg)).toBe('25 kg / 40 kg');
+    expect(objectiveAmountLabel(byId('obj_strip_4'), 3.6, kg)).toBe('3.6 kg / 4.0 kg');
+  });
+
+  it('prints cash, career level and plain counts', () => {
+    expect(objectiveAmountLabel(byId('obj_cash_25k'), 12400.9, kg)).toBe('$12,400 / $25,000');
+    expect(objectiveAmountLabel(byId('obj_level_5'), 4, kg)).toBe('Lv 4 / 5');
+    expect(objectiveAmountLabel(byId('obj_sales_3'), 2, kg)).toBe('2 / 3');
+  });
+
+  it('guards junk have values and exposes have on the active view', () => {
+    expect(objectiveAmountLabel(byId('obj_sales_3'), Number.NaN, kg)).toBe('0 / 3');
+    expect(objectiveAmountLabel(byId('obj_sales_3'), -2, kg)).toBe('0 / 3');
+    const active = getActiveObjective(metrics({ kgSold: 25 }), [OBJECTIVES[0].id]);
+    expect(active?.def.id).toBe('obj_sell_40');
+    expect(active?.have).toBe(25);
   });
 });
 

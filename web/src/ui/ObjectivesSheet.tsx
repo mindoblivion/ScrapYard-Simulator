@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ChevronRight, Lock, Target, Trophy, X } from 'lucide-react';
-import { getActiveObjective, getObjectiveChain } from '../sim/objectives';
+import { getActiveObjective, getObjectiveChain, objectiveAmountLabel } from '../sim/objectives';
+import { fmtKg } from './units';
 import { computeMetrics } from '../sim/progression';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
@@ -117,7 +118,9 @@ export function ObjectivesSheet() {
                 />
               </div>
               <span className="objective-active-pct tabular">
-                {active.done ? tx("Ready to bank — keep playing") : `${Math.round(active.progress * 100)}%`}
+                {active.done
+                  ? tx("Ready to bank — keep playing")
+                  : `${objectiveAmountLabel(active.def, active.have, fmtKg)} · ${Math.round(active.progress * 100)}%`}
               </span>
             </div>
           ) : (
