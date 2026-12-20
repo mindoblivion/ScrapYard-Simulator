@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { noRaycast } from './interactPick';
 
 /**
- * Original Blender hero props (Dec 13 + wave-2 Dec 18, 2026): floodlight towers, a
+ * Original Blender hero props (Dec 13 + wave-2 Dec 18 + wave-3 Dec 19, 2026): floodlight towers, a
  * strapped scrap-bale stack, a horizontal oil tank and a roofed tire
  * rack filling the neighbourhood gaps the Kenney/KayKit/Quaternius
  * dressing left at the yard corners. All OUTSIDE the yard fence
@@ -47,6 +47,21 @@ const PLACEMENTS: Placement[] = [
   { file: 'container_stack_w2', position: [36.5, 0, -3], rotationY: Math.PI / 2, scale: 1 },
   { file: 'weighbridge_w2', position: [0, 0, -28.5], rotationY: 0, scale: 1 },
   { file: 'pipe_bundle_w2', position: [-35, 0, 23], rotationY: 0.4, scale: 1 },
+  // Wave-3 (Dec 19): textured originals — yard worker figures, office
+  // trailer (north-west corner), stacked cars (north-east verge),
+  // billboard (north verge, face toward the yard). All outside the
+  // fence, clear of the Dec 13 / wave-2 spots above, the south gates,
+  // and the Cc0Props/KenneyProps spots on main (verified Dec 20: the
+  // first-pass trailer spot overlapped Kenney factory/machine + hopper
+  // and the car stack overlapped the Cc0 SUV, so both moved, same
+  // rotation); facing/scale are first-pass, Walter device verdict.
+  // GLB machine trial untouched.
+  { file: 'office_trailer_w3', position: [-37, 0, -29], rotationY: Math.PI / 2, scale: 1 },
+  { file: 'car_stack_w3', position: [38, 0, -27], rotationY: -0.5, scale: 1 },
+  { file: 'billboard_sign_w3', position: [16, 0, -29.5], rotationY: Math.PI, scale: 1 },
+  { file: 'yard_worker_w3', position: [-31.5, 0, 5.5], rotationY: Math.PI / 2, scale: 1 },
+  { file: 'yard_worker_w3', position: [33.5, 0, 15.5], rotationY: -Math.PI / 2, scale: 1 },
+  { file: 'yard_worker_w3', position: [-5, 0, -25.5], rotationY: 0.4, scale: 1 },
 ];
 
 const cache = new Map<string, Promise<GLTF>>();
