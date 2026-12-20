@@ -1802,3 +1802,7 @@ The Colosseum-only v1.0 ruling is implemented through `src/utils/releaseScope.ts
 - **Scrap Yard Simulator** and **ScrapRush:** latest main commits are store-copy/readme corrections only; no game source changes.
 - **War Commander** and **Bloomline Alpha:** latest main commits are README/store/device documentation updates only.
 - **Sand & Steel:** the Colosseum-only racing gate and its updated regression assertions are in main, but post-PR #625 validation is pending as noted above.
+
+### Hero Trials live Base44 source access — 2026-12-20
+
+The connected Base44 app list confirms the original app **“Hero's Trails (wip) (Copy)”** is still present (app ID `6a6e568f57eb4d23d5c00606`). However, Base44 reports the workspace is out of integration credits and has paused sandbox-bridge tools. I stopped without retrying. The GitHub recovery snapshot remains inspectable, but the live Base44 workspace cannot currently be rechecked or exported again. To resume live-source reconciliation, the owner must add Base44 integration credits or wait for renewal; no GitHub source was changed based on an assumption about the inaccessible app.
