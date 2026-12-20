@@ -1810,3 +1810,14 @@ The connected Base44 app list confirms the original app **“Hero's Trails (wip)
 ### Review-safety status — 2026-12-20
 
 To prevent accidental merge of code with failed/unavailable validation, these open PRs were converted to draft and their bodies now state the evidence gap: ScrapRush #5/#6/#10, Hero Trials #12, and Bloomline Alpha #1/#3. ScrapRush #11 and Bloomline #5 were already draft. These are review-state changes only; no CI reruns were started. Reopen for review only after the corresponding tests/builds pass.
+
+## Complete repository inventory — 2026-12-20
+
+The linked GitHub account currently exposes 14 repositories under `mindoblivion`. The active game portfolio is eight Android game repositories plus one separate web product:
+
+- **Android game portfolio:** Eldmere RPG, War Commander (formerly USA Commander), Sand & Steel, Scrap Yard Simulator, ScrapRush: Hoard Survival, Hero Trials, Bloomline Alpha, Frequency Z3R0.
+- **Separate web product:** **Duelz** — a play-money simulated-casino / sportsbook application. It has no Android wrapper, package ID or CI workflow and is not included in the current Play upload queue. A dedicated [Duelz release-readiness audit](https://github.com/mindoblivion/Duelz/blob/main/RELEASE-READINESS.md) records its single-instance server constraint, web deployment gates and Play-policy-sensitive disposition. Keep its currency strictly non-purchasable/non-redeemable and do not assume Android eligibility without a separate policy review.
+- **Supporting repositories, not standalone games:** `Glb-files-for-military-vehicles` (3D asset library), `scrapyard-privacy` and `game-privacy` (privacy-policy sources), `game-dev-toolkit` (shared development/audit tooling).
+- **Archived placeholder:** `123` (archived README-only AI Studio stub; not a game release target).
+
+Duelz's play-money-only claim and current lack of real-money deposits/cashout are recorded in its README and release audit. Google Play's current [Real-Money Gambling, Games, and Contests policy](https://support.google.com/googleplay/android-developer/answer/9877032) distinguishes licensed real-money gambling from other content; the product still needs accurate simulated-gambling content rating and a separate submission review if Android distribution is ever considered.
