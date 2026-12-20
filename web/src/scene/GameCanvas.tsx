@@ -6,10 +6,12 @@ import { YardWorld } from './YardWorld';
 import { ScrapObjects } from './ScrapObjects';
 import { PlayerRig } from './PlayerRig';
 import { ParticleEffects } from './ParticleEffects';
+import { WeatherLayer } from './WeatherLayer';
 import { Atmosphere } from './Atmosphere';
 import { PostFX } from './PostFX';
 import { SHIFT_DURATION_SECONDS } from '../sim/simulatorSystems';
 import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
+import { weatherDef } from '../sim/weather';
 import { SKY_PALETTES } from './surfaces';
 import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
 import { viewDistanceParams } from '../sim/settingsModel';
@@ -64,8 +66,28 @@ function ShiftAtmosphere() {
   const remaining = useGameStore((s) => s.shiftTimeRemainingSec);
   const ratio = Math.max(0, Math.min(1, remaining / SHIFT_DURATION_SECONDS));
   const tier = useGfxTier();
-  const preset = useMemo(() => getSkyPreset(), []);
+  const weather = useGameStore((s) => s.weather);
+  const weatherKind = weather?.kind ?? 'clear';
+  // Rain/overcast days swap to the flat cloud-deck sky; the day arc below still
+  // runs on clear days so the shift reads as morning -> afternoon -> dusk.
+  const preset = useMemo(
+    () => (weatherDef(weather).overcast ? 'overcast' : getSkyPreset()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [weatherKind]
+  );
   const sun = useMemo(() => getSunDirection(preset), [preset]);
+  // Sun arc: higher and a little further east at the opening bell, settling to
+  // the preset's late-afternoon angle by mid-shift. Overcast stays flat.
+  const sunArc = useMemo<[number, number, number]>(() => {
+    if (preset === 'overcast') return sun;
+    const morning = Math.max(0, Math.min(1, ratio));
+    const lift = morning * 0.5;
+    const swing = morning * 0.35;
+    const x = sun[0] * Math.cos(swing) - sun[2] * Math.sin(swing);
+    const z = sun[0] * Math.sin(swing) + sun[2] * Math.cos(swing);
+    const len = Math.hypot(x, sun[1] + lift, z) || 1;
+    return [x / len, (sun[1] + lift) / len, z / len];
+  }, [preset, ratio, sun]);
   const overcast = preset === 'overcast';
   // Dusk used to snap on at ratio < 0.25 (sun colour, intensity and fill all
   // jumping in one frame). It now eases in over the last ~35% of the shift:
@@ -119,7 +141,7 @@ function ShiftAtmosphere() {
     if (l.target.position.x !== tx || l.target.position.z !== tz) {
       l.target.position.set(tx, 0, tz);
       l.target.updateMatrixWorld();
-      l.position.set(sun[0] * dist + tx, sun[1] * dist, sun[2] * dist + tz);
+      l.position.set(sunArc[0] * dist + tx, sunArc[1] * dist, sunArc[2] * dist + tz);
     }
   });
 
@@ -132,7 +154,7 @@ function ShiftAtmosphere() {
       <directionalLight
         key={`sun-${tier}`}
         ref={lightRef}
-        position={[sun[0] * dist, sun[1] * dist - 1, sun[2] * dist - 1]}
+        position={[sunArc[0] * dist, sunArc[1] * dist - 1, sunArc[2] * dist - 1]}
         intensity={sunIntensity}
         color={sunColor}
         castShadow={shadowsOn}
@@ -364,6 +386,7 @@ export function GameCanvas({
       <YardWorld />
       <ScrapObjects />
       <ParticleEffects />
+      <WeatherLayer />
       <PlayerRig dropPointRef={dropPointRef} />
       <DropPreviewMarker dropPointRef={dropPointRef} />
       {tier !== 'low' && <PostFX tier={tier} />}

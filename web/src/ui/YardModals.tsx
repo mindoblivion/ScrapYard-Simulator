@@ -8,6 +8,7 @@ import {
   LogOut,
   Settings,
   Trophy,
+  Building2,
   Home,
   ListChecks,
   FileCheck2,
@@ -34,6 +35,8 @@ import {
   getHotMarketGrades,
   getUpgradeCost,
 } from '../sim/simulatorSystems';
+import { SPECIALIZATIONS } from '../sim/specializations';
+import { YardOfficeSheet } from './YardOfficeSheet';
 import { useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
 import { fmtKg } from './units';
@@ -66,6 +69,9 @@ export function YardModals() {
   const marketForecast = useGameStore((s) => s.marketForecast);
   const contracts = useGameStore((s) => s.contracts);
   const upgrades = useGameStore((s) => s.upgrades);
+  const specialization = useGameStore((s) => s.specialization);
+  const chooseSpecialization = useGameStore((s) => s.chooseSpecialization);
+  const setYardOfficeOpen = useGameStore((s) => s.setYardOfficeOpen);
   const saveSlot = useGameStore((s) => s.saveSlot);
 
   const persistNow = useGameStore((s) => s.persistNow);
@@ -120,6 +126,7 @@ export function YardModals() {
     : { opacity: 0, y: 16, scale: 0.99 };
 
   return (
+    <>
     <AnimatePresence>
       {endOfDayModalOpen && endOfDaySummary && (
         <PresenceLayer
@@ -183,6 +190,22 @@ export function YardModals() {
                 <span>{t('eod.upkeepCharged')}</span>
                 <strong className="trend-down tabular">-${endOfDaySummary.upkeepCharged.toFixed(2)}</strong>
               </div>
+              {(endOfDaySummary.crewWage ?? 0) > 0 && (
+                <div className="eod-row">
+                  <span>{t('eod.crewWage')}</span>
+                  <strong className="trend-down tabular">
+                    -${(endOfDaySummary.crewWage ?? 0).toFixed(2)}
+                  </strong>
+                </div>
+              )}
+              {(endOfDaySummary.loanPayment ?? 0) > 0 && (
+                <div className="eod-row">
+                  <span>{t('eod.loanPayment')}</span>
+                  <strong className="trend-down tabular">
+                    -${(endOfDaySummary.loanPayment ?? 0).toFixed(2)}
+                  </strong>
+                </div>
+              )}
               <div className="eod-row total">
                 <span>{t('eod.netProfit')}</span>
                 <strong className={`tabular ${endOfDaySummary.netProfit >= 0 ? 'trend-up' : 'trend-down'}`}>
@@ -541,6 +564,49 @@ export function YardModals() {
                     </div>
                   );
                 })}
+
+                <div className="contract-card" data-testid="specialisations">
+                  <div className="contract-head">
+                    <div>
+                      <strong>{t('ledger.specTitle')}</strong>
+                      <small>{t('ledger.specSub')}</small>
+                    </div>
+                  </div>
+                  {SPECIALIZATIONS.map((spec) => {
+                    const chosen = specialization === spec.id;
+                    const level = upgrades[spec.requiresUpgrade] ?? 0;
+                    const ready = level >= spec.requiredLevel;
+                    const requires = UPGRADE_SPECS.find((u) => u.id === spec.requiresUpgrade);
+                    return (
+                      <div key={spec.id} className="upgrade-card" style={{ marginTop: 6 }}>
+                        <div className="upgrade-info">
+                          <strong>
+                            {txAuto(spec.name)}
+                            {chosen && <span className="upgrade-lv"> · {t('ledger.specChosen')}</span>}
+                          </strong>
+                          <small>{txAuto(spec.blurb)}</small>
+                          {!chosen && !ready && (
+                            <small style={{ color: '#cbd5e1' }}>
+                              {t('ledger.specNeeds', {
+                                name: requires?.name ?? spec.requiresUpgrade,
+                                level: spec.requiredLevel,
+                              })}
+                            </small>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className={`menu-btn ${chosen ? '' : 'primary'}`}
+                          style={{ minWidth: 108, padding: '0 12px', fontSize: 12 }}
+                          disabled={Boolean(specialization) || !ready || cash < spec.cost}
+                          onClick={() => chooseSpecialization(spec.id)}
+                        >
+                          <span>{chosen ? t('ledger.specChosen') : `$${spec.cost}`}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -718,6 +784,18 @@ export function YardModals() {
               </button>
               <button
                 type="button"
+                className="menu-btn"
+                data-testid="pause-office"
+                onClick={() => {
+                  setPauseMenuOpen(false);
+                  setYardOfficeOpen(true);
+                }}
+              >
+                <Building2 size={18} />
+                <span>{t('pause.office')}</span>
+              </button>
+              <button
+                type="button"
                 className="menu-btn pass-menu-btn"
                 data-testid="pause-pass"
                 onClick={() => setPassStoreOpen(true, 'pause')}
@@ -815,5 +893,7 @@ export function YardModals() {
         </PresenceLayer>
       )}
     </AnimatePresence>
+    <YardOfficeSheet />
+    </>
   );
 }

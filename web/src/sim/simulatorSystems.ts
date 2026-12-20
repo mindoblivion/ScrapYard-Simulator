@@ -150,6 +150,10 @@ export interface EndOfDaySummary {
   /** Optional for compatibility with previously saved end-of-day reports. */
   capitalInvestments?: number;
   upkeepCharged: number;
+  /** Hired yard hand wage charged at the bell (optional for older reports). */
+  crewWage?: number;
+  /** Yard loan payment taken at the bell (optional for older reports). */
+  loanPayment?: number;
   netProfit: number;
   kgSold: number;
   contractsCompleted: number;
@@ -505,7 +509,9 @@ export function applySaleToContracts(
   contracts: MillContract[],
   soldItems: ScrapItemState[],
   marketMultipliers: Record<MetalGradeId, number>,
-  marketingLevel: number
+  marketingLevel: number,
+  /** Extra contract bonus in percent from yard expansions (0 when none). */
+  extraBonusPct = 0
 ): {
   updatedContracts: MillContract[];
   bonusCash: number;
@@ -533,7 +539,7 @@ export function applySaleToContracts(
       (kgByGrade[item.grade] ?? 0) + item.weightKg * contractWeightFactor;
   }
 
-  const marketingMult = 1 + marketingLevel * 0.1;
+  const marketingMult = 1 + marketingLevel * 0.1 + Math.max(0, extraBonusPct) / 100;
 
   const updatedContracts = contracts.map((c) => {
     if (c.completed) return c;

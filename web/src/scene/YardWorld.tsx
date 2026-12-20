@@ -34,6 +34,7 @@ import { VehicleCrusherStation } from './VehicleCrusherStation';
 import { IndustrialForklift } from './IndustrialForklift';
 import { FoundryStation } from './FoundryStation';
 import { YardProps } from './YardProps';
+import { YardExpansionProps } from './YardExpansionProps';
 import { KenneyProps } from './KenneyProps';
 import { Cc0Props } from './Cc0Props';
 import { BlenderProps } from './BlenderProps';
@@ -681,6 +682,7 @@ export function YardWorld() {
       {/* Scattered static scrap clutter, stencil decals, instanced props & beacon */}
       <StaticBatch name="batch_props" rebuildKey={batchKey}>
         <YardProps />
+        <YardExpansionProps />
       </StaticBatch>
       {/* Kenney CC0 neighbourhood dressing, all outside the fence */}
       <KenneyProps />

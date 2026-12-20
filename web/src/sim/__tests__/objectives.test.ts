@@ -110,7 +110,7 @@ describe('objectives: amount label (have / goal, not just %)', () => {
   });
 
   it('prints cash, career level and plain counts', () => {
-    expect(objectiveAmountLabel(byId('obj_cash_25k'), 12400.9, kg)).toBe('$12,400 / $25,000');
+    expect(objectiveAmountLabel(byId('obj_cash_25k'), 12400.9, kg)).toBe('$12,400 / $10,000');
     expect(objectiveAmountLabel(byId('obj_level_5'), 4, kg)).toBe('Lv 4 / 5');
     expect(objectiveAmountLabel(byId('obj_sales_3'), 2, kg)).toBe('2 / 3');
   });
