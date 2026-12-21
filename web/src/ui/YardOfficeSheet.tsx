@@ -1,12 +1,34 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Building2, HandCoins, HardHat, Landmark, PackageOpen, Wrench, X } from 'lucide-react';
+import {
+  Building2,
+  HandCoins,
+  HardHat,
+  Landmark,
+  PackageOpen,
+  Sparkles,
+  Target,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { PresenceLayer } from './PresenceLayer';
 import { useGameStore } from '../sim/store';
 import { YARD_EXPANSIONS, expansionTotals, nextExpansion } from '../sim/yardExpansion';
 import { CREW_DAILY_WAGE, CREW_HIRE_FEE } from '../sim/yardCrew';
 import { LOAN_MAX, LOAN_MIN, maintenanceContractCost } from '../sim/yardOffice';
 import { weatherDef } from '../sim/weather';
+import { localDateKey } from '../sim/yardRank';
+import {
+  canPrestige,
+  legacySalePct,
+  legacyStartCash,
+  prestigeStarsRequired,
+} from '../sim/prestige';
+import {
+  challengeIsOpen,
+  challengeProgress,
+  type ChallengeMetric,
+} from '../sim/dailyChallenge';
 import { txAuto, useT } from '../i18n/strings';
 
 /**
@@ -35,6 +57,12 @@ export function YardOfficeSheet() {
   const repayLoan = useGameStore((s) => s.repayLoan);
   const buyBulkLot = useGameStore((s) => s.buyBulkLot);
   const buyMaintenance = useGameStore((s) => s.buyMaintenanceContract);
+  const challenge = useGameStore((s) => s.dailyChallenge);
+  const challengeMeta = useGameStore((s) => s.dailyChallengeMeta);
+  const dailyStats = useGameStore((s) => s.dailyStats);
+  const prestige = useGameStore((s) => s.prestige);
+  const prestigeReset = useGameStore((s) => s.prestigeReset);
+  const [confirmPrestige, setConfirmPrestige] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
   const expansions = useMemo(() => expansionTotals(yardRank.totalStars), [yardRank.totalStars]);
@@ -46,6 +74,28 @@ export function YardOfficeSheet() {
     foundry.conditionPct,
   ]);
   const weatherInfo = weatherDef(weather);
+  const today = localDateKey(new Date());
+  const challengeOpen = challengeIsOpen(challenge, challengeMeta, today);
+  const progress = challenge
+    ? challengeProgress(challenge, {
+        grossSales: dailyStats.grossSales,
+        kgSold: dailyStats.kgSold,
+        itemsSold: dailyStats.itemsSoldCount,
+      })
+    : 0;
+  const goalKey = (m: ChallengeMetric) =>
+    m === 'gross' ? 'office.challengeGross' : m === 'kg' ? 'office.challengeKg' : 'office.challengeItems';
+  const boostKey = (b: string) =>
+    b === 'copper'
+      ? 'office.boostCopper'
+      : b === 'aluminum'
+        ? 'office.boostAluminum'
+        : b === 'ferrous'
+          ? 'office.boostFerrous'
+          : 'office.boostNone';
+  const legacyPct = Math.round(legacySalePct(prestige.level) * 100);
+  const starsNeeded = prestigeStarsRequired(prestige.level);
+  const readyToPrestige = canPrestige(prestige, yardRank.totalStars);
 
   const motionInitial = prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.985 };
   const motionAnimate = prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 };
@@ -261,6 +311,110 @@ export function YardOfficeSheet() {
                 >
                   <span>{lot ? t('office.buyLot', { price: lot.price }) : '—'}</span>
                 </button>
+              </div>
+
+              {/* Today's challenge */}
+              <div className="upgrade-card" data-testid="office-challenge">
+                <div className="upgrade-info">
+                  <strong>
+                    <Target size={15} /> {t('office.challenge')}
+                  </strong>
+                  {challenge ? (
+                    <>
+                      <small>
+                        <b>{txAuto(challenge.title)}</b> · {txAuto(challenge.blurb)}
+                      </small>
+                      <small className="tabular">
+                        {t(goalKey(challenge.metric), { target: challenge.target })} ·{' '}
+                        {t('office.challengeProgress', { pct: Math.round(progress * 100) })}
+                      </small>
+                      <div className="progress-track" style={{ marginTop: 6 }}>
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${Math.round(progress * 100)}%` }}
+                        />
+                      </div>
+                      <small style={{ color: '#cbd5e1' }}>
+                        {t(boostKey(challenge.boost), { pct: challenge.boostPct })} ·{' '}
+                        {t('office.challengeReward', {
+                          cash: challenge.rewardCash,
+                          xp: challenge.rewardXp,
+                        })}
+                      </small>
+                      <small style={{ color: '#cbd5e1' }}>
+                        {challengeOpen
+                          ? t('office.challengeOpen')
+                          : t('office.challengeDone', { streak: challengeMeta.streak })}
+                        {' · '}
+                        {t('office.challengeStreak', {
+                          streak: challengeMeta.streak,
+                          best: challengeMeta.best,
+                        })}
+                      </small>
+                    </>
+                  ) : (
+                    <small>{t('office.challengeOpen')}</small>
+                  )}
+                </div>
+              </div>
+
+              {/* Legacy (prestige) */}
+              <div className="upgrade-card" data-testid="office-prestige">
+                <div className="upgrade-info">
+                  <strong>
+                    <Sparkles size={15} /> {t('office.legacy')}
+                  </strong>
+                  <small>
+                    {prestige.level > 0
+                      ? t('office.legacyBody', { level: prestige.level, pct: legacyPct })
+                      : t('office.legacyIntro')}
+                  </small>
+                  <small style={{ color: readyToPrestige ? '#86efac' : '#cbd5e1' }}>
+                    {readyToPrestige
+                      ? t('office.legacyReady', {
+                          pct: Math.round(legacySalePct(prestige.level + 1) * 100),
+                          cash: legacyStartCash(prestige.level + 1),
+                        })
+                      : t('office.legacyNeed', { need: starsNeeded, stars: yardRank.totalStars })}
+                  </small>
+                </div>
+                {confirmPrestige ? (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      className="menu-btn danger"
+                      style={{ minWidth: 96, padding: '0 10px', fontSize: 12 }}
+                      data-testid="office-prestige-yes"
+                      onClick={async () => {
+                        setConfirmPrestige(false);
+                        const ok = await prestigeReset();
+                        if (ok) setOpen(false);
+                      }}
+                    >
+                      <span>{t('office.legacyConfirm')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="menu-btn"
+                      style={{ minWidth: 80, padding: '0 10px', fontSize: 12 }}
+                      data-testid="office-prestige-cancel"
+                      onClick={() => setConfirmPrestige(false)}
+                    >
+                      <span>{t('office.legacyKeep')}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className={`menu-btn ${readyToPrestige ? 'primary' : ''}`}
+                    style={{ minWidth: 120, padding: '0 12px', fontSize: 12, opacity: readyToPrestige ? 1 : 0.6 }}
+                    disabled={!readyToPrestige}
+                    onClick={() => setConfirmPrestige(true)}
+                    data-testid="office-prestige-retire"
+                  >
+                    <span>{t('office.legacyRetire')}</span>
+                  </button>
+                )}
               </div>
 
               <small className="modal-sub" style={{ margin: '4px 0 0' }}>

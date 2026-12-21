@@ -1,0 +1,282 @@
+/**
+ * The daily challenge: one shift goal per calendar day, with a market twist.
+ *
+ * The roll is seeded by the local calendar date (YYYY-MM-DD), so the same day
+ * always offers the same challenge and a save cannot reroll it by reloading.
+ * Each challenge asks for one metric (gross sales, kilograms sold or pieces
+ * sold) and boosts one metal family for the day, so the shift plays a little
+ * differently: chase copper when copper pays a premium, move tonnage when the
+ * board is heavy.
+ *
+ * Progress is read from the current shift's ledger (the challenge is a shift
+ * goal that stays on offer for the whole calendar day). The bell pays it once
+ * per day, and consecutive completed days build a streak.
+ *
+ * Pure (no store, no scene) so the roll, the boost and the payout are tested.
+ */
+import type { MetalGradeId } from './materials';
+import { shiftQuotaTargets } from './yardRank';
+
+export type ChallengeMetric = 'gross' | 'kg' | 'items';
+export type ChallengeBoost = 'copper' | 'aluminum' | 'ferrous' | 'none';
+
+export interface DailyChallengeDef {
+  /** Local calendar date it was rolled for, YYYY-MM-DD. */
+  date: string;
+  title: string;
+  blurb: string;
+  metric: ChallengeMetric;
+  target: number;
+  boost: ChallengeBoost;
+  /** Percent added to the boosted grades' sale value today. */
+  boostPct: number;
+  rewardCash: number;
+  rewardXp: number;
+}
+
+export interface DailyChallengeMeta {
+  /** Date whose challenge was already paid (one payout per day). */
+  completedDate: string | null;
+  /** Consecutive calendar days completed. */
+  streak: number;
+  best: number;
+  totalCompleted: number;
+}
+
+const COPPER_GRADES: MetalGradeId[] = [
+  'copper_pipe',
+  'bare_bright_copper',
+  'copper_radiator',
+  'copper_ingot',
+];
+const ALUMINUM_GRADES: MetalGradeId[] = [
+  'aluminum_can',
+  'aluminum_sheet',
+  'aluminum_bale',
+  'aluminum_ingot',
+];
+const FERROUS_GRADES: MetalGradeId[] = [
+  'ferrous_steel',
+  'stainless_steel',
+  'crushed_vehicle_shell',
+  'shred_residue',
+];
+
+export function boostedGrades(boost: ChallengeBoost): MetalGradeId[] {
+  if (boost === 'copper') return COPPER_GRADES;
+  if (boost === 'aluminum') return ALUMINUM_GRADES;
+  if (boost === 'ferrous') return FERROUS_GRADES;
+  return [];
+}
+
+/** Sale bonus for one grade, as a fraction (0.25 = +25%). 0 when not boosted. */
+export function challengeBoostPctFor(def: DailyChallengeDef | null | undefined, grade: MetalGradeId): number {
+  if (!def || def.boost === 'none' || def.boostPct <= 0) return 0;
+  return boostedGrades(def.boost).includes(grade) ? def.boostPct / 100 : 0;
+}
+
+/** FNV-1a over the date key: stable across devices and reloads. */
+export function hashDateKey(key: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function round10(n: number): number {
+  return Math.max(10, Math.round(n / 10) * 10);
+}
+
+/**
+ * Today's challenge. `dayNumber` scales the goal and the reward so a day-30
+ * yard is not asked for a day-1 target.
+ */
+export function dailyChallengeFor(dateKey: string, dayNumber: number): DailyChallengeDef {
+  const day = Math.max(1, Math.floor(Number.isFinite(dayNumber) ? dayNumber : 1));
+  const h = hashDateKey(dateKey);
+  const pick = h % 5;
+  const [, twoStar] = shiftQuotaTargets(day);
+  const grossTarget = round10(twoStar * 0.85);
+  const kgTarget = round10(120 + day * 12);
+  const itemTarget = Math.max(6, 8 + Math.floor(day / 2));
+  const baseCash = Math.round(120 + day * 18);
+  const baseXp = 60 + day * 4;
+
+  if (pick === 0) {
+    return {
+      date: dateKey,
+      title: 'Copper rally',
+      blurb: 'Copper bids are up today. Cash in on the red metal.',
+      metric: 'gross',
+      target: grossTarget,
+      boost: 'copper',
+      boostPct: 25,
+      rewardCash: baseCash,
+      rewardXp: baseXp,
+    };
+  }
+  if (pick === 1) {
+    return {
+      date: dateKey,
+      title: 'Aluminum rush',
+      blurb: 'The mills want cans and sheet. Move aluminum tonnage.',
+      metric: 'kg',
+      target: kgTarget,
+      boost: 'aluminum',
+      boostPct: 25,
+      rewardCash: baseCash,
+      rewardXp: baseXp,
+    };
+  }
+  if (pick === 2) {
+    return {
+      date: dateKey,
+      title: 'Heavy metal day',
+      blurb: 'Ferrous is moving. Clear the heavy piles while bids hold.',
+      metric: 'kg',
+      target: kgTarget,
+      boost: 'ferrous',
+      boostPct: 15,
+      rewardCash: baseCash,
+      rewardXp: baseXp,
+    };
+  }
+  if (pick === 3) {
+    return {
+      date: dateKey,
+      title: 'Clean sweep',
+      blurb: 'The yard boss wants volume: sell plenty of separate pieces.',
+      metric: 'items',
+      target: itemTarget,
+      boost: 'none',
+      boostPct: 0,
+      rewardCash: Math.round(baseCash * 1.15),
+      rewardXp: baseXp,
+    };
+  }
+  return {
+    date: dateKey,
+    title: 'Big ticket',
+    blurb: 'One good day at the scale. No premium, just a strong target.',
+    metric: 'gross',
+    target: grossTarget,
+    boost: 'none',
+    boostPct: 0,
+    rewardCash: Math.round(baseCash * 1.15),
+    rewardXp: baseXp,
+  };
+}
+
+/** Roll a new challenge when the stored one is for another day. */
+export function ensureDailyChallenge(
+  current: DailyChallengeDef | null,
+  dateKey: string,
+  dayNumber: number
+): DailyChallengeDef {
+  if (current && current.date === dateKey) return current;
+  return dailyChallengeFor(dateKey, dayNumber);
+}
+
+export function createInitialChallengeMeta(): DailyChallengeMeta {
+  return { completedDate: null, streak: 0, best: 0, totalCompleted: 0 };
+}
+
+export function normalizeChallengeMeta(raw: unknown): DailyChallengeMeta {
+  if (!raw || typeof raw !== 'object') return createInitialChallengeMeta();
+  const r = raw as Partial<DailyChallengeMeta>;
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const date = typeof r.completedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.completedDate)
+    ? r.completedDate
+    : null;
+  const streak = n(r.streak);
+  return { completedDate: date, streak, best: Math.max(n(r.best), streak), totalCompleted: n(r.totalCompleted) };
+}
+
+/** Normalise a saved challenge; an invalid/absent one is re-rolled for the day. */
+export function normalizeDailyChallenge(raw: unknown, dateKey: string, dayNumber: number): DailyChallengeDef {
+  if (!raw || typeof raw !== 'object') return dailyChallengeFor(dateKey, dayNumber);
+  const r = raw as Partial<DailyChallengeDef>;
+  const valid =
+    typeof r.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+    typeof r.title === 'string' &&
+    (r.metric === 'gross' || r.metric === 'kg' || r.metric === 'items') &&
+    typeof r.target === 'number' &&
+    Number.isFinite(r.target) &&
+    r.target > 0 &&
+    (r.boost === 'copper' || r.boost === 'aluminum' || r.boost === 'ferrous' || r.boost === 'none') &&
+    typeof r.boostPct === 'number' &&
+    Number.isFinite(r.boostPct) &&
+    typeof r.rewardCash === 'number' &&
+    Number.isFinite(r.rewardCash) &&
+    typeof r.rewardXp === 'number' &&
+    Number.isFinite(r.rewardXp);
+  if (!valid) return dailyChallengeFor(dateKey, dayNumber);
+  const def = r as DailyChallengeDef;
+  return def.date === dateKey ? def : dailyChallengeFor(dateKey, dayNumber);
+}
+
+export interface ChallengeStats {
+  grossSales: number;
+  kgSold: number;
+  itemsSold: number;
+}
+
+/** What the shift has counted toward the goal so far. */
+export function challengeProgress(def: DailyChallengeDef, stats: ChallengeStats): number {
+  const raw =
+    def.metric === 'gross' ? stats.grossSales : def.metric === 'kg' ? stats.kgSold : stats.itemsSold;
+  const v = Number.isFinite(raw) ? Math.max(0, raw) : 0;
+  return def.target > 0 ? Math.min(1, v / def.target) : 0;
+}
+
+export function isChallengeComplete(def: DailyChallengeDef, stats: ChallengeStats): boolean {
+  return challengeProgress(def, stats) >= 1;
+}
+
+/** The challenge is on offer today and has not paid yet. */
+export function challengeIsOpen(
+  def: DailyChallengeDef | null | undefined,
+  meta: DailyChallengeMeta,
+  dateKey: string
+): boolean {
+  return Boolean(def && def.date === dateKey && meta.completedDate !== dateKey);
+}
+
+function daysBetween(a: string, b: string): number {
+  const [ay, am, ad] = a.split('-').map(Number);
+  const [by, bm, bd] = b.split('-').map(Number);
+  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
+}
+
+/**
+ * Pay today's challenge if its goal is met and it has not paid yet. Returns
+ * null when there is nothing to pay (not met, or already paid today).
+ */
+export function claimDailyChallenge(
+  def: DailyChallengeDef | null | undefined,
+  meta: DailyChallengeMeta,
+  stats: ChallengeStats,
+  dateKey: string
+): { meta: DailyChallengeMeta; cash: number; xp: number; streak: number } | null {
+  if (!challengeIsOpen(def, meta, dateKey)) return null;
+  if (!isChallengeComplete(def!, stats)) return null;
+  const gap = meta.completedDate ? daysBetween(meta.completedDate, dateKey) : null;
+  const streak = gap === 1 ? meta.streak + 1 : 1;
+  // A run of consecutive days pays a little extra, capped so it never dwarfs
+  // the goal; the first day is just the goal's reward.
+  const streakBonus = streak >= 2 ? 25 * Math.min(streak, 7) : 0;
+  return {
+    meta: {
+      completedDate: dateKey,
+      streak,
+      best: Math.max(meta.best, streak),
+      totalCompleted: meta.totalCompleted + 1,
+    },
+    cash: def!.rewardCash + streakBonus,
+    xp: def!.rewardXp,
+    streak,
+  };
+}

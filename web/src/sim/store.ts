@@ -234,6 +234,7 @@ import {
   claimDailyBonus as claimDailyBonusPure,
   createInitialDailyStreak,
   createInitialYardRank,
+  localDateKey,
   normalizeDailyStreak,
   normalizeYardRank,
   shiftQuotaTargets,
@@ -243,6 +244,28 @@ import {
   type DailyStreakState,
   type YardRankState,
 } from './yardRank';
+import {
+  applyPrestige,
+  canPrestige,
+  createInitialPrestige,
+  legacySalePct,
+  legacyStartCash,
+  normalizePrestige,
+  prestigeStarsRequired,
+  type PrestigeState,
+} from './prestige';
+import {
+  challengeBoostPctFor,
+  challengeIsOpen,
+  claimDailyChallenge,
+  createInitialChallengeMeta,
+  ensureDailyChallenge,
+  normalizeChallengeMeta,
+  normalizeDailyChallenge,
+  type ChallengeStats,
+  type DailyChallengeDef,
+  type DailyChallengeMeta,
+} from './dailyChallenge';
 
 
 export type InteractTarget =
@@ -573,6 +596,18 @@ export interface GameState {
   buyMaintenanceContract: () => boolean;
   chooseSpecialization: (id: SpecializationId) => boolean;
 
+  /* ---- Legacy (prestige) and the daily challenge ---- */
+  /** Permanent legacy levels earned by retiring built-up yards. */
+  prestige: PrestigeState;
+  /** Today's challenge, rolled per local calendar date. */
+  dailyChallenge: DailyChallengeDef | null;
+  /** Challenge payouts + streak (one payout per calendar day). */
+  dailyChallengeMeta: DailyChallengeMeta;
+  /** Retire this yard for a legacy level (needs the rank's stars). */
+  prestigeReset: () => Promise<boolean>;
+  /** Roll today's challenge if the stored one is for another day. */
+  refreshDailyChallenge: (now?: Date) => void;
+
   setTitleScreenOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setAchievementsOpen: (open: boolean) => void;
@@ -810,6 +845,9 @@ export function buildSaveData(s: GameState): SaveDataV11 {
     bulkLot: s.bulkLot,
     weather: s.weather,
     specialization: s.specialization,
+    prestige: s.prestige,
+    dailyChallenge: s.dailyChallenge,
+    dailyChallengeMeta: s.dailyChallengeMeta,
   };
 }
 
@@ -925,6 +963,9 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
       typeof raw.specialization === 'string' && specializationDef(raw.specialization)
         ? (raw.specialization as SpecializationId)
         : null,
+    prestige: normalizePrestige(raw.prestige),
+    dailyChallenge: normalizeDailyChallenge(raw.dailyChallenge, localDateKey(new Date()), dayNumber),
+    dailyChallengeMeta: normalizeChallengeMeta(raw.dailyChallengeMeta),
   };
 }
 
@@ -1282,6 +1323,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   weather: weatherForDay(1),
   specialization: null,
   yardOfficeOpen: false,
+  prestige: createInitialPrestige(),
+  dailyChallenge: ensureDailyChallenge(null, localDateKey(new Date()), 1),
+  dailyChallengeMeta: createInitialChallengeMeta(),
 
   setTitleScreenOpen: (open) => set({ titleScreenOpen: open }),
   setSettingsOpen: (open) => set(open ? { settingsOpen: true } : { settingsOpen: false }),
@@ -1343,6 +1387,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   syncProgression: () => {
     const s = get();
     if (!s.initialized || s.titleScreenOpen) return;
+    // A session that runs past midnight rolls the new day's challenge.
+    if (s.dailyChallenge?.date !== localDateKey(new Date())) get().refreshDailyChallenge();
     const metrics: ProgressMetrics = computeMetrics(
       s as unknown as Parameters<typeof computeMetrics>[0]
     );
@@ -1632,6 +1678,19 @@ export const useGameStore = create<GameState>((set, get) => ({
         : loanCharged >= (s.loan?.owed ?? 0)
           ? null
           : { ...s.loan!, owed: Math.round((s.loan!.owed - loanCharged) * 100) / 100 };
+    // Today's challenge pays at the bell like the quota, once per calendar day.
+    const challengeStats: ChallengeStats = {
+      grossSales: s.dailyStats.grossSales,
+      kgSold: s.dailyStats.kgSold,
+      itemsSold: s.dailyStats.itemsSoldCount,
+    };
+    const challengeClaim = claimDailyChallenge(
+      s.dailyChallenge,
+      s.dailyChallengeMeta,
+      challengeStats,
+      localDateKey(new Date())
+    );
+    const challengeCash = challengeClaim?.cash ?? 0;
     const forecast =
       s.marketForecast.length > 0
         ? s.marketForecast
@@ -1647,7 +1706,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const netProfit =
       Math.round(
         (s.dailyStats.grossSales +
-          starBonus.cash -
+          starBonus.cash +
+          challengeCash -
           s.dailyStats.scrapPurchases -
           s.dailyStats.vehiclePurchases -
           s.dailyStats.operatingExpenses -
@@ -1667,13 +1727,15 @@ export const useGameStore = create<GameState>((set, get) => ({
       cash: Math.max(
         0,
         Math.round(
-          (s.cash - upkeepCharged - crewWageCharged - loanCharged + starBonus.cash + rankCash) * 100
+          (s.cash - upkeepCharged - crewWageCharged - loanCharged + starBonus.cash + rankCash + challengeCash) *
+            100
         ) / 100
       ),
-      xp: s.xp + starBonus.xp,
+      xp: s.xp + starBonus.xp + (challengeClaim?.xp ?? 0),
       reputation: s.reputation + rankRep,
       yardRank: rankStep.state,
       loan: nextLoan,
+      dailyChallengeMeta: challengeClaim?.meta ?? s.dailyChallengeMeta,
       endOfDaySummary: {
         dayCompleted: s.dayNumber,
         grossSales: s.dailyStats.grossSales,
@@ -1702,6 +1764,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         profitableStreak: rankStep.state.profitableStreak,
         bestShiftProfit: rankStep.state.bestShiftProfit,
         isNewBestProfit: rankStep.isNewBestProfit,
+        challengeTitle: challengeClaim ? (s.dailyChallenge?.title ?? null) : null,
+        challengeCash,
+        challengeStreak: challengeClaim?.streak ?? 0,
         forecast,
       },
       endOfDayModalOpen: true,
@@ -1712,11 +1777,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     get().markGuideFlag('shift_ended');
     for (const r of rankStep.newRanks)
       get().showToast(`YARD RANK UP: ${r.title} · +$${r.rewardCash} +${r.rewardRep} rep`, 'reward');
+    if (challengeClaim && s.dailyChallenge)
+      get().showToast(
+        `DAILY CHALLENGE: ${s.dailyChallenge.title} · +$${challengeClaim.cash} · ${challengeClaim.streak}-day streak`,
+        'reward'
+      );
     scheduleAutosave(get);
   },
 
   claimDailyBonus: (now) => {
     const s = get();
+    get().refreshDailyChallenge(now);
     const r = claimDailyBonusPure(s.dailyStreak, now ?? new Date());
     if (!r) return false;
     set({
@@ -1759,6 +1830,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       0
     );
     const nextForecast = generateMarketForecast(weatherMultipliers, nextDay);
+    const nextChallenge = ensureDailyChallenge(
+      s.dailyChallenge,
+      localDateKey(new Date()),
+      nextDay
+    );
 
     audioEngine.playGateBell();
     set({
@@ -1768,6 +1844,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       marketForecast: nextForecast,
       weather: nextWeather,
       bulkLot: bulkLotForDay(nextDay, s.reputation),
+      dailyChallenge: nextChallenge,
       dailyStats: createEmptyDailyStats(),
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
       endOfDayModalOpen: false,
@@ -1994,6 +2071,49 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
     s.showToast(`SPECIALISED: ${def.name} · ${def.blurb}`);
     scheduleAutosave(get);
+    return true;
+  },
+
+  refreshDailyChallenge: (now) => {
+    const s = get();
+    const next = ensureDailyChallenge(s.dailyChallenge, localDateKey(now ?? new Date()), s.dayNumber);
+    if (next !== s.dailyChallenge) set({ dailyChallenge: next });
+  },
+
+  prestigeReset: async () => {
+    const s = get();
+    if (!canPrestige(s.prestige, s.yardRank.totalStars)) {
+      s.showToast(
+        `Retire the yard at ${prestigeStarsRequired(s.prestige.level)}★ — this run has ${s.yardRank.totalStars}★`
+      );
+      return false;
+    }
+    const nextPrestige = applyPrestige(s.prestige, s.yardRank.totalStars, s.dayNumber);
+    // Kept across the retirement: the specialisation (the save's identity),
+    // lifetime counters, achievements and the day's existing claims.
+    const kept = {
+      prestige: nextPrestige,
+      specialization: s.specialization,
+      lifetimeStats: s.lifetimeStats,
+      dailyStreak: s.dailyStreak,
+      dailyChallenge: s.dailyChallenge,
+      dailyChallengeMeta: s.dailyChallengeMeta,
+    };
+    // Reset the run without erasing the slot: the legacy lives in this save.
+    const ok = await get().resetNewGame({ eraseStored: false });
+    if (!ok) return false;
+    set({
+      ...kept,
+      progression: { ...get().progression, achievements: s.progression.achievements },
+      cash: legacyStartCash(nextPrestige.level),
+    });
+    const persisted = await get().persistNow();
+    get().showToast(
+      persisted
+        ? `LEGACY LEVEL ${nextPrestige.level} · every sale +${Math.round(legacySalePct(nextPrestige.level) * 100)}% · new yard open`
+        : 'Legacy level earned, but the new yard could not be saved',
+      'reward'
+    );
     return true;
   },
 
@@ -2226,6 +2346,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       weather: weatherForDay(1),
       specialization: null,
       yardOfficeOpen: false,
+      dailyChallenge: ensureDailyChallenge(null, localDateKey(new Date()), 1),
+      dailyChallengeMeta: createInitialChallengeMeta(),
       settings: { ...normalizeSettings(get().settings), doubleSpeed: false },
     });
     const wasInit = get().initialized;
@@ -2604,7 +2726,37 @@ export const useGameStore = create<GameState>((set, get) => ({
     const careerBonusPct = getCareerProgress(state.xp).payoutBonusPct;
     const careerBonus = basePayout * careerBonusPct;
     const expansionBonus = basePayout * (yardExpansion.scalePct / 100);
-    const totalPayout = Math.round((basePayout + careerBonus + expansionBonus) * 100) / 100;
+    // Legacy levels (prestige) add a permanent cut to every scale payout.
+    const legacyBonus = basePayout * legacySalePct(state.prestige.level);
+    // Today's challenge pays a premium on its boosted grades until it is claimed.
+    const challengeActive = challengeIsOpen(
+      state.dailyChallenge,
+      state.dailyChallengeMeta,
+      localDateKey(new Date())
+    );
+    const challengeBonus =
+      challengeActive && state.dailyChallenge
+        ? playerItemsOnScale.reduce((acc, it) => {
+            const pct = challengeBoostPctFor(state.dailyChallenge, it.grade);
+            if (pct <= 0) return acc;
+            return (
+              acc +
+              computeEffectiveItemResaleValue(it.grade, it.weightKg, state.marketMultipliers, {
+                sortedBonus: it.sortedBonus,
+                contaminationRate: it.contaminationRate ?? 0,
+                contaminationType: it.contaminationType ?? 'none',
+                partConditionPct: it.partMeta?.conditionPct ?? it.partConditionPct,
+                compressionQualityPct: it.crushedShellMeta?.compressionQualityPct,
+                wireCondition: it.wireCondition,
+              }) *
+                pct
+            );
+          }, 0)
+        : 0;
+    const totalPayout =
+      Math.round(
+        (basePayout + careerBonus + expansionBonus + legacyBonus + challengeBonus) * 100
+      ) / 100;
     const finalRepGain =
       Math.round(repGain * (1 + marketingLv * 0.25)) + contractEval.bonusRep;
 
@@ -2668,6 +2820,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       get().showToast(
         `Sold ${summary.playerCount} item(s) at HOT DEMAND for +$${totalPayout.toFixed(2)}`,
         'reward'
+      );
+    } else if (legacyBonus + challengeBonus > 0.01) {
+      get().showToast(
+        `Sold ${summary.playerCount} item(s) for +$${totalPayout.toFixed(2)} (incl. +$${(legacyBonus + challengeBonus).toFixed(2)} legacy bonus)`
       );
     } else if (careerBonus > 0.01) {
       get().showToast(

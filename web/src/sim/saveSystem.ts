@@ -404,6 +404,12 @@ export interface SaveDataV11 extends SaveDataV10 {
   weather?: { day: number; kind: string };
   /** Chosen machine specialisation (locks the other two). */
   specialization?: string | null;
+  /** Legacy levels earned by retiring yards (normalized on load). */
+  prestige?: { level: number; legacyStars: number; runs: number; lastPrestigeDay: number | null };
+  /** Today's daily challenge (re-rolled when it is for another date). */
+  dailyChallenge?: unknown;
+  /** Daily challenge payouts + streak. */
+  dailyChallengeMeta?: { completedDate: string | null; streak: number; best: number; totalCompleted: number };
 }
 
 export interface SavePayload {

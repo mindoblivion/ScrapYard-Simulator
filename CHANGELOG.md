@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — legacy and the daily challenge (Dec 21, 2026)
+
+The long game and a reason to come back every day. Save-compatible: both
+systems are optional fields, normalised on load, so existing yards keep
+working and start their first legacy at level 0.
+
+- **Legacy (prestige)** (`web/src/sim/prestige.ts`): retire a yard that has
+  reached 15 shift stars (then +5 per level already earned) to bank a permanent
+  legacy level. Each level adds +6% to every scale payout and $400 to the new
+  yard's starting cash; the run resets (rank, cash, machines, upgrades, day 1)
+  while the chosen machine specialisation, achievements and lifetime counters
+  stay. The Yard Office shows the current bonus and gates the retire button
+  behind a two-step confirm.
+- **Daily challenge** (`web/src/sim/dailyChallenge.ts`): one seeded challenge
+  per local calendar date — copper rally, aluminum rush, heavy metal day, clean
+  sweep or big ticket — asking for gross sales, kilograms or separate pieces,
+  with a +15/+25% premium on the named metal family until it is claimed. The
+  bell pays it once per day (plus a small streak bonus from the second
+  consecutive day), and the Yard Office card shows the live shift progress,
+  the premium and the streak.
+- **Store wiring** (`web/src/sim/store.ts`): the challenge is rolled when a yard
+  opens, at the next shift and if a session crosses midnight; its premium is
+  applied at the scale, its payout settles at the bell and appears in the
+  End-of-Day report. Prestige keeps the save in place and re-persists it.
+- **UI and copy**: Yard Office cards for both systems, an End-of-Day challenge
+  row, and English/Spanish strings for every new label and toast.
+
 ## Unreleased — yard growth, crew, finance and weather (Dec 20, 2026)
 
 The mid-game now has somewhere to spend money, a yard that visibly grows, and a

@@ -220,5 +220,20 @@
  "Need ${0} to tool up {1}": "Necesitas ${0} para equipar {1}",
  "SPECIALISED: {0} · {1}": "ESPECIALIZADO: {0} · {1}",
  "Day {0} shift open! {1} · market prices & mill contracts updated.": "¡Turno del día {0} abierto! {1} · precios y contratos actualizados.",
- "Hold $10,000": "Ten $10,000"
+ "Hold $10,000": "Ten $10,000",
+ "Retire the yard at {0}★ — this run has {1}★": "Retira el depósito con {0}★ — esta partida tiene {1}★",
+ "LEGACY LEVEL {0} · every sale +{1}% · new yard open": "NIVEL DE LEGADO {0} · cada venta +{1}% · nuevo depósito abierto",
+ "Legacy level earned, but the new yard could not be saved": "Nivel de legado obtenido, pero no se pudo guardar el nuevo depósito",
+ "DAILY CHALLENGE: {0} · +${1} · {2}-day streak": "DESAFÍO DIARIO: {0} · +${1} · racha de {2} días",
+ "Sold {0} item(s) for +${1} (incl. +${2} legacy bonus)": "Vendiste {0} pieza(s) por +${1} (incl. +${2} bono de legado)",
+ "Copper rally": "Repunte del cobre",
+ "Copper bids are up today. Cash in on the red metal.": "Las ofertas por cobre suben hoy. Aprovecha el metal rojo.",
+ "Aluminum rush": "Fiebre del aluminio",
+ "The mills want cans and sheet. Move aluminum tonnage.": "Los molinos quieren latas y chapa. Mueve tonelaje de aluminio.",
+ "Heavy metal day": "Día de metal pesado",
+ "Ferrous is moving. Clear the heavy piles while bids hold.": "El férrico se mueve. Despeja los montones pesados mientras aguantan las ofertas.",
+ "Clean sweep": "Barrido completo",
+ "The yard boss wants volume: sell plenty of separate pieces.": "El jefe quiere volumen: vende muchas piezas sueltas.",
+ "Big ticket": "Golpe grande",
+ "One good day at the scale. No premium, just a strong target.": "Un buen día en la báscula. Sin prima, solo un objetivo fuerte."
 }

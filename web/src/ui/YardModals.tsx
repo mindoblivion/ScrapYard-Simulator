@@ -265,6 +265,20 @@ export function YardModals() {
               </div>
             )}
 
+            {(endOfDaySummary.challengeCash ?? 0) > 0 && (
+              <div className="eod-row" data-testid="eod-challenge">
+                <span>
+                  {t('eod.challenge', { title: endOfDaySummary.challengeTitle ?? '' })}
+                  {(endOfDaySummary.challengeStreak ?? 0) > 0
+                    ? ` · ${t('eod.challengeStreak', { streak: endOfDaySummary.challengeStreak ?? 0 })}`
+                    : ''}
+                </span>
+                <strong className="trend-up tabular">
+                  +${(endOfDaySummary.challengeCash ?? 0).toFixed(2)}
+                </strong>
+              </div>
+            )}
+
             <div className="forecast-banner">
               <div className="forecast-title">
                 <TrendingUp size={15} /> {t('eod.forecastTitle')}

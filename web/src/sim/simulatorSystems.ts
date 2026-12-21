@@ -174,6 +174,10 @@ export interface EndOfDaySummary {
   profitableStreak?: number;
   bestShiftProfit?: number;
   isNewBestProfit?: boolean;
+  /** Daily challenge paid at this bell (absent when none was met). */
+  challengeTitle?: string | null;
+  challengeCash?: number;
+  challengeStreak?: number;
   forecast: MarketForecastItem[];
 }
 
