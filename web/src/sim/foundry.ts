@@ -364,7 +364,9 @@ export function classifyIngotQuality(purityPct: number): IngotQualityGrade {
 export function calculateSmeltPreview(
   loadedItems: FoundryLoadedItem[],
   conditionPct: number,
-  targetTempC?: number
+  targetTempC?: number,
+  /** Extra metal recovery in percent (Foundry Works specialisation). */
+  yieldBonusPct = 0
 ): FoundrySmeltOutcome | null {
   if (loadedItems.length === 0) return null;
 
@@ -401,11 +403,17 @@ export function calculateSmeltPreview(
     Math.min(0.975, baseYieldRatio - contamYieldPenalty - wearPenalty - overheatBurnPenalty)
   );
 
+  // Specialisation bonus: a tighter mould/coil setup recovers more of the charge.
+  const yieldRatio = Math.max(
+    0.35,
+    Math.min(0.99, effectiveYieldRatio * (1 + Math.max(0, yieldBonusPct) / 100))
+  );
+
   // Slag/dross recovers ~55% of non-ingot solid impurities, remainder is vaporized/process burn-off
-  const nonIngotRatio = Math.max(0, 1 - effectiveYieldRatio);
+  const nonIngotRatio = Math.max(0, 1 - yieldRatio);
   const slagRatio = nonIngotRatio * (0.48 + avgContam * 0.25);
 
-  const finishedIngotsKg = round2(originalFeedstockKg * effectiveYieldRatio);
+  const finishedIngotsKg = round2(originalFeedstockKg * yieldRatio);
   const maxResidueAllowed = round2(Math.max(0, originalFeedstockKg - finishedIngotsKg));
   const recoverableResidueKg = Math.min(
     maxResidueAllowed,

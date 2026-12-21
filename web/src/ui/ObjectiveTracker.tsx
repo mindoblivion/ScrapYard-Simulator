@@ -127,8 +127,9 @@ export function ObjectiveTracker() {
 /** One line under the objective: this shift's sales vs the next quota star. */
 function QuotaLine({ gross, day }: { gross: number; day: number }) {
   useLang();
-  const stars = shiftStars(gross, day);
-  const targets = shiftQuotaTargets(day);
+  const recentGross = useGameStore((s) => s.yardRank.recentGross ?? []);
+  const stars = shiftStars(gross, day, recentGross);
+  const targets = shiftQuotaTargets(day, recentGross);
   const next = stars < 3 ? targets[stars as 0 | 1 | 2] : null;
   return (
     <span className="objective-chip-quota tabular" data-testid="quota-line">

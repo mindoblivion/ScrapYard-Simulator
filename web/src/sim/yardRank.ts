@@ -15,21 +15,39 @@
 
 // ---------------- Shift quota ----------------
 
-/** Gross-sales targets ($) for 1, 2 and 3 stars on a given day. */
-export function shiftQuotaTargets(dayNumber: number): [number, number, number] {
+/**
+ * Gross-sales targets ($) for 1, 2 and 3 stars on a given day.
+ *
+ * The first quota of a fresh yard comes from the day (a slow ramp), but once
+ * the yard has a track record the target follows what the player actually
+ * sells (85% of the last few shifts' average). The old day-only ramp outgrew
+ * a plain trader by about day 5 — the pacing curve froze at 2 lifetime stars
+ * — so stars now keep landing for the loop the player is actually running.
+ * 3 stars stay a great shift: 6x the one-star target.
+ */
+export function shiftQuotaTargets(
+  dayNumber: number,
+  recentGross: readonly number[] = []
+): [number, number, number] {
   const d = Math.max(1, Math.min(30, Math.floor(dayNumber)));
-  // Calibrated on the economy sim (sim/economySim.ts): a plain trader grosses
-  // ~$200 a shift (1 star early on), an operator who runs the machines and a
-  // salvage car $550-1,000 (2 stars, 3 on a great shift). The 3-star target
-  // was raised from 5x to 6x after deterministic contracts/market rewards
-  // (PR #120) made 3 stars land in 7 of the first 10 operator shifts; 6x
-  // keeps 3 stars a great-shift result rather than the default.
-  const one = Math.round((150 + (d - 1) * 15) / 5) * 5;
+  const floor = Math.round((150 + (d - 1) * 15) / 5) * 5;
+  const recent = recentGross.filter((n) => Number.isFinite(n) && n > 0).slice(-5);
+  const avg = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : 0;
+  // Never ask for more than the yard has shown it can sell: the day ramp is a
+  // ceiling, the recent average is the reality check. An operator whose big
+  // shifts dwarf the day ramp keeps the ramp's targets (and its 3-star
+  // stretch goal); a flat trader is not priced out of one star.
+  const one =
+    avg > 0 ? Math.min(floor, Math.max(100, Math.round((avg * 0.8) / 5) * 5)) : floor;
   return [one, one * 3, one * 6];
 }
 
-export function shiftStars(grossSales: number, dayNumber: number): 0 | 1 | 2 | 3 {
-  const [a, b, c] = shiftQuotaTargets(dayNumber);
+export function shiftStars(
+  grossSales: number,
+  dayNumber: number,
+  recentGross: readonly number[] = []
+): 0 | 1 | 2 | 3 {
+  const [a, b, c] = shiftQuotaTargets(dayNumber, recentGross);
   if (grossSales >= c) return 3;
   if (grossSales >= b) return 2;
   if (grossSales >= a) return 1;
@@ -86,6 +104,8 @@ export interface YardRankState {
   profitableStreak?: number;
   /** Best single-shift net profit recorded. */
   bestShiftProfit?: number;
+  /** Gross sales of the last few finished shifts (quota calibration, newest last). */
+  recentGross?: number[];
 }
 
 export function createInitialYardRank(): YardRankState {
@@ -96,6 +116,7 @@ export function createInitialYardRank(): YardRankState {
     bestShiftStars: 0,
     profitableStreak: 0,
     bestShiftProfit: 0,
+    recentGross: [],
   };
 }
 
@@ -116,6 +137,12 @@ export function normalizeYardRank(raw: unknown): YardRankState {
     bestShiftStars: Math.min(3, n(r.bestShiftStars)),
     profitableStreak: n(r.profitableStreak),
     bestShiftProfit: bestProfit,
+    recentGross: Array.isArray(r.recentGross)
+      ? r.recentGross
+          .filter((g): g is number => typeof g === 'number' && Number.isFinite(g) && g >= 0)
+          .slice(-5)
+          .map((g) => Math.round(g * 100) / 100)
+      : [],
   };
 }
 
@@ -123,7 +150,8 @@ export function normalizeYardRank(raw: unknown): YardRankState {
 export function applyShiftStars(
   state: YardRankState,
   stars: number,
-  netProfit = 0
+  netProfit = 0,
+  grossSales = 0
 ): { state: YardRankState; newRanks: YardRankDef[]; isNewBestProfit: boolean } {
   const s = Math.max(0, Math.min(3, Math.floor(stars)));
   const totalStars = state.totalStars + s;
@@ -140,6 +168,10 @@ export function applyShiftStars(
       bestShiftStars: Math.max(state.bestShiftStars, s),
       profitableStreak: roundedProfit > 0 ? prevStreak + 1 : 0,
       bestShiftProfit: Math.max(prevBest, Math.max(0, roundedProfit)),
+      recentGross: [
+        ...(state.recentGross ?? []),
+        Math.max(0, Math.round(grossSales * 100) / 100),
+      ].slice(-5),
     },
     newRanks,
     isNewBestProfit,

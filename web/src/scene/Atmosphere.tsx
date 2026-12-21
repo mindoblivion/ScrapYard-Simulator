@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { getSkyTexture } from './pbr';
 import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
+import { useGameStore } from '../sim/store';
+import { weatherDef } from '../sim/weather';
 import { StaticBatch } from './StaticBatch';
 
 /**
@@ -18,7 +20,15 @@ import { StaticBatch } from './StaticBatch';
 export function Atmosphere() {
   const { gl, scene } = useThree();
   const tier = useGfxTier();
-  const preset = useMemo(() => getSkyPreset(), []);
+  const weather = useGameStore((s) => s.weather);
+  const weatherKind = weather?.kind ?? 'clear';
+  // Weather picks the sky preset (rain/overcast -> cloud deck). The texture is
+  // rebuilt once per weather change, not per frame.
+  const preset = useMemo(
+    () => (weatherDef(weather).overcast ? 'overcast' : getSkyPreset()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [weatherKind]
+  );
   const sunDir = useMemo(() => getSunDirection(preset), [preset]);
   const skyTexture = useMemo(() => getSkyTexture(preset, sunDir), [preset, sunDir]);
 

@@ -1,5 +1,74 @@
 # Changelog
 
+## Unreleased — legacy and the daily challenge (Dec 21, 2026)
+
+The long game and a reason to come back every day. Save-compatible: both
+systems are optional fields, normalised on load, so existing yards keep
+working and start their first legacy at level 0.
+
+- **Legacy (prestige)** (`web/src/sim/prestige.ts`): retire a yard that has
+  reached 15 shift stars (then +5 per level already earned) to bank a permanent
+  legacy level. Each level adds +6% to every scale payout and $400 to the new
+  yard's starting cash; the run resets (rank, cash, machines, upgrades, day 1)
+  while the chosen machine specialisation, achievements and lifetime counters
+  stay. The Yard Office shows the current bonus and gates the retire button
+  behind a two-step confirm.
+- **Daily challenge** (`web/src/sim/dailyChallenge.ts`): one seeded challenge
+  per local calendar date — copper rally, aluminum rush, heavy metal day, clean
+  sweep or big ticket — asking for gross sales, kilograms or separate pieces,
+  with a +15/+25% premium on the named metal family until it is claimed. The
+  bell pays it once per day (plus a small streak bonus from the second
+  consecutive day), and the Yard Office card shows the live shift progress,
+  the premium and the streak.
+- **Store wiring** (`web/src/sim/store.ts`): the challenge is rolled when a yard
+  opens, at the next shift and if a session crosses midnight; its premium is
+  applied at the scale, its payout settles at the bell and appears in the
+  End-of-Day report. Prestige keeps the save in place and re-persists it.
+- **UI and copy**: Yard Office cards for both systems, an End-of-Day challenge
+  row, and English/Spanish strings for every new label and toast.
+
+## Unreleased — yard growth, crew, finance and weather (Dec 20, 2026)
+
+The mid-game now has somewhere to spend money, a yard that visibly grows, and a
+shift that changes with the weather. Save-compatible: every new field is
+optional and normalised on load, so existing yards keep working.
+
+- **Yard expansions** (`web/src/sim/yardExpansion.ts`): each Yard Rank above
+  Backlot unlocks one physical improvement — paved apron, bin rack, gate canopy,
+  rail spur, weighbridge, empire sign — rendered by
+  `web/src/scene/YardExpansionProps.tsx`. They are not cosmetic: +4/+6/+5% scale
+  payout, +5/+10/+5% contract bonus and +25% conveyor speed accumulate as the
+  yard ranks up. The Yard Office lists built and locked stages.
+- **Hired yard hand** (`web/src/sim/yardCrew.ts`): $900 to hire, $55 per shift
+  wage, runs the sorting conveyor at 1.6x the paid conveyor's interval while you
+  work. Wage settles at the bell and shows as its own line in the shift report.
+- **Yard Office money decisions** (`web/src/sim/yardOffice.ts`,
+  `web/src/ui/YardOfficeSheet.tsx`): a loan (up to $4,000, 12% flat, repaid at
+  the bell), one seeded bulk auction lot per day priced at ~58% of its resale
+  with one dirty piece, and a maintenance contract that services every machine
+  to 100% at $4 per missing condition point.
+- **Machine specialisations** (`web/src/sim/specializations.ts`): three
+  exclusive lines — Auto Salvage (dismantling +25% speed), Wire & E-Scrap
+  (stripping +15% speed, +12% copper yield), Foundry Works (heating +15%,
+  ingot yield +8%). Each needs its machine track at Lv 3 and locks the other
+  two for that yard. Chosen in Contracts & Upgrades.
+- **Quota rebalance** (`web/src/sim/yardRank.ts`): the one-star target is now
+  the lower of the day ramp and 80% of the last five shifts' average gross, so a
+  flat trader keeps earning stars instead of freezing at two lifetime stars
+  (the old day ramp outgrew a ~$200 shift around day 5). Operator targets and
+  the 3-star stretch are unchanged. The chapter-6 cash objective is now $10,000.
+- **Weather and day arc** (`web/src/sim/weather.ts`,
+  `web/src/scene/WeatherLayer.tsx`): a deterministic forecast per day — clear,
+  overcast, rain or heatwave — that moves the ferrous bid and the foundry heat
+  rate, swaps the sky preset, adds rain, and lifts the sun at the opening bell
+  so the four-minute shift reads morning to dusk.
+- **More salvage bodies** (`web/src/sim/vehicles.ts`): box truck (day 8) and
+  shuttle bus (day 12) join the sedan, pickup and van.
+
+Tests: `web/src/sim/__tests__/yardOffice.test.ts` covers the new modules, the
+store actions and the save round-trip; the economy pacing test and curve were
+regenerated for the quota change.
+
 ## Unreleased — original Blender wave-3 textured props (Dec 19, 2026)
 
 Four new original Blender 5.2.3 neighbourhood models with embedded

@@ -394,6 +394,22 @@ export interface SaveDataV11 extends SaveDataV10 {
   /** Repeat-seller loyalty + deal history, keyed by customer name. Optional:
    *  absent in saves written before the customer memory existed. */
   customerMemory?: CustomerMemoryMap;
+  /** Hired yard hand (wage + conveyor). Optional: absent before the crew existed. */
+  crew?: { hired: boolean; hiredDay: number | null };
+  /** Outstanding yard loan. Optional: absent before the yard office existed. */
+  loan?: { principal: number; owed: number; paymentPerShift: number } | null;
+  /** Today's bulk auction lot. Optional: regenerated for the day when absent. */
+  bulkLot?: unknown;
+  /** Today's weather. Optional: re-rolled for the day when absent. */
+  weather?: { day: number; kind: string };
+  /** Chosen machine specialisation (locks the other two). */
+  specialization?: string | null;
+  /** Legacy levels earned by retiring yards (normalized on load). */
+  prestige?: { level: number; legacyStars: number; runs: number; lastPrestigeDay: number | null };
+  /** Today's daily challenge (re-rolled when it is for another date). */
+  dailyChallenge?: unknown;
+  /** Daily challenge payouts + streak. */
+  dailyChallengeMeta?: { completedDate: string | null; streak: number; best: number; totalCompleted: number };
 }
 
 export interface SavePayload {
