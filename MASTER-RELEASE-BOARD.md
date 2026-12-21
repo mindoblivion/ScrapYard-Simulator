@@ -1825,3 +1825,9 @@ Duelz's play-money-only claim and current lack of real-money deposits/cashout ar
 **Repository-location exception:** the separate **Scrapyard Singularity** project referenced in prior planning is not present as a standalone repository in the 14-repository inventory visible to this GitHub connection. No code was guessed or changed for it. Its repository may be under another owner/account or still need to be created/imported; it remains outside the verified board until its source location is available.
 
 ScrapRush clarification: PR #10 (four original Blender wave-3 props) is also open as draft after its Android build failed without accessible job logs; it is not merged. PR #11 remains the resolved workshop-chain path, and #5/#6 are draft until validation.
+
+## 2026-12-21 — deterministic economy fix merged and main CI green
+
+PR #120 merged to main as `584ca3ec7ce53f98cab07ede2b44dea41cb58317`. The seeded market forecast and mill-contract generation changes now land on main, including the production day-seed call-site correction and deterministic helper defaults.
+
+Main CI run `50682967449` on `4e903e88d328da5b19f501116fe8764b2eca8a81` passed both jobs: Android Kotlin compilation, Android JVM unit tests, web Vitest, production Vite build, dependency audit, Play listing check and privacy-policy check. This is CI evidence, not physical-device acceptance or Play Console approval. Earlier failure logs for the previous main build were not retained; this later full green main run supersedes that failure for the current commit.
