@@ -34,6 +34,8 @@ export const LEGACY_SALE_PCT_PER_LEVEL = 6;
 /** Cash the new yard starts with, per legacy level, on top of the normal $1,200. */
 export const LEGACY_START_CASH_PER_LEVEL = 400;
 export const BASE_START_CASH = 1200;
+/** Corrupt-save ceiling: far past any reachable legacy, stops payout/cash blow-ups. */
+export const MAX_PRESTIGE_LEVEL = 50;
 
 export function createInitialPrestige(): PrestigeState {
   return { level: 0, legacyStars: 0, runs: 0, lastPrestigeDay: null };
@@ -47,12 +49,17 @@ export function normalizePrestige(raw: unknown): PrestigeState {
     typeof r.lastPrestigeDay === 'number' && Number.isFinite(r.lastPrestigeDay) && r.lastPrestigeDay > 0
       ? Math.floor(r.lastPrestigeDay)
       : null;
-  return { level: n(r.level), legacyStars: n(r.legacyStars), runs: n(r.runs), lastPrestigeDay: day };
+  return {
+    level: Math.min(n(r.level), MAX_PRESTIGE_LEVEL),
+    legacyStars: n(r.legacyStars),
+    runs: Math.min(n(r.runs), MAX_PRESTIGE_LEVEL),
+    lastPrestigeDay: day,
+  };
 }
 
 /** Shift stars the current run needs before it can be retired. */
 export function prestigeStarsRequired(level: number): number {
-  const lv = Math.max(0, Math.floor(Number.isFinite(level) ? level : 0));
+  const lv = Math.min(MAX_PRESTIGE_LEVEL, Math.max(0, Math.floor(Number.isFinite(level) ? level : 0)));
   return PRESTIGE_BASE_STARS + lv * PRESTIGE_STARS_STEP;
 }
 
@@ -62,13 +69,13 @@ export function canPrestige(prestige: PrestigeState, totalStars: number): boolea
 
 /** Scale-payout bonus from the legacy levels, as a fraction (0.06 = +6%). */
 export function legacySalePct(level: number): number {
-  const lv = Math.max(0, Math.floor(Number.isFinite(level) ? level : 0));
+  const lv = Math.min(MAX_PRESTIGE_LEVEL, Math.max(0, Math.floor(Number.isFinite(level) ? level : 0)));
   return Math.round(lv * LEGACY_SALE_PCT_PER_LEVEL) / 100;
 }
 
 /** Cash a fresh yard starts with, including the legacy head start. */
 export function legacyStartCash(level: number): number {
-  const lv = Math.max(0, Math.floor(Number.isFinite(level) ? level : 0));
+  const lv = Math.min(MAX_PRESTIGE_LEVEL, Math.max(0, Math.floor(Number.isFinite(level) ? level : 0)));
   return BASE_START_CASH + lv * LEGACY_START_CASH_PER_LEVEL;
 }
 

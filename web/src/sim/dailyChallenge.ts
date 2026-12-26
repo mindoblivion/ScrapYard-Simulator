@@ -215,7 +215,16 @@ export function normalizeDailyChallenge(raw: unknown, dateKey: string, dayNumber
     Number.isFinite(r.rewardXp);
   if (!valid) return dailyChallengeFor(dateKey, dayNumber);
   const def = r as DailyChallengeDef;
-  return def.date === dateKey ? def : dailyChallengeFor(dateKey, dayNumber);
+  if (def.date !== dateKey) return dailyChallengeFor(dateKey, dayNumber);
+  // A corrupt/hand-edited save must not mint (or deduct) cash: generated
+  // challenges never exceed +25% boost, and rewards stay in sane bounds.
+  return {
+    ...def,
+    target: Math.min(def.target, 10_000_000),
+    boostPct: Math.min(25, Math.max(0, def.boostPct)),
+    rewardCash: Math.min(100_000, Math.max(0, Math.round(def.rewardCash))),
+    rewardXp: Math.min(10_000, Math.max(0, Math.round(def.rewardXp))),
+  };
 }
 
 export interface ChallengeStats {
