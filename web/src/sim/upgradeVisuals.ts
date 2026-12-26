@@ -7,9 +7,8 @@
  * - Visuals follow the EXISTING printed upgrade tracks/levels/costs
  *   (simulatorSystems UPGRADE_SPECS). No new purchasable track, no
  *   hidden benefit: the label below is exactly what appears in the yard.
- * - The shipped visual path is procedural stations; GLB_MACHINES_ENABLED
- *   stays false. These are original procedural attachments on that path,
- *   not a GLB swap and not Blender variants.
+ * - Blender GLB stations are wired in (Walter approved Dec 26); tier
+ *   variants swap the machine itself, these labels describe the kit.
  * - Shear/shredder/magnet-crane/conveyor dressing is part of the station
  *   it is bolted to (dismantling bay, crusher line, material handler,
  *   sorting conveyor). It adds no fake interactable verb.
