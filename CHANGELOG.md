@@ -1,5 +1,55 @@
 # Changelog
 
+## Unreleased — Wave A identity + economy bug fixes (Dec 26, 2026)
+
+- **Name Your Yard**: name/rename the yard in the Yard Office; the name
+  renders on the 3D gate sign, the title-screen slot, and the End-of-Day
+  report with the earned Yard Rank title as suffix. Identity only — no
+  price/payout effect. Add-only optional save field; old saves load unnamed.
+- **Seller thoughts at the gate**: one plain line in the negotiation sheet
+  making loyalty/history legible (trusted, burned, turned away last time,
+  first visit, weather, yard fullness), derived only from tracked state.
+- **Shift Bottleneck readout** ("Where the yard choked"): End-of-Day report
+  derives the biggest pile-up from tracked kg and gives exactly one
+  suggested fix. No new counters; optional sanitized report field.
+- **Visible equipment upgrades**: every paid upgrade level bolts a
+  recognizable procedural equipment piece onto its station (rusty bolt-ons
+  → painted industrial kit), following the existing printed tracks/costs.
+  No new purchasable track, no hidden benefit; `GLB_MACHINES_ENABLED`
+  stays false. Equipment research notes in `EQUIPMENT-RESEARCH.md`.
+- **Economy/sense fixes**: foundry power/flux cost reaches the shift ledger
+  exactly once; End-of-Day sanitizer keeps crew-wage/loan/challenge rows;
+  bulk lot with negative price or unknown grade is rejected on load;
+  daily job with an unknown metric regenerates instead of NaN-paying;
+  contract over-delivery earns proportional bonus and expiry pays partial
+  credit; printed scale estimate equals the actual payout stack (incl.
+  difficulty line) and contract % prints the effective value; shift clock
+  auto-ends after a 60 s overtime grace; daily-challenge scaling caps at
+  day 30; stale-day weather re-rolls instead of re-stamping; prestige keeps
+  lifetime-metric objectives claimed so they cannot re-pay.
+- **Test determinism**: the legacy-percentage test no longer depends on
+  whether today's daily challenge boosts ferrous (it failed on main on
+  boost days — the red `web` check on the Dependabot PRs).
+
+## Unreleased — per-yard difficulty tiers (Dec 26, 2026)
+
+- **Difficulty** (`web/src/sim/difficulty.ts`): Relaxed / Standard / Hard /
+  Baron, chosen on the title screen when a fresh yard is started and locked
+  for that yard (kept across Legacy/prestige; shown on the slot card and
+  read-only in Settings → Gameplay). It lives on the save, not in device
+  settings, so slots never re-price each other. Printed multipliers —
+  payout ×1.20/×1.00/×0.90/×0.80, costs ×0.85/×1.00/×1.20/×1.40, XP
+  ×1.10/×1.00/×1.30/×1.60 — apply sale-side only (scale payout line plus
+  reward-bundle cash; item resale value and negotiated prices untouched),
+  to the printed cost list (upgrades, specialisation, crew, maintenance,
+  broker fee, upkeep, machine service, power/fuel, dismantling/disposal;
+  not seller/car prices, the auction lot, loan payments or spill fines),
+  and to every XP award. Starting cash stays $1,200 on every tier.
+  Save-compatible: optional field, no schema bump, old saves load as
+  Standard, unknown values clamp to Standard.
+- Foundry power/flux cost now reaches the shift ledger (operating expenses)
+  when it is charged, so the End-of-Day report sums on foundry shifts.
+
 ## Unreleased — corrupt-save clamps and CI SDK alignment (Dec 25, 2026)
 
 - Legacy level/runs from a corrupt or hand-edited save are capped at 50, so
