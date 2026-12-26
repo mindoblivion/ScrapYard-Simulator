@@ -45,6 +45,58 @@ export function getZoneMarkingsTexture(
   return tex;
 }
 
+const cachedYardSigns = new Map<string, THREE.CanvasTexture>();
+
+/** Gate sign face: yard name over earned rank, shrink-to-fit (Wave A). */
+export function getYardSignTexture(title: string, subtitle: string): THREE.CanvasTexture {
+  const key = `${title}::${subtitle}`;
+  const hit = cachedYardSigns.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#17202a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(16, 16, 72, 22);
+  ctx.fillRect(canvas.width - 88, 16, 72, 22);
+  ctx.fillRect(16, canvas.height - 38, 72, 22);
+  ctx.fillRect(canvas.width - 88, canvas.height - 38, 72, 22);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const fit = (text: string, maxPx: number, weight: string) => {
+    let px = maxPx;
+    ctx.font = `${weight} ${px}px monospace`;
+    while (px > 28 && ctx.measureText(text).width > canvas.width - 120) {
+      px -= 6;
+      ctx.font = `${weight} ${px}px monospace`;
+    }
+    return px;
+  };
+  ctx.fillStyle = '#F8FAFC';
+  fit(title, subtitle ? 118 : 132, 'bold');
+  ctx.fillText(title, canvas.width / 2, subtitle ? 148 : canvas.height / 2);
+  if (subtitle) {
+    ctx.fillStyle = '#FBBF24';
+    fit(subtitle, 62, 'bold');
+    ctx.fillText(subtitle, canvas.width / 2, 272);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  if (cachedYardSigns.size >= 8) {
+    const oldest = cachedYardSigns.keys().next().value as string;
+    cachedYardSigns.get(oldest)?.dispose();
+    cachedYardSigns.delete(oldest);
+  }
+  cachedYardSigns.set(key, tex);
+  return tex;
+}
+
 export function getGravelTexture(): THREE.CanvasTexture {
   if (cachedGravel) return cachedGravel;
   const canvas = document.createElement('canvas');

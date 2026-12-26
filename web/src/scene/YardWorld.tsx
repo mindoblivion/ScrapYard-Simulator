@@ -38,6 +38,8 @@ import { YardExpansionProps } from './YardExpansionProps';
 import { KenneyProps } from './KenneyProps';
 import { Cc0Props } from './Cc0Props';
 import { BlenderProps } from './BlenderProps';
+import { YardGateSign } from './YardGateSign';
+import { UpgradeVisuals } from './UpgradeVisuals';
 import { YardZones } from './YardZones';
 import {
   FLOOR_STENCILS,
@@ -690,6 +692,10 @@ export function YardWorld() {
       <Cc0Props />
       {/* Original Blender hero props, all outside the fence */}
       <BlenderProps />
+      {/* Wave A identity: gate sign + visible equipment upgrades.
+          Outside the static batch so renames/purchases show at once. */}
+      <YardGateSign />
+      <UpgradeVisuals />
       <YardFloorSigns />
       <InstancedYardAtmosphereProps />
       <ObjectiveBeacon />
