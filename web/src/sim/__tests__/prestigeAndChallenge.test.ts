@@ -48,6 +48,14 @@ describe('prestige (legacy)', () => {
     expect(applyPrestige(next, 24, 12).legacyStars).toBe(46);
   });
 
+  it('caps a corrupt legacy level instead of minting payout and cash', () => {
+    const capped = normalizePrestige({ level: 999999, legacyStars: 10, runs: 999999, lastPrestigeDay: 3 });
+    expect(capped.level).toBe(50);
+    expect(capped.runs).toBe(50);
+    expect(legacySalePct(999999)).toBeCloseTo(3, 5);
+    expect(legacyStartCash(999999)).toBe(21200);
+  });
+
   it('normalizes junk without inventing levels', () => {
     expect(normalizePrestige(null)).toEqual(createInitialPrestige());
     expect(normalizePrestige({ level: -2, legacyStars: NaN, runs: 1.8, lastPrestigeDay: 0 })).toEqual({
@@ -126,6 +134,21 @@ describe('daily challenge', () => {
     )!;
     expect(gap.streak).toBe(1);
     expect(gap.meta.best).toBe(2);
+  });
+
+  it('clamps corrupt stored rewards and boost instead of paying them out', () => {
+    const corrupt = {
+      ...dailyChallengeFor('2026-12-21', 3),
+      boost: 'copper' as const,
+      boostPct: 100000,
+      rewardCash: -5000,
+      rewardXp: 999999999,
+    };
+    const fixed = normalizeDailyChallenge(corrupt, '2026-12-21', 3);
+    expect(fixed.boostPct).toBe(25);
+    expect(fixed.rewardCash).toBe(0);
+    expect(fixed.rewardXp).toBe(10000);
+    expect(challengeBoostPctFor(fixed, 'copper_pipe')).toBeCloseTo(0.25, 5);
   });
 
   it('re-rolls a stored challenge that is for another date', () => {
