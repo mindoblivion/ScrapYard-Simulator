@@ -29,7 +29,9 @@ export function PassStoreSheet() {
   const ent = useEntitlements();
   // Only Play's localized price ever prints; there is no fallback price.
   const price = ent.price;
-  const mockPurchase = ent.mock === 'store' || import.meta.env.DEV;
+  // Labelled test grant only in Vite DEV builds (compiled out of shipments);
+  // shipped code has no premium URL mock override.
+  const devPurchase = import.meta.env.DEV;
 
   const intro =
     source === 'slot'
@@ -88,7 +90,7 @@ export function PassStoreSheet() {
               {t('pass.unavailable')}
             </div>
           )}
-          {ent.platform === 'web' && !mockPurchase && !ent.ownsPass && !ent.message && !ent.messageKey && (
+          {ent.platform === 'web' && !devPurchase && !ent.ownsPass && !ent.message && !ent.messageKey && (
             <div className="pass-message" role="status">
               {t('pass.msg.soldInApp')}
             </div>
@@ -107,7 +109,7 @@ export function PassStoreSheet() {
                 type="button"
                 className="menu-btn primary pass-buy"
                 data-testid="pass-buy"
-                disabled={isPassBuyDisabled(ent, mockPurchase)}
+                disabled={isPassBuyDisabled(ent, devPurchase)}
                 onClick={() => purchaseYardOwnerPass()}
               >
                 {ent.busy ? <Loader2 size={18} className="spin" /> : <Crown size={18} />}
@@ -131,6 +133,7 @@ export function PassStoreSheet() {
               </button>
             </div>
           )}
+          <p className="pass-fairness" data-testid="pass-fairness">{t('pass.fairness')}</p>
           <p className="pass-fineprint">{t('pass.fineprint')}</p>
         </div>
       )}

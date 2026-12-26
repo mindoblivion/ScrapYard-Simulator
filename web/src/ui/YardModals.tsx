@@ -46,6 +46,7 @@ import {
   installedUpgradeVisualLabel,
   nextUpgradeVisualLabel,
 } from '../sim/upgradeVisuals';
+import { computeDayCard } from '../sim/dayCard';
 
 export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
@@ -80,6 +81,7 @@ export function YardModals() {
   const setYardOfficeOpen = useGameStore((s) => s.setYardOfficeOpen);
   const saveSlot = useGameStore((s) => s.saveSlot);
   const yardName = useGameStore((s) => s.yardName);
+  const settingsReduceMotion = useGameStore((s) => Boolean(s.settings.reduceMotion));
 
   const persistNow = useGameStore((s) => s.persistNow);
   const resetNewGame = useGameStore((s) => s.resetNewGame);
@@ -132,6 +134,26 @@ export function YardModals() {
     ? { opacity: 0 }
     : { opacity: 0, y: 16, scale: 0.99 };
 
+  // Closing the Gate card: stored on new reports; older saved reports
+  // derive income/costs/net/stamp from their own printed rows (best
+  // sale/machine simply absent — never invented after the fact).
+  const dayCard = endOfDaySummary
+    ? (endOfDaySummary.dayCard ??
+      computeDayCard({
+        grossSales: endOfDaySummary.grossSales,
+        shiftBonusCash: endOfDaySummary.shiftBonusCash,
+        challengeCash: endOfDaySummary.challengeCash,
+        scrapPurchases: endOfDaySummary.scrapPurchases,
+        vehiclePurchases: endOfDaySummary.vehiclePurchases,
+        operatingExpenses: endOfDaySummary.operatingExpenses,
+        capitalInvestments: endOfDaySummary.capitalInvestments,
+        upkeepCharged: endOfDaySummary.upkeepCharged,
+        crewWage: endOfDaySummary.crewWage,
+        loanPayment: endOfDaySummary.loanPayment,
+      }))
+    : null;
+  const stampReducedMotion = prefersReducedMotion || settingsReduceMotion;
+
   return (
     <>
     <AnimatePresence>
@@ -165,6 +187,30 @@ export function YardModals() {
                     : t('eod.sub')}
                 </p>
                 {!yardName && <p className="modal-sub">{t('eod.nameHint')}</p>}
+                {dayCard && (
+                  <motion.span
+                    className={`eod-stamp eod-stamp-${dayCard.stamp}`}
+                    data-testid="eod-daycard-stamp"
+                    aria-hidden="true"
+                    initial={
+                      stampReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 2.1, rotate: -20 }
+                    }
+                    animate={
+                      stampReducedMotion
+                        ? { opacity: 1, rotate: -6 }
+                        : { opacity: 1, scale: 1, rotate: -6 }
+                    }
+                    transition={
+                      stampReducedMotion
+                        ? { duration: 0.01 }
+                        : { type: 'spring', stiffness: 420, damping: 19, delay: 0.28 }
+                    }
+                  >
+                    {t(`eod.stamp.${dayCard.stamp}` as never)}
+                  </motion.span>
+                )}
               </div>
               <button
                 type="button"
@@ -228,6 +274,59 @@ export function YardModals() {
                 </strong>
               </div>
             </div>
+
+            {dayCard && (
+              <div className="forecast-banner eod-daycard" data-testid="eod-daycard">
+                <div className="forecast-title">{t('eod.dayCardTitle')}</div>
+                <div className="eod-row">
+                  <span>{t('eod.dayCardIncome')}</span>
+                  <strong className="trend-up tabular">+${dayCard.income.toFixed(2)}</strong>
+                </div>
+                <div className="eod-row">
+                  <span>{t('eod.dayCardCosts')}</span>
+                  <strong className="trend-down tabular">-${dayCard.costs.toFixed(2)}</strong>
+                </div>
+                <div className="eod-row total">
+                  <span>{t('eod.dayCardNet')}</span>
+                  <strong className={`tabular ${dayCard.net >= 0 ? 'trend-up' : 'trend-down'}`}>
+                    {dayCard.net >= 0 ? '+' : ''}${dayCard.net.toFixed(2)}
+                  </strong>
+                </div>
+                <div className="eod-row">
+                  <span>
+                    {t('eod.bestSale')}
+                    {dayCard.bestSale
+                      ? ` · ${t('eod.bestSaleDetail', {
+                          count: dayCard.bestSale.itemCount,
+                          kg: dayCard.bestSale.weightKg.toFixed(1),
+                        })}`
+                      : ` · ${t('eod.bestSaleNone')}`}
+                  </span>
+                  {dayCard.bestSale && (
+                    <strong className="trend-up tabular">
+                      +${dayCard.bestSale.payout.toFixed(2)}
+                    </strong>
+                  )}
+                </div>
+                <div className="eod-row">
+                  <span>
+                    {t('eod.bestMachine')}
+                    {dayCard.bestMachine
+                      ? `: ${t(`eod.machine.${dayCard.bestMachine.id}` as never)} · ${t(
+                          'eod.bestMachineDetail',
+                          {
+                            cycles: dayCard.bestMachine.cycles,
+                            kg: dayCard.bestMachine.kg.toFixed(1),
+                          }
+                        )}`
+                      : ` · ${t('eod.bestMachineNone')}`}
+                  </span>
+                </div>
+                {dayCard.partialTracking && (
+                  <p className="eod-daycard-note">{t('eod.dayCardPartial')}</p>
+                )}
+              </div>
+            )}
 
             <div className="kpi-row">
               <div className="kpi-box">
@@ -952,6 +1051,20 @@ export function YardModals() {
             </div>
 
             <div className="pause-secondary">
+              {endOfDaySummary && (
+                <button
+                  type="button"
+                  className="menu-btn small"
+                  data-testid="pause-daycard"
+                  onClick={() => {
+                    setPauseMenuOpen(false);
+                    setEndOfDayModalOpen(true);
+                  }}
+                >
+                  <FileCheck2 size={15} />
+                  <span>{t('pause.dayCard', { day: endOfDaySummary.dayCompleted })}</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="menu-btn small"

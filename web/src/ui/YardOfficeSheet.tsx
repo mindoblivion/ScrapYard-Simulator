@@ -32,7 +32,13 @@ import {
   type ChallengeMetric,
 } from '../sim/dailyChallenge';
 import { txAuto, useT } from '../i18n/strings';
-import { applyCost, applyPayout, awardXp } from '../sim/difficulty';import { YARD_NAME_MAX } from '../sim/yardIdentity';
+import { applyCost, applyPayout, awardXp, difficultyDef, formatMult } from '../sim/difficulty';import { YARD_NAME_MAX } from '../sim/yardIdentity';
+import { getCareerProgress } from '../sim/career';
+import {
+  OFFLINE_CAP_HOURS,
+  OFFLINE_MIN_MINUTES,
+  offlineRateBreakdown,
+} from '../sim/offlineEarnings';
 
 /**
  * Yard Office: the capital layer. One sheet for the yard's growth (expansions
@@ -65,6 +71,8 @@ export function YardOfficeSheet() {
   const challengeMeta = useGameStore((s) => s.dailyChallengeMeta);
   const dailyStats = useGameStore((s) => s.dailyStats);
   const prestige = useGameStore((s) => s.prestige);
+  const xp = useGameStore((s) => s.xp);
+  const upgrades = useGameStore((s) => s.upgrades);
   const prestigeReset = useGameStore((s) => s.prestigeReset);
   const yardName = useGameStore((s) => s.yardName);
   const setYardName = useGameStore((s) => s.setYardName);
@@ -274,6 +282,36 @@ export function YardOfficeSheet() {
                     {crew.hired ? t('office.dismiss') : t('office.hire', { fee: applyCost(CREW_HIRE_FEE, difficulty) })}
                   </span>
                 </button>
+              </div>
+
+              {/* Offline earnings: printed rate + cap, live from this yard */}
+              <div className="upgrade-card">
+                <div className="upgrade-info">
+                  <strong>
+                    <HandCoins size={15} /> {t('offline.officeTitle')}
+                  </strong>
+                  <small>
+                    {t('offline.officeBody', {
+                      rate: offlineRateBreakdown({
+                        careerLevel: getCareerProgress(xp).level,
+                        upgradeLevelsTotal: Object.values(upgrades).reduce(
+                          (sum, lv) => sum + Math.max(0, Math.min(3, lv)),
+                          0
+                        ),
+                        crewHired: crew.hired,
+                        prestigeLevel: prestige.level,
+                        difficulty,
+                      }).total,
+                      minutes: OFFLINE_MIN_MINUTES,
+                      hours: OFFLINE_CAP_HOURS,
+                    })}{' '}
+                    {t('offline.difficultyLine', {
+                      name: t(`difficulty.${difficulty}` as never),
+                      mult: formatMult(difficultyDef(difficulty).payoutMult),
+                    })}
+                    .
+                  </small>
+                </div>
               </div>
 
               {/* Loan */}

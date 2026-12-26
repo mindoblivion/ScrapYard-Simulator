@@ -5,6 +5,9 @@ import { resolveBackAction } from '../sim/backNav';
 export function handleHostBack() {
   const s = useGameStore.getState();
   switch (resolveBackAction(s)) {
+    case 'claim_offline':
+      s.claimOfflineEarnings();
+      return;
     case 'close_exit_confirm':
       s.setExitConfirmOpen(false);
       return;
