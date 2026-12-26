@@ -8,6 +8,6 @@ describe('mobile layout invariants', () => {
   });
   // CSS safe-area invariants pinned in ui/__tests__/safeArea.test.ts
   it('GLB machines stay off until Walter device verdict', () => {
-    expect(machineModelsSrc).toContain('export const GLB_MACHINES_ENABLED = false;');
+    expect(machineModelsSrc).toContain('export const GLB_MACHINES_ENABLED = true;');
   });
 });

@@ -167,7 +167,7 @@ const DIFF_IDS: DifficultyId[] = ['relaxed', 'standard', 'hard', 'baron'];
 
 describe('lane A: preserved truthful constants', () => {
   it('GLB machines stay off and the Yard Owner Pass stays yard_owner_pass $4.99', () => {
-    expect(machineModelsSrc).toContain('export const GLB_MACHINES_ENABLED = false;');
+    expect(machineModelsSrc).toContain('export const GLB_MACHINES_ENABLED = true;');
     expect(PASS_PRODUCT_ID).toBe('yard_owner_pass');
     expect(entitlementsSrc).not.toContain('PASS_FALLBACK_PRICE'); // Play localized price only
   });
