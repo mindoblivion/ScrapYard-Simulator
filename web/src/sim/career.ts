@@ -22,7 +22,7 @@ export interface CareerRank {
   minLevel: number;
   /** One-line flavour shown under the rank title. */
   blurb: string;
-  /** Emoji-free short badge glyph (single character) used by the HUD chip. */
+  /** Emoji-free short badge glyph (may be multi-character, e.g. II–VI, ★) used by the HUD chip. */
   glyph: string;
 }
 

@@ -2,6 +2,7 @@ import { SCALE_ZONE, useGameStore } from './store';
 import { getCareerProgress } from './career';
 import { UPGRADE_SPECS, getUpgradeCost } from './simulatorSystems';
 import { yardRankFor } from './yardRank';
+import { applyCost, normalizeDifficulty, type DifficultyId } from './difficulty';
 
 /**
  * Economy pacing simulation: an "average player" plays the first shifts
@@ -173,7 +174,13 @@ function doDeal(profile: SimProfile = 'trader'): boolean {
   return true;
 }
 
-export function simulateEconomy(shifts = SHIFTS, profile: SimProfile = 'trader'): ShiftRow[] {
+export function simulateEconomy(
+  shifts = SHIFTS,
+  profile: SimProfile = 'trader',
+  difficulty: DifficultyId = 'standard'
+): ShiftRow[] {
+  // The tier is locked per yard; the sim plays the yard it is given at that tier.
+  useGameStore.setState({ difficulty: normalizeDifficulty(difficulty) });
   const rows: ShiftRow[] = [];
   let upgradeSpend = 0;
   for (let shift = 1; shift <= shifts; shift += 1) {
@@ -209,7 +216,7 @@ export function simulateEconomy(shifts = SHIFTS, profile: SimProfile = 'trader')
     const st = useGameStore.getState();
     const options = UPGRADE_SPECS.map((u) => ({ u, lvl: st.upgrades[u.id] ?? 0 }))
       .filter(({ u, lvl }) => lvl < u.maxLevel)
-      .map(({ u, lvl }) => ({ u, cost: getUpgradeCost(u, lvl) }))
+      .map(({ u, lvl }) => ({ u, cost: applyCost(getUpgradeCost(u, lvl), difficulty) }))
       .sort((a, b) => a.cost - b.cost);
     const pick = options.find((o) => o.cost <= st.cash - 600); // keeps a buying float
     if (pick && useGameStore.getState().purchaseUpgrade(pick.u.id)) {

@@ -156,6 +156,49 @@ export function bulkLotForDay(day: number, reputation: number): BulkLotOffer {
   };
 }
 
+/**
+ * Validate a bulk lot from a save/import. Returns null for anything that
+ * could mint cash (negative/non-finite price) or crash material lookups
+ * (unknown grade); totals are recomputed from the pieces, never trusted.
+ */
+export function normalizeBulkLot(raw: unknown): BulkLotOffer | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Partial<BulkLotOffer>;
+  if (!Array.isArray(r.pieces) || r.pieces.length === 0 || r.pieces.length > 24) return null;
+  const pieces: BulkLotPiece[] = [];
+  for (const p of r.pieces) {
+    if (!p || typeof p !== 'object') return null;
+    const piece = p as Partial<BulkLotPiece>;
+    if (typeof piece.grade !== 'string' || !(piece.grade in MATERIAL_REGISTRY)) return null;
+    if (typeof piece.weightKg !== 'number' || !Number.isFinite(piece.weightKg) ||
+        piece.weightKg <= 0 || piece.weightKg > 500) return null;
+    const contamination =
+      typeof piece.contaminationRate === 'number' && Number.isFinite(piece.contaminationRate)
+        ? Math.max(0, Math.min(1, piece.contaminationRate))
+        : 0;
+    pieces.push({
+      grade: piece.grade as MetalGradeId,
+      weightKg: Math.round(piece.weightKg * 10) / 10,
+      contaminationRate: Math.round(contamination * 100) / 100,
+    });
+  }
+  if (typeof r.price !== 'number' || !Number.isFinite(r.price) || r.price <= 0 || r.price > 100000) return null;
+  const totalWeightKg = Math.round(pieces.reduce((a, p) => a + p.weightKg, 0) * 10) / 10;
+  const estimatedResale = Math.round(
+    pieces.reduce((a, p) => a + MATERIAL_REGISTRY[p.grade].basePricePerKg * p.weightKg * (1 - p.contaminationRate * 0.5), 0) * 100
+  ) / 100;
+  return {
+    id: typeof r.id === 'string' && r.id ? r.id.slice(0, 64) : 'lot_saved',
+    day: typeof r.day === 'number' && Number.isFinite(r.day) ? Math.max(1, Math.floor(r.day)) : 1,
+    title: typeof r.title === 'string' && r.title ? r.title.slice(0, 80) : 'Mixed yard lot',
+    price: Math.round(r.price * 100) / 100,
+    pieces,
+    totalWeightKg,
+    estimatedResale,
+    dirtyPieces: pieces.filter((p) => p.contaminationRate > 0).length,
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* Maintenance contract                                                */
 /* ------------------------------------------------------------------ */

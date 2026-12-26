@@ -92,6 +92,9 @@ export function normalizeWeather(raw: unknown, day: number): WeatherState {
   if (!raw || typeof raw !== 'object') return fallback;
   const r = raw as Partial<WeatherState>;
   if (typeof r.kind !== 'string' || !(r.kind in WEATHER_DEFS)) return fallback;
+  // A forecast stamped for another day is stale: re-roll for today instead
+  // of re-stamping yesterday's kind as today's weather.
+  if (r.day !== undefined && r.day !== day) return fallback;
   return { day, kind: r.kind as WeatherKind };
 }
 

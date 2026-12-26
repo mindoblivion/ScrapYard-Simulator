@@ -95,14 +95,17 @@ function round10(n: number): number {
  */
 export function dailyChallengeFor(dateKey: string, dayNumber: number): DailyChallengeDef {
   const day = Math.max(1, Math.floor(Number.isFinite(dayNumber) ? dayNumber : 1));
+  // Cap scaling at day 30, matching the shift-quota curve, so late yards
+  // are not asked for unbounded tonnage for off-curve rewards.
+  const scaleDay = Math.min(day, 30);
   const h = hashDateKey(dateKey);
   const pick = h % 5;
   const [, twoStar] = shiftQuotaTargets(day);
   const grossTarget = round10(twoStar * 0.85);
-  const kgTarget = round10(120 + day * 12);
-  const itemTarget = Math.max(6, 8 + Math.floor(day / 2));
-  const baseCash = Math.round(120 + day * 18);
-  const baseXp = 60 + day * 4;
+  const kgTarget = round10(120 + scaleDay * 12);
+  const itemTarget = Math.max(6, 8 + Math.floor(scaleDay / 2));
+  const baseCash = Math.round(120 + scaleDay * 18);
+  const baseXp = 60 + scaleDay * 4;
 
   if (pick === 0) {
     return {
@@ -260,6 +263,20 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
 }
 
+/** Streak today's completion would reach (1 unless yesterday also paid). */
+export function nextChallengeStreak(meta: DailyChallengeMeta, dateKey: string): number {
+  const gap = meta.completedDate ? daysBetween(meta.completedDate, dateKey) : null;
+  return gap === 1 ? meta.streak + 1 : 1;
+}
+
+/** Extra cash a consecutive-day streak adds, capped so it never dwarfs the
+ *  goal; the first day is just the goal's reward. Printed on the challenge
+ *  card so the reward line matches what the bell pays. */
+export function challengeStreakBonus(meta: DailyChallengeMeta, dateKey: string): number {
+  const streak = nextChallengeStreak(meta, dateKey);
+  return streak >= 2 ? 25 * Math.min(streak, 7) : 0;
+}
+
 /**
  * Pay today's challenge if its goal is met and it has not paid yet. Returns
  * null when there is nothing to pay (not met, or already paid today).
@@ -272,11 +289,8 @@ export function claimDailyChallenge(
 ): { meta: DailyChallengeMeta; cash: number; xp: number; streak: number } | null {
   if (!challengeIsOpen(def, meta, dateKey)) return null;
   if (!isChallengeComplete(def!, stats)) return null;
-  const gap = meta.completedDate ? daysBetween(meta.completedDate, dateKey) : null;
-  const streak = gap === 1 ? meta.streak + 1 : 1;
-  // A run of consecutive days pays a little extra, capped so it never dwarfs
-  // the goal; the first day is just the goal's reward.
-  const streakBonus = streak >= 2 ? 25 * Math.min(streak, 7) : 0;
+  const streak = nextChallengeStreak(meta, dateKey);
+  const streakBonus = challengeStreakBonus(meta, dateKey);
   return {
     meta: {
       completedDate: dateKey,

@@ -390,8 +390,16 @@ export function generateDailyJobs(day: number, metrics: ProgressMetrics, salt = 
   return { day, jobs };
 }
 
+export const METRIC_KEYS: readonly MetricKey[] = [
+  'kgSold', 'salesCount', 'copperKgSold', 'aluminumKgSold', 'ferrousKgSold',
+  'wireStrippedKg', 'balesMade', 'shellsCrushed', 'foundryBatches', 'lotsBought',
+  'carsBought', 'partsPulled', 'millContractsDone', 'dailyJobsDone', 'dayNumber',
+  'cash', 'careerLevel', 'upgradeLevels',
+];
+
 export function dailyJobProgress(job: DailyJob, metrics: ProgressMetrics): number {
   const raw = metrics[job.metric] - job.baseline;
+  if (!Number.isFinite(raw) || !Number.isFinite(job.target)) return 0;
   return Math.max(0, Math.min(job.target, Math.round(raw * 10) / 10));
 }
 
@@ -477,6 +485,9 @@ export function normalizeProgression(raw: unknown, metrics: ProgressMetrics): Pr
     dj && Array.isArray(dj.jobs)
       ? dj.jobs.filter((j) => {
           if (!j || typeof j.id !== 'string' || typeof j.kind !== 'string') return false;
+          // Unknown metric would make progress NaN and pay out instantly.
+          if (!METRIC_KEYS.includes(j.metric)) return false;
+          if (typeof j.label !== 'string' || typeof j.hint !== 'string') return false;
           const target = finiteNonNeg(j.target, 100000);
           return (
             target !== null && target > 0 &&

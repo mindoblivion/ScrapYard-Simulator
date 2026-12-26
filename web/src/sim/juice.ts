@@ -2,6 +2,7 @@ import { getCareerProgress } from './career';
 import { ACHIEVEMENTS } from './progression';
 import type { ProgressionState } from './progression';
 import { BIG_SALE_TIERS, bigSaleTier } from './yardRank';
+import { applyPayout, awardXp, normalizeDifficulty, type DifficultyId } from './difficulty';
 
 /**
  * "Juice" events (cash pop-ups, level-up celebration, achievement / job cards)
@@ -28,6 +29,8 @@ export interface JuiceSnapshot {
   /** Optional so older callers/tests that build snapshots by hand still type-check. */
   lastSaleReceipt?: { id: number; payout: number; weightKg: number } | null;
   dailyBonusClaim?: { seq: number; streak: number; cash: number; xp: number } | null;
+  /** Per-yard difficulty, so printed job/achievement rewards match the payout. */
+  difficulty?: DifficultyId;
 }
 
 export function diffJuice(prev: JuiceSnapshot, next: JuiceSnapshot): JuiceEvent[] {
@@ -55,12 +58,12 @@ export function diffJuice(prev: JuiceSnapshot, next: JuiceSnapshot): JuiceEvent[
     for (const u of next.progression.achievements) {
       if (had.has(u.id)) continue;
       const def = ACHIEVEMENTS.find((d) => d.id === u.id);
-      if (def) out.push({ kind: 'achievement', title: def.title, xp: def.rewardXp });
+      if (def) out.push({ kind: 'achievement', title: def.title, xp: awardXp(def.rewardXp, normalizeDifficulty(next.difficulty)) });
     }
     if (prev.progression.dailyJobs.day === next.progression.dailyJobs.day) {
       const done = new Set(prev.progression.dailyJobs.jobs.filter((j) => j.completed).map((j) => j.id));
       for (const j of next.progression.dailyJobs.jobs) {
-        if (j.completed && !done.has(j.id)) out.push({ kind: 'job', label: j.label, cash: j.rewardCash, xp: j.rewardXp });
+        if (j.completed && !done.has(j.id)) out.push({ kind: 'job', label: j.label, cash: applyPayout(j.rewardCash, normalizeDifficulty(next.difficulty)), xp: awardXp(j.rewardXp, normalizeDifficulty(next.difficulty)) });
       }
     }
   }

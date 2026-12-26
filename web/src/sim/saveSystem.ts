@@ -63,6 +63,8 @@ import {
   type ShiftDailyStats,
   type UpgradeLevels,
 } from './simulatorSystems';
+import { normalizeYardName } from './yardIdentity';
+import { sanitizeShiftBottleneck } from './shiftBottleneck';
 import {
   computeMetrics,
   createInitialLifetimeStats,
@@ -70,6 +72,7 @@ import {
   type LifetimeStats,
   type ProgressionState,
 } from './progression';
+import { normalizeDifficulty, type DifficultyId } from './difficulty';
 
 export const SAVE_SCHEMA_VERSION = 11;
 const DB_NAME = 'scrapyard_sim_db';
@@ -404,12 +407,19 @@ export interface SaveDataV11 extends SaveDataV10 {
   weather?: { day: number; kind: string };
   /** Chosen machine specialisation (locks the other two). */
   specialization?: string | null;
+  /** Per-yard difficulty tier, locked at fresh-yard start. Optional: absent
+   *  in saves written before difficulty existed -> Standard on load. No
+   *  schema bump; older builds ignore the field. */
+  difficulty?: string;
   /** Legacy levels earned by retiring yards (normalized on load). */
   prestige?: { level: number; legacyStars: number; runs: number; lastPrestigeDay: number | null };
   /** Today's daily challenge (re-rolled when it is for another date). */
   dailyChallenge?: unknown;
   /** Daily challenge payouts + streak. */
   dailyChallengeMeta?: { completedDate: string | null; streak: number; best: number; totalCompleted: number };
+  /** Player-chosen yard name (Wave A identity). Optional: absent = unnamed;
+   *  normalized on load, no schema bump, older builds ignore it. */
+  yardName?: string;
 }
 
 export interface SavePayload {
@@ -1494,6 +1504,8 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
     operatingExpenses: fin(raw.operatingExpenses, 0),
     capitalInvestments: optionalN(raw.capitalInvestments),
     upkeepCharged: fin(raw.upkeepCharged, 0),
+    crewWage: optionalN(raw.crewWage) === undefined ? undefined : nonNeg(raw.crewWage),
+    loanPayment: optionalN(raw.loanPayment) === undefined ? undefined : nonNeg(raw.loanPayment),
     netProfit: fin(raw.netProfit, 0),
     kgSold: nonNeg(raw.kgSold),
     contractsCompleted: Math.floor(nonNeg(raw.contractsCompleted)),
@@ -1509,9 +1521,18 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
     nextRankTitle: typeof raw.nextRankTitle === 'string' ? raw.nextRankTitle.slice(0, 80) : null,
     nextRankStars: optionalN(raw.nextRankStars) ?? null,
     newYardRanks,
+    challengeTitle:
+      typeof raw.challengeTitle === 'string' ? raw.challengeTitle.slice(0, 80) : null,
+    challengeCash: optionalN(raw.challengeCash) === undefined ? undefined : nonNeg(raw.challengeCash),
+    challengeStreak:
+      optionalN(raw.challengeStreak) === undefined
+        ? undefined
+        : Math.floor(nonNeg(raw.challengeStreak)),
     profitableStreak: optionalN(raw.profitableStreak),
     bestShiftProfit: optionalN(raw.bestShiftProfit),
     isNewBestProfit: raw.isNewBestProfit === true,
+    yardName: normalizeYardName(raw.yardName) || undefined,
+    bottleneck: sanitizeShiftBottleneck(raw.bottleneck),
     forecast,
   };
 }
@@ -1733,6 +1754,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
       typeof d.shiftStartXp === 'number' && Number.isFinite(d.shiftStartXp)
         ? Math.max(0, d.shiftStartXp)
         : undefined,
+    difficulty: normalizeDifficulty(d.difficulty),    yardName: normalizeYardName(d.yardName),
   };
   // A well-formed save must come back untouched: if every repaired field is
   // already identical to the input, keep the original object (and checksum).
@@ -2117,6 +2139,7 @@ export interface SaveSlotSummary {
   xp?: number;
   profitableStreak?: number;
   bestShiftProfit?: number;
+  difficulty?: DifficultyId;  yardName?: string;
   savedAtIso?: string;
 }
 
@@ -2133,6 +2156,7 @@ export async function readSaveSlotSummary(slot: SaveSlot): Promise<SaveSlotSumma
     xp: save.data.xp,
     profitableStreak: yr.profitableStreak,
     bestShiftProfit: yr.bestShiftProfit,
+    difficulty: normalizeDifficulty(save.data.difficulty),    yardName: normalizeYardName(save.data.yardName) || undefined,
     savedAtIso: save.savedAtIso,
   };
 }

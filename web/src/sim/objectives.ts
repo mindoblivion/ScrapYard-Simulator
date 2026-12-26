@@ -8,16 +8,26 @@
  * wondering what to do.
  *
  * Design notes:
- *  - Objectives are *cumulative metric goals* (metric >= goal). Every metric in
- *    ProgressMetrics is monotonic for a given save, so completion needs no
+ *  - Objectives are *cumulative metric goals* (metric >= goal). Most metrics
+ *    in ProgressMetrics are monotonic for a given save, so completion needs no
  *    baseline bookkeeping — the same pure snapshot that drives jobs and
- *    achievements drives this too.
+ *    achievements drives this too. Exception: `cash` (obj_cash_25k, goal
+ *    $10,000 despite the id) reads current cash and can fall; it pays on the
+ *    first ~1s sync where cash is at/above goal, and later objectives may
+ *    pay before earlier ones if their goals are met first.
  *  - The only thing persisted is which objectives have already *paid out*
  *    (`claimedObjectives`), so reloading can never double-pay a reward.
  *  - Adding an objective or a whole chapter is a pure data change: append to
  *    OBJECTIVES, never reorder, and normalize drops unknown ids from saves.
  */
 import type { MetricKey, ProgressMetrics } from './progression';
+
+/** Metrics backed by lifetime counters kept across prestige. Objectives on
+ * these must stay claimed after retiring or they instantly re-pay. */
+export const LIFETIME_OBJECTIVE_METRICS: ReadonlySet<MetricKey> = new Set([
+  'lotsBought', 'carsBought', 'partsPulled', 'millContractsDone', 'dailyJobsDone',
+  'copperKgSold', 'aluminumKgSold', 'ferrousKgSold',
+]);
 
 export interface ObjectiveDef {
   id: string;

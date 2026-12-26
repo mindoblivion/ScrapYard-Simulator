@@ -10,6 +10,7 @@ import {
 } from './yardLayout';
 import { MATERIAL_LIST, MATERIAL_REGISTRY, type MetalGradeId } from './materials';
 import type { ScrapItemState } from './saveSystem';
+import type { ShiftBottleneck } from './shiftBottleneck';
 
 export type UpgradeId =
   | 'stripper_motor'
@@ -178,6 +179,10 @@ export interface EndOfDaySummary {
   challengeTitle?: string | null;
   challengeCash?: number;
   challengeStreak?: number;
+  /** Yard name at the bell (Wave A identity; absent in older reports). */
+  yardName?: string;
+  /** Where the yard choked (Wave A; absent in older reports). */
+  bottleneck?: ShiftBottleneck;
   forecast: MarketForecastItem[];
 }
 
@@ -257,7 +262,7 @@ export function applyForecastToMultipliers(
 
   for (const def of MATERIAL_LIST) {
     const fDelta = forecastMap.get(def.id);
-    const delta = fDelta !== undefined ? fDelta : (random() - 0.48) * 0.1;
+    const delta = fDelta !== undefined ? fDelta : (random() - 0.5) * 0.1;
     const clamped = Math.max(0.75, Math.min(1.48, (current[def.id] ?? 1.0) + delta));
     next[def.id] = Math.round(clamped * 100) / 100;
   }
@@ -552,8 +557,11 @@ export function applySaleToContracts(
 
     const nextDelivered = Math.round((c.deliveredKg + addedKg) * 10) / 10;
     if (nextDelivered >= c.targetKg) {
+      // Over-delivery earns the bonus on what was actually delivered
+      // (capped at 2x target so one huge dump cannot farm the bonus).
+      const creditedKg = Math.min(nextDelivered, c.targetKg * 2);
       const baseValue =
-        c.targetKg *
+        creditedKg *
         MATERIAL_REGISTRY[c.targetGrade].basePricePerKg *
         (marketMultipliers[c.targetGrade] ?? 1.0);
       const payout = Math.round(baseValue * (c.bonusPct / 100) * marketingMult * 100) / 100;
@@ -562,7 +570,7 @@ export function applySaleToContracts(
       completedTitles.push(`${c.title} (+$${payout.toFixed(0)})`);
       return {
         ...c,
-        deliveredKg: c.targetKg,
+        deliveredKg: nextDelivered,
         completed: true,
       };
     }
@@ -579,6 +587,44 @@ export function applySaleToContracts(
     bonusRep,
     completedTitles,
   };
+}
+
+/** Effective printed contract bonus % including marketing + expansion uplift. */
+export function effectiveContractBonusPct(
+  bonusPct: number,
+  marketingLevel: number,
+  extraBonusPct = 0
+): number {
+  return Math.round(bonusPct * (1 + marketingLevel * 0.1 + Math.max(0, extraBonusPct) / 100));
+}
+
+/**
+ * Partial credit for contracts expiring incomplete: bonus paid in
+ * proportion to delivered/target (same formula as completion), so 90%
+ * delivered for 3 days no longer pays $0. Pure.
+ */
+export function settleExpiredContracts(
+  expired: MillContract[],
+  marketMultipliers: Record<MetalGradeId, number>,
+  marketingLevel: number,
+  extraBonusPct = 0
+): { bonusCash: number; titles: string[] } {
+  const marketingMult = 1 + marketingLevel * 0.1 + Math.max(0, extraBonusPct) / 100;
+  let bonusCash = 0;
+  const titles: string[] = [];
+  for (const c of expired) {
+    if (c.completed || c.deliveredKg <= 0 || c.targetKg <= 0) continue;
+    const creditedKg = Math.min(c.deliveredKg, c.targetKg);
+    const baseValue =
+      creditedKg *
+      MATERIAL_REGISTRY[c.targetGrade].basePricePerKg *
+      (marketMultipliers[c.targetGrade] ?? 1.0);
+    const payout = Math.round(baseValue * (c.bonusPct / 100) * marketingMult * 100) / 100;
+    if (payout <= 0) continue;
+    bonusCash += payout;
+    titles.push(`${c.title} partial (+$${payout.toFixed(0)})`);
+  }
+  return { bonusCash: Math.round(bonusCash * 100) / 100, titles };
 }
 
 export interface ShiftChecklistStep {
@@ -788,7 +834,7 @@ export function computeShiftChecklist(params: {
  * reviews call out "a lack of reward when you complete mammoth tasks" and a
  * lack of direction (completexbox.co.uk), and FTUE guides stress early wins in
  * the first minutes (progamespoint.com, nastyrodent.com). Each guide step now
- * pays a one-time bonus the first time it is done. Total = $350, roughly one
+ * pays a one-time bonus the first time it is done. Total = $400, roughly one
  * early station upgrade, so a first session ends with a meaningful choice.
  * No timers, no premium currency: rewards are earned by playing only.
  */
