@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STRINGS, txAutoIn, txIn } from '../../i18n/strings';
 import { ES_CONTENT } from '../../i18n/contentEs';
-import { CONTROL_SECTIONS, QUICK_TIPS, STATION_HELP } from '../../sim/helpContent';
+import { CONTROL_SECTIONS, HOW_TO_PLAY, QUICK_TIPS, STATION_HELP } from '../../sim/helpContent';
+import { CAMPAIGN_COMPLETE_NEXT } from '../../sim/objectives';
 import { ACHIEVEMENTS, DAILY_JOB_TEMPLATES } from '../../sim/progression';
 import { computeShiftChecklist } from '../../sim/simulatorSystems';
 import { OBJECTIVES } from '../../sim/objectives';
@@ -107,6 +108,8 @@ describe('i18n: English and Spanish coverage', () => {
       ...CONTROL_SECTIONS.flatMap((s) => [s.title, ...s.rows.flatMap((r) => [r.action, r.touch, r.keys])]),
       ...STATION_HELP.flatMap((s) => [s.name, s.where, s.takes, s.gives]),
       ...QUICK_TIPS,
+      ...HOW_TO_PLAY.flatMap((sec) => [sec.title, ...sec.lines]),
+      CAMPAIGN_COMPLETE_NEXT,
       ...ACHIEVEMENTS.flatMap((a) => [a.title, a.description]),
       ...DAILY_JOB_TEMPLATES.map((j) => j.hint),
     ];
