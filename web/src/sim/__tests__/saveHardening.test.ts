@@ -1112,7 +1112,7 @@ describe('storage write ordering', () => {
 describe('entitlement + streak guards', () => {
   const owned: EntitlementState = {
     ownsPass: true, pending: false, storeAvailable: true, price: '$4.99',
-    source: 'play', platform: 'android', mock: null, busy: false, message: null, messageKey: null,
+    source: 'play', platform: 'android', busy: false, message: null, messageKey: null,
   };
 
   it('a billing update for another product cannot revoke the pass', () => {

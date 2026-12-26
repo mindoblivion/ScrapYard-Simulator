@@ -4,7 +4,7 @@ import { applyBillingUpdate, PASS_PRODUCT_ID, type EntitlementState } from '../e
 function state(overrides: Partial<EntitlementState> = {}): EntitlementState {
   return {
     ownsPass: false, pending: false, storeAvailable: true, price: '$4.99',
-    source: 'none', platform: 'android', mock: null, busy: false,
+    source: 'none', platform: 'android', busy: false,
     message: null, messageKey: null, ...overrides,
   };
 }

@@ -55,7 +55,10 @@ describe('Blender equipment wiring', () => {
   it('flag on, procedural fallback contract in source', () => {
     const src = machineModelsSrc;
     expect(src).toContain('export const GLB_MACHINES_ENABLED = true;');
-    expect(src).toContain("machines') === 'procedural'");
+    // No machines URL mock override ships; procedural is the
+    // automatic load-failure fallback only.
+    expect(src).not.toContain("get('machines')");
+    expect(src).toContain('.catch(() => undefined)');
     expect(src).toContain('setStationLoaded(station.id, true)');
     const yard = yardWorldSrc;
     // Procedural stations hide per-station on load, never blindly.

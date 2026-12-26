@@ -16,7 +16,7 @@ import { useGameStore } from '../store';
 function ent(overrides: Partial<EntitlementState> = {}): EntitlementState {
   return {
     ownsPass: false, pending: false, storeAvailable: true, price: null,
-    source: 'none', platform: 'android', mock: null, busy: false,
+    source: 'none', platform: 'android', busy: false,
     message: null, messageKey: null, ...overrides,
   };
 }
@@ -29,7 +29,7 @@ describe('IAP: Play localized price only, no fake price', () => {
     expect(isPassBuyDisabled(ent({ price: '€4,99' }))).toBe(false);
     expect(isPassBuyDisabled(ent({ price: '$4.99', pending: true }))).toBe(true);
     expect(isPassBuyDisabled(ent({ price: '$4.99', busy: true }))).toBe(true);
-    // Only the explicit browser mock/dev grant may proceed priceless.
+    // Only the explicit Vite DEV grant may proceed priceless.
     expect(isPassBuyDisabled(ent({ platform: 'web', price: null }), true)).toBe(false);
   });
 

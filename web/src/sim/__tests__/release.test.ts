@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import entitlementsSrc from '../entitlements.ts?raw';
 import {
   ACHIEVEMENTS,
   DAILY_JOBS_PER_DAY,
@@ -17,7 +18,6 @@ import {
   autoSortActive,
   canUseSaveSlot,
   effectiveSimSpeed,
-  parseMockMode,
   useEntitlements,
   type EntitlementState,
 } from '../entitlements';
@@ -301,7 +301,6 @@ describe('entitlements', () => {
     price: null,
     source: 'none',
     platform: 'android',
-    mock: null,
     busy: false,
     message: null,
     messageKey: null,
@@ -347,11 +346,9 @@ describe('entitlements', () => {
     expect(applyBillingUpdate(base, { event: 'cancelled', owned: false, pending: false, available: true }).messageKey).toBe('pass.msg.cancelled');
   });
 
-  it('browser mock flags', () => {
-    expect(parseMockMode('?premium=1')).toBe('owned');
-    expect(parseMockMode('?debug&premium=0')).toBe('not_owned');
-    expect(parseMockMode('?premium=store')).toBe('store');
-    expect(parseMockMode('?debug')).toBeNull();
+  it('no premium URL mock override ships in entitlements', () => {
+    expect(entitlementsSrc).not.toContain('parseMockMode');
+    expect(entitlementsSrc).not.toContain("get('premium')");
   });
 
   it('gates', () => {
