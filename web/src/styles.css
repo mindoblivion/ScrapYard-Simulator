@@ -2975,6 +2975,40 @@ body,
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+.title-difficulty {
+  background: rgba(24, 30, 37, 0.88);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.title-difficulty-head {
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+}
+.title-difficulty-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.title-difficulty-btn {
+  min-height: 44px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  font-size: calc(12px * var(--text-scale, 1));
+}
+.title-difficulty-btn small {
+  font-size: calc(10px * var(--text-scale, 1));
+  opacity: 0.85;
+}
+.title-difficulty-note {
+  color: var(--text-muted);
+  font-size: calc(11px * var(--text-scale, 1));
+  line-height: 1.35;
+}
 .title-version {
   position: absolute;
   right: calc(14px + var(--safe-right));
