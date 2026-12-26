@@ -36,21 +36,10 @@ import { useGfxTier } from './quality';
  * loading, on a 404, or on degenerate bounds, the procedural station
  * stays fully visible and interactive — the game never shows a hole.
  * Tier swaps keep the old model mounted until the new variant loads.
- * `?machines=procedural` forces the old procedural-only yard.
+ * No URL override ships: the procedural station is the automatic fallback
+ * on load failure, not a machines URL mock switch.
  */
 export const GLB_MACHINES_ENABLED = true;
-
-export function glbMachinesEnabled(): boolean {
-  try {
-    if (typeof window !== 'undefined' &&
-        new URLSearchParams(window.location.search).get('machines') === 'procedural') {
-      return false;
-    }
-  } catch {
-    /* fall through to the flag */
-  }
-  return GLB_MACHINES_ENABLED;
-}
 
 /* Per-station loaded registry: YardWorld hides a procedural station
    only when its replacement is actually on screen. */

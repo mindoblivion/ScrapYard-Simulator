@@ -53,7 +53,7 @@ import {
   YARD_EXTENTS,
 } from '../sim/yardLayout';
 import { StaticBatch } from './StaticBatch';
-import { GlbMachines, glbMachinesEnabled, useEquipmentLoaded } from './MachineModels';
+import { GLB_MACHINES_ENABLED, GlbMachines, useEquipmentLoaded } from './MachineModels';
 import { useGfxTier } from './quality';
 
 function YardFloorSigns() {
@@ -322,7 +322,7 @@ export function YardWorld() {
   const batchKey = useGfxTier();
   // Blender equipment (Walter approved Dec 26): a procedural station
   // hides ONLY after its GLB loaded+fitted; otherwise it is the fallback.
-  const glbMachines = glbMachinesEnabled();
+  const glbMachines = GLB_MACHINES_ENABLED;
   const stripperGlb = useEquipmentLoaded('stripper');
   const balerGlb = useEquipmentLoaded('baler');
   const craneGlb = useEquipmentLoaded('crane');
