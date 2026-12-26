@@ -53,7 +53,7 @@ import {
   YARD_EXTENTS,
 } from '../sim/yardLayout';
 import { StaticBatch } from './StaticBatch';
-import { GlbMachines, glbMachinesEnabled } from './MachineModels';
+import { GlbMachines, glbMachinesEnabled, useEquipmentLoaded } from './MachineModels';
 import { useGfxTier } from './quality';
 
 function YardFloorSigns() {
@@ -320,9 +320,14 @@ export function YardWorld() {
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const hoveredTarget = useGameStore((s) => s.hoveredTarget);
   const batchKey = useGfxTier();
-  // GLB machine trial (default off; see MachineModels.tsx): procedural
-  // stations stay mounted for sim/interact but hide visually.
+  // Blender equipment (Walter approved Dec 26): a procedural station
+  // hides ONLY after its GLB loaded+fitted; otherwise it is the fallback.
   const glbMachines = glbMachinesEnabled();
+  const stripperGlb = useEquipmentLoaded('stripper');
+  const balerGlb = useEquipmentLoaded('baler');
+  const craneGlb = useEquipmentLoaded('crane');
+  const crusherGlb = useEquipmentLoaded('crusher');
+  const foundryGlb = useEquipmentLoaded('foundry');
   const colorblindCues = useGameStore((s) => s.settings.colorblindCues !== false);
   const hazardTex = useMemo(() => getHazardStripeTexture(), []);
   // Shed: corrugated rusty sheet at ~0.6 m per texture tile
@@ -639,19 +644,19 @@ export function YardWorld() {
       <CustomerNpc />
 
       {/* Benchtop Wire-Stripping Workstation */}
-      <group visible={!glbMachines}>
+      <group visible={!stripperGlb}>
         <StaticBatch name="batch_stripper" rebuildKey={batchKey}>
           <WireStripperStation />
         </StaticBatch>
       </group>
 
       {/* Industrial Hydraulic Scrap Baler & Storage Pallet */}
-      <group visible={!glbMachines}>
+      <group visible={!balerGlb}>
         <StaticBatch name="batch_baler" rebuildKey={batchKey}>
           <HydraulicBalerStation />
         </StaticBatch>
       </group>
-      <group visible={!glbMachines}>
+      <group visible={!craneGlb}>
         <StaticBatch name="batch_handler" rebuildKey={batchKey}>
           <MaterialHandlerStation />
         </StaticBatch>
@@ -663,14 +668,14 @@ export function YardWorld() {
       </StaticBatch>
 
       {/* Industrial Vehicle Shell Crusher SC-120 & Output Separation Bench (Phase 3B) */}
-      <group visible={!glbMachines}>
+      <group visible={!crusherGlb}>
         <StaticBatch name="batch_crusher" rebuildKey={batchKey}>
           <VehicleCrusherStation />
         </StaticBatch>
       </group>
 
       {/* Copper & Aluminum Foundry Facility (Phase 4B) */}
-      <group visible={!glbMachines}>
+      <group visible={!foundryGlb}>
         <StaticBatch name="batch_foundry" rebuildKey={batchKey}>
           <FoundryStation />
         </StaticBatch>
@@ -719,6 +724,7 @@ function PerimeterFence({
   // 3 m solid perimeter fence; South side has a pedestrian gate (walk-in customers)
   // beside the scale house and a two-lane vehicle gate.
   const FENCE_H = 3.0;
+  const forkliftGlb = useEquipmentLoaded('forklift');
   const gL = VEHICLE_GATE.centerX - VEHICLE_GATE.halfWidth;
   const gR = VEHICLE_GATE.centerX + VEHICLE_GATE.halfWidth;
   const pL = PEDESTRIAN_GATE.centerX - PEDESTRIAN_GATE.halfWidth;
@@ -863,7 +869,7 @@ function PerimeterFence({
         </mesh>
       </group>
       {/* Industrial Diesel Forklift */}
-      <group visible={!glbMachinesEnabled()}>
+      <group visible={!forkliftGlb}>
         <IndustrialForklift />
       </group>
     </group>

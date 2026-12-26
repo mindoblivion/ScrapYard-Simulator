@@ -1,47 +1,77 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { useGameStore } from '../sim/store';
 import {
+  AUTO_SORT_CONVEYOR_POS,
   BALER_POS,
   CRUSHER_POS,
+  DISMANTLING_BAY_POS,
   FOUNDRY_POS,
   MATERIAL_HANDLER_POS,
+  WEIGHBRIDGE,
   WIRE_STRIPPER_POS,
+  type Vec3,
 } from '../sim/yardLayout';
+import {
+  EQUIPMENT_STATIONS,
+  equipmentFileFor,
+  equipmentFitScale,
+  equipmentVisible,
+  type EquipmentStation,
+  type EquipmentStationId,
+} from '../sim/equipmentModels';
 import { noRaycast } from './interactPick';
+import { useGfxTier } from './quality';
 
 /**
- * Rigged GLB yard machines (original low-poly models, one 2 s looping
- * machine/drive clip each; meshopt-compressed like the human kits, decoded
- * with the MeshoptDecoder already in the bundle).
+ * Blender equipment in the yard (Walter approved wiring Dec 26, 2026).
+ * Original models from assets/blender-equipment/, copied to
+ * web/public/models/blender-equipment/ so Vite/Android ship them.
  *
- * DEFAULT OFF — this is a visual trial, not a swap. The procedural stations
- * carry state-driven animation, control panels, interact/drop-surface
- * meshes, lights and audio cues that the GLBs do not, and the GLB
- * footprints differ from the procedural pads, so replacing them blind
- * would regress gameplay. Flip GLB_MACHINES_ENABLED (or append
- * `?machines=glb` on web) to preview: the procedural stations stay mounted
- * (sim ticks, interact tags and drop surfaces keep working — raycasting
- * ignores `visible`) but are hidden, and each GLB stands at the same
- * position/rotation as its procedural group at native scale. Scale,
- * facing and clip behaviour in that preview are the device-verdict items
- * before any real swap.
+ * Fallback contract: a procedural station is hidden ONLY after its GLB
+ * has loaded and fitted successfully (see useEquipmentLoaded). While
+ * loading, on a 404, or on degenerate bounds, the procedural station
+ * stays fully visible and interactive — the game never shows a hole.
+ * Tier swaps keep the old model mounted until the new variant loads.
+ * `?machines=procedural` forces the old procedural-only yard.
  */
-export const GLB_MACHINES_ENABLED = false;
+export const GLB_MACHINES_ENABLED = true;
 
 export function glbMachinesEnabled(): boolean {
   try {
     if (typeof window !== 'undefined' &&
-        new URLSearchParams(window.location.search).get('machines') === 'glb') {
-      return true;
+        new URLSearchParams(window.location.search).get('machines') === 'procedural') {
+      return false;
     }
   } catch {
     /* fall through to the flag */
   }
   return GLB_MACHINES_ENABLED;
+}
+
+/* Per-station loaded registry: YardWorld hides a procedural station
+   only when its replacement is actually on screen. */
+const loadedStations = new Set<EquipmentStationId>();
+const loadedListeners = new Set<() => void>();
+function setStationLoaded(id: EquipmentStationId, loaded: boolean) {
+  const had = loadedStations.has(id);
+  if (loaded === had) return;
+  if (loaded) loadedStations.add(id);
+  else loadedStations.delete(id);
+  loadedListeners.forEach((fn) => fn());
+}
+export function useEquipmentLoaded(id: EquipmentStationId): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      loadedListeners.add(fn);
+      return () => loadedListeners.delete(fn);
+    },
+    () => loadedStations.has(id),
+    () => false
+  );
 }
 
 const cache = new Map<string, Promise<GLTF>>();
@@ -52,69 +82,95 @@ function loadMachine(file: string): Promise<GLTF> {
     const base = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    p = loader.loadAsync(`${base}models/${file}.glb`);
+    p = loader.loadAsync(`${base}models/blender-equipment/${file}.glb`);
     p.catch(() => cache.delete(file));
     cache.set(file, p);
   }
   return p;
 }
 
-function MachineModel({
-  file,
-  position,
-  rotationY = 0,
-  followForklift = false,
-}: {
-  file: string;
-  position: [number, number, number];
-  rotationY?: number;
-  followForklift?: boolean;
-}) {
+const STATION_POS: Record<EquipmentStationId, Vec3> = {
+  stripper: WIRE_STRIPPER_POS,
+  baler: BALER_POS,
+  crane: MATERIAL_HANDLER_POS,
+  crusher: CRUSHER_POS,
+  foundry: FOUNDRY_POS,
+  forklift: [0, 0, 0], // follows the driven forklift
+  conveyor: AUTO_SORT_CONVEYOR_POS,
+  weighbridge: [(WEIGHBRIDGE.minX + WEIGHBRIDGE.maxX) / 2, 0, (WEIGHBRIDGE.minZ + WEIGHBRIDGE.maxZ) / 2],
+  // North edge of the dismantling bay, clear of the car/fluid station.
+  shear: [DISMANTLING_BAY_POS[0] + 1.2, 0, DISMANTLING_BAY_POS[2] - 4.6],
+};
+
+function EquipmentModel({ station, delayMs }: { station: EquipmentStation; delayMs: number }) {
   const groupRef = useRef<THREE.Group>(null);
-  const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const [model, setModel] = useState<THREE.Group | null>(null);
+  const level = useGameStore((s) =>
+    station.upgradeId ? (s.upgrades[station.upgradeId] ?? 0) : 0
+  );
+  const file = equipmentFileFor(station, level);
+  const followForklift = station.id === 'forklift';
 
   useEffect(() => {
     let cancelled = false;
-    loadMachine(file)
-      .then((gltf) => {
-        if (cancelled) return;
-        const scene = gltf.scene.clone(true);
-        scene.traverse((node) => {
-          const mesh = node as THREE.Mesh;
-          if (mesh.isMesh) {
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            // Decorative only: picking stays on the procedural station's
-            // interact/drop-surface meshes underneath.
-            mesh.raycast = noRaycast;
-          }
-        });
-        if (gltf.animations.length > 0) {
-          const mixer = new THREE.AnimationMixer(scene);
-          mixer.clipAction(gltf.animations[0]).setLoop(THREE.LoopRepeat, Infinity).play();
-          mixerRef.current = mixer;
-        }
-        setModel(scene);
-      })
-      .catch(() => undefined); // procedural station is the fallback
+    // Stagger loads so first paint / first shift never waits on 6 MB of
+    // GLBs; procedural stations cover the gap.
+    const timer = setTimeout(() => {
+      loadMachine(file)
+        .then((gltf) => {
+          if (cancelled) return;
+          const scene = gltf.scene.clone(true);
+          scene.traverse((node) => {
+            const mesh = node as THREE.Mesh;
+            if (mesh.isMesh) {
+              mesh.castShadow = true;
+              mesh.receiveShadow = false; // mobile: one shadow pass is enough
+              mesh.raycast = noRaycast; // picking stays on procedural meshes
+            }
+          });
+          // Scale pass: fit rotated XZ bounds into the station footprint,
+          // centre on the station, ground at y=0.
+          scene.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(scene);
+          const size = box.getSize(new THREE.Vector3());
+          const c = Math.abs(Math.cos(station.rotationY));
+          const s = Math.abs(Math.sin(station.rotationY));
+          const scale = equipmentFitScale(
+            size.x * c + size.z * s,
+            size.x * s + size.z * c,
+            station.footprint
+          );
+          if (scale === null) return; // fallback: procedural stays
+          const centre = box.getCenter(new THREE.Vector3());
+          scene.position.set(-centre.x, -box.min.y, -centre.z);
+          const holder = new THREE.Group();
+          holder.rotation.y = station.rotationY;
+          holder.add(scene);
+          const fitted = new THREE.Group();
+          fitted.scale.setScalar(scale);
+          fitted.add(holder);
+          setModel(fitted);
+          setStationLoaded(station.id, true);
+        })
+        .catch(() => undefined); // fallback: procedural station stays
+    }, delayMs);
     return () => {
       cancelled = true;
-      mixerRef.current?.stopAllAction();
-      mixerRef.current = null;
+      clearTimeout(timer);
     };
-  }, [file]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file, station.id]);
 
-  useFrame((_, delta) => {
+  useEffect(
+    () => () => setStationLoaded(station.id, false),
+    [station.id]
+  );
+
+  useFrame(() => {
     if (followForklift && groupRef.current) {
       const forklift = useGameStore.getState().forklift;
       groupRef.current.position.set(forklift.position[0], forklift.position[1], forklift.position[2]);
-      // GLB forks point -Z; the procedural forklift (and its heading) is +Z.
-      groupRef.current.rotation.y = forklift.rotationY + Math.PI;
-      // Drive clip (wheels + fork lift) scales with road speed.
-      mixerRef.current?.update(delta * Math.min(Math.abs(forklift.speed) / 4, 1.25));
-    } else {
-      mixerRef.current?.update(delta);
+      groupRef.current.rotation.y = forklift.rotationY;
     }
   });
 
@@ -122,9 +178,8 @@ function MachineModel({
   return (
     <group
       ref={groupRef}
-      name={`glb_${file}`}
-      position={position}
-      rotation={[0, rotationY, 0]}
+      name={`equipment_${station.id}`}
+      position={STATION_POS[station.id]}
       userData={{ noBatch: true }}
     >
       <primitive object={model} />
@@ -132,16 +187,21 @@ function MachineModel({
   );
 }
 
-/** All six GLB machines at their procedural stations' transforms. */
+/** All Blender equipment stations (core first, dressing staggered). */
 export function GlbMachines() {
+  const gfxTier = useGfxTier();
+  const upgrades = useGameStore((s) => s.upgrades);
   return (
-    <group name="glb_machines">
-      <MachineModel file="wire_stripper" position={WIRE_STRIPPER_POS} rotationY={Math.PI / 2} />
-      <MachineModel file="hydraulic_baler" position={BALER_POS} rotationY={Math.PI / 2} />
-      <MachineModel file="material_handler_crane" position={MATERIAL_HANDLER_POS} />
-      <MachineModel file="vehicle_crusher_sc120" position={CRUSHER_POS} rotationY={-Math.PI / 2} />
-      <MachineModel file="foundry_furnace" position={FOUNDRY_POS} />
-      <MachineModel file="industrial_forklift" position={[0, 0, 0]} followForklift />
+    <group name="blender_equipment">
+      {EQUIPMENT_STATIONS.filter((station) =>
+        equipmentVisible(
+          station,
+          station.upgradeId ? (upgrades[station.upgradeId] ?? 0) : 0,
+          gfxTier
+        )
+      ).map((station, i) => (
+        <EquipmentModel key={station.id} station={station} delayMs={i * 120} />
+      ))}
     </group>
   );
 }

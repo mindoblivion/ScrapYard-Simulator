@@ -17,8 +17,8 @@ import { noRaycast } from './interactPick';
 /**
  * Visible equipment upgrades (Walter, Dec 26): original procedural
  * attachments bolted onto the shipped procedural stations, one group per
- * paid upgrade level, rusty → painted → industrial. GLB_MACHINES_ENABLED
- * stays false — this is the shipped visual path, not a GLB swap.
+ * paid upgrade level, rusty → painted → industrial. Blender GLBs now carry the stations (MachineModels); these kits
+ * remain the bolt-on dressing around them.
  * Decorative only (raycast off, no fake verbs); mounted outside the
  * static batch so buying a level shows it immediately. Shear/shredder/
  * magnet/conveyor dressing belongs to its station (see
