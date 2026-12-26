@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Blender equipment wired in (Dec 26, 2026)
+
+- Walter approved wiring the Blender equipment models into the yard.
+  `GLB_MACHINES_ENABLED` is now true: wire stripper, baler, magnet crane,
+  vehicle crusher, foundry and forklift stations render the Blender GLBs
+  (auto-fitted to each station footprint), with conveyor, weighbridge and
+  earned shear/shredder dressing. Upgrade tiers swap the machine itself:
+  rusty (levels 0-1) -> painted (2) -> industrial (3).
+- Fallback: a procedural station hides only after its GLB loads and fits;
+  on load failure the procedural station stays. `?machines=procedural`
+  forces the old yard. Dressing is skipped on low graphics tier.
+
 ## Unreleased — Wave A identity + economy bug fixes (Dec 26, 2026)
 
 - **Name Your Yard**: name/rename the yard in the Yard Office; the name
