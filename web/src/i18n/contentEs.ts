@@ -1433,7 +1433,7 @@ export const ES_CONTENT: Record<string, string> = {
   "Google Play is not available right now.": "Google Play no está disponible ahora mismo.",
   "Store error: {0}": "Error de la tienda: {0}",
   "Store error. Please try again.": "Error de la tienda. Inténtalo de nuevo.",
-  "Test purchase complete (browser mock). The Yard Owner Pass is active.": "Compra de prueba completa (simulación del navegador). El Pase de Propietario está activo.",
+  "Test purchase complete (dev build). The Yard Owner Pass is active.": "Compra de prueba completa (versión de desarrollo). El Pase de Propietario está activo.",
   "The Yard Owner Pass is sold through Google Play in the Android app.": "El Pase de Propietario se vende por Google Play en la app de Android.",
   "No Yard Owner Pass found.": "No se encontró el Pase de Propietario.",
   "FWD": "AVAN",
