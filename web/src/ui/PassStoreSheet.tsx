@@ -1,7 +1,7 @@
 import { Check, Crown, Loader2, RotateCcw, X } from 'lucide-react';
 import { useGameStore } from '../sim/store';
 import {
-  PASS_FALLBACK_PRICE,
+  isPassBuyDisabled,
   PASS_FEATURES,
   purchaseYardOwnerPass,
   restoreYardOwnerPass,
@@ -27,7 +27,9 @@ export function PassStoreSheet() {
   const source = useGameStore((s) => s.passStoreSource);
   const close = () => useGameStore.getState().setPassStoreOpen(false);
   const ent = useEntitlements();
-  const price = ent.price ?? (ent.platform === 'android' ? null : PASS_FALLBACK_PRICE);
+  // Only Play's localized price ever prints; there is no fallback price.
+  const price = ent.price;
+  const mockPurchase = ent.mock === 'store' || import.meta.env.DEV;
 
   const intro =
     source === 'slot'
@@ -86,6 +88,11 @@ export function PassStoreSheet() {
               {t('pass.unavailable')}
             </div>
           )}
+          {ent.platform === 'web' && !mockPurchase && !ent.ownsPass && !ent.message && !ent.messageKey && (
+            <div className="pass-message" role="status">
+              {t('pass.msg.soldInApp')}
+            </div>
+          )}
           {(ent.messageKey || ent.message) && (
             <div className="pass-message" role="status">
               {ent.messageKey ? t(ent.messageKey) : txAuto(ent.message ?? '')}
@@ -100,7 +107,7 @@ export function PassStoreSheet() {
                 type="button"
                 className="menu-btn primary pass-buy"
                 data-testid="pass-buy"
-                disabled={ent.busy || ent.pending || (ent.platform === 'android' && !price)}
+                disabled={isPassBuyDisabled(ent, mockPurchase)}
                 onClick={() => purchaseYardOwnerPass()}
               >
                 {ent.busy ? <Loader2 size={18} className="spin" /> : <Crown size={18} />}

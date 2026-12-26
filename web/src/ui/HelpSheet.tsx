@@ -1,14 +1,14 @@
 import { tx, useLang } from '../i18n/strings';
 import { useState } from 'react';
 import { CheckCircle2, CircleHelp, Circle, Keyboard, Smartphone, X } from 'lucide-react';
-import { CONTROL_SECTIONS, QUICK_TIPS, STATION_HELP } from '../sim/helpContent';
+import { CONTROL_SECTIONS, HOW_TO_PLAY, QUICK_TIPS, STATION_HELP } from '../sim/helpContent';
 import { useT } from '../i18n/strings';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { useInputMode, type InputMode } from './inputMode';
 import { useShiftGuide } from './useShiftGuide';
 
-type HelpTab = 'controls' | 'guide' | 'stations' | 'tips';
+type HelpTab = 'play' | 'controls' | 'guide' | 'stations' | 'tips';
 
 /**
  * Controls & help: reachable from the pause menu, the guide card's "?" and
@@ -25,7 +25,7 @@ export function HelpSheet() {
   const detected = useInputMode();
   const [override, setOverride] = useState<InputMode | null>(null);
   const mode = override ?? detected;
-  const [tab, setTab] = useState<HelpTab>('controls');
+  const [tab, setTab] = useState<HelpTab>('play');
   const guide = useShiftGuide();
 
   return (
@@ -54,6 +54,7 @@ export function HelpSheet() {
           <div className="tab-row help-tabs" role="tablist">
             {(
               [
+                ['play', t('help.tab.play')],
                 ['controls', t('help.tab.controls')],
                 [
                   'guide',
@@ -80,6 +81,21 @@ export function HelpSheet() {
           </div>
 
           <div className="help-body">
+            {tab === 'play' && (
+              <>
+                {HOW_TO_PLAY.map((sec) => (
+                  <section key={sec.id} className="help-section" data-testid={`howto-${sec.id}`}>
+                    <h3>{tx(sec.title)}</h3>
+                    <ul className="help-tips">
+                      {sec.lines.map((line) => (
+                        <li key={line}>{tx(line)}</li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </>
+            )}
+
             {tab === 'controls' && (
               <>
                 <div className="help-mode-switch" role="group" aria-label={t('help.tab.controls')}>
@@ -116,6 +132,9 @@ export function HelpSheet() {
 
             {tab === 'guide' && (
               <section className="help-section">
+                <p className="help-guide-hint">
+                  {tx("Your first shift, step by step. The goal banner and the orange beacon always point at the current step; finishing one moves you to the next.")}
+                </p>
                 <ol className="help-guide-list">
                   {guide.steps.map((st, i) => (
                     <li

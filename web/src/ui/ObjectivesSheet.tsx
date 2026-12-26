@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ChevronRight, Lock, Target, Trophy, X } from 'lucide-react';
-import { getActiveObjective, getObjectiveChain, objectiveAmountLabel } from '../sim/objectives';
+import { CAMPAIGN_COMPLETE_NEXT, getActiveObjective, getNextObjective, getObjectiveChain, objectiveAmountLabel } from '../sim/objectives';
 import { fmtKg } from './units';
 import { computeMetrics } from '../sim/progression';
 import { useGameStore } from '../sim/store';
@@ -57,6 +57,7 @@ export function ObjectivesSheet() {
   const claimedIds = useMemo(() => claimed.map((c) => c.id), [claimed]);
   const chain = useMemo(() => getObjectiveChain(metrics, claimedIds), [metrics, claimedIds]);
   const active = useMemo(() => getActiveObjective(metrics, claimedIds), [metrics, claimedIds]);
+  const next = useMemo(() => getNextObjective(metrics, claimedIds), [metrics, claimedIds]);
 
   const doneCount = chain.filter((o) => o.claimed).length;
 
@@ -124,6 +125,11 @@ export function ObjectivesSheet() {
                   ? tx("Ready to bank — keep playing")
                   : `${objectiveAmountLabel(active.def, active.have, fmtKg)} · ${Math.round(active.progress * 100)}%`}
               </span>
+              {next && (
+                <span className="objective-active-desc" data-testid="objective-then">
+                  {tx("Then: {0}", [tx(next.def.title)])}
+                </span>
+              )}
             </div>
           ) : (
             <div className="objective-active complete">
@@ -131,6 +137,7 @@ export function ObjectivesSheet() {
               <div>
                 <strong>{tx("Campaign complete")}</strong>
                 <span>{tx("Every objective banked. The yard is yours.")}</span>
+              <span>{tx(CAMPAIGN_COMPLETE_NEXT)}</span>
               </div>
             </div>
           )}

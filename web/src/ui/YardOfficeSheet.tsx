@@ -22,6 +22,7 @@ import {
   canPrestige,
   legacySalePct,
   legacyStartCash,
+  MAX_PRESTIGE_LEVEL,
   prestigeStarsRequired,
 } from '../sim/prestige';
 import {
@@ -431,7 +432,9 @@ export function YardOfficeSheet() {
                       : t('office.legacyIntro')}
                   </small>
                   <small style={{ color: readyToPrestige ? '#86efac' : '#cbd5e1' }}>
-                    {readyToPrestige
+                    {prestige.level >= MAX_PRESTIGE_LEVEL
+                      ? t('office.legacyMax')
+                      : readyToPrestige
                       ? t('office.legacyReady', {
                           pct: Math.round(legacySalePct(prestige.level + 1) * 100),
                           cash: legacyStartCash(prestige.level + 1),

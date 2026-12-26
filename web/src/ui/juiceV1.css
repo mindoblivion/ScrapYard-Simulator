@@ -61,3 +61,14 @@
 .objective-chip-quota .q-off { color: rgba(255, 255, 255, 0.22); }
 .objective-chip-contract { font-size: calc(11px * var(--text-scale, 1)); line-height: 1.15; color: #93c5fd; overflow-wrap: anywhere; }
 .objective-chip-contract.urgent { color: #fbbf24; font-weight: 700; }
+
+/* Goal banner (Lane E): aim + next step + then, always visible on mobile.
+   Lines clamp so the banner never grows over the move stick or the yard. */
+.goal-banner-aim, .goal-banner-next { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.goal-banner-tag { flex: 0 0 auto; font-size: calc(9px * var(--text-scale, 1)); font-weight: 800; letter-spacing: 0.08em; color: #7dd3fc; }
+.goal-banner-next-text { font-size: calc(11px * var(--text-scale, 1)); line-height: 1.2; color: var(--text-muted, #cbd5e1); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.goal-banner-then { font-size: calc(10px * var(--text-scale, 1)); line-height: 1.15; color: var(--text-muted, #94a3b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 480px) {
+  .goal-banner-next-text { -webkit-line-clamp: 1; line-clamp: 1; }
+  .goal-banner-then { display: none; }
+}

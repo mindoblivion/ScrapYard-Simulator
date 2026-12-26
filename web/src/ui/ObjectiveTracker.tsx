@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { Target } from 'lucide-react';
 import { MATERIAL_REGISTRY } from '../sim/materials';
-import { getActiveObjective, objectiveAmountLabel } from '../sim/objectives';
+import { getGoalBanner, objectiveAmountLabel } from '../sim/objectives';
+import { useShiftGuide } from './useShiftGuide';
+import { useInputMode } from './inputMode';
 import { computeMetrics } from '../sim/progression';
 import { hudUnlocks } from '../sim/hudUnlocks';
 import { pickPriorityContract, type MillContract } from '../sim/simulatorSystems';
@@ -12,14 +14,19 @@ import { tx, useLang } from '../i18n/strings';
 import './juiceV1.css';
 
 /**
- * Compact always-on HUD chip showing the current objective and its progress.
- * Self-contained (owns its own selectors) so the ~1/s metric churn re-renders
- * this small chip, not the whole TouchHud. Tapping opens the campaign sheet.
+ * Goal banner: compact always-on HUD chip showing the current aim and the
+ * one next step toward it (see getGoalBanner in sim/objectives.ts). It stays
+ * visible even if the guide card is dismissed or hints are off, so a player
+ * on a phone always knows what to do next. Self-contained (owns its own
+ * selectors) so the ~1/s metric churn re-renders this small chip, not the
+ * whole TouchHud. Tapping opens the campaign sheet.
  */
 export function ObjectiveTracker() {
   useLang();
   const setObjectivesOpen = useGameStore((s) => s.setObjectivesOpen);
   const claimed = useGameStore((s) => s.claimedObjectives);
+  const guide = useShiftGuide();
+  const inputMode = useInputMode();
 
   const totalKgSold = useGameStore((s) => s.totalKgSold);
   const totalSalesCount = useGameStore((s) => s.totalSalesCount);
@@ -70,13 +77,21 @@ export function ObjectiveTracker() {
   // with the second shift (see sim/hudUnlocks.ts).
   const unlocks = useMemo(() => hudUnlocks(metrics), [metrics]);
 
-  const active = useMemo(() => getActiveObjective(metrics, claimed.map((c) => c.id)), [
-    metrics,
-    claimed,
-  ]);
-  // Campaign finished: the chip stays as the shift-quota / contract
-  // readout (it used to vanish with the last objective, taking the
-  // quota stars with it and leaving the endgame with no next step).
+  const banner = useMemo(
+    () =>
+      getGoalBanner({
+        metrics,
+        claimedIds: claimed.map((c) => c.id),
+        guideStep: guide.active,
+        guideThenLabel: guide.steps[guide.activeIndex + 1]?.label ?? null,
+      }),
+    [metrics, claimed, guide]
+  );
+  const active = banner.active;
+  const nextStep = inputMode === 'touch' ? banner.nextStepTouch : banner.nextStepKeys;
+  // Campaign finished: the banner stays as the Legacy aim plus the
+  // shift-quota / contract readout (it used to vanish with the last
+  // objective, taking the quota stars with it).
 
   const pct = active ? Math.round(active.progress * 100) : 0;
 
@@ -85,20 +100,27 @@ export function ObjectiveTracker() {
       type="button"
       className={`objective-chip${active?.done ? ' ready' : ''}`}
       onClick={() => setObjectivesOpen(true)}
-      aria-label={
-        active
-          ? tx("Current objective: {0}. {1}% complete. Open campaign.", [active.def.title, pct])
-          : tx("Open campaign and contracts.")
-      }
+      aria-label={tx("Aim: {0}. Next: {1}. Open campaign.", [tx(banner.aim), tx(nextStep)])}
       data-testid="objective-chip"
     >
       <span className="objective-chip-icon">
         <Target size={13} />
       </span>
       <span className="objective-chip-body">
-        {active ? (
+        <span className="goal-banner-aim" data-testid="goal-aim">
+          <span className="goal-banner-tag">{tx("AIM")}</span>
+          <span className="objective-chip-title">{tx(banner.aim)}</span>
+        </span>
+        <span className="goal-banner-next" data-testid="goal-next">
+          <span className="goal-banner-tag">{tx("NEXT")}</span>
+          <span className="goal-banner-next-text">{tx(nextStep)}</span>
+        </span>
+        {banner.phase === 'first-shift' ? (
+          <span className="objective-chip-quota tabular" data-testid="goal-step-count">
+            {tx("Step {0} of {1}", [guide.activeIndex + 1, guide.steps.length])}
+          </span>
+        ) : active ? (
           <>
-            <span className="objective-chip-title">{tx(active.def.title)}</span>
             <span className="objective-chip-quota tabular" data-testid="objective-amount">
               {objectiveAmountLabel(active.def, active.have, fmtKg)}
             </span>
@@ -109,13 +131,16 @@ export function ObjectiveTracker() {
               />
             </span>
           </>
-        ) : (
-          <span className="objective-chip-title">{tx("Campaign complete")}</span>
+        ) : null}
+        {banner.thenTitle && (
+          <span className="goal-banner-then" data-testid="goal-then">
+            {tx("Then: {0}", [tx(banner.thenTitle)])}
+          </span>
         )}
         {unlocks.quota && <QuotaLine gross={shiftGross} day={dayNumber} />}
         {unlocks.contracts && priorityContract && <ContractLine contract={priorityContract} />}
       </span>
-      {active && (
+      {banner.phase === 'campaign' && active && (
         <span className="objective-chip-pct tabular">
           {active.done ? tx("BANK") : `${pct}%`}
         </span>
