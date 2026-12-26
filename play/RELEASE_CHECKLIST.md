@@ -133,3 +133,11 @@ Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%
 - 🧑 After publishing, monitor Android vitals' rolling 7-day P90 memory metrics (Anonymous RSS + Swap and bitmap memory) across supported RAM tiers. No production vitals data exists before release.
 - ✅ Current CI release APK DEX payload is approximately 1.53 MB, well below the 50 MB DEX threshold that triggers the 25% obfuscation/optimization/shrinking metrics for games. Recheck the production-signed AAB in Play Console App Bundle Explorer before upload.
 - 🧑 Physical-device profiling on the Galaxy S24 and the declared low-end device floor remains required; record peak memory, background bitmap retention, thermal state and frame pacing in `DEVICE-ACCEPTANCE.md`.
+## RC hardening (Dec 26, 2026)
+- [ ] Bundle/mobile-invariant tests green (`mobileBundleHardening.test.ts`)
+- [ ] Dependabot #136-#140 triaged (grouped minor/patch merge on green; majors separate; billing/AGP/kotlin need Android release workflow + Data Safety re-check) — PR contents unverified headless, verify in GitHub UI
+- [ ] Promo/headless captures labelled; genuine device screenshots (Walter)
+- [ ] GLB_MACHINES_ENABLED=false until Walter device verdict on Blender GLBs
+- [ ] IAP yard_owner_pass USD 4.99 exactly, Play localized price only
+- [ ] Production-signed AAB from Walter upload key; device acceptance low-end + recent
+- [ ] Data Safety purchase-history resolved before submit

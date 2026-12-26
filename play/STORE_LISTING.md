@@ -64,7 +64,7 @@ Clock in, fire up the machines and grow your yard from an empty apron to a worki
 | --- | --- | --- |
 | App icon | 512 × 512 PNG, 32-bit, ≤ 1 MB | `icon_512.png` |
 | Feature graphic | 1024 × 500 JPG/PNG, no alpha | `feature_graphic_1024x500.png` |
-| Phone screenshots | 16:9 landscape, 1920 × 1080 PNG (Play: 2–8, min side 320 px, max 3840 px, ratio ≤ 2:1) | `01_title` … `07_crusher_area` `_1920x1080.png`, upload in number order |
+| Promo/headless captures (NOT device screenshots; genuine device screenshots are a Walter gate) | 16:9 landscape, 1920 × 1080 PNG (Play: 2–8, min side 320 px, max 3840 px, ratio ≤ 2:1) | `01_title` … `07_crusher_area` `_1920x1080.png`, upload in number order |
 | Key art (source) | HUD-free render used for the title screen and feature graphic | `keyart_title_bg_1920x1080.png` (not uploaded) |
 
 Screenshot order: 01 title screen · 02 yard with the shift guide · 03 forklift cab · 04 Yard Owner Pass card
