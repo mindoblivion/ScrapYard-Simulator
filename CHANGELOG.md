@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — corrupt-save clamps and CI SDK alignment (Dec 25, 2026)
+
+- Legacy level/runs from a corrupt or hand-edited save are capped at 50, so
+  scale payouts and starting cash cannot blow up; a stored daily challenge
+  with out-of-range boost/rewards is clamped (+25% boost max, rewards floored
+  at 0) instead of being paid out as written. Regression tests added.
+- CI now installs the Android 37.1 platform the app compiles against
+  (`compileSdk 37.1`), replacing the stale 36.1 install.
+
 ## Unreleased — legacy and the daily challenge (Dec 21, 2026)
 
 The long game and a reason to come back every day. Save-compatible: both
