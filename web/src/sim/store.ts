@@ -223,6 +223,7 @@ import {
 } from './yardOffice';
 import { normalizeYardName } from './yardIdentity';
 import { computeShiftBottleneck } from './shiftBottleneck';
+import { computeDayCard } from './dayCard';
 import {
   specializationDef,
   specializationEffects,
@@ -283,6 +284,14 @@ import {
   normalizeDifficulty,
   type DifficultyId,
 } from './difficulty';
+import {
+  applyOfflineClaim,
+  computeOfflineEarnings,
+  createInitialOfflineEarnings,
+  normalizeOfflineEarnings,
+  stampOfflineSeen,
+  type OfflineEarningsState,
+} from './offlineEarnings';
 
 
 /** Overtime after the closing bell before the shift ends itself. */
@@ -626,6 +635,14 @@ export interface GameState {
   /* ---- Legacy (prestige) and the daily challenge ---- */
   /** Permanent legacy levels earned by retiring built-up yards. */
   prestige: PrestigeState;
+  /** "While You Were Out": last-seen stamp + pending capped offline claim. */
+  offline: OfflineEarningsState;
+  /** Turn the absence since the last stamp into the pending claim (sheet
+   *  shows while pending). Returns true when state changed and the caller
+   *  should persist at once, so a kill cannot re-earn the same window. */
+  refreshOfflineEarnings: (nowMs?: number) => boolean;
+  /** Collect the pending offline claim exactly once. */
+  claimOfflineEarnings: (nowMs?: number) => boolean;
   /** Today's challenge, rolled per local calendar date. */
   dailyChallenge: DailyChallengeDef | null;
   /** Challenge payouts + streak (one payout per calendar day). */
@@ -874,6 +891,7 @@ export function buildSaveData(s: GameState): SaveDataV11 {
     specialization: s.specialization,
     difficulty: s.difficulty,    yardName: s.yardName,
     prestige: s.prestige,
+    offline: s.offline,
     dailyChallenge: s.dailyChallenge,
     dailyChallengeMeta: s.dailyChallengeMeta,
   };
@@ -991,6 +1009,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
         : null,
     difficulty: normalizeDifficulty(raw.difficulty),    yardName: normalizeYardName(raw.yardName),
     prestige: normalizePrestige(raw.prestige),
+    offline: normalizeOfflineEarnings(raw.offline),
     dailyChallenge: normalizeDailyChallenge(raw.dailyChallenge, localDateKey(new Date()), dayNumber),
     dailyChallengeMeta: normalizeChallengeMeta(raw.dailyChallengeMeta),
   };
@@ -1296,8 +1315,12 @@ export function isGameplayBlocked(s: {
   achievementsOpen?: boolean;
   passStoreOpen?: boolean;
   exitConfirmOpen?: boolean;
+  offlinePending?: boolean;
+  offline?: { pending: unknown } | null;
 }): boolean {
   return (
+    Boolean(s.offlinePending) ||
+    Boolean(s.offline?.pending) ||
     Boolean(s.titleScreenOpen) ||
     Boolean(s.settingsOpen) ||
     Boolean(s.achievementsOpen) ||
@@ -1414,6 +1437,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   difficulty: 'standard',  yardName: '',
   yardOfficeOpen: false,
   prestige: createInitialPrestige(),
+  offline: createInitialOfflineEarnings(),
   dailyChallenge: ensureDailyChallenge(null, localDateKey(new Date()), 1),
   dailyChallengeMeta: createInitialChallengeMeta(),
 
@@ -1827,6 +1851,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const rankNow = yardRankFor(rankStep.state.totalStars);
 
     audioEngine.playShiftBell();
+    // Closing the Gate stamp ding — only on the fresh settle-up, never on
+    // reopening the card; the audio engine honours mute/volume settings.
+    audioEngine.playDayCardStamp();
     set({
       cash: Math.max(
         0,
@@ -1880,6 +1907,30 @@ export const useGameStore = create<GameState>((set, get) => ({
           items: s.items,
           shiftMinutes: SHIFT_DURATION_SECONDS / 60,
         }),
+        dayCard: computeDayCard({
+          grossSales: s.dailyStats.grossSales,
+          shiftBonusCash: starBonus.cash,
+          challengeCash,
+          scrapPurchases: s.dailyStats.scrapPurchases,
+          vehiclePurchases: s.dailyStats.vehiclePurchases,
+          operatingExpenses: s.dailyStats.operatingExpenses,
+          capitalInvestments: s.dailyStats.capitalInvestments ?? 0,
+          upkeepCharged,
+          crewWage: crewWageCharged,
+          loanPayment: loanCharged,
+          bestSalePayout: s.dailyStats.bestSalePayout,
+          bestSaleKg: s.dailyStats.bestSaleKg,
+          bestSaleCount: s.dailyStats.bestSaleCount,
+          stripperCycles: s.dailyStats.stripperCycles,
+          stripperKg: s.dailyStats.stripperKg,
+          balerCycles: s.dailyStats.balerCycles,
+          balerKg: s.dailyStats.balerKg,
+          crusherCycles: s.dailyStats.crusherCycles,
+          crusherKg: s.dailyStats.crusherKg,
+          foundryCycles: s.dailyStats.foundryCycles,
+          foundryKg: s.dailyStats.foundryKg,
+          partialTracking: (s.dailyStats.dayCardPartial ?? 0) > 0,
+        }),
         forecast,
       },
       endOfDayModalOpen: true,
@@ -1896,6 +1947,44 @@ export const useGameStore = create<GameState>((set, get) => ({
         'reward'
       );
     scheduleAutosave(get);
+  },
+
+  refreshOfflineEarnings: (nowMs) => {
+    const s = get();
+    if (!s.initialized) return false;
+    const result = computeOfflineEarnings(s.offline, nowMs ?? Date.now(), {
+      careerLevel: getCareerProgress(s.xp).level,
+      upgradeLevelsTotal: UPGRADE_SPECS.reduce(
+        (sum, spec) => sum + Math.max(0, Math.min(spec.maxLevel, s.upgrades[spec.id] ?? 0)),
+        0
+      ),
+      crewHired: s.crew.hired,
+      prestigeLevel: s.prestige.level,
+      difficulty: s.difficulty,
+    });
+    if (!result.changed) return false;
+    // The claim sheet is the first thing a returning player sees: it
+    // replaces the pause menu the host-pause handler opened.
+    set({
+      offline: result.state,
+      ...(result.state.pending ? { pauseMenuOpen: false } : {}),
+    });
+    return true;
+  },
+
+  claimOfflineEarnings: (nowMs) => {
+    const s = get();
+    if (!s.initialized || !s.offline.pending) return false;
+    const { state, cash } = applyOfflineClaim(s.offline, nowMs ?? Date.now());
+    if (cash <= 0) return false;
+    set({
+      offline: state,
+      cash: Math.min(1e12, Math.round((s.cash + cash) * 100) / 100),
+    });
+    // Persist at once, not on the autosave debounce: a kill right after
+    // collecting must not resurrect the pending claim for a second payout.
+    void get().persistNow();
+    return true;
   },
 
   claimDailyBonus: (now) => {
@@ -2253,6 +2342,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       difficulty: s.difficulty,      yardName: s.yardName,
       lifetimeStats: s.lifetimeStats,
       dailyStreak: s.dailyStreak,
+      // Offline lifetime totals survive; any pending claim was collected
+      // before the office could open, and the new yard stamps from now.
+      offline: {
+        ...createInitialOfflineEarnings(),
+        lastSeenAtMs: Date.now(),
+        totalClaimedCash: s.offline.totalClaimedCash,
+        claims: s.offline.claims,
+      },
       dailyChallenge: s.dailyChallenge,
       dailyChallengeMeta: s.dailyChallengeMeta,
     };
@@ -2325,6 +2422,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         audioEngine.setEnabled(next.settings!.soundEnabled);
         audioEngine.applySettings(next.settings!);
         set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
+        // Offline earnings: compute (or first-stamp an old save) and persist
+        // before the yard opens, so the same absence can never pay twice.
+        if (get().refreshOfflineEarnings()) await get().persistNow();
         get().showToast(
           lastLoadRecoveredFromBackup()
             ? 'Your latest save was damaged, so the previous backup was restored'
@@ -2348,7 +2448,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   persistNow: async () => {
     const s = get();
     if (!s.initialized) return false;
-    const saved = await saveToStorage(createSavePayload(buildSaveData(s)), s.saveSlot);
+    // Every save refreshes the offline stamp (monotonic: never backwards).
+    const stamped = stampOfflineSeen(s.offline, Date.now());
+    if (stamped !== s.offline) set({ offline: stamped });
+    const saved = await saveToStorage(createSavePayload(buildSaveData(get())), s.saveSlot);
     if (!saved && Date.now() - lastSaveFailureNoticeAt > 30_000) {
       lastSaveFailureNoticeAt = Date.now();
       get().showToast('Save failed: device storage is unavailable. Your latest progress may not be preserved.', 'info');
@@ -2358,7 +2461,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   exportSave: async () => {
     const s = get();
-    const payload: SavePayload = createSavePayload(buildSaveData(s));
+    const stamped = stampOfflineSeen(s.offline, Date.now());
+    if (stamped !== s.offline) set({ offline: stamped });
+    const payload: SavePayload = createSavePayload(buildSaveData(get()));
     const ok = await getPlatformBridge().exportSaveJson(
       `scrapyard_slot${s.saveSlot}_day${s.dayNumber}_${new Date().toISOString().slice(0, 10)}.json`,
       JSON.stringify(payload, null, 2)
@@ -2410,6 +2515,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
 
+    // An imported yard earns for its time away too (capped, same rules);
+    // the persist below makes the claim durable before it can be collected.
+    get().refreshOfflineEarnings();
     const persisted = await get().persistNow();
     get().showToast(
       persisted
@@ -2517,6 +2625,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       difficulty: normalizeDifficulty(opts?.difficulty),      yardName: '',
       yardOfficeOpen: false,
       prestige: createInitialPrestige(),
+      offline: { ...createInitialOfflineEarnings(), lastSeenAtMs: Date.now() },
       dailyChallenge: ensureDailyChallenge(null, localDateKey(new Date()), 1),
       dailyChallengeMeta: createInitialChallengeMeta(),
       settings: { ...normalizeSettings(get().settings), doubleSpeed: false },
@@ -2969,6 +3078,15 @@ export const useGameStore = create<GameState>((set, get) => ({
         kgSold: Math.round((state.dailyStats.kgSold + summary.playerWeightKg) * 10) / 10,
         contractsCompleted:
           state.dailyStats.contractsCompleted + contractEval.completedTitles.length,
+        // Day Card: biggest single scale payout this shift (true payout,
+        // bonuses included, exactly what hit the cash drawer).
+        ...(totalPayout > (state.dailyStats.bestSalePayout ?? 0)
+          ? {
+              bestSalePayout: totalPayout,
+              bestSaleKg: Math.round(summary.playerWeightKg * 10) / 10,
+              bestSaleCount: summary.playerCount,
+            }
+          : {}),
       },
       lastSaleReceipt: {
         id: nextSalesCount,
@@ -3745,6 +3863,9 @@ export const useGameStore = create<GameState>((set, get) => ({
           ...state.dailyStats,
           operatingExpenses:
             Math.round((state.dailyStats.operatingExpenses + powerCost) * 100) / 100,
+          stripperCycles: (state.dailyStats.stripperCycles ?? 0) + 1,
+          stripperKg:
+            Math.round(((state.dailyStats.stripperKg ?? 0) + outcome.copperKg) * 10) / 10,
         },
         wireStripper: {
           ...ws,
@@ -4577,6 +4698,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             ...state.dailyStats,
             operatingExpenses:
               Math.round((state.dailyStats.operatingExpenses + powerCost) * 100) / 100,
+            balerCycles: (state.dailyStats.balerCycles ?? 0) + 1,
+            balerKg:
+              Math.round(((state.dailyStats.balerKg ?? 0) + outcome.finishedWeightKg) * 10) / 10,
           },
           hydraulicBaler: {
             ...hb,
@@ -5867,7 +5991,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       haptic(34);
       set({
         cash: updatedCash,
-        dailyStats: withOpex(state.dailyStats, spentTotal),
+        dailyStats: {
+          ...withOpex(state.dailyStats, spentTotal),
+          crusherCycles: (state.dailyStats.crusherCycles ?? 0) + 1,
+          crusherKg:
+            Math.round(((state.dailyStats.crusherKg ?? 0) + outcome.crushedWeightKg) * 10) / 10,
+        },
         vehicleCrusher: {
           ...cur,
           cyclePhase: 'idle',
@@ -7111,6 +7240,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       const nextResidue = Math.round((cur.uncollectedResidueKg + outcome.recoverableResidueKg) * 100) / 100;
 
       set({
+        dailyStats: {
+          ...state.dailyStats,
+          foundryCycles: (state.dailyStats.foundryCycles ?? 0) + 1,
+          foundryKg:
+            Math.round(((state.dailyStats.foundryKg ?? 0) + outcome.finishedIngotsKg) * 10) / 10,
+        },
         foundry: {
           ...cur,
           powerOn: false,

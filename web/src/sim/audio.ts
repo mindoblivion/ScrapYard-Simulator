@@ -509,6 +509,18 @@ class IndustrialAudioEngine {
     this.scheduleSfx(() => this.playTone(880, 870, 0.45, 'sine', 0.13), 140);
   }
 
+  /**
+   * Day Card stamp ding: a short register-style "ka-ching" thock as the
+   * Closing the Gate stamp lands. playTone already honours the sound
+   * switch, SFX/master volume and background mute, so a muted yard
+   * stays silent.
+   */
+  playDayCardStamp() {
+    this.playTone(180, 90, 0.09, 'square', 0.12);
+    this.scheduleSfx(() => this.playTone(1568, 1568, 0.22, 'sine', 0.13), 70);
+    this.scheduleSfx(() => this.playTone(2093, 2093, 0.3, 'triangle', 0.09), 150);
+  }
+
   /** Rising major arpeggio + shimmer: career level up. */
   playLevelUp() {
     [523, 659, 784, 1046].forEach((f, i) => this.scheduleSfx(() => this.playTone(f, f * 1.01, 0.16, 'triangle', 0.16), i * 85));

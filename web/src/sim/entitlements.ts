@@ -10,9 +10,10 @@
  *  - The last Play answer is cached in localStorage so the pass still works
  *    offline / before Play has answered. The cache never overrides a fresh
  *    Play answer.
- *  - Browser / dev: no store. `?premium=1` mocks ownership, `?premium=0`
- *    forces it off, `?premium=store` mocks a working store (Buy grants it) for
- *    screenshots and automated tests.
+ *  - Browser: no store and no URL override — ownership comes only from the
+ *    Play cache above, and buying points at the Android app. (A labelled
+ *    test grant exists only in Vite DEV builds, compiled out of shipped
+ *    bundles; there is no premium URL mock in production code.)
  *
  * What the pass unlocks (all gated through the helpers below):
  *  1. Material Handler crane (grapple -> baler, magnet -> scale deck)
@@ -26,8 +27,7 @@ import { create } from 'zustand';
 export const PASS_PRODUCT_ID = 'yard_owner_pass';
 const CACHE_KEY = 'scrapyard_entitlement_v1';
 
-export type EntitlementSource = 'play' | 'cache' | 'mock' | 'none';
-export type MockMode = 'owned' | 'not_owned' | 'store' | null;
+export type EntitlementSource = 'play' | 'cache' | 'dev' | 'none';
 
 export interface BillingUpdate {
   event: string;
@@ -61,7 +61,6 @@ export interface EntitlementState {
   price: string | null;
   source: EntitlementSource;
   platform: 'android' | 'web';
-  mock: MockMode;
   busy: boolean;
   /** Short player-facing status line for the store card ("Purchase cancelled"...).
    *  `messageKey` is the localized form the UI renders; `message` is its English
@@ -111,18 +110,6 @@ function writeCache(ownsPass: boolean) {
   } catch {
     // ignore quota / privacy mode
   }
-}
-
-export function parseMockMode(search: string): MockMode {
-  try {
-    const v = new URLSearchParams(search).get('premium');
-    if (v === '1' || v === 'true' || v === 'owned') return 'owned';
-    if (v === '0' || v === 'false') return 'not_owned';
-    if (v === 'store' || v === 'mock') return 'store';
-  } catch {
-    // ignore
-  }
-  return null;
 }
 
 /** Pure reducer for a native billing update (exported for tests). */
@@ -194,13 +181,13 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
 /* ---- Gates (pure) ---- */
 
 /** Buy stays disabled until Play returns its localized price (no fallback
- *  price is ever printed). `mockPurchaseAllowed` is only the explicit browser
- *  mock / dev build, where the grant is a labelled test purchase. */
+ *  price is ever printed). `devPurchaseAllowed` is only the Vite DEV build,
+ *  where the grant is a labelled test purchase compiled out of shipments. */
 export function isPassBuyDisabled(
   s: Pick<EntitlementState, 'busy' | 'pending' | 'price'>,
-  mockPurchaseAllowed = false
+  devPurchaseAllowed = false
 ): boolean {
-  return s.busy || s.pending || (!s.price && !mockPurchaseAllowed);
+  return s.busy || s.pending || (!s.price && !devPurchaseAllowed);
 }
 
 export function canUseSaveSlot(slot: 1 | 2, ownsPass: boolean): boolean {
@@ -221,18 +208,15 @@ function initialState(): EntitlementState {
   const isAndroid =
     typeof window !== 'undefined' &&
     Boolean(window.AndroidBridge && window.AndroidBridge.getPlatform?.() === 'android');
-  const mock = typeof window !== 'undefined' && !isAndroid ? parseMockMode(window.location.search) : null;
-  const cached = mock === 'not_owned' ? false : readCache();
-  const ownsPass = mock === 'owned' ? true : cached;
+  const ownsPass = readCache();
   return {
     ownsPass,
     pending: false,
-    storeAvailable: mock === 'store' || mock === 'owned',
+    storeAvailable: false,
     // No hard-coded price on any platform: only Play's localized price prints.
     price: null,
-    source: mock === 'owned' ? 'mock' : ownsPass ? 'cache' : 'none',
+    source: ownsPass ? 'cache' : 'none',
     platform: isAndroid ? 'android' : 'web',
-    mock,
     busy: false,
     message: null,
     messageKey: null,
@@ -252,7 +236,6 @@ export function initEntitlements(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   const s = useEntitlements.getState();
-  if (s.mock === 'not_owned') writeCache(false);
   if (s.platform !== 'android') return;
 
   window.__onBillingUpdate = (json: string) => {
@@ -296,12 +279,12 @@ export function purchaseYardOwnerPass(): void {
     }, 20000);
     return;
   }
-  if (s.mock === 'store' || import.meta.env.DEV) {
+  if (import.meta.env.DEV) {
     writeCache(true);
     useEntitlements.setState({
       ownsPass: true,
-      source: 'mock',
-      message: 'Test purchase complete (browser mock). The Yard Owner Pass is active.',
+      source: 'dev',
+      message: 'Test purchase complete (dev build). The Yard Owner Pass is active.',
       messageKey: null,
     });
     return;
@@ -323,10 +306,10 @@ export function restoreYardOwnerPass(): void {
     }, 20000);
     return;
   }
-  const owns = s.mock === 'owned' || readCache();
+  const owns = readCache();
   useEntitlements.setState({
     ownsPass: owns,
-    source: owns ? (s.mock === 'owned' ? 'mock' : 'cache') : 'none',
+    source: owns ? 'cache' : 'none',
     message: owns ? 'Purchase restored. The Yard Owner Pass is active.' : 'No Yard Owner Pass found.',
     messageKey: owns ? 'pass.msg.restored' : 'pass.msg.notFound',
   });

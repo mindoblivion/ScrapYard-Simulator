@@ -4,6 +4,7 @@
  * Pure so the order is unit-tested.
  */
 export type BackAction =
+  | 'claim_offline'
   | 'close_exit_confirm'
   | 'close_pass_store'
   | 'close_settings'
@@ -26,6 +27,9 @@ export type BackAction =
   | 'open_pause';
 
 export interface BackNavState {
+  /** Pending "While You Were Out" claim: back collects it, never dismisses. */
+  offlinePending?: boolean;
+  offline?: { pending: unknown } | null;
   exitConfirmOpen: boolean;
   passStoreOpen: boolean;
   settingsOpen: boolean;
@@ -49,6 +53,7 @@ export interface BackNavState {
 }
 
 export function resolveBackAction(s: BackNavState): BackAction {
+  if (s.offlinePending || s.offline?.pending) return 'claim_offline';
   if (s.exitConfirmOpen) return 'close_exit_confirm';
   // Overlays that can sit on top of the title screen or the pause menu
   if (s.passStoreOpen) return 'close_pass_store';

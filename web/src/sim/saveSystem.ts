@@ -65,6 +65,7 @@ import {
 } from './simulatorSystems';
 import { normalizeYardName } from './yardIdentity';
 import { sanitizeShiftBottleneck } from './shiftBottleneck';
+import { sanitizeDayCard } from './dayCard';
 import {
   computeMetrics,
   createInitialLifetimeStats,
@@ -73,6 +74,10 @@ import {
   type ProgressionState,
 } from './progression';
 import { normalizeDifficulty, type DifficultyId } from './difficulty';
+import {
+  normalizeOfflineEarnings,
+  type OfflineEarningsState,
+} from './offlineEarnings';
 
 export const SAVE_SCHEMA_VERSION = 11;
 const DB_NAME = 'scrapyard_sim_db';
@@ -420,6 +425,11 @@ export interface SaveDataV11 extends SaveDataV10 {
   /** Player-chosen yard name (Wave A identity). Optional: absent = unnamed;
    *  normalized on load, no schema bump, older builds ignore it. */
   yardName?: string;
+  /** "While You Were Out" offline earnings: last-seen stamp + pending claim.
+   *  Optional: absent in saves written before offline earnings existed ->
+   *  no stamp and no back-pay on first load. No schema bump; older builds
+   *  ignore the field (and drop any pending claim if they re-save). */
+  offline?: OfflineEarningsState;
 }
 
 export interface SavePayload {
@@ -1542,6 +1552,7 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
     isNewBestProfit: raw.isNewBestProfit === true,
     yardName: normalizeYardName(raw.yardName) || undefined,
     bottleneck: sanitizeShiftBottleneck(raw.bottleneck),
+    dayCard: sanitizeDayCard(raw.dayCard),
     forecast,
   };
 }
@@ -1601,6 +1612,16 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   const dailyRaw = isObj(d.dailyStats) ? (d.dailyStats as unknown as Record<string, unknown>) : {};
   const dailyStats = { ...createEmptyDailyStats() } as unknown as Record<string, number>;
   for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k], 0, MAX_CASH);
+  // Day Card counters are add-only: a save from before them that already
+  // had sales this shift gets flagged, so the card labels its best
+  // sale/machine lines as tracked-from-now instead of understating quietly.
+  if (
+    dailyRaw.bestSalePayout === undefined &&
+    (dailyStats.grossSales > 0 || dailyStats.itemsSoldCount > 0)
+  ) {
+    dailyStats.dayCardPartial = 1;
+  }
+  dailyStats.dayCardPartial = dailyStats.dayCardPartial > 0 ? 1 : 0;
 
   const wireStripper = mergeMachineState(createInitialWireStripperState(), d.wireStripper);
   const wireRaw = isObj(d.wireStripper) && isObj(d.wireStripper.loadedWire)
@@ -1784,6 +1805,9 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
         ? Math.min(1e9, Math.max(0, d.shiftStartXp))
         : undefined,
     difficulty: normalizeDifficulty(d.difficulty),    yardName: normalizeYardName(d.yardName),
+    // Absent stays absent (old save, no back-pay); present is clamped and
+    // its pending-claim money recomputed from rate/minutes/difficulty.
+    offline: d.offline === undefined ? undefined : normalizeOfflineEarnings(d.offline),
   };
   // A well-formed save must come back untouched: if every repaired field is
   // already identical to the input, keep the original object (and checksum).
@@ -1984,8 +2008,9 @@ export interface SaveCandidatePick {
  * future copy win over every later real save until real time catches up --
  * progress would roll back on every launch. Such a copy is treated as
  * undated: it still loads when it is the only readable copy, but any
- * normally-dated copy beats it. (No offline earnings exist to farm; the
- * daily streak separately refuses backwards clock moves.)
+ * normally-dated copy beats it. (Offline earnings separately cap credited
+ * time at 8h and never move their stamp backwards; the daily streak also
+ * refuses backwards clock moves.)
  */
 export const SAVE_FUTURE_SKEW_MS = 60_000;
 

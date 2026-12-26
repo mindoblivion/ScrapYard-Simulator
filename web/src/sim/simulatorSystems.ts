@@ -11,6 +11,7 @@ import {
 import { MATERIAL_LIST, MATERIAL_REGISTRY, type MetalGradeId } from './materials';
 import type { ScrapItemState } from './saveSystem';
 import type { ShiftBottleneck } from './shiftBottleneck';
+import type { DayCard } from './dayCard';
 
 export type UpgradeId =
   | 'stripper_motor'
@@ -147,6 +148,25 @@ export interface ShiftDailyStats {
   itemsSoldCount: number;
   kgSold: number;
   contractsCompleted: number;
+  /**
+   * Day Card counters (add-only; absent on saves from before the feature,
+   * where the sanitizer fills 0 and flags dayCardPartial when the shift
+   * already had sales). Best single scale sale this shift:
+   */
+  bestSalePayout?: number;
+  bestSaleKg?: number;
+  bestSaleCount?: number;
+  /** Completed machine cycles + finished kg this shift, per machine. */
+  stripperCycles?: number;
+  stripperKg?: number;
+  balerCycles?: number;
+  balerKg?: number;
+  crusherCycles?: number;
+  crusherKg?: number;
+  foundryCycles?: number;
+  foundryKg?: number;
+  /** 1 when Day Card tracking began mid-shift on an older save. */
+  dayCardPartial?: number;
 }
 
 export interface MarketForecastItem {
@@ -196,6 +216,8 @@ export interface EndOfDaySummary {
   yardName?: string;
   /** Where the yard choked (Wave A; absent in older reports). */
   bottleneck?: ShiftBottleneck;
+  /** Closing the Gate settle-up card (absent in older reports). */
+  dayCard?: DayCard;
   forecast: MarketForecastItem[];
 }
 
@@ -211,6 +233,18 @@ export function createEmptyDailyStats(): ShiftDailyStats {
     itemsSoldCount: 0,
     kgSold: 0,
     contractsCompleted: 0,
+    bestSalePayout: 0,
+    bestSaleKg: 0,
+    bestSaleCount: 0,
+    stripperCycles: 0,
+    stripperKg: 0,
+    balerCycles: 0,
+    balerKg: 0,
+    crusherCycles: 0,
+    crusherKg: 0,
+    foundryCycles: 0,
+    foundryKg: 0,
+    dayCardPartial: 0,
   };
 }
 
