@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — Simulator comparison Wave 1 (Dec 26, 2026)
+
+- **While You Were Out**: capped offline earnings (15-minute floor, 8 credited
+  hours max per absence), printed rate breakdown and difficulty multiplier,
+  claim-once summary on return. Clock-back pays nothing; old saves get no
+  back-pay. Cash only, no offline XP.
+- **Closing the Gate Day Card**: end-of-shift settle-up (money in / money
+  out / settled net from the printed ledger rows), best sale, hardest-working
+  machine, PROFIT/LOSS/EVEN/QUIET stamp + ding (mute/reduced-motion aware),
+  reopenable from pause without re-paying.
+- **Cleanup**: removed `?premium=` and `?machines=procedural` mock overrides
+  from shipped code (dev-only test grant compiled out; procedural fallback on
+  GLB load failure kept); 6 unreferenced trial GLBs deleted from
+  `web/public/models/` (~636 KB).
+- **Owner Pass fairness copy**: one payment, no ads/energy/subscription,
+  core yard never paywalled, Play localized price only.
+
 ## Unreleased — Blender equipment wired in (Dec 26, 2026)
 
 - Walter approved wiring the Blender equipment models into the yard.
