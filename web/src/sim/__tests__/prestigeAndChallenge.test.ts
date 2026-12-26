@@ -220,7 +220,10 @@ describe('store integration: legacy and the daily challenge', () => {
       contaminationRate: 0,
     };
     const market = useGameStore.getState().marketMultipliers;
-    useGameStore.setState({ items: [item], contracts: [], xp: 0, prestige: createInitialPrestige() });
+    // No daily challenge: its grade boost is a flat add-on the legacy
+    // percentage does not multiply, and whether ferrous is boosted depends
+    // on the calendar date the test runs.
+    useGameStore.setState({ items: [item], contracts: [], xp: 0, dailyChallenge: null, prestige: createInitialPrestige() });
     useGameStore.getState().sellScaleLoad();
     const plain = useGameStore.getState().lastSaleReceipt!.payout;
     useGameStore.setState({
@@ -228,6 +231,7 @@ describe('store integration: legacy and the daily challenge', () => {
       contracts: [],
       xp: 0,
       marketMultipliers: market,
+      dailyChallenge: null,
       prestige: { level: 2, legacyStars: 40, runs: 2, lastPrestigeDay: 9 },
     });
     useGameStore.getState().sellScaleLoad();

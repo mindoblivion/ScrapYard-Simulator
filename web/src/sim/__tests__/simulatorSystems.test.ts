@@ -90,7 +90,8 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     expect(preview.updatedContracts[0].completed).toBe(true);
     expect(preview.completedTitles.length).toBe(1);
     const expectedBonus =
-      Math.round(8 * MATERIAL_REGISTRY.copper_pipe.basePricePerKg * multipliers.copper_pipe * 0.25 * 100) /
+      // Over-delivery (10 kg on an 8 kg order) earns bonus on delivered kg.
+      Math.round(10 * MATERIAL_REGISTRY.copper_pipe.basePricePerKg * multipliers.copper_pipe * 0.25 * 100) /
       100;
     expect(preview.bonusCash).toBeCloseTo(expectedBonus, 2);
     expect(preview.bonusRep).toBe(10);
@@ -148,7 +149,7 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
       ...baseItem,
       crushedShellMeta: { compressionQualityPct: 94 } as never,
     }], multipliers, 0);
-    expect(high.updatedContracts[0].deliveredKg).toBe(100);
+    expect(high.updatedContracts[0].deliveredKg).toBe(104); // actual credited kg, not capped at target
     expect(high.updatedContracts[0].completed).toBe(true);
 
     const legacy = applySaleToContracts([contract], [baseItem], multipliers, 0);
