@@ -5,6 +5,7 @@ import { LoadingOverlay } from './ui/LoadingOverlay';
 import { JuiceLayer } from './ui/JuiceLayer';
 import { TouchHud } from './ui/TouchHud';
 import { YardModals } from './ui/YardModals';
+import { OfflineEarningsSheet } from './ui/OfflineEarningsSheet';
 import { TitleScreen } from './ui/TitleScreen';
 import { ExitConfirm } from './ui/ExitConfirm';
 import { PanelErrorBoundary } from './ui/PanelErrorBoundary';
@@ -129,6 +130,13 @@ export function App() {
     };
     const onResume = () => {
       audioEngine.hostResume();
+      // Backgrounded (not killed) overnight: the absence since the pause
+      // save becomes the capped "While You Were Out" claim. Persist at once
+      // so the same window cannot pay twice.
+      const s = useGameStore.getState();
+      if (s.initialized && !s.titleScreenOpen && s.refreshOfflineEarnings()) {
+        void s.persistNow();
+      }
       window.dispatchEvent(new CustomEvent('scrapyard:hostresume'));
     };
     const onVisibility = () => (document.hidden ? onPause() : onResume());
@@ -250,6 +258,7 @@ export function App() {
             <HelpSheet />
           </LazySheet>
           <YardModals />
+          <OfflineEarningsSheet />
           <LazySheet selectOpen={(s) => s.customizerOpen}>
             <CharacterCustomizer />
           </LazySheet>

@@ -2116,6 +2116,56 @@ body,
   color: #fff;
 }
 
+/* Closing the Gate Day Card: settle-up section + rubber stamp payoff.
+   Plain stacked rows so it fits a phone card without sideways scroll. */
+.eod-daycard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.eod-daycard .eod-row {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.eod-daycard-note {
+  margin: 0;
+  font-size: calc(11px * var(--text-scale, 1));
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.eod-stamp {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.eod-stamp-profit {
+  color: #4ade80;
+}
+
+.eod-stamp-loss {
+  color: #f87171;
+}
+
+.eod-stamp-even {
+  color: var(--amber-bright, #fbbf24);
+}
+
+.eod-stamp-quiet {
+  color: #94a3b8;
+}
+
 
 
 
@@ -3187,6 +3237,16 @@ body,
   background: rgba(56, 189, 248, 0.1);
   border: 1px solid rgba(56, 189, 248, 0.35);
   margin-bottom: 10px;
+}
+.pass-fairness {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 167, 44, 0.4);
+  background: rgba(212, 167, 44, 0.08);
+  font-size: calc(11.5px * var(--text-scale, 1));
+  color: #f8e6b0;
+  line-height: 1.45;
 }
 .pass-fineprint {
   margin: 10px 0 0;
@@ -4304,3 +4364,14 @@ body,
 .locked-chip { font-size: calc(11px * var(--text-scale, 1)); white-space: normal; }
 .guide-reward { font-size: calc(11px * var(--text-scale, 1)); }
 .control-ghost.look { max-width: min(260px, 62vw); text-align: center; }
+
+/* "While You Were Out" offline claim sheet: plain, phone-first. */
+.offline-sheet { width: min(440px, 100%); }
+.offline-kpis { grid-template-columns: repeat(2, 1fr); }
+.offline-cap-note { margin: 0 0 12px; }
+.offline-collect {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 14px;
+  font-size: calc(15px * var(--text-scale, 1));
+}
