@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGameStore } from '../sim/store';
+import { applyCost } from '../sim/difficulty';
 import { MATERIAL_REGISTRY, type MetalGradeId } from '../sim/materials';
 import {
   findContractOpportunityForGrade,
@@ -44,6 +45,7 @@ export function VehicleSheet() {
   const vehicle = useGameStore((s) => s.activeVehicle);
   const dismantlingJob = useGameStore((s) => s.dismantlingJob);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const contracts = useGameStore((s) => s.contracts);
 
@@ -466,11 +468,11 @@ export function VehicleSheet() {
                 >
                   {vehicle.fluids.oilDrained
                     ? t('veh.oilDrained', {
-                        net: VEHICLE_ECONOMY.oilRecycleCredit - VEHICLE_ECONOMY.oilDrainDisposalFee,
+                        net: VEHICLE_ECONOMY.oilRecycleCredit - applyCost(VEHICLE_ECONOMY.oilDrainDisposalFee, difficulty),
                       })
                     : t('veh.drainOil', {
                         liters: vehicle.fluids.engineOilLiters,
-                        fee: VEHICLE_ECONOMY.oilDrainDisposalFee,
+                        fee: applyCost(VEHICLE_ECONOMY.oilDrainDisposalFee, difficulty),
                         credit: VEHICLE_ECONOMY.oilRecycleCredit,
                       })}
                 </button>
@@ -484,7 +486,7 @@ export function VehicleSheet() {
                     ? t('veh.coolantDrained')
                     : t('veh.drainCoolant', {
                         liters: vehicle.fluids.coolantLiters,
-                        fee: VEHICLE_ECONOMY.coolantDrainDisposalFee,
+                        fee: applyCost(VEHICLE_ECONOMY.coolantDrainDisposalFee, difficulty),
                       })}
                 </button>
               </div>
@@ -579,7 +581,7 @@ export function VehicleSheet() {
                       </strong>
                       <small className="tabular">
                         {comp.present
-                          ? `${fmtKg(comp.weightKg, 1)} · Cond ${comp.conditionPct}% · Est. $${estVal.toFixed(2)}${comp.dismantleExpense > 0 ? ` · Cost $${comp.dismantleExpense}` : ''}`
+                          ? `${fmtKg(comp.weightKg, 1)} · Cond ${comp.conditionPct}% · Est. $${estVal.toFixed(2)}${comp.dismantleExpense > 0 ? ` · Cost $${applyCost(comp.dismantleExpense, difficulty)}` : ''}`
                           : t('veh.missingFromVeh')}
                       </small>
                     </div>

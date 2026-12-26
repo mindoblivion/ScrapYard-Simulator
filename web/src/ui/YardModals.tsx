@@ -38,9 +38,14 @@ import {
 import { SPECIALIZATIONS } from '../sim/specializations';
 import { YardOfficeSheet } from './YardOfficeSheet';
 import { useGameStore } from '../sim/store';
+import { applyCost } from '../sim/difficulty';
 import { useEntitlements } from '../sim/entitlements';
 import { fmtKg } from './units';
 import { tx, txAuto, useT } from '../i18n/strings';
+import {
+  installedUpgradeVisualLabel,
+  nextUpgradeVisualLabel,
+} from '../sim/upgradeVisuals';
 
 export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
@@ -60,6 +65,7 @@ export function YardModals() {
   const setEndOfDayModalOpen = useGameStore((s) => s.setEndOfDayModalOpen);
 
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const totalKgSold = useGameStore((s) => s.totalKgSold);
   const totalSalesCount = useGameStore((s) => s.totalSalesCount);
   const items = useGameStore((s) => s.items);
@@ -73,6 +79,7 @@ export function YardModals() {
   const chooseSpecialization = useGameStore((s) => s.chooseSpecialization);
   const setYardOfficeOpen = useGameStore((s) => s.setYardOfficeOpen);
   const saveSlot = useGameStore((s) => s.saveSlot);
+  const yardName = useGameStore((s) => s.yardName);
 
   const persistNow = useGameStore((s) => s.persistNow);
   const resetNewGame = useGameStore((s) => s.resetNewGame);
@@ -149,7 +156,15 @@ export function YardModals() {
             <div className="modal-header">
               <div>
                 <h2>{t('eod.title', { day: endOfDaySummary.dayCompleted })}</h2>
-                <p className="modal-sub">{t('eod.sub')}</p>
+                <p className="modal-sub">
+                  {endOfDaySummary.yardName
+                    ? t('eod.yardLine', {
+                        name: endOfDaySummary.yardName,
+                        rank: txAuto(endOfDaySummary.yardRankTitle ?? ''),
+                      })
+                    : t('eod.sub')}
+                </p>
+                {!yardName && <p className="modal-sub">{t('eod.nameHint')}</p>}
               </div>
               <button
                 type="button"
@@ -276,6 +291,53 @@ export function YardModals() {
                 <strong className="trend-up tabular">
                   +${(endOfDaySummary.challengeCash ?? 0).toFixed(2)}
                 </strong>
+              </div>
+            )}
+
+            {endOfDaySummary.bottleneck && (
+              <div
+                className="forecast-banner"
+                data-testid="eod-bottleneck"
+                style={{ marginBottom: 10 }}
+              >
+                <div className="forecast-title">{t('eod.bottleneckTitle')}</div>
+                <div className="forecast-item">
+                  <span>
+                    {t('eod.bottleneckSold', {
+                      kg: endOfDaySummary.bottleneck.kgSold.toFixed(1),
+                      rate: endOfDaySummary.bottleneck.kgPerShiftMinute.toFixed(1),
+                    })}
+                  </span>
+                </div>
+                <div className="forecast-item">
+                  <span>
+                    {t('eod.bottleneckPileup', {
+                      kg: endOfDaySummary.bottleneck.pileupKg.toFixed(1),
+                      pieces: endOfDaySummary.bottleneck.pileupPieces,
+                    })}
+                  </span>
+                </div>
+                {(
+                  [
+                    ['loose', endOfDaySummary.bottleneck.stages.loose],
+                    ['sorted', endOfDaySummary.bottleneck.stages.sorted],
+                    ['finished', endOfDaySummary.bottleneck.stages.finished],
+                    ['onScale', endOfDaySummary.bottleneck.stages.onScale],
+                    ['gate', endOfDaySummary.bottleneck.stages.gateWaiting],
+                  ] as const
+                )
+                  .filter(([, kg]) => kg > 0)
+                  .map(([stage, kg]) => (
+                    <div key={stage} className="forecast-item">
+                      <span>{t(`eod.stage.${stage}` as never)}</span>
+                      <strong className="tabular">{fmtKg(kg, 1)}</strong>
+                    </div>
+                  ))}
+                <p style={{ margin: '4px 0 0', fontSize: 'calc(12px * var(--text-scale, 1))', color: '#e2e8f0' }}>
+                  {t(`eod.fix.${endOfDaySummary.bottleneck.kind}` as never, {
+                    kg: endOfDaySummary.bottleneck.chokeKg.toFixed(1),
+                  })}
+                </p>
               </div>
             )}
 
@@ -517,7 +579,7 @@ export function YardModals() {
                     style={{ minHeight: 38, fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
                     onClick={refreshContracts}
                   >
-                    <RefreshCw size={13} /> {t('ledger.refresh')}
+                    <RefreshCw size={13} /> {t('ledger.refresh', { fee: applyCost(25, difficulty) })}
                   </button>
                 </div>
                 {contracts.map((c) => {
@@ -555,7 +617,7 @@ export function YardModals() {
                 {UPGRADE_SPECS.map((spec) => {
                   const lv = upgrades[spec.id] ?? 0;
                   const maxed = lv >= spec.maxLevel;
-                  const cost = getUpgradeCost(spec, lv);
+                  const cost = applyCost(getUpgradeCost(spec, lv), difficulty);
                   return (
                     <div key={spec.id} className="upgrade-card">
                       <div className="upgrade-info">
@@ -564,6 +626,20 @@ export function YardModals() {
                         </strong>
                         <small>{spec.stationLabel} · {spec.effectPerLevelLabel}</small>
                         <small style={{ color: '#cbd5e1' }}>{spec.description}</small>
+                        {installedUpgradeVisualLabel(spec.id, lv) && (
+                          <small style={{ color: '#86efac' }}>
+                            {t('ledger.visualInstalled', {
+                              what: txAuto(installedUpgradeVisualLabel(spec.id, lv) ?? ''),
+                            })}
+                          </small>
+                        )}
+                        {nextUpgradeVisualLabel(spec.id, lv) && (
+                          <small style={{ color: '#fbbf24' }}>
+                            {t('ledger.visualNext', {
+                              what: txAuto(nextUpgradeVisualLabel(spec.id, lv) ?? ''),
+                            })}
+                          </small>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -612,10 +688,10 @@ export function YardModals() {
                           type="button"
                           className={`menu-btn ${chosen ? '' : 'primary'}`}
                           style={{ minWidth: 108, padding: '0 12px', fontSize: 12 }}
-                          disabled={Boolean(specialization) || !ready || cash < spec.cost}
+                          disabled={Boolean(specialization) || !ready || cash < applyCost(spec.cost, difficulty)}
                           onClick={() => chooseSpecialization(spec.id)}
                         >
-                          <span>{chosen ? t('ledger.specChosen') : `$${spec.cost}`}</span>
+                          <span>{chosen ? t('ledger.specChosen') : `$${applyCost(spec.cost, difficulty)}`}</span>
                         </button>
                       </div>
                     );

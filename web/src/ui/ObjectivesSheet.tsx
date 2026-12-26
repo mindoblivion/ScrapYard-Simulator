@@ -4,6 +4,7 @@ import { getActiveObjective, getObjectiveChain, objectiveAmountLabel } from '../
 import { fmtKg } from './units';
 import { computeMetrics } from '../sim/progression';
 import { useGameStore } from '../sim/store';
+import { applyPayout, awardXp } from '../sim/difficulty';
 import { AnimatedSheet } from './AnimatedSheet';
 import { tx, useT } from '../i18n/strings';
 
@@ -26,6 +27,7 @@ export function ObjectivesSheet() {
   const lifetimeStats = useGameStore((s) => s.lifetimeStats);
   const xp = useGameStore((s) => s.xp);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const dayNumber = useGameStore((s) => s.dayNumber);
   const wire = useGameStore((s) => s.wireStripper.totalProcessedKg);
   const bales = useGameStore((s) => s.hydraulicBaler.totalBalesProduced);
@@ -106,7 +108,7 @@ export function ObjectivesSheet() {
               <div className="objective-active-top">
                 <span className="objective-active-tag">NOW · {active.def.chapterTitle}</span>
                 <span className="objective-active-reward tabular">
-                  +${active.def.rewardCash} · +{active.def.rewardXp} XP
+                  +${applyPayout(active.def.rewardCash, difficulty)} · +{awardXp(active.def.rewardXp, difficulty)} XP
                 </span>
               </div>
               <strong className="objective-active-title">{tx(active.def.title)}</strong>
@@ -181,7 +183,7 @@ export function ObjectivesSheet() {
                             )}
                           </div>
                           <span className="objective-rung-reward tabular">
-                            +${v.def.rewardCash}
+                            +${applyPayout(v.def.rewardCash, difficulty)}
                           </span>
                         </div>
                       );

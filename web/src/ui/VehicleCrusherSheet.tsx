@@ -27,6 +27,7 @@ import {
 } from '../sim/vehicleCrusher';
 import { getMarketTrendBadge } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
+import { applyCost } from '../sim/difficulty';
 import { useT } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
@@ -42,6 +43,7 @@ export function VehicleCrusherSheet() {
   const stagedShells = useGameStore((s) => s.stagedShells);
   const heldItemId = useGameStore((s) => s.heldItemId);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const contracts = useGameStore((s) => s.contracts);
 
@@ -227,10 +229,10 @@ export function VehicleCrusherSheet() {
                 type="button"
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#38bdf8' }}
-                disabled={cash < CRUSHER_CONFIG.serviceCost}
+                disabled={cash < applyCost(CRUSHER_CONFIG.serviceCost, difficulty)}
                 onClick={() => serviceVehicleCrusher()}
               >
-                {t('mach.serviceBtn', { cost: CRUSHER_CONFIG.serviceCost })}
+                {t('mach.serviceBtn', { cost: applyCost(CRUSHER_CONFIG.serviceCost, difficulty) })}
               </button>
             )}
           </div>
@@ -399,7 +401,7 @@ export function VehicleCrusherSheet() {
               </div>
               <div className="yield-box">
                 <span>{t('mach.energy')}</span>
-                <strong style={{ color: '#f87171' }}>-${preview.energyCost.toFixed(2)}</strong>
+                <strong style={{ color: '#f87171' }}>-${applyCost(preview.energyCost, difficulty).toFixed(2)}</strong>
               </div>
             </div>
           )}
@@ -515,14 +517,14 @@ export function VehicleCrusherSheet() {
             type="button"
             className="step-btn"
             style={{ padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            disabled={(crusher.conditionPct >= 95 && crusher.faultState !== 'hydraulic_low') || cash < CRUSHER_CONFIG.serviceCost}
+            disabled={(crusher.conditionPct >= 95 && crusher.faultState !== 'hydraulic_low') || cash < applyCost(CRUSHER_CONFIG.serviceCost, difficulty)}
             onClick={serviceVehicleCrusher}
           >
             <Wrench size={14} />
             <span>
               {crusher.conditionPct >= 95
                 ? t('crusher.healthy')
-                : t('mach.serviceSeals', { cost: CRUSHER_CONFIG.serviceCost })}
+                : t('mach.serviceSeals', { cost: applyCost(CRUSHER_CONFIG.serviceCost, difficulty) })}
             </span>
           </button>
 

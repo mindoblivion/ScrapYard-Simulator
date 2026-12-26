@@ -2,6 +2,7 @@ import { tx, txAuto, useLang } from '../i18n/strings';
 import { useMemo, useState } from 'react';
 import { CalendarCheck, Lock, Trophy, X } from 'lucide-react';
 import { useGameStore } from '../sim/store';
+import { applyPayout, awardXp } from '../sim/difficulty';
 import {
   ACHIEVEMENTS,
   achievementProgress,
@@ -24,6 +25,7 @@ export function AchievementsSheet() {
   const lifetimeStats = useGameStore((s) => s.lifetimeStats);
   const xp = useGameStore((s) => s.xp);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const dayNumber = useGameStore((s) => s.dayNumber);
   const wire = useGameStore((s) => s.wireStripper.totalProcessedKg);
   const bales = useGameStore((s) => s.hydraulicBaler.totalBalesProduced);
@@ -105,7 +107,7 @@ export function AchievementsSheet() {
                         <small>{tx(j.hint)}</small>
                       </div>
                       <span className={`contract-badge ${done ? 'done' : ''}`}>
-                        {done ? t('achievements.paid') : `+$${j.rewardCash} · +${j.rewardXp} XP`}
+                        {done ? t('achievements.paid') : `+$${applyPayout(j.rewardCash, difficulty)} · +${awardXp(j.rewardXp, difficulty)} XP`}
                       </span>
                     </div>
                     <div className="contract-meta tabular">
@@ -140,7 +142,7 @@ export function AchievementsSheet() {
                         </div>
                       )}
                     </div>
-                    <span className="achievement-xp">{got ? tx("EARNED") : tx("+{0} XP", [a.rewardXp])}</span>
+                    <span className="achievement-xp">{got ? tx("EARNED") : tx("+{0} XP", [awardXp(a.rewardXp, difficulty)])}</span>
                   </div>
                 );
               })}

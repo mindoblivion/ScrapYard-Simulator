@@ -22,6 +22,7 @@ import { AUTOSAVE_INTERVALS, resetSection, type SettingsSection } from '../sim/s
 import { AnimatedSheet } from './AnimatedSheet';
 import { PassControls } from './PassStoreSheet';
 import { tx, useT, type StringKey } from '../i18n/strings';
+import { difficultyDef, formatMult } from '../sim/difficulty';
 import privacyPolicy from '../../../play/PRIVACY_POLICY.md?raw';
 import privacyPolicyEs from '../../../play/PRIVACY_POLICY_ES.md?raw';
 
@@ -167,6 +168,7 @@ export function SettingsSheet() {
   const shiftGuideDismissed = useGameStore((s) => s.shiftGuideDismissed);
   const inGame = useGameStore((s) => s.initialized && !s.titleScreenOpen);
   const saveSlot = useGameStore((s) => s.saveSlot);
+  const difficulty = useGameStore((s) => s.difficulty);
   const ownsPass = useEntitlements((s) => s.ownsPass);
   const entBusy = useEntitlements((s) => s.busy);
   const entMessage = useEntitlements((s) => s.message);
@@ -277,6 +279,19 @@ export function SettingsSheet() {
       case 'gameplay':
         return (
           <>
+            {inGame && (
+              <p className="setting-note" data-testid="settings-difficulty">
+                {t('difficulty.current', {
+                  name: t(`difficulty.${difficulty}`),
+                  line: t('difficulty.line', {
+                    payout: formatMult(difficultyDef(difficulty).payoutMult),
+                    costs: formatMult(difficultyDef(difficulty).costMult),
+                    xp: formatMult(difficultyDef(difficulty).xpMult),
+                  }),
+                })}{' '}
+                {t('difficulty.included')} {t('difficulty.excluded')}
+              </p>
+            )}
             <Toggle
               label={t('set.hints')}
               testId="set-hints"

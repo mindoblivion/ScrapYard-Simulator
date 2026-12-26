@@ -25,6 +25,7 @@ import {
 import { computeEffectiveItemResaleValue } from '../sim/materials';
 import { getMarketTrendBadge } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
+import { applyCost } from '../sim/difficulty';
 import { useT } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
@@ -48,6 +49,7 @@ export function HydraulicBalerSheet() {
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const contracts = useGameStore((s) => s.contracts);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
 
   const setBalerModalOpen = useGameStore((s) => s.setBalerModalOpen);
   const toggleBalerDoor = useGameStore((s) => s.toggleBalerDoor);
@@ -205,10 +207,10 @@ export function HydraulicBalerSheet() {
                 type="button"
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#38bdf8' }}
-                disabled={cash < BALER_CONFIG.serviceCost}
+                disabled={cash < applyCost(BALER_CONFIG.serviceCost, difficulty)}
                 onClick={() => serviceHydraulicBaler()}
               >
-                {t('mach.serviceBtn', { cost: BALER_CONFIG.serviceCost })}
+                {t('mach.serviceBtn', { cost: applyCost(BALER_CONFIG.serviceCost, difficulty) })}
               </button>
             )}
           </div>
@@ -359,7 +361,7 @@ export function HydraulicBalerSheet() {
               </div>
               <div className="yield-box">
                 <span>{t('mach.energy')}</span>
-                <strong style={{ color: '#f87171' }}>-${preview.powerCost.toFixed(2)}</strong>
+                <strong style={{ color: '#f87171' }}>-${applyCost(preview.powerCost, difficulty).toFixed(2)}</strong>
               </div>
             </div>
           )}
@@ -460,14 +462,14 @@ export function HydraulicBalerSheet() {
             type="button"
             className="step-btn"
             style={{ padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            disabled={(hb.conditionPct >= 95 && hb.faultState !== 'hydraulic_low') || cash < BALER_CONFIG.serviceCost}
+            disabled={(hb.conditionPct >= 95 && hb.faultState !== 'hydraulic_low') || cash < applyCost(BALER_CONFIG.serviceCost, difficulty)}
             onClick={() => serviceHydraulicBaler()}
           >
             <Wrench size={14} />
             <span>
               {hb.conditionPct >= 95
                 ? t('baler.healthy')
-                : t('mach.serviceSeals', { cost: BALER_CONFIG.serviceCost })}
+                : t('mach.serviceSeals', { cost: applyCost(BALER_CONFIG.serviceCost, difficulty) })}
             </span>
           </button>
 

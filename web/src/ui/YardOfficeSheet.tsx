@@ -27,9 +27,11 @@ import {
 import {
   challengeIsOpen,
   challengeProgress,
+  challengeStreakBonus,
   type ChallengeMetric,
 } from '../sim/dailyChallenge';
 import { txAuto, useT } from '../i18n/strings';
+import { applyCost, applyPayout, awardXp } from '../sim/difficulty';import { YARD_NAME_MAX } from '../sim/yardIdentity';
 
 /**
  * Yard Office: the capital layer. One sheet for the yard's growth (expansions
@@ -42,6 +44,7 @@ export function YardOfficeSheet() {
   const open = useGameStore((s) => s.yardOfficeOpen);
   const setOpen = useGameStore((s) => s.setYardOfficeOpen);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const yardRank = useGameStore((s) => s.yardRank);
   const crew = useGameStore((s) => s.crew);
   const loan = useGameStore((s) => s.loan);
@@ -62,17 +65,23 @@ export function YardOfficeSheet() {
   const dailyStats = useGameStore((s) => s.dailyStats);
   const prestige = useGameStore((s) => s.prestige);
   const prestigeReset = useGameStore((s) => s.prestigeReset);
+  const yardName = useGameStore((s) => s.yardName);
+  const setYardName = useGameStore((s) => s.setYardName);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [confirmPrestige, setConfirmPrestige] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
   const expansions = useMemo(() => expansionTotals(yardRank.totalStars), [yardRank.totalStars]);
   const next = useMemo(() => nextExpansion(yardRank.totalStars), [yardRank.totalStars]);
-  const maintenance = maintenanceContractCost([
-    wireStripper.conditionPct,
-    baler.conditionPct,
-    crusher.conditionPct,
-    foundry.conditionPct,
-  ]);
+  const maintenance = applyCost(
+    maintenanceContractCost([
+      wireStripper.conditionPct,
+      baler.conditionPct,
+      crusher.conditionPct,
+      foundry.conditionPct,
+    ]),
+    difficulty
+  );
   const weatherInfo = weatherDef(weather);
   const today = localDateKey(new Date());
   const challengeOpen = challengeIsOpen(challenge, challengeMeta, today);
@@ -155,6 +164,58 @@ export function YardOfficeSheet() {
               {txAuto(weatherInfo.blurb)}
             </p>
 
+            {/* Name Your Yard (Wave A identity) */}
+            <div className="contract-card" data-testid="office-yard-name">
+              <div className="contract-head">
+                <div>
+                  <strong>{t('office.yardName')}</strong>
+                  <small>{t('office.yardNameSub')}</small>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  value={nameDraft ?? yardName}
+                  maxLength={YARD_NAME_MAX}
+                  placeholder={t('office.yardNamePlaceholder')}
+                  aria-label={t('office.yardName')}
+                  data-testid="office-yard-name-input"
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  style={{
+                    flex: '1 1 180px',
+                    minHeight: 44,
+                    padding: '0 12px',
+                    borderRadius: 10,
+                    border: '1px solid var(--panel-border)',
+                    background: '#11161b',
+                    color: '#f8fafc',
+                    fontSize: 15,
+                  }}
+                />
+                <button
+                  type="button"
+                  className="menu-btn primary"
+                  style={{ minHeight: 44, minWidth: 120, padding: '0 12px', fontSize: 12 }}
+                  data-testid="office-yard-name-save"
+                  onClick={() => {
+                    setNameDraft(setYardName(nameDraft ?? yardName));
+                  }}
+                >
+                  <span>{t('office.yardNameSave')}</span>
+                </button>
+                {yardName && (
+                  <button
+                    type="button"
+                    className="menu-btn"
+                    style={{ minHeight: 44, padding: '0 12px', fontSize: 12 }}
+                    onClick={() => setNameDraft(setYardName(''))}
+                  >
+                    <span>{t('office.yardNameClear')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Yard expansions */}
             <div className="price-list">
               <div className="contract-card">
@@ -196,7 +257,7 @@ export function YardOfficeSheet() {
                   </strong>
                   <small>
                     {crew.hired
-                      ? t('office.crewHired', { wage: CREW_DAILY_WAGE })
+                      ? t('office.crewHired', { wage: applyCost(CREW_DAILY_WAGE, difficulty) })
                       : t('office.crewIdle')}
                   </small>
                 </div>
@@ -204,12 +265,12 @@ export function YardOfficeSheet() {
                   type="button"
                   className={`menu-btn ${crew.hired ? '' : 'primary'}`}
                   style={{ minWidth: 120, padding: '0 12px', fontSize: 12 }}
-                  disabled={!crew.hired && cash < CREW_HIRE_FEE}
+                  disabled={!crew.hired && cash < applyCost(CREW_HIRE_FEE, difficulty)}
                   onClick={() => (crew.hired ? dismissCrew() : hireCrew())}
                   data-testid="office-crew"
                 >
                   <span>
-                    {crew.hired ? t('office.dismiss') : t('office.hire', { fee: CREW_HIRE_FEE })}
+                    {crew.hired ? t('office.dismiss') : t('office.hire', { fee: applyCost(CREW_HIRE_FEE, difficulty) })}
                   </span>
                 </button>
               </div>
@@ -337,8 +398,8 @@ export function YardOfficeSheet() {
                       <small style={{ color: '#cbd5e1' }}>
                         {t(boostKey(challenge.boost), { pct: challenge.boostPct })} ·{' '}
                         {t('office.challengeReward', {
-                          cash: challenge.rewardCash,
-                          xp: challenge.rewardXp,
+                          cash: applyPayout(challenge.rewardCash + (challengeOpen ? challengeStreakBonus(challengeMeta, today) : 0), difficulty),
+                          xp: awardXp(challenge.rewardXp, difficulty),
                         })}
                       </small>
                       <small style={{ color: '#cbd5e1' }}>

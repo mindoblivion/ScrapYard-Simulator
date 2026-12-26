@@ -11,6 +11,12 @@ import {
 import { getCareerProgress } from '../sim/career';
 import { audioEngine } from '../sim/audio';
 import { tx, useT } from '../i18n/strings';
+import {
+  DIFFICULTIES,
+  difficultyDef,
+  formatMult,
+  type DifficultyId,
+} from '../sim/difficulty';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
@@ -26,6 +32,9 @@ export function TitleScreen() {
   const [slotsFailed, setSlotsFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmSlot, setConfirmSlot] = useState<SaveSlot | null>(null);
+  // Per-yard difficulty for the NEXT fresh yard only; existing yards keep
+  // the tier locked in their save (shown on the slot card).
+  const [difficulty, setDifficulty] = useState<DifficultyId>('standard');
   const lastSlot = getLastUsedSaveSlot();
   const t = useT();
 
@@ -71,7 +80,7 @@ export function TitleScreen() {
     audioEngine.setMusicScene('gameplay');
     setBusy(true);
     try {
-      const ok = await startFromTitle(slot, fresh);
+      const ok = await startFromTitle(slot, fresh, fresh ? difficulty : undefined);
       if (!ok) setBusy(false);
     } catch {
       setBusy(false);
@@ -142,6 +151,38 @@ export function TitleScreen() {
           )}
 
           {slots && (
+            <div className="title-difficulty" data-testid="title-difficulty">
+              <div className="title-difficulty-head">{t('difficulty.pick')}</div>
+              <div className="title-difficulty-grid" role="group" aria-label={t('difficulty.pick')}>
+                {DIFFICULTIES.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={`menu-btn title-difficulty-btn ${difficulty === d.id ? 'primary' : ''}`}
+                    aria-pressed={difficulty === d.id}
+                    data-testid={`title-difficulty-${d.id}`}
+                    disabled={busy}
+                    onClick={() => setDifficulty(d.id)}
+                  >
+                    <span>{t(`difficulty.${d.id}`)}</span>
+                    <small>
+                      {t('difficulty.line', {
+                        payout: formatMult(d.payoutMult),
+                        costs: formatMult(d.costMult),
+                        xp: formatMult(d.xpMult),
+                      })}
+                    </small>
+                  </button>
+                ))}
+              </div>
+              <small className="title-difficulty-note">
+                {t(`difficulty.${difficulty}Blurb`)} {t('difficulty.note')}{' '}
+                {t('difficulty.included')} {t('difficulty.excluded')}
+              </small>
+            </div>
+          )}
+
+          {slots && (
             <div className="title-slots">
               {slots.map((s) => {
                 const locked = !canUseSaveSlot(s.slot, ownsPass);
@@ -149,7 +190,7 @@ export function TitleScreen() {
                 return (
                   <div key={s.slot} className={`title-slot ${locked ? 'locked' : ''}`} data-testid={`title-slot-${s.slot}`}>
                     <div className="title-slot-head">
-                      <strong>{t('title.yard', { slot: s.slot })}</strong>
+                      <strong>{s.yardName ?? t('title.yard', { slot: s.slot })}</strong>
                       {locked && (
                         <span className="locked-chip">
                           <Lock size={11} /> {t('title.ownerPassBadge')}
@@ -165,6 +206,19 @@ export function TitleScreen() {
                           })
                         : t('title.empty')}
                     </small>
+                    {s.exists && (
+                      <small>
+                        {t('difficulty.slot', {
+                          name: t(`difficulty.${difficultyDef(s.difficulty).id}`),
+                        })}
+                        {' · '}
+                        {t('difficulty.line', {
+                          payout: formatMult(difficultyDef(s.difficulty).payoutMult),
+                          costs: formatMult(difficultyDef(s.difficulty).costMult),
+                          xp: formatMult(difficultyDef(s.difficulty).xpMult),
+                        })}
+                      </small>
+                    )}
                     {s.exists && ((s.profitableStreak ?? 0) > 0 || (s.bestShiftProfit ?? 0) > 0) && (
                       <small style={{ color: '#fbbf24' }}>
                         {(s.profitableStreak ?? 0) > 0

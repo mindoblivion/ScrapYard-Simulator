@@ -28,6 +28,7 @@ import {
   isPointInsideFoundryCoolingRack,
 } from '../sim/foundry';
 import { isPointInsideScale, useGameStore } from '../sim/store';
+import { applyCost } from '../sim/difficulty';
 import { fmtKg } from './units';
 import { tx, txAuto, useLang, useT } from '../i18n/strings';
 
@@ -54,6 +55,7 @@ export function ForkliftHud() {
   useLang();
   const t = useT();
   const throttled = useThrottledStore((s) => s.forklift);
+  const difficulty = useGameStore((s) => s.difficulty);
   const engineRunning = useGameStore((s) => s.forklift.engineRunning);
   const parkingBrake = useGameStore((s) => s.forklift.parkingBrake);
   const carriedLoad = useGameStore((s) => s.forklift.carriedLoad);
@@ -496,7 +498,7 @@ export function ForkliftHud() {
                 onClick={serviceForklift}
               >
                 <Wrench size={18} />
-                <span>{tx("SERVICE (${0})", [FORKLIFT_CONFIG.serviceCostBase])}</span>
+                <span>{tx("SERVICE (${0})", [applyCost(FORKLIFT_CONFIG.serviceCostBase, difficulty)])}</span>
               </button>
             )}
           </div>

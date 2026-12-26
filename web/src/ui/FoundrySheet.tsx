@@ -32,6 +32,7 @@ import {
 } from '../sim/materials';
 import { getMarketTrendBadge } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
+import { applyCost } from '../sim/difficulty';
 import { useT } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
@@ -46,6 +47,7 @@ export function FoundrySheet() {
   const items = useGameStore((s) => s.items);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const foundryCoilLevel = useGameStore((s) => s.upgrades.foundry_coils ?? 0);
 
   const setFoundryModalOpen = useGameStore((s) => s.setFoundryModalOpen);
@@ -318,10 +320,10 @@ export function FoundrySheet() {
                 type="button"
                 className="step-btn"
                 style={{ padding: '0 12px', borderColor: '#38bdf8' }}
-                disabled={cash < FOUNDRY_CONFIG.serviceCost}
+                disabled={cash < applyCost(FOUNDRY_CONFIG.serviceCost, difficulty)}
                 onClick={serviceFoundry}
               >
-                {t('mach.serviceBtn', { cost: FOUNDRY_CONFIG.serviceCost })}
+                {t('mach.serviceBtn', { cost: applyCost(FOUNDRY_CONFIG.serviceCost, difficulty) })}
               </button>
             )}
           </div>
@@ -590,7 +592,7 @@ export function FoundrySheet() {
                 <strong style={{ color: '#4ade80' }}>
                   ${estimatedGrossValue.toFixed(0)} (-$
                   {(
-                    preview?.totalOperatingCost ??
+                    (preview ? applyCost(preview.totalOperatingCost, difficulty) : undefined) ??
                     foundry.activeBatchOutput?.productionCostPaid ??
                     0
                   ).toFixed(2)}
@@ -743,7 +745,7 @@ export function FoundrySheet() {
             disabled={
               (foundry.conditionPct >= 95 &&
                 foundry.faultState !== 'wear_lockout') ||
-              cash < FOUNDRY_CONFIG.serviceCost
+              cash < applyCost(FOUNDRY_CONFIG.serviceCost, difficulty)
             }
             onClick={serviceFoundry}
           >
@@ -751,7 +753,7 @@ export function FoundrySheet() {
             <span>
               {foundry.conditionPct >= 95
                 ? t('foundry.healthy')
-                : t('foundry.serviceLining', { cost: FOUNDRY_CONFIG.serviceCost })}
+                : t('foundry.serviceLining', { cost: applyCost(FOUNDRY_CONFIG.serviceCost, difficulty) })}
             </span>
           </button>
 

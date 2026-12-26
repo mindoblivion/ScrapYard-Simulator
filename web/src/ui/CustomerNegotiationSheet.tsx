@@ -20,6 +20,8 @@ import { useT } from '../i18n/strings';
 import { useGameStore } from '../sim/store';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
+import { sellerThoughtKind } from '../sim/sellerThoughts';
+import { getCustomerMemory } from '../sim/customerMemory';
 
 export function CustomerNegotiationSheet() {
   const t = useT();
@@ -29,6 +31,8 @@ export function CustomerNegotiationSheet() {
   const cash = useGameStore((s) => s.cash);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const contracts = useGameStore((s) => s.contracts);
+  const customerMemory = useGameStore((s) => s.customerMemory);
+  const weather = useGameStore((s) => s.weather);
 
   const setNegotiationModalOpen = useGameStore((s) => s.setNegotiationModalOpen);
   const submitCustomerOffer = useGameStore((s) => s.submitCustomerOffer);
@@ -163,6 +167,37 @@ export function CustomerNegotiationSheet() {
         </div>
 
         <div className="dialogue-box">{customer.dialogue}</div>
+
+        <div
+          className="seller-thought"
+          data-testid="cust-thought"
+          style={{
+            padding: '8px 12px',
+            borderRadius: 10,
+            background: '#11161b',
+            border: '1px dashed var(--panel-border)',
+            marginBottom: 12,
+            fontSize: 'calc(12px * var(--text-scale, 1))',
+            color: '#cbd5e1',
+          }}
+        >
+          <span style={{ fontWeight: 800, letterSpacing: '0.05em', color: 'var(--amber)' }}>
+            {t('cust.thoughtLabel')}
+          </span>{' '}
+          <em>
+            {t(
+              `cust.thought.${sellerThoughtKind({
+                personality: customer.personality,
+                loyalty: customer.loyalty,
+                visitCount: customer.visitCount,
+                lastOutcome:
+                  getCustomerMemory(customerMemory, customer.name)?.lastOutcome ?? null,
+                weatherKind: weather.kind,
+                yardPieceCount: items.length,
+              })}` as never
+            )}
+          </em>
+        </div>
 
         {/* Inspection Progress & Findings */}
         <div className="inspect-summary-bar">

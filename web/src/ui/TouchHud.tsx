@@ -30,7 +30,10 @@ import {
 import { BALER_CONFIG, getBalerLoadSummary } from '../sim/hydraulicBaler';
 import { WIRE_CONDITION_SPECS } from '../sim/wireStripper';
 import { FOUNDRY_CONFIG } from '../sim/foundry';
-import { calculateScaleSummary, isGameplayBlocked, useGameStore } from '../sim/store';
+import { calculateScaleSummary, effectiveContractBonusPct, estimateScalePayout, isGameplayBlocked, useGameStore } from '../sim/store';
+import { expansionTotals } from '../sim/yardExpansion';
+import { applyCost } from '../sim/difficulty';
+import { VEHICLE_ECONOMY } from '../sim/vehicles';
 import { useEntitlements } from '../sim/entitlements';
 import { useShiftGuide } from './useShiftGuide';
 import { handleHostBack } from './hostBack';
@@ -58,6 +61,7 @@ export function TouchHud({
   const t = useT();
   useLang();
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
   const reputation = useGameStore((s) => s.reputation);
   const dayNumber = useGameStore((s) => s.dayNumber);
   const xp = useGameStore((s) => s.xp);
@@ -171,6 +175,19 @@ export function TouchHud({
     () => calculateScaleSummary(items, marketMultipliers),
     [items, marketMultipliers]
   );
+  const marketingLevel = useGameStore((s) => s.upgrades.yard_marketing ?? 0);
+  const totalStars = useGameStore((s) => s.yardRank.totalStars);
+  const prestigeLevel = useGameStore((s) => s.prestige.level);
+  const dailyChallenge = useGameStore((s) => s.dailyChallenge);
+  const dailyChallengeMeta = useGameStore((s) => s.dailyChallengeMeta);
+  // Printed estimate = actual payout stack, not base value only.
+  const scalePayoutEstimate = useMemo(
+    () => estimateScalePayout({
+      items, marketMultipliers, contracts, marketingLevel, totalStars,
+      prestigeLevel, xp, dailyChallenge, dailyChallengeMeta, difficulty,
+    }),
+    [items, marketMultipliers, contracts, marketingLevel, totalStars, prestigeLevel, xp, dailyChallenge, dailyChallengeMeta, difficulty]
+  );
 
   const guide = useShiftGuide();
   const shiftSteps = guide.steps;
@@ -218,8 +235,8 @@ export function TouchHud({
   };
   const setHelpOpen = useGameStore((s) => s.setHelpOpen);
 
-  const shiftMins = Math.floor(shiftTimeRemainingSec / 60);
-  const shiftSecs = Math.floor(shiftTimeRemainingSec % 60);
+  const shiftMins = Math.floor(Math.max(0, shiftTimeRemainingSec) / 60);
+  const shiftSecs = Math.floor(Math.max(0, shiftTimeRemainingSec) % 60);
   const shiftClockText = `${shiftMins}:${String(shiftSecs).padStart(2, '0')}`;
 
   const heldItem = heldItemId ? items.find((i) => i.id === heldItemId) : null;
@@ -773,7 +790,7 @@ export function TouchHud({
       scaleSummary.customerCheckCount > 0 && scaleSummary.playerCount === 0
         ? tx("Verifying delivery weight ({0})", [fmtKg(scaleSummary.totalWeightKg, 1)])
         : scaleSummary.playerCount > 0
-          ? `${fmtKg(scaleSummary.playerWeightKg, 1)} → +$${scaleSummary.estimatedValue.toFixed(2)}${scaleContractMatch ? tx(" · Order +{0}%", [scaleContractMatch.bonusPct]) : ''}`
+          ? `${fmtKg(scaleSummary.playerWeightKg, 1)} → +$${scalePayoutEstimate.toFixed(2)}${scaleContractMatch ? tx(" · Order +{0}%", [effectiveContractBonusPct(scaleContractMatch.bonusPct, marketingLevel, expansionTotals(totalStars).contractPct)]) : ''}`
           : hotGrades.length > 0
             ? tx("Drop scrap on deck · Hot: {0} +{1}%", [MATERIAL_REGISTRY[hotGrades[0].grade].shortLabel, hotGrades[0].deltaPct])
             : tx("Drop scrap onto scale deck first");
@@ -1014,10 +1031,10 @@ export function TouchHud({
     targetTitle = tx("HAZMAT FLUID RECOVERY STATION");
     if (activeVehicle?.owner === 'player' && activeVehicle.location === 'dismantling_bay') {
       if (!activeVehicle.fluids.oilDrained) {
-        targetSubtitle = tx("Drain {0}L Engine Oil (-$8 / +$14 oil recycle)", [activeVehicle.fluids.engineOilLiters]);
+        targetSubtitle = tx("Drain {0}L Engine Oil (-${1} / +$14 oil recycle)", [activeVehicle.fluids.engineOilLiters, applyCost(VEHICLE_ECONOMY.oilDrainDisposalFee, difficulty)]);
         primaryBtnLabel = tx("OIL");
       } else if (!activeVehicle.fluids.coolantDrained) {
-        targetSubtitle = tx("Drain {0}L Coolant (-$10 hazmat disposal)", [activeVehicle.fluids.coolantLiters]);
+        targetSubtitle = tx("Drain {0}L Coolant (-${1} hazmat disposal)", [activeVehicle.fluids.coolantLiters, applyCost(VEHICLE_ECONOMY.coolantDrainDisposalFee, difficulty)]);
         primaryBtnLabel = tx("COOLANT");
       } else {
         targetSubtitle = tx("All vehicle fluids safely recovered");

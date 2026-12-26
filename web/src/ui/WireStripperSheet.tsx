@@ -20,6 +20,7 @@ import {
 import { computeEffectiveItemResaleValue } from '../sim/materials';
 import { getMarketTrendBadge } from '../sim/simulatorSystems';
 import { useGameStore } from '../sim/store';
+import { applyCost } from '../sim/difficulty';
 import { useT } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
@@ -49,6 +50,7 @@ export function WireStripperSheet() {
   const items = useGameStore((s) => s.items);
   const marketMultipliers = useGameStore((s) => s.marketMultipliers);
   const cash = useGameStore((s) => s.cash);
+  const difficulty = useGameStore((s) => s.difficulty);
 
   const setStripperModalOpen = useGameStore((s) => s.setStripperModalOpen);
   const loadWireIntoStripper = useGameStore((s) => s.loadWireIntoStripper);
@@ -256,7 +258,7 @@ export function WireStripperSheet() {
           <div className="section-title-row" style={{ marginTop: 10 }}>
             <span>{t('strip.speedTitle')}</span>
             {preview && (
-              <span className="clue-muted tabular">{tx("Est.")}{' '}{preview.durationSec.toFixed(1)}{tx("s · Power -$")}{preview.powerCost.toFixed(2)}
+              <span className="clue-muted tabular">{tx("Est.")}{' '}{preview.durationSec.toFixed(1)}{tx("s · Power -$")}{applyCost(preview.powerCost, difficulty).toFixed(2)}
               </span>
             )}
           </div>
@@ -301,7 +303,7 @@ export function WireStripperSheet() {
             </div>
             <div className="yield-box">
               <span>{t('strip.powerCost')}</span>
-              <strong style={{ color: '#f87171' }}>-${preview.powerCost.toFixed(2)}</strong>
+              <strong style={{ color: '#f87171' }}>-${applyCost(preview.powerCost, difficulty).toFixed(2)}</strong>
             </div>
           </div>
         )}
@@ -391,7 +393,7 @@ export function WireStripperSheet() {
             type="button"
             className="step-btn"
             style={{ padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            disabled={ws.conditionPct >= 95 || cash < 20}
+            disabled={ws.conditionPct >= 95 || cash < applyCost(20, difficulty)}
             onClick={() => serviceWireStripper()}
           >
             <Wrench size={14} />

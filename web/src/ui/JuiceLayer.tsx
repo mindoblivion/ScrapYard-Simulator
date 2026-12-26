@@ -25,6 +25,7 @@ function snap(s: ReturnType<typeof useGameStore.getState>): JuiceSnapshot {
     progression: s.progression,
     lastSaleReceipt: s.lastSaleReceipt,
     dailyBonusClaim: s.dailyBonusClaim,
+    difficulty: s.difficulty,
   };
 }
 
