@@ -257,6 +257,7 @@ import {
   createInitialPrestige,
   legacySalePct,
   legacyStartCash,
+  MAX_PRESTIGE_LEVEL,
   normalizePrestige,
   prestigeStarsRequired,
   type PrestigeState,
@@ -667,7 +668,7 @@ export interface GameState {
   persistNow: () => Promise<boolean>;
   exportSave: () => Promise<boolean>;
   importSave: () => Promise<boolean>;
-  resetNewGame: (opts?: { eraseStored?: boolean; difficulty?: DifficultyId }) => Promise<boolean>;
+  resetNewGame: (opts?: { eraseStored?: boolean; difficulty?: DifficultyId; persist?: boolean }) => Promise<boolean>;
 
   setPlayerTransform: (pos: [number, number, number], yaw: number, pitch: number) => void;
   setCameraMode: (mode: CameraMode) => void;
@@ -886,11 +887,11 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
   // Economy scalars from a save are clamped to the ranges live play can
   // produce, so a corrupt/imported save cannot poison cash with NaN/Infinity
   // or grant out-of-range upgrade levels / market multipliers.
-  const nonNeg = (v: unknown, fallback = 0) =>
-    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+  const nonNeg = (v: unknown, fallback = 0, cap = 1e12) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(cap, v) : fallback;
   const cash = Math.round(nonNeg(d.cash) * 100) / 100;
-  const xp = Math.floor(nonNeg(d.xp));
-  const dayNumber = Math.max(1, Math.floor(nonNeg(d.dayNumber, 1)));
+  const xp = Math.floor(nonNeg(d.xp, 0, 1e9));
+  const dayNumber = Math.min(1_000_000, Math.max(1, Math.floor(nonNeg(d.dayNumber, 1, 1_000_000))));
   const rawUpgrades = (d.upgrades ?? {}) as Record<string, unknown>;
   const upgrades = createInitialUpgrades();
   for (const spec of UPGRADE_SPECS) {
@@ -905,7 +906,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
   }
   const items = (d.items ?? []).map((it) => ({
     ...it,
-    weightKg: nonNeg(it.weightKg),
+    weightKg: nonNeg(it.weightKg, 0, 100_000),
     contaminationRate: Math.min(0.75, nonNeg(it.contaminationRate)),
   }));
   const shiftEndedDay =
@@ -916,7 +917,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
       : null;
   const metrics = computeMetrics({
     totalKgSold: nonNeg(d.totalKgSold),
-    totalSalesCount: Math.floor(nonNeg(d.totalSalesCount)),
+    totalSalesCount: Math.floor(nonNeg(d.totalSalesCount, 0, 1e9)),
     dayNumber,
     cash,
     xp,
@@ -930,11 +931,11 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
   const appearance = normalizeAppearance(d.playerAppearance);
   return {
     cash,
-    reputation: nonNeg(d.reputation),
+    reputation: nonNeg(d.reputation, 0, 1e6),
     xp,
     dayNumber,
     totalKgSold: nonNeg(d.totalKgSold),
-    totalSalesCount: Math.floor(nonNeg(d.totalSalesCount)),
+    totalSalesCount: Math.floor(nonNeg(d.totalSalesCount, 0, 1e9)),
     playerPosition: d.playerPosition,
     playerYaw: d.playerYaw,
     playerPitch: d.playerPitch,
@@ -956,8 +957,11 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     forklift: d.forklift ?? createInitialForkliftState(),
     foundry: d.foundry ?? createInitialFoundryState(),
     upgrades,
-    contracts: d.contracts ?? generateContractsForDay(dayNumber, nonNeg(d.reputation), [], 0),
-    shiftTimeRemainingSec: d.shiftTimeRemainingSec ?? SHIFT_DURATION_SECONDS,
+    contracts: d.contracts ?? generateContractsForDay(dayNumber, nonNeg(d.reputation, 0, 1e6), [], 0),
+    shiftTimeRemainingSec:
+      typeof d.shiftTimeRemainingSec === 'number' && Number.isFinite(d.shiftTimeRemainingSec)
+        ? Math.max(0, Math.min(SHIFT_DURATION_SECONDS, d.shiftTimeRemainingSec))
+        : SHIFT_DURATION_SECONDS,
     dailyStats: d.dailyStats ?? createEmptyDailyStats(),
     marketForecast: d.marketForecast ?? generateMarketForecast(d.marketMultipliers, dayNumber),
     shiftGuideDismissed: d.shiftGuideDismissed ?? false,
@@ -979,7 +983,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     dailyStreak: normalizeDailyStreak(raw.dailyStreak),
     crew: normalizeCrew(raw.crew),
     loan: normalizeLoan(raw.loan),
-    bulkLot: normalizeBulkLot(raw.bulkLot) ?? bulkLotForDay(dayNumber, nonNeg(d.reputation)),
+    bulkLot: normalizeBulkLot(raw.bulkLot) ?? bulkLotForDay(dayNumber, nonNeg(d.reputation, 0, 1e6)),
     weather: normalizeWeather(raw.weather, dayNumber),
     specialization:
       typeof raw.specialization === 'string' && specializationDef(raw.specialization)
@@ -1011,6 +1015,7 @@ function withOpex(stats: ShiftDailyStats, cost: number, credit = 0): ShiftDailyS
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSaveFailureNoticeAt = 0;
 let autoSortAccum = 0;
+let prestigeInFlight = false;
 let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
 export const AUTO_SORT_INTERVAL_SEC = 4;
@@ -1072,15 +1077,18 @@ export function calculateScaleSummary(
   for (const item of items) {
     if (item.zone === 'scale') {
       count += 1;
-      totalWeightKg += item.weightKg;
+      const weightKg = Number.isFinite(item.weightKg)
+        ? Math.max(0, Math.min(1_000_000, item.weightKg))
+        : 0;
+      totalWeightKg += weightKg;
       if (item.owner === 'customer_offer') {
         customerCheckCount += 1;
       } else {
         playerCount += 1;
-        playerWeightKg += item.weightKg;
+        playerWeightKg += weightKg;
         estimatedValue += computeEffectiveItemResaleValue(
           item.grade,
-          item.weightKg,
+          weightKg,
           marketMultipliers,
           {
             sortedBonus: item.sortedBonus,
@@ -1097,13 +1105,15 @@ export function calculateScaleSummary(
     }
   }
 
+  const bounded = (v: number, cap: number) =>
+    Number.isFinite(v) ? Math.max(0, Math.min(cap, v)) : 0;
   return {
     count,
     playerCount,
     customerCheckCount,
-    totalWeightKg: Math.round(totalWeightKg * 10) / 10,
-    playerWeightKg: Math.round(playerWeightKg * 10) / 10,
-    estimatedValue: Math.round(estimatedValue * 100) / 100,
+    totalWeightKg: Math.round(bounded(totalWeightKg, 1e9) * 10) / 10,
+    playerWeightKg: Math.round(bounded(playerWeightKg, 1e9) * 10) / 10,
+    estimatedValue: Math.round(bounded(estimatedValue, 1e12) * 100) / 100,
   };
 }
 
@@ -1155,7 +1165,10 @@ export function estimateScalePayout(input: ScalePayoutEstimateInput): number {
       }, 0)
     : 0;
   const difficultyBonus = difficultyPayoutBonus(basePayout, input.difficulty ?? 'standard');
-  return Math.round((basePayout + careerBonus + expansionBonus + legacyBonus + challengeBonus + difficultyBonus) * 100) / 100;
+  const total = Math.round(
+    (basePayout + careerBonus + expansionBonus + legacyBonus + challengeBonus + difficultyBonus) * 100
+  ) / 100;
+  return Number.isFinite(total) ? Math.max(0, Math.min(1e12, total)) : 0;
 }
 
 export { effectiveContractBonusPct };
@@ -2219,10 +2232,15 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   prestigeReset: async () => {
+    if (prestigeInFlight) return false;
+    prestigeInFlight = true;
+    try {
     const s = get();
     if (!canPrestige(s.prestige, s.yardRank.totalStars)) {
       s.showToast(
-        `Retire the yard at ${prestigeStarsRequired(s.prestige.level)}★ — this run has ${s.yardRank.totalStars}★`
+        s.prestige.level >= MAX_PRESTIGE_LEVEL
+          ? `Legacy level ${MAX_PRESTIGE_LEVEL} is the maximum — this yard keeps its bonus`
+          : `Retire the yard at ${prestigeStarsRequired(s.prestige.level)}★ — this run has ${s.yardRank.totalStars}★`
       );
       return false;
     }
@@ -2239,7 +2257,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyChallengeMeta: s.dailyChallengeMeta,
     };
     // Reset the run without erasing the slot: the legacy lives in this save.
-    const ok = await get().resetNewGame({ eraseStored: false });
+    // persist:false — the intermediate fresh yard (prestige 0) must never hit
+    // storage; only the final yard with the legacy applied is saved, so a
+    // crash/failed write leaves the pre-prestige yard intact, not a legacy-less one.
+    const ok = await get().resetNewGame({ eraseStored: false, persist: false });
     if (!ok) return false;
     set({
       ...kept,
@@ -2260,6 +2281,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       'reward'
     );
     return true;
+    } finally {
+      prestigeInFlight = false;
+    }
   },
 
   refreshContracts: () => {
@@ -2497,6 +2521,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       dailyChallengeMeta: createInitialChallengeMeta(),
       settings: { ...normalizeSettings(get().settings), doubleSpeed: false },
     });
+    if (opts?.persist === false) return true;
     const wasInit = get().initialized;
     set({ initialized: true });
     const saved = await get().persistNow();

@@ -36,6 +36,9 @@ export const LEGACY_START_CASH_PER_LEVEL = 400;
 export const BASE_START_CASH = 1200;
 /** Corrupt-save ceiling: far past any reachable legacy, stops payout/cash blow-ups. */
 export const MAX_PRESTIGE_LEVEL = 50;
+/** Corrupt-save ceilings for the banked record fields. */
+export const MAX_LEGACY_STARS = 10_000_000;
+const MAX_DAY = 1_000_000;
 
 export function createInitialPrestige(): PrestigeState {
   return { level: 0, legacyStars: 0, runs: 0, lastPrestigeDay: null };
@@ -47,11 +50,11 @@ export function normalizePrestige(raw: unknown): PrestigeState {
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
   const day =
     typeof r.lastPrestigeDay === 'number' && Number.isFinite(r.lastPrestigeDay) && r.lastPrestigeDay > 0
-      ? Math.floor(r.lastPrestigeDay)
+      ? Math.max(1, Math.min(MAX_DAY, Math.floor(r.lastPrestigeDay)))
       : null;
   return {
     level: Math.min(n(r.level), MAX_PRESTIGE_LEVEL),
-    legacyStars: n(r.legacyStars),
+    legacyStars: Math.min(n(r.legacyStars), MAX_LEGACY_STARS),
     runs: Math.min(n(r.runs), MAX_PRESTIGE_LEVEL),
     lastPrestigeDay: day,
   };
@@ -64,7 +67,9 @@ export function prestigeStarsRequired(level: number): number {
 }
 
 export function canPrestige(prestige: PrestigeState, totalStars: number): boolean {
-  return totalStars >= prestigeStarsRequired(prestige.level);
+  if (prestige.level >= MAX_PRESTIGE_LEVEL) return false;
+  // Non-finite stars are corruption, not a qualifying run.
+  return Number.isFinite(totalStars) && Math.floor(totalStars) >= prestigeStarsRequired(prestige.level);
 }
 
 /** Scale-payout bonus from the legacy levels, as a fraction (0.06 = +6%). */
@@ -88,12 +93,15 @@ export function applyPrestige(
   totalStars: number,
   dayNumber: number
 ): PrestigeState {
-  const stars = Math.max(0, Math.floor(Number.isFinite(totalStars) ? totalStars : 0));
-  const day = Math.max(1, Math.floor(Number.isFinite(dayNumber) ? dayNumber : 1));
+  // Normalize first so a corrupt in-memory state cannot mint level 51 (which
+  // the save loader would silently cap back to 50 on the next reload).
+  const base = normalizePrestige(prestige);
+  const stars = Math.min(MAX_LEGACY_STARS, Math.max(0, Math.floor(Number.isFinite(totalStars) ? totalStars : 0)));
+  const day = Math.min(MAX_DAY, Math.max(1, Math.floor(Number.isFinite(dayNumber) ? dayNumber : 1)));
   return {
-    level: prestige.level + 1,
-    legacyStars: prestige.legacyStars + stars,
-    runs: prestige.runs + 1,
+    level: Math.min(MAX_PRESTIGE_LEVEL, base.level + 1),
+    legacyStars: Math.min(MAX_LEGACY_STARS, base.legacyStars + stars),
+    runs: Math.min(MAX_PRESTIGE_LEVEL, base.runs + 1),
     lastPrestigeDay: day,
   };
 }

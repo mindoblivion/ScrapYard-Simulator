@@ -44,7 +44,8 @@ export function normalizeLifetimeStats(raw: unknown): LifetimeStats {
   const base = createInitialLifetimeStats();
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<LifetimeStats>;
-  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+  const num = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(1e9, v) : 0;
   const fam = (r.kgSoldByFamily ?? {}) as Partial<Record<MaterialFamily, number>>;
   return {
     kgSoldByFamily: {
@@ -102,7 +103,9 @@ export function addSoldKg(
   const next = { ...stats.kgSoldByFamily };
   for (const s of sold) {
     const f = materialFamily(s.grade);
-    next[f] = Math.round((next[f] + s.weightKg) * 10) / 10;
+    const current = Number.isFinite(next[f]) ? Math.max(0, Math.min(1e9, next[f])) : 0;
+    const add = Number.isFinite(s.weightKg) ? Math.max(0, Math.min(1e6, s.weightKg)) : 0;
+    next[f] = Math.min(1e9, Math.round((current + add) * 10) / 10);
   }
   return { ...stats, kgSoldByFamily: next };
 }
@@ -113,7 +116,9 @@ export function bumpLifetime(
 ): LifetimeStats {
   const out = { ...stats };
   for (const [k, v] of Object.entries(delta) as Array<[keyof typeof delta, number]>) {
-    out[k] = (out[k] ?? 0) + (v ?? 0);
+    const current = Number.isFinite(out[k]) ? Math.max(0, Math.min(1e9, out[k])) : 0;
+    const add = Number.isFinite(v) ? Math.max(0, Math.min(1e9, v)) : 0;
+    out[k] = Math.min(2e9, current + add);
   }
   return out;
 }
@@ -160,26 +165,32 @@ export interface MetricsSource {
 }
 
 export function computeMetrics(s: MetricsSource): ProgressMetrics {
-  const l = s.lifetimeStats;
+  const l = normalizeLifetimeStats(s.lifetimeStats);
+  const m = (v: number | undefined, cap = 1e12) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(cap, v)) : 0;
   return {
-    kgSold: s.totalKgSold ?? 0,
-    salesCount: s.totalSalesCount ?? 0,
+    kgSold: m(s.totalKgSold),
+    salesCount: m(s.totalSalesCount, 1e9),
     copperKgSold: l.kgSoldByFamily.copper,
     aluminumKgSold: l.kgSoldByFamily.aluminum,
     ferrousKgSold: l.kgSoldByFamily.ferrous,
-    wireStrippedKg: s.wireStripper?.totalProcessedKg ?? 0,
-    balesMade: s.hydraulicBaler?.totalBalesProduced ?? 0,
-    shellsCrushed: s.vehicleCrusher?.totalShellsCrushed ?? 0,
-    foundryBatches: s.foundry?.totalBatchesCompleted ?? 0,
+    wireStrippedKg: m(s.wireStripper?.totalProcessedKg, 1e9),
+    balesMade: m(s.hydraulicBaler?.totalBalesProduced, 1e9),
+    shellsCrushed: m(s.vehicleCrusher?.totalShellsCrushed, 1e9),
+    foundryBatches: m(s.foundry?.totalBatchesCompleted, 1e9),
     lotsBought: l.lotsBought,
     carsBought: l.carsBought,
     partsPulled: l.partsPulled,
     millContractsDone: l.millContractsDone,
     dailyJobsDone: l.dailyJobsDone,
-    dayNumber: s.dayNumber ?? 1,
-    cash: s.cash ?? 0,
+    dayNumber: Math.max(1, Math.floor(m(s.dayNumber, 1_000_000)) || 1),
+    cash: m(s.cash),
     careerLevel: getCareerProgress(s.xp ?? 0).level,
-    upgradeLevels: Object.values(s.upgrades ?? {}).reduce((a, b) => a + (Number(b) || 0), 0),
+    upgradeLevels: Math.min(
+      10000,
+      Object.values(s.upgrades ?? {}).reduce(
+        (a, b) => a + (Number.isFinite(b) ? Math.max(0, Math.min(99, b)) : 0), 0)
+    ),
   };
 }
 
@@ -447,7 +458,9 @@ export interface UnlockedAchievement {
 }
 
 export function achievementProgress(def: AchievementDef, metrics: ProgressMetrics): number {
-  return Math.max(0, Math.min(1, metrics[def.metric] / def.goal));
+  const have = metrics[def.metric];
+  if (!Number.isFinite(have) || have <= 0) return 0;
+  return Math.max(0, Math.min(1, have / def.goal));
 }
 
 /* ------------------------------------------------------------------ */
@@ -475,8 +488,20 @@ export function normalizeProgression(raw: unknown, metrics: ProgressMetrics): Pr
   if (!raw || typeof raw !== 'object') return createProgressionForExistingSave(metrics);
   const r = raw as Partial<ProgressionState>;
   const known = new Set(ACHIEVEMENTS.map((a) => a.id));
+  const seenAchievements = new Set<string>();
   const achievements = Array.isArray(r.achievements)
-    ? r.achievements.filter((a) => a && known.has(a.id) && typeof a.day === 'number')
+    ? r.achievements
+        .filter((a) => {
+          if (!a || !known.has(a.id) || seenAchievements.has(a.id)) return false;
+          seenAchievements.add(a.id);
+          return true;
+        })
+        .map((a) => ({
+          id: a.id,
+          day: typeof a.day === 'number' && Number.isFinite(a.day)
+            ? Math.max(0, Math.min(1_000_000, Math.floor(a.day)))
+            : 0,
+        }))
     : [];
   const dj = r.dailyJobs;
   const finiteNonNeg = (v: unknown, cap: number) =>
@@ -499,8 +524,24 @@ export function normalizeProgression(raw: unknown, metrics: ProgressMetrics): Pr
         })
       : [];
   const dailyJobs =
-    dj && typeof dj.day === 'number' && Number.isFinite(dj.day) && validJobs.length === (dj.jobs?.length ?? -1)
-      ? dj
+    dj && typeof dj.day === 'number' && Number.isFinite(dj.day) &&
+    validJobs.length === (dj.jobs?.length ?? -1) &&
+    validJobs.length <= DAILY_JOBS_PER_DAY
+      ? {
+          day: Math.max(1, Math.min(1_000_000, Math.floor(dj.day))),
+          jobs: validJobs.map((j) => ({
+            id: j.id.slice(0, 64),
+            kind: j.kind.slice(0, 64),
+            metric: j.metric,
+            label: j.label.slice(0, 160),
+            hint: j.hint.slice(0, 240),
+            target: Math.min(j.target, 100000),
+            baseline: Math.min(j.baseline, 1e9),
+            rewardCash: Math.min(j.rewardCash, 1000),
+            rewardXp: Math.min(j.rewardXp, 500),
+            completed: j.completed,
+          })),
+        }
       : generateDailyJobs(metrics.dayNumber, metrics);
   return { dailyJobs, achievements };
 }

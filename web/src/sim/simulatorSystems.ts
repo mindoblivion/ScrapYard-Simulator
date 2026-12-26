@@ -108,8 +108,21 @@ export function createInitialUpgrades(): UpgradeLevels {
 }
 
 export function getUpgradeCost(spec: UpgradeSpec, currentLevel: number): number {
-  return Math.round(spec.baseCost + currentLevel * spec.costStep);
+  const level = Number.isFinite(currentLevel)
+    ? Math.max(0, Math.min(99, Math.floor(currentLevel)))
+    : 0;
+  const cost = Math.round(spec.baseCost + level * spec.costStep);
+  return Number.isFinite(cost) ? Math.max(0, cost) : 0;
 }
+
+/** Corrupt-ledger clamp shared by the contract payout paths below. */
+const clampNum = (v: number, lo: number, hi: number, fb = 0): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fb;
+const marketingMultFor = (marketingLevel: number, extraBonusPct: number): number =>
+  1 + clampNum(marketingLevel, 0, 20) * 0.1 + clampNum(extraBonusPct, 0, 100) / 100;
+const contractMult = (
+  mults: Record<MetalGradeId, number>, grade: MetalGradeId
+): number => clampNum(mults?.[grade], 0, 10, 1);
 
 export interface MillContract {
   id: string;
@@ -545,28 +558,37 @@ export function applySaleToContracts(
             : 0.8
         : 1;
     kgByGrade[item.grade] =
-      (kgByGrade[item.grade] ?? 0) + item.weightKg * contractWeightFactor;
+      (kgByGrade[item.grade] ?? 0) + clampNum(item.weightKg, 0, 1_000_000) * contractWeightFactor;
   }
 
-  const marketingMult = 1 + marketingLevel * 0.1 + Math.max(0, extraBonusPct) / 100;
+  const marketingMult = marketingMultFor(marketingLevel, extraBonusPct);
 
   const updatedContracts = contracts.map((c) => {
     if (c.completed) return c;
     const addedKg = kgByGrade[c.targetGrade] ?? 0;
-    if (addedKg <= 0) return c;
+    const targetKg = clampNum(c.targetKg, 0, 100_000);
+    if (addedKg <= 0 || targetKg <= 0) return c;
 
-    const nextDelivered = Math.round((c.deliveredKg + addedKg) * 10) / 10;
-    if (nextDelivered >= c.targetKg) {
+    const nextDelivered = Math.min(
+      1_000_000,
+      Math.round((clampNum(c.deliveredKg, 0, 1_000_000) + addedKg) * 10) / 10
+    );
+    if (nextDelivered >= targetKg) {
       // Over-delivery earns the bonus on what was actually delivered
       // (capped at 2x target so one huge dump cannot farm the bonus).
-      const creditedKg = Math.min(nextDelivered, c.targetKg * 2);
+      const creditedKg = Math.min(nextDelivered, targetKg * 2);
       const baseValue =
         creditedKg *
         MATERIAL_REGISTRY[c.targetGrade].basePricePerKg *
-        (marketMultipliers[c.targetGrade] ?? 1.0);
-      const payout = Math.round(baseValue * (c.bonusPct / 100) * marketingMult * 100) / 100;
+        contractMult(marketMultipliers, c.targetGrade);
+      const payout = clampNum(
+        Math.round(baseValue * (clampNum(c.bonusPct, 0, 100) / 100) * marketingMult * 100) / 100,
+        0, 1e12
+      );
       bonusCash += payout;
-      bonusRep += Math.round(c.repReward * (1 + marketingLevel * 0.25));
+      bonusRep += Math.round(
+        clampNum(c.repReward, 0, 1000) * (1 + clampNum(marketingLevel, 0, 20) * 0.25)
+      );
       completedTitles.push(`${c.title} (+$${payout.toFixed(0)})`);
       return {
         ...c,
@@ -583,8 +605,8 @@ export function applySaleToContracts(
 
   return {
     updatedContracts,
-    bonusCash: Math.round(bonusCash * 100) / 100,
-    bonusRep,
+    bonusCash: clampNum(Math.round(bonusCash * 100) / 100, 0, 1e12),
+    bonusRep: clampNum(bonusRep, 0, 1_000_000),
     completedTitles,
   };
 }
@@ -595,7 +617,7 @@ export function effectiveContractBonusPct(
   marketingLevel: number,
   extraBonusPct = 0
 ): number {
-  return Math.round(bonusPct * (1 + marketingLevel * 0.1 + Math.max(0, extraBonusPct) / 100));
+  return Math.round(clampNum(bonusPct, 0, 100) * marketingMultFor(marketingLevel, extraBonusPct));
 }
 
 /**
@@ -609,22 +631,27 @@ export function settleExpiredContracts(
   marketingLevel: number,
   extraBonusPct = 0
 ): { bonusCash: number; titles: string[] } {
-  const marketingMult = 1 + marketingLevel * 0.1 + Math.max(0, extraBonusPct) / 100;
+  const marketingMult = marketingMultFor(marketingLevel, extraBonusPct);
   let bonusCash = 0;
   const titles: string[] = [];
   for (const c of expired) {
-    if (c.completed || c.deliveredKg <= 0 || c.targetKg <= 0) continue;
-    const creditedKg = Math.min(c.deliveredKg, c.targetKg);
+    const deliveredKg = clampNum(c.deliveredKg, 0, 1_000_000);
+    const targetKg = clampNum(c.targetKg, 0, 100_000);
+    if (c.completed || deliveredKg <= 0 || targetKg <= 0) continue;
+    const creditedKg = Math.min(deliveredKg, targetKg);
     const baseValue =
       creditedKg *
       MATERIAL_REGISTRY[c.targetGrade].basePricePerKg *
-      (marketMultipliers[c.targetGrade] ?? 1.0);
-    const payout = Math.round(baseValue * (c.bonusPct / 100) * marketingMult * 100) / 100;
+      contractMult(marketMultipliers, c.targetGrade);
+    const payout = clampNum(
+      Math.round(baseValue * (clampNum(c.bonusPct, 0, 100) / 100) * marketingMult * 100) / 100,
+      0, 1e12
+    );
     if (payout <= 0) continue;
     bonusCash += payout;
     titles.push(`${c.title} partial (+$${payout.toFixed(0)})`);
   }
-  return { bonusCash: Math.round(bonusCash * 100) / 100, titles };
+  return { bonusCash: clampNum(Math.round(bonusCash * 100) / 100, 0, 1e12), titles };
 }
 
 export interface ShiftChecklistStep {

@@ -43,19 +43,24 @@ export function normalizeLoan(raw: unknown): LoanState | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<LoanState>;
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
-  const owed = Math.round(n(r.owed) * 100) / 100;
+  // A restored loan can never exceed the printed terms (max principal plus
+  // flat interest), however corrupt the save that carried it.
+  const maxOwed = Math.ceil(LOAN_MAX * (1 + LOAN_INTEREST));
+  const owed = Math.min(maxOwed, Math.round(Math.min(n(r.owed), maxOwed) * 100) / 100);
   if (owed <= 0) return null;
   return {
-    principal: Math.round(n(r.principal)),
+    principal: Math.min(LOAN_MAX, Math.round(n(r.principal))),
     owed,
-    paymentPerShift: Math.max(5, Math.round(n(r.paymentPerShift))),
+    paymentPerShift: Math.max(5, Math.min(maxOwed, Math.round(n(r.paymentPerShift)))),
   };
 }
 
 /** What the bell takes this shift (never more than what is owed). */
 export function loanPaymentDue(loan: LoanState | null): number {
   if (!loan) return 0;
-  return Math.min(loan.owed, loan.paymentPerShift);
+  const owed = Number.isFinite(loan.owed) ? Math.max(0, loan.owed) : 0;
+  const payment = Number.isFinite(loan.paymentPerShift) ? Math.max(0, loan.paymentPerShift) : 0;
+  return Math.min(owed, payment);
 }
 
 /** Loan after a shift's payment; null once it is paid off. */
@@ -120,7 +125,7 @@ function mulberry32(seed: number) {
 
 /** One deterministic auction lot per day; bigger reputation draws bigger lots. */
 export function bulkLotForDay(day: number, reputation: number): BulkLotOffer {
-  const d = Math.max(1, Math.floor(Number.isFinite(day) ? day : 1));
+  const d = Math.min(1_000_000, Math.max(1, Math.floor(Number.isFinite(day) ? day : 1)));
   const rnd = mulberry32(d * 7919 + 101);
   const pool = LOT_GRADES.filter((g) => d >= g.fromDay);
   const pieceCount = 5 + Math.floor(rnd() * 5) + (reputation >= 25 ? 2 : 0);
@@ -176,20 +181,25 @@ export function normalizeBulkLot(raw: unknown): BulkLotOffer | null {
       typeof piece.contaminationRate === 'number' && Number.isFinite(piece.contaminationRate)
         ? Math.max(0, Math.min(1, piece.contaminationRate))
         : 0;
+    const weightKg = Math.round(piece.weightKg * 10) / 10;
+    if (weightKg <= 0) return null; // rounds to a zero-weight piece
     pieces.push({
       grade: piece.grade as MetalGradeId,
-      weightKg: Math.round(piece.weightKg * 10) / 10,
+      weightKg,
       contaminationRate: Math.round(contamination * 100) / 100,
     });
   }
   if (typeof r.price !== 'number' || !Number.isFinite(r.price) || r.price <= 0 || r.price > 100000) return null;
+  if (Math.round(r.price * 100) / 100 <= 0) return null; // sub-cent price = free lot
   const totalWeightKg = Math.round(pieces.reduce((a, p) => a + p.weightKg, 0) * 10) / 10;
   const estimatedResale = Math.round(
     pieces.reduce((a, p) => a + MATERIAL_REGISTRY[p.grade].basePricePerKg * p.weightKg * (1 - p.contaminationRate * 0.5), 0) * 100
   ) / 100;
   return {
     id: typeof r.id === 'string' && r.id ? r.id.slice(0, 64) : 'lot_saved',
-    day: typeof r.day === 'number' && Number.isFinite(r.day) ? Math.max(1, Math.floor(r.day)) : 1,
+    day: typeof r.day === 'number' && Number.isFinite(r.day)
+      ? Math.min(1_000_000, Math.max(1, Math.floor(r.day)))
+      : 1,
     title: typeof r.title === 'string' && r.title ? r.title.slice(0, 80) : 'Mixed yard lot',
     price: Math.round(r.price * 100) / 100,
     pieces,
@@ -206,7 +216,9 @@ export function normalizeBulkLot(raw: unknown): BulkLotOffer | null {
 /** $4 per missing condition point, $40 minimum (nothing to do = 0). */
 export function maintenanceContractCost(conditions: number[]): number {
   const missing = conditions.reduce(
-    (a, c) => a + Math.max(0, 100 - Math.max(0, Math.min(100, c))),
+    // A non-finite condition is unknown, not "destroyed": it adds no cost
+    // (and must never turn the whole quote NaN).
+    (a, c) => a + (Number.isFinite(c) ? Math.max(0, 100 - Math.max(0, Math.min(100, c))) : 0),
     0
   );
   if (missing <= 0) return 0;

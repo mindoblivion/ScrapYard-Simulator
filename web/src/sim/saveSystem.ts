@@ -1373,7 +1373,7 @@ function sanitizeContracts(raw: unknown): MillContract[] {
       targetKg: boundedNumber(entry.targetKg, 1, MAX_ITEM_WEIGHT_KG, 1),
       deliveredKg: nonNeg(entry.deliveredKg, 0, MAX_ITEM_WEIGHT_KG),
       bonusPct: boundedNumber(entry.bonusPct, 0, 100, 0),
-      repReward: nonNeg(entry.repReward, 0, MAX_CASH),
+      repReward: nonNeg(entry.repReward, 0, 1000),
       daysLeft: Math.floor(boundedNumber(entry.daysLeft, 0, 365, 1)),
       completed: entry.completed === true,
     }));
@@ -1435,8 +1435,12 @@ function sanitizeItems(raw: unknown): ScrapItemState[] {
       sortedBonus: entry.sortedBonus === true,
       ...(entry.owner === 'player' || entry.owner === 'customer_offer' ? { owner: entry.owner } : { owner: undefined }),
       ...(typeof entry.deliveryLotId === 'string' ? { deliveryLotId: entry.deliveryLotId.slice(0, 100) } : { deliveryLotId: undefined }),
-      ...(typeof entry.contaminationRate === 'number'
-        ? { contaminationRate: boundedNumber(entry.contaminationRate, 0, 1, 0) }
+      ...(entry.contaminationRate !== undefined
+        ? {
+            contaminationRate: typeof entry.contaminationRate === 'number'
+              ? boundedNumber(entry.contaminationRate, 0, 1, 0)
+              : undefined,
+          }
         : {}),
       ...(contaminationType ? { contaminationType } : { contaminationType: undefined }),
       ...(typeof entry.claimedGrade === 'string' && GRADE_IDS.has(entry.claimedGrade)
@@ -1483,11 +1487,11 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
     .slice(0, GRADE_IDS.size)
     .map((f) => ({
       grade: f.grade as MetalGradeId,
-      deltaPct: fin(f.deltaPct, 0),
+      deltaPct: boundedNumber(f.deltaPct, -100, 100, 0),
       headline: typeof f.headline === 'string' ? f.headline.slice(0, 160) : '',
     }));
   const quota = Array.isArray(raw.quotaTargets) && raw.quotaTargets.length === 3
-    ? raw.quotaTargets.map((v) => Math.max(0, fin(v, 0))) as [number, number, number]
+    ? raw.quotaTargets.map((v) => nonNeg(v, 0, MAX_CASH)) as [number, number, number]
     : undefined;
   const newYardRanks = objArray<Record<string, unknown>>(raw.newYardRanks)
     .filter((r) => typeof r.title === 'string')
@@ -1496,40 +1500,45 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
       rewardCash: nonNeg(r.rewardCash, 0, MAX_CASH),
     }));
   const stars = optionalN(raw.stars);
+  const money = (v: unknown) => boundedNumber(v, -MAX_CASH, MAX_CASH, 0);
+  const optMoney = (v: unknown) =>
+    optionalN(v) === undefined ? undefined : boundedNumber(v, -MAX_CASH, MAX_CASH, 0);
+  const optCount = (v: unknown) =>
+    optionalN(v) === undefined ? undefined : Math.floor(nonNeg(v, 0, 1e9));
   return {
-    dayCompleted: Math.max(1, Math.floor(fin(raw.dayCompleted, 1))),
-    grossSales: fin(raw.grossSales, 0),
-    scrapPurchases: fin(raw.scrapPurchases, 0),
-    vehiclePurchases: fin(raw.vehiclePurchases, 0),
-    operatingExpenses: fin(raw.operatingExpenses, 0),
-    capitalInvestments: optionalN(raw.capitalInvestments),
-    upkeepCharged: fin(raw.upkeepCharged, 0),
-    crewWage: optionalN(raw.crewWage) === undefined ? undefined : nonNeg(raw.crewWage),
-    loanPayment: optionalN(raw.loanPayment) === undefined ? undefined : nonNeg(raw.loanPayment),
-    netProfit: fin(raw.netProfit, 0),
-    kgSold: nonNeg(raw.kgSold),
-    contractsCompleted: Math.floor(nonNeg(raw.contractsCompleted)),
-    salesCount: optionalN(raw.salesCount),
-    xpEarnedShift: optionalN(raw.xpEarnedShift),
-    dailyJobsCompleted: optionalN(raw.dailyJobsCompleted),
-    dailyJobsTotal: optionalN(raw.dailyJobsTotal),
+    dayCompleted: Math.min(1_000_000, Math.max(1, Math.floor(fin(raw.dayCompleted, 1)))),
+    grossSales: money(raw.grossSales),
+    scrapPurchases: money(raw.scrapPurchases),
+    vehiclePurchases: money(raw.vehiclePurchases),
+    operatingExpenses: money(raw.operatingExpenses),
+    capitalInvestments: optMoney(raw.capitalInvestments),
+    upkeepCharged: money(raw.upkeepCharged),
+    crewWage: optionalN(raw.crewWage) === undefined ? undefined : nonNeg(raw.crewWage, 0, MAX_CASH),
+    loanPayment: optionalN(raw.loanPayment) === undefined ? undefined : nonNeg(raw.loanPayment, 0, MAX_CASH),
+    netProfit: money(raw.netProfit),
+    kgSold: nonNeg(raw.kgSold, 0, MAX_CASH),
+    contractsCompleted: Math.floor(nonNeg(raw.contractsCompleted, 0, 1e9)),
+    salesCount: optCount(raw.salesCount),
+    xpEarnedShift: optCount(raw.xpEarnedShift),
+    dailyJobsCompleted: optCount(raw.dailyJobsCompleted),
+    dailyJobsTotal: optCount(raw.dailyJobsTotal),
     stars: stars === undefined ? undefined : Math.max(0, Math.min(3, Math.floor(stars))),
     quotaTargets: quota,
-    shiftBonusCash: optionalN(raw.shiftBonusCash),
+    shiftBonusCash: optMoney(raw.shiftBonusCash),
     yardRankTitle: typeof raw.yardRankTitle === 'string' ? raw.yardRankTitle.slice(0, 80) : undefined,
-    totalStars: optionalN(raw.totalStars),
+    totalStars: optCount(raw.totalStars),
     nextRankTitle: typeof raw.nextRankTitle === 'string' ? raw.nextRankTitle.slice(0, 80) : null,
-    nextRankStars: optionalN(raw.nextRankStars) ?? null,
+    nextRankStars: optCount(raw.nextRankStars) ?? null,
     newYardRanks,
     challengeTitle:
       typeof raw.challengeTitle === 'string' ? raw.challengeTitle.slice(0, 80) : null,
-    challengeCash: optionalN(raw.challengeCash) === undefined ? undefined : nonNeg(raw.challengeCash),
+    challengeCash: optionalN(raw.challengeCash) === undefined ? undefined : nonNeg(raw.challengeCash, 0, MAX_CASH),
     challengeStreak:
       optionalN(raw.challengeStreak) === undefined
         ? undefined
-        : Math.floor(nonNeg(raw.challengeStreak)),
-    profitableStreak: optionalN(raw.profitableStreak),
-    bestShiftProfit: optionalN(raw.bestShiftProfit),
+        : Math.floor(nonNeg(raw.challengeStreak, 0, 1_000_000)),
+    profitableStreak: optCount(raw.profitableStreak),
+    bestShiftProfit: optMoney(raw.bestShiftProfit),
     isNewBestProfit: raw.isNewBestProfit === true,
     yardName: normalizeYardName(raw.yardName) || undefined,
     bottleneck: sanitizeShiftBottleneck(raw.bottleneck),
@@ -1563,10 +1572,10 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   crusher.conditionPct = Math.max(0, Math.min(100, fin(crusher.conditionPct, 100)));
   crusher.crushProgress = Math.max(0, Math.min(1, fin(crusher.crushProgress, 0)));
   crusher.transportProgress = Math.max(0, Math.min(1, fin(crusher.transportProgress, 0)));
-  crusher.currentPressurePsi = nonNeg(crusher.currentPressurePsi);
-  crusher.totalShellsCrushed = Math.floor(nonNeg(crusher.totalShellsCrushed));
-  crusher.totalCrushedKg = nonNeg(crusher.totalCrushedKg);
-  crusher.totalEnergyCostPaid = nonNeg(crusher.totalEnergyCostPaid);
+  crusher.currentPressurePsi = nonNeg(crusher.currentPressurePsi, 0, 10000);
+  crusher.totalShellsCrushed = Math.floor(nonNeg(crusher.totalShellsCrushed, 0, 1e9));
+  crusher.totalCrushedKg = nonNeg(crusher.totalCrushedKg, 0, 1e9);
+  crusher.totalEnergyCostPaid = nonNeg(crusher.totalEnergyCostPaid, 0, MAX_CASH);
   crusher.totalDisposalCostPaid = nonNeg(crusher.totalDisposalCostPaid, 0, MAX_CASH);
   crusher.position = vec3(crusher.position) ?? createInitialVehicleCrusherState().position;
   crusher.platformLocked = crusher.platformLocked === true;
@@ -1591,7 +1600,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   }
   const dailyRaw = isObj(d.dailyStats) ? (d.dailyStats as unknown as Record<string, unknown>) : {};
   const dailyStats = { ...createEmptyDailyStats() } as unknown as Record<string, number>;
-  for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k]);
+  for (const k of Object.keys(dailyStats)) dailyStats[k] = nonNeg(dailyRaw[k], 0, MAX_CASH);
 
   const wireStripper = mergeMachineState(createInitialWireStripperState(), d.wireStripper);
   const wireRaw = isObj(d.wireStripper) && isObj(d.wireStripper.loadedWire)
@@ -1617,6 +1626,23 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   }
   if (![1, 2, 3, 4, 5].includes(wireStripper.bladeSetting)) wireStripper.bladeSetting = 2;
   if (![1, 2, 3].includes(wireStripper.feedSpeed)) wireStripper.feedSpeed = 2;
+  // The catch-tray ledgers feed collectStrippedCopper/Insulation directly:
+  // an uncapped tray would mint an arbitrarily heavy (sellable) item.
+  wireStripper.position = vec3(wireStripper.position) ?? createInitialWireStripperState().position;
+  wireStripper.conditionPct = boundedNumber(wireStripper.conditionPct, 0, 100, 100);
+  wireStripper.progress = boundedNumber(wireStripper.progress, 0, 1, 0);
+  wireStripper.jamClearedCount = Math.floor(nonNeg(wireStripper.jamClearedCount, 0, 1e9));
+  wireStripper.jamReason = typeof wireStripper.jamReason === 'string'
+    ? wireStripper.jamReason.slice(0, 200)
+    : null;
+  wireStripper.uncollectedCopperKg = nonNeg(wireStripper.uncollectedCopperKg, 0, MAX_ITEM_WEIGHT_KG);
+  wireStripper.uncollectedInsulationKg = nonNeg(wireStripper.uncollectedInsulationKg, 0, MAX_ITEM_WEIGHT_KG);
+  wireStripper.totalProcessedKg = nonNeg(wireStripper.totalProcessedKg, 0, 1e9);
+  wireStripper.totalPowerCostPaid = nonNeg(wireStripper.totalPowerCostPaid, 0, MAX_CASH);
+  if (!['idle', 'running', 'jammed', 'estop'].includes(wireStripper.status)) {
+    wireStripper.status = 'idle';
+    wireStripper.progress = 0;
+  }
 
   const baler = mergeMachineState(createInitialHydraulicBalerState(), d.hydraulicBaler);
   baler.loadedItems = sanitizeMachineLoadItems(d.hydraulicBaler?.loadedItems, new Set(['aluminum_can', 'aluminum_sheet'])) as unknown as HydraulicBalerState['loadedItems'];
@@ -1702,13 +1728,16 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
   const clean: SaveDataV11 = {
     ...d,
     cash: Math.max(-MAX_CASH, Math.min(MAX_CASH, d.cash)),
-    reputation: fin(d.reputation, 10),
+    reputation: boundedNumber(d.reputation, 0, 1e6, 10),
     xp: nonNeg(d.xp, 0, 1e9),
-    dayNumber: Math.max(1, Math.floor(fin(d.dayNumber, 1))),
+    dayNumber: Math.min(1_000_000, Math.max(1, Math.floor(fin(d.dayNumber, 1)))),
     totalKgSold: nonNeg(d.totalKgSold, 0, MAX_CASH),
     totalSalesCount: Math.floor(nonNeg(d.totalSalesCount, 0, 1e9)),
     playerPosition: vec3(d.playerPosition) ?? [-7.5, 0, 11.8],
-    playerYaw: fin(d.playerYaw, 0),
+    // Keep a normal yaw byte-identical; wrap only absurd magnitudes.
+    playerYaw: Math.abs(fin(d.playerYaw, 0)) <= Math.PI * 2
+      ? fin(d.playerYaw, 0)
+      : Math.atan2(Math.sin(fin(d.playerYaw, 0)), Math.cos(fin(d.playerYaw, 0))),
     playerPitch: Math.max(-1.5, Math.min(1.5, fin(d.playerPitch, -0.08))),
     cameraMode: (CAMERA_MODES.has(d.cameraMode) ? d.cameraMode : 'fps') as CameraMode,
     equippedTool: d.equippedTool === 'magnet' ? 'magnet' : 'hands',
@@ -1752,7 +1781,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     settings: isObj(d.settings) ? d.settings : ({} as GameSettings),
     shiftStartXp:
       typeof d.shiftStartXp === 'number' && Number.isFinite(d.shiftStartXp)
-        ? Math.max(0, d.shiftStartXp)
+        ? Math.min(1e9, Math.max(0, d.shiftStartXp))
         : undefined,
     difficulty: normalizeDifficulty(d.difficulty),    yardName: normalizeYardName(d.yardName),
   };

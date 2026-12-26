@@ -24,7 +24,6 @@
 import { create } from 'zustand';
 
 export const PASS_PRODUCT_ID = 'yard_owner_pass';
-export const PASS_FALLBACK_PRICE = '$4.99';
 const CACHE_KEY = 'scrapyard_entitlement_v1';
 
 export type EntitlementSource = 'play' | 'cache' | 'mock' | 'none';
@@ -136,7 +135,15 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     storeAvailable: u.available,
     // An explicit null (native always sends the field) clears a stale price so
     // the buy button re-gates instead of showing a price Play no longer offers.
-    price: 'price' in u ? (u.price ?? null) : prev.price,
+    // A store-unavailable update also clears it: a price Play is not currently
+    // offering must never stay printed/enabled, and blank prices are no price.
+    price: !u.available
+      ? null
+      : 'price' in u
+        ? u.price?.trim()
+          ? u.price
+          : null
+        : prev.price,
     pending: u.pending,
     busy: false,
   };
@@ -186,6 +193,16 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
 
 /* ---- Gates (pure) ---- */
 
+/** Buy stays disabled until Play returns its localized price (no fallback
+ *  price is ever printed). `mockPurchaseAllowed` is only the explicit browser
+ *  mock / dev build, where the grant is a labelled test purchase. */
+export function isPassBuyDisabled(
+  s: Pick<EntitlementState, 'busy' | 'pending' | 'price'>,
+  mockPurchaseAllowed = false
+): boolean {
+  return s.busy || s.pending || (!s.price && !mockPurchaseAllowed);
+}
+
 export function canUseSaveSlot(slot: 1 | 2, ownsPass: boolean): boolean {
   return slot === 1 || ownsPass;
 }
@@ -211,7 +228,8 @@ function initialState(): EntitlementState {
     ownsPass,
     pending: false,
     storeAvailable: mock === 'store' || mock === 'owned',
-    price: isAndroid ? null : PASS_FALLBACK_PRICE,
+    // No hard-coded price on any platform: only Play's localized price prints.
+    price: null,
     source: mock === 'owned' ? 'mock' : ownsPass ? 'cache' : 'none',
     platform: isAndroid ? 'android' : 'web',
     mock,
@@ -262,7 +280,7 @@ export function purchaseYardOwnerPass(): void {
   if (s.platform === 'android') {
     // Price gate (defense in depth under the disabled button): never launch
     // Play's flow until Play itself has returned the real localized price.
-    if (!s.price) {
+    if (!s.price || !s.storeAvailable) {
       useEntitlements.setState({
         messageKey: 'pass.msg.priceUnavailable',
         message: 'Price unavailable right now. Check your connection and try again.',

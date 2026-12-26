@@ -27,14 +27,15 @@ export function normalizeCrew(raw: unknown): YardCrewState {
   if (!raw || typeof raw !== 'object') return createInitialCrew();
   const r = raw as Partial<YardCrewState>;
   const day = typeof r.hiredDay === 'number' && Number.isFinite(r.hiredDay) && r.hiredDay > 0
-    ? Math.floor(r.hiredDay)
+    ? Math.max(1, Math.min(1_000_000, Math.floor(r.hiredDay)))
     : null;
   return { hired: r.hired === true, hiredDay: day };
 }
 
 /** Seconds between conveyor picks: the hand runs the belt slower than the pass. */
 export function crewSortInterval(baseSeconds: number, crew: YardCrewState): number {
-  return crew.hired ? baseSeconds * CREW_SORT_INTERVAL_MULT : baseSeconds;
+  const base = Number.isFinite(baseSeconds) ? Math.max(0, Math.min(1e6, baseSeconds)) : 0;
+  return crew.hired ? base * CREW_SORT_INTERVAL_MULT : base;
 }
 
 /** Wage charged at the shift bell (0 when nobody is hired). */

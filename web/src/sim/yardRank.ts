@@ -29,9 +29,12 @@ export function shiftQuotaTargets(
   dayNumber: number,
   recentGross: readonly number[] = []
 ): [number, number, number] {
-  const d = Math.max(1, Math.min(30, Math.floor(dayNumber)));
+  const d = Math.max(1, Math.min(30, Math.floor(Number.isFinite(dayNumber) ? dayNumber : 1)));
   const floor = Math.round((150 + (d - 1) * 15) / 5) * 5;
-  const recent = recentGross.filter((n) => Number.isFinite(n) && n > 0).slice(-5);
+  const recent = recentGross
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .slice(-5)
+    .map((n) => Math.min(n, 1e12));
   const avg = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : 0;
   // Never ask for more than the yard has shown it can sell: the day ramp is a
   // ceiling, the recent average is the reality check. An operator whose big
@@ -56,8 +59,10 @@ export function shiftStars(
 
 /** Cash paid at the shift bell for the stars earned. */
 export function shiftStarBonus(stars: number, dayNumber: number): { cash: number; xp: number } {
-  if (stars <= 0) return { cash: 0, xp: 0 };
-  const d = Math.max(1, Math.min(30, Math.floor(dayNumber)));
+  const s = Number.isFinite(stars) ? Math.max(0, Math.min(3, Math.floor(stars))) : 0;
+  if (s <= 0) return { cash: 0, xp: 0 };
+  stars = s;
+  const d = Math.max(1, Math.min(30, Math.floor(Number.isFinite(dayNumber) ? dayNumber : 1)));
   const per = 20 + d * 4;
   // 1 star = 1x, 2 = 2.5x, 3 = 4.5x: the third star is worth chasing.
   const mult = stars === 1 ? 1 : stars === 2 ? 2.5 : 4.5;
@@ -124,11 +129,14 @@ export function normalizeYardRank(raw: unknown): YardRankState {
   const base = createInitialYardRank();
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<YardRankState>;
-  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
-  const claimed = Array.isArray(r.claimed) ? r.claimed.filter((x): x is string => typeof x === 'string') : [];
+  const n = (v: unknown, cap = 1_000_000) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(cap, Math.floor(v)) : 0;
+  const claimed = Array.isArray(r.claimed)
+    ? r.claimed.filter((x): x is string => typeof x === 'string').slice(0, 100)
+    : [];
   const bestProfit =
     typeof r.bestShiftProfit === 'number' && Number.isFinite(r.bestShiftProfit) && r.bestShiftProfit > 0
-      ? Math.round(r.bestShiftProfit * 100) / 100
+      ? Math.round(Math.min(r.bestShiftProfit, 1e12) * 100) / 100
       : 0;
   return {
     totalStars: n(r.totalStars),
@@ -141,7 +149,7 @@ export function normalizeYardRank(raw: unknown): YardRankState {
       ? r.recentGross
           .filter((g): g is number => typeof g === 'number' && Number.isFinite(g) && g >= 0)
           .slice(-5)
-          .map((g) => Math.round(g * 100) / 100)
+          .map((g) => Math.round(Math.min(g, 1e12) * 100) / 100)
       : [],
   };
 }
@@ -153,24 +161,29 @@ export function applyShiftStars(
   netProfit = 0,
   grossSales = 0
 ): { state: YardRankState; newRanks: YardRankDef[]; isNewBestProfit: boolean } {
-  const s = Math.max(0, Math.min(3, Math.floor(stars)));
-  const totalStars = state.totalStars + s;
-  const newRanks = YARD_RANKS.filter((r) => totalStars >= r.stars && !state.claimed.includes(r.id));
-  const roundedProfit = Math.round(netProfit * 100) / 100;
-  const prevBest = state.bestShiftProfit ?? 0;
+  const base = normalizeYardRank(state);
+  const s = Number.isFinite(stars) ? Math.max(0, Math.min(3, Math.floor(stars))) : 0;
+  const totalStars = Math.min(1_000_000, base.totalStars + s);
+  const newRanks = YARD_RANKS.filter((r) => totalStars >= r.stars && !base.claimed.includes(r.id));
+  const profit = Number.isFinite(netProfit)
+    ? Math.max(-1e12, Math.min(1e12, netProfit))
+    : 0;
+  const roundedProfit = Math.round(profit * 100) / 100;
+  const gross = Number.isFinite(grossSales) ? Math.max(0, Math.min(1e12, grossSales)) : 0;
+  const prevBest = base.bestShiftProfit ?? 0;
   const isNewBestProfit = roundedProfit > prevBest && roundedProfit > 0;
-  const prevStreak = state.profitableStreak ?? 0;
+  const prevStreak = base.profitableStreak ?? 0;
   return {
     state: {
       totalStars,
-      claimed: [...state.claimed, ...newRanks.map((r) => r.id)],
+      claimed: [...base.claimed, ...newRanks.map((r) => r.id)],
       lastShiftStars: s,
-      bestShiftStars: Math.max(state.bestShiftStars, s),
-      profitableStreak: roundedProfit > 0 ? prevStreak + 1 : 0,
+      bestShiftStars: Math.max(base.bestShiftStars, s),
+      profitableStreak: roundedProfit > 0 ? Math.min(1_000_000, prevStreak + 1) : 0,
       bestShiftProfit: Math.max(prevBest, Math.max(0, roundedProfit)),
       recentGross: [
-        ...(state.recentGross ?? []),
-        Math.max(0, Math.round(grossSales * 100) / 100),
+        ...(base.recentGross ?? []),
+        Math.round(gross * 100) / 100,
       ].slice(-5),
     },
     newRanks,
@@ -196,7 +209,8 @@ export function createInitialDailyStreak(): DailyStreakState {
 export function normalizeDailyStreak(raw: unknown): DailyStreakState {
   if (!raw || typeof raw !== 'object') return createInitialDailyStreak();
   const r = raw as Partial<DailyStreakState>;
-  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const n = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(1_000_000, Math.floor(v)) : 0;
   // Reject impossible calendar dates (2026-02-31) too: daysBetween would
   // silently roll them into the next month and skew the streak gap.
   const rawDate = typeof r.lastClaimDate === 'string' ? r.lastClaimDate : null;
@@ -220,7 +234,7 @@ export function daysBetween(a: string, b: string): number {
 }
 
 export function dailyBonusFor(streak: number): { cash: number; xp: number } {
-  const i = Math.max(1, streak);
+  const i = Number.isFinite(streak) ? Math.max(1, Math.min(1_000_000, Math.floor(streak))) : 1;
   return { cash: DAILY_BONUS_CASH[Math.min(i, DAILY_BONUS_CASH.length) - 1], xp: 10 + Math.min(i, 7) * 5 };
 }
 
@@ -237,11 +251,17 @@ export function claimDailyBonus(
   if (state.lastClaimDate) {
     const gap = daysBetween(state.lastClaimDate, today);
     if (gap <= 0) return null;
-    streak = gap === 1 ? state.streak + 1 : 1;
+    streak = gap === 1
+      ? Math.min(1_000_000, (Number.isFinite(state.streak) ? Math.max(0, Math.floor(state.streak)) : 0) + 1)
+      : 1;
   }
   const reward = dailyBonusFor(streak);
   return {
-    state: { lastClaimDate: today, streak, best: Math.max(state.best, streak) },
+    state: {
+      lastClaimDate: today,
+      streak,
+      best: Math.min(1_000_000, Math.max(Number.isFinite(state.best) ? state.best : 0, streak)),
+    },
     cash: reward.cash,
     xp: reward.xp,
     streak,
@@ -258,6 +278,7 @@ export const BIG_SALE_TIERS: Array<{ min: number; label: string }> = [
 
 /** 0 = ordinary sale, 1..3 = celebration tier. */
 export function bigSaleTier(payout: number): 0 | 1 | 2 | 3 {
+  if (!Number.isFinite(payout)) return 0;
   let t = 0;
   BIG_SALE_TIERS.forEach((x, i) => {
     if (payout >= x.min) t = i + 1;

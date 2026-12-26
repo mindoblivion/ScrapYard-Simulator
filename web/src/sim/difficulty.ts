@@ -94,38 +94,42 @@ export function normalizeDifficulty(raw: unknown): DifficultyId {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+/** Corrupt-ledger ceilings (same order as the save sanitizer's cash/XP caps):
+ *  a finite-but-absurd amount must not overflow to Infinity when multiplied. */
+const MAX_MONEY = 1e12;
+const MAX_XP = 1e9;
 
 /** Reward-bundle cash at this tier (objectives, jobs, guide, quota, rank,
  *  challenge, daily bonus). Sale payout uses difficultyPayoutBonus instead so
  *  it stays a named additive line next to career/legacy. */
 export function applyPayout(amount: number, id: DifficultyId): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
-  return round2(amount * difficultyDef(id).payoutMult);
+  return Math.min(MAX_MONEY, round2(Math.min(amount, MAX_MONEY) * difficultyDef(id).payoutMult));
 }
 
 /** Additive sale-side line: basePayout x (payoutMult - 1). Negative on
  *  Hard/Baron. Unrounded like the career/legacy lines; the sale total rounds. */
 export function difficultyPayoutBonus(basePayout: number, id: DifficultyId): number {
   if (!Number.isFinite(basePayout) || basePayout <= 0) return 0;
-  return basePayout * (difficultyDef(id).payoutMult - 1);
+  return Math.max(-MAX_MONEY, Math.min(MAX_MONEY, basePayout * (difficultyDef(id).payoutMult - 1)));
 }
 
 /** A yard cost at this tier, rounded to cents. A real cost never rounds to $0. */
 export function applyCost(amount: number, id: DifficultyId): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
-  return Math.max(0.01, round2(amount * difficultyDef(id).costMult));
+  return Math.max(0.01, Math.min(MAX_MONEY, round2(Math.min(amount, MAX_MONEY) * difficultyDef(id).costMult)));
 }
 
 /** XP at this tier: every XP award in the game goes through here.
  *  Rounds, and a positive award never rounds below 1. */
 export function awardXp(base: number, id: DifficultyId): number {
   if (!Number.isFinite(base) || base <= 0) return 0;
-  return Math.max(1, Math.round(base * difficultyDef(id).xpMult));
+  return Math.max(1, Math.min(MAX_XP, Math.round(Math.min(base, MAX_XP) * difficultyDef(id).xpMult)));
 }
 
 /** Printed multiplier, e.g. "x1.20". */
 export function formatMult(mult: number): string {
-  return `×${mult.toFixed(2)}`;
+  return `×${(Number.isFinite(mult) ? mult : 1).toFixed(2)}`;
 }
 
 /** One printed line naming all three multipliers for a tier. */

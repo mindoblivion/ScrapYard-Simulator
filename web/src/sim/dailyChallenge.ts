@@ -71,8 +71,10 @@ export function boostedGrades(boost: ChallengeBoost): MetalGradeId[] {
 
 /** Sale bonus for one grade, as a fraction (0.25 = +25%). 0 when not boosted. */
 export function challengeBoostPctFor(def: DailyChallengeDef | null | undefined, grade: MetalGradeId): number {
-  if (!def || def.boost === 'none' || def.boostPct <= 0) return 0;
-  return boostedGrades(def.boost).includes(grade) ? def.boostPct / 100 : 0;
+  if (!def || def.boost === 'none' || !Number.isFinite(def.boostPct) || def.boostPct <= 0) return 0;
+  // Generated challenges never exceed +25%; a corrupt def cannot mint more.
+  const pct = Math.min(25, def.boostPct);
+  return boostedGrades(def.boost).includes(grade) ? pct / 100 : 0;
 }
 
 /** FNV-1a over the date key: stable across devices and reloads. */
@@ -189,10 +191,16 @@ export function createInitialChallengeMeta(): DailyChallengeMeta {
 export function normalizeChallengeMeta(raw: unknown): DailyChallengeMeta {
   if (!raw || typeof raw !== 'object') return createInitialChallengeMeta();
   const r = raw as Partial<DailyChallengeMeta>;
-  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
-  const date = typeof r.completedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.completedDate)
-    ? r.completedDate
-    : null;
+  const n = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(1_000_000, Math.floor(v)) : 0;
+  // Reject impossible calendar dates (2026-02-31), as normalizeDailyStreak does.
+  const rawDate = typeof r.completedDate === 'string' ? r.completedDate : null;
+  const date =
+    rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) &&
+    !Number.isNaN(Date.parse(`${rawDate}T12:00:00Z`)) &&
+    new Date(`${rawDate}T12:00:00Z`).toISOString().slice(0, 10) === rawDate
+      ? rawDate
+      : null;
   const streak = n(r.streak);
   return { completedDate: date, streak, best: Math.max(n(r.best), streak), totalCompleted: n(r.totalCompleted) };
 }
@@ -266,7 +274,8 @@ function daysBetween(a: string, b: string): number {
 /** Streak today's completion would reach (1 unless yesterday also paid). */
 export function nextChallengeStreak(meta: DailyChallengeMeta, dateKey: string): number {
   const gap = meta.completedDate ? daysBetween(meta.completedDate, dateKey) : null;
-  return gap === 1 ? meta.streak + 1 : 1;
+  const streak = Number.isFinite(meta.streak) ? Math.max(0, Math.floor(meta.streak)) : 0;
+  return gap === 1 ? Math.min(1_000_000, streak + 1) : 1;
 }
 
 /** Extra cash a consecutive-day streak adds, capped so it never dwarfs the
@@ -291,15 +300,27 @@ export function claimDailyChallenge(
   if (!isChallengeComplete(def!, stats)) return null;
   const streak = nextChallengeStreak(meta, dateKey);
   const streakBonus = challengeStreakBonus(meta, dateKey);
+  // Same ceilings normalizeDailyChallenge enforces, applied at payout too so
+  // a corrupt in-memory def cannot mint (or deduct) cash.
+  const rewardCash = Number.isFinite(def!.rewardCash)
+    ? Math.min(100_000, Math.max(0, Math.round(def!.rewardCash)))
+    : 0;
+  const rewardXp = Number.isFinite(def!.rewardXp)
+    ? Math.min(10_000, Math.max(0, Math.round(def!.rewardXp)))
+    : 0;
+  const best = Number.isFinite(meta.best) ? Math.max(0, Math.floor(meta.best)) : 0;
+  const total = Number.isFinite(meta.totalCompleted)
+    ? Math.max(0, Math.floor(meta.totalCompleted))
+    : 0;
   return {
     meta: {
       completedDate: dateKey,
       streak,
-      best: Math.max(meta.best, streak),
-      totalCompleted: meta.totalCompleted + 1,
+      best: Math.min(1_000_000, Math.max(best, streak)),
+      totalCompleted: Math.min(1_000_000, total + 1),
     },
-    cash: def!.rewardCash + streakBonus,
-    xp: def!.rewardXp,
+    cash: rewardCash + streakBonus,
+    xp: rewardXp,
     streak,
   };
 }

@@ -480,7 +480,12 @@ export function computeMaterialSpotPrice(
   marketMultipliers: Record<MetalGradeId, number>
 ): number {
   const def = MATERIAL_REGISTRY[grade];
-  const mult = marketMultipliers[grade] ?? 1;
+  // A corrupt multiplier must never price scrap negative or at Infinity:
+  // non-finite falls back to spot (x1), finite clamps to the save cap (x10).
+  const raw = marketMultipliers?.[grade];
+  const mult = typeof raw === 'number' && Number.isFinite(raw)
+    ? Math.max(0, Math.min(10, raw))
+    : 1;
   return Math.round(def.basePricePerKg * mult * 100) / 100;
 }
 
@@ -542,7 +547,12 @@ export function computeEffectiveItemResaleValue(
   }
 ): number {
   const def = MATERIAL_REGISTRY[grade];
-  const contaminationRate = Math.max(0, Math.min(0.75, options?.contaminationRate ?? 0));
+  const clampOpt = (v: number | undefined, lo: number, hi: number, fb: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fb;
+  const contaminationRate = clampOpt(options?.contaminationRate, 0, 0.75, 0);
+  // Weight is capped well above the save sanitizer's per-item cap so a
+  // poisoned ledger cannot overflow the payout to Infinity.
+  const safeWeightKg = clampOpt(weightKg, 0, 1_000_000, 0);
   const effectiveGrade: MetalGradeId =
     options?.contaminationType === 'iron_core' ? 'ferrous_steel' : grade;
   const spot = computeMaterialSpotPrice(effectiveGrade, marketMultipliers);
@@ -566,7 +576,7 @@ export function computeEffectiveItemResaleValue(
           ? 0.96
           : 0.8;
   } else if (options?.partConditionPct !== undefined) {
-    const clampedCond = Math.max(10, Math.min(100, options.partConditionPct));
+    const clampedCond = clampOpt(options.partConditionPct, 10, 100, 100);
     qualityMult = 0.55 + (clampedCond / 100) * 0.6;
   }
   if (effectiveGrade === 'insulated_copper_wire' && options?.wireCondition) {
@@ -577,7 +587,6 @@ export function computeEffectiveItemResaleValue(
     def.canEarnSortBonus && options?.sortedBonus && contaminationRate < 0.05
       ? 1.15
       : 1.0;
-  return (
-    Math.round(weightKg * spot * cleanRatio * qualityMult * sortMult * 100) / 100
-  );
+  const value = Math.round(safeWeightKg * spot * cleanRatio * qualityMult * sortMult * 100) / 100;
+  return Number.isFinite(value) ? Math.max(0, Math.min(1e12, value)) : 0;
 }

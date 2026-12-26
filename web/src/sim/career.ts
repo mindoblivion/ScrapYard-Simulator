@@ -92,7 +92,8 @@ export const CAREER_BONUS_CAP = 0.24; // +24% maximum
  * ones feel like a real milestone.
  */
 export function xpForLevel(level: number): number {
-  if (level < 1) return 0;
+  if (!Number.isFinite(level) || level < 1) return 0;
+  level = Math.min(500, Math.floor(level));
   // Balance pass (v1.0): 70 XP per level step (was 85) so the first ten shifts
   // of an average player land a level roughly every 1-2 shifts.
   return 100 + (level - 1) * 70;
@@ -125,7 +126,11 @@ export interface CareerProgress {
  * it is safe to call inside render/selectors.
  */
 export function getCareerProgress(totalXp: number): CareerProgress {
-  const safeXp = Math.max(0, Math.floor(totalXp || 0));
+  // Cap at the save sanitizer's XP ceiling so Infinity/huge totals cannot
+  // leave xpIntoLevel non-finite after the level walk stops at 500.
+  const safeXp = Number.isFinite(totalXp)
+    ? Math.max(0, Math.min(1e9, Math.floor(totalXp)))
+    : 0;
 
   // Walk the level curve. Guard against pathological inputs with a hard stop.
   let level = 1;
@@ -197,7 +202,8 @@ export function detectPromotion(
 
 /** Total XP needed to reach a given level from zero (useful for tests/UI). */
 export function xpToReachLevel(level: number): number {
+  const cap = Number.isFinite(level) ? Math.max(1, Math.min(501, Math.floor(level))) : 1;
   let total = 0;
-  for (let l = 1; l < level; l += 1) total += xpForLevel(l);
+  for (let l = 1; l < cap; l += 1) total += xpForLevel(l);
   return total;
 }

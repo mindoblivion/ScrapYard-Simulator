@@ -337,12 +337,14 @@ const byId = new Map(OBJECTIVES.map((o) => [o.id, o]));
 export function objectiveProgress(def: ObjectiveDef, metrics: ProgressMetrics): number {
   const have = metrics[def.metric] ?? 0;
   if (def.goal <= 0) return 1;
+  if (!Number.isFinite(have) || have <= 0) return 0;
   return Math.max(0, Math.min(1, have / def.goal));
 }
 
 /** True once the metric has reached the goal. */
 export function isObjectiveDone(def: ObjectiveDef, metrics: ProgressMetrics): boolean {
-  return (metrics[def.metric] ?? 0) >= def.goal;
+  const have = metrics[def.metric] ?? 0;
+  return Number.isFinite(have) && have >= def.goal;
 }
 
 export interface ObjectiveView {
@@ -469,9 +471,120 @@ export function normalizeClaimedObjectives(raw: unknown): ClaimedObjective[] {
     if (!entry || typeof entry !== 'object') continue;
     const e = entry as { id?: unknown; day?: unknown };
     if (typeof e.id !== 'string' || !byId.has(e.id) || seen.has(e.id)) continue;
-    const day = typeof e.day === 'number' && Number.isFinite(e.day) ? e.day : 0;
+    const day = typeof e.day === 'number' && Number.isFinite(e.day)
+      ? Math.max(0, Math.min(1_000_000, Math.floor(e.day)))
+      : 0;
     seen.add(e.id);
     out.push({ id: e.id, day });
   }
   return out;
+}
+
+/** The objective after the active one (the banner's "Then:" line), or null. */
+export function getNextObjective(
+  metrics: ProgressMetrics,
+  claimedIds: readonly string[]
+): ObjectiveView | null {
+  const claimed = new Set(claimedIds);
+  let seenActive = false;
+  for (const def of OBJECTIVES) {
+    if (claimed.has(def.id)) continue;
+    if (!seenActive) {
+      seenActive = true;
+      continue;
+    }
+    return {
+      def,
+      progress: objectiveProgress(def, metrics),
+      have: metrics[def.metric] ?? 0,
+      done: isObjectiveDone(def, metrics),
+      claimed: false,
+    };
+  }
+  return null;
+}
+
+/**
+ * One clear direction at a time (Lane E, Dec 26).
+ *
+ * Two systems already tell the player what to do: the first-shift guide
+ * (simulatorSystems.computeShiftChecklist, 11 teaching steps with waypoints)
+ * and this objective campaign. Shown side by side they can point at different
+ * things, which reads as no direction at all. The goal banner resolves them
+ * into a single aim + next step, in priority order, reusing both systems —
+ * no new state, nothing extra persisted:
+ *   1. first-shift: guide unfinished -> aim/next are the guide step + hint.
+ *   2. campaign:    guide done -> aim/next are the active objective + its
+ *                   plain-language description, "then" is the next objective.
+ *   3. complete:    campaign banked -> aim is the Legacy (prestige) chase.
+ * The banner is always visible on the HUD, even if the guide card is
+ * dismissed or hints are off, so the player is never without a next step.
+ */
+export type GoalBannerPhase = 'first-shift' | 'campaign' | 'complete';
+
+/** Structural slice of a guide step, so objectives.ts needs no import cycle. */
+export interface GoalBannerGuideStep {
+  label: string;
+  hintTouch: string;
+  hintKeys: string;
+}
+
+export interface GoalBanner {
+  phase: GoalBannerPhase;
+  /** Current aim, in plain words (guide step, objective title, or complete). */
+  aim: string;
+  /** The one concrete next step toward the aim (hint or description). */
+  nextStepTouch: string;
+  nextStepKeys: string;
+  /** What comes after the aim, or null at the end of the chain. */
+  thenTitle: string | null;
+  active: ObjectiveView | null;
+  next: ObjectiveView | null;
+}
+
+/** Plain-language endgame aim, shown once the campaign is banked. */
+export const CAMPAIGN_COMPLETE_NEXT =
+  'Earn shift stars, then retire the yard in the Office for a permanent Legacy bonus.';
+
+export function getGoalBanner(params: {
+  metrics: ProgressMetrics;
+  claimedIds: readonly string[];
+  /** Active first-shift guide step, or null once the guide is finished. */
+  guideStep: GoalBannerGuideStep | null;
+  /** Label of the guide step after the active one, if any. */
+  guideThenLabel?: string | null;
+}): GoalBanner {
+  const active = getActiveObjective(params.metrics, params.claimedIds);
+  const next = getNextObjective(params.metrics, params.claimedIds);
+  if (params.guideStep) {
+    return {
+      phase: 'first-shift',
+      aim: params.guideStep.label,
+      nextStepTouch: params.guideStep.hintTouch,
+      nextStepKeys: params.guideStep.hintKeys,
+      thenTitle: params.guideThenLabel ?? active?.def.title ?? null,
+      active,
+      next,
+    };
+  }
+  if (active) {
+    return {
+      phase: 'campaign',
+      aim: active.def.title,
+      nextStepTouch: active.def.description,
+      nextStepKeys: active.def.description,
+      thenTitle: next?.def.title ?? null,
+      active,
+      next,
+    };
+  }
+  return {
+    phase: 'complete',
+    aim: 'Campaign complete',
+    nextStepTouch: CAMPAIGN_COMPLETE_NEXT,
+    nextStepKeys: CAMPAIGN_COMPLETE_NEXT,
+    thenTitle: null,
+    active: null,
+    next: null,
+  };
 }

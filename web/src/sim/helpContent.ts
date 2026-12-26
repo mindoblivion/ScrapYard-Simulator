@@ -151,3 +151,69 @@ export const QUICK_TIPS: string[] = [
   'The day ends when you tap END SHIFT. Upkeep is paid then, and prices move overnight.',
   'The game autosaves after every sale and deal. Pause → Save Now saves on demand.',
 ];
+
+/**
+ * How to play, in plain language (Lane E, Dec 26). The first help tab.
+ * Numbers here are the real game numbers — goalBanner.test.ts cross-checks
+ * them against prestige.ts / OBJECTIVES / the guide so this copy cannot
+ * quietly drift from the rules. Keep sentences short; no jargon without
+ * explaining it in the same breath.
+ */
+export interface HowToPlaySection {
+  id: 'aim' | 'loop' | 'first-shift' | 'growing' | 'legacy';
+  title: string;
+  lines: string[];
+}
+
+export const HOW_TO_PLAY: HowToPlaySection[] = [
+  {
+    id: 'aim',
+    title: 'Your aim',
+    lines: [
+      'Buy scrap cheap, clean it up, and sell it for more. That is the whole business.',
+      'Follow the goal banner on screen: it always shows your current aim and your next step.',
+      'There is no timer and no losing. A bad buy just means a smaller profit that day.',
+    ],
+  },
+  {
+    id: 'loop',
+    title: 'The loop, every shift',
+    lines: [
+      '1. Buy: ring the Gate Bell, test the delivery with the magnet, then haggle and deal.',
+      '2. Clean it up: sort metal into its colour bin, strip wire, bale cans, pull car parts.',
+      '3. Sell: put scrap on the Platform Scale and tap SELL. Clean, sorted metal pays more.',
+      '4. Spend the profit on upgrades so each shift earns more than the last.',
+      '5. End the shift when you are ready. Prices move overnight, then you go again.',
+    ],
+  },
+  {
+    id: 'first-shift',
+    title: 'Your first shift',
+    lines: [
+      'The guide walks you through 11 short steps, one at a time. Just follow the banner.',
+      'The orange beacon and the arrow always point at where the step happens.',
+      'Each finished step pays a small bonus, so your first shift ends with money to spend.',
+    ],
+  },
+  {
+    id: 'growing',
+    title: "Growing, and 'winning'",
+    lines: [
+      'Finish the 24 campaign goals in order. The banner names the current one and what follows it.',
+      'Beat the sales quota to earn up to 3 stars each shift. Stars raise your Yard Rank.',
+      'Selling earns XP and raises your career level, which unlocks better work.',
+      'There is no final screen: a bigger, richer yard is the win, for as long as you enjoy it.',
+    ],
+  },
+  {
+    id: 'legacy',
+    title: 'Legacy (prestige), in plain words',
+    lines: [
+      'When this yard has earned 15 shift stars, you may retire it in the Office.',
+      'Retiring starts a fresh yard: cash, machines and upgrades reset to the beginning.',
+      'In return, every sale pays +6% more for good, and the new yard starts with $400 extra cash on top of the usual $1,200.',
+      'Each later retirement needs 5 more stars than the last and adds another +6%.',
+      'It is always optional. Keep your yard as long as you like; retire only when a fresh start sounds fun.',
+    ],
+  },
+];
