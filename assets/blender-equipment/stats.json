@@ -1,0 +1,529 @@
+{
+ "magnet_crane": {
+  "tris": 12948,
+  "draw_calls": 30,
+  "dims_m": [
+   2.95,
+   8.65,
+   5.88
+  ],
+  "center": [
+   -0.09,
+   2.05,
+   2.94
+  ],
+  "groups": [
+   "boom",
+   "cab",
+   "chassis",
+   "chassis_hazard",
+   "house",
+   "house_hazard",
+   "house_paint",
+   "magnet",
+   "magnet_paint",
+   "slew",
+   "stick",
+   "tracks"
+  ],
+  "glb_bytes": 429604,
+  "render": "magnet_crane.png"
+ },
+ "magnet_crane_t1_rusty": {
+  "tris": 12764,
+  "draw_calls": 28,
+  "dims_m": [
+   2.95,
+   8.65,
+   5.88
+  ],
+  "center": [
+   -0.09,
+   2.05,
+   2.94
+  ],
+  "groups": [
+   "boom",
+   "cab",
+   "chassis",
+   "chassis_hazard",
+   "house",
+   "house_hazard",
+   "house_paint",
+   "magnet",
+   "slew",
+   "stick",
+   "tracks"
+  ],
+  "glb_bytes": 398864,
+  "render": "magnet_crane_t1_rusty.png"
+ },
+ "magnet_crane_t3_industrial": {
+  "tris": 12948,
+  "draw_calls": 30,
+  "dims_m": [
+   2.95,
+   8.65,
+   5.88
+  ],
+  "center": [
+   -0.09,
+   2.05,
+   2.94
+  ],
+  "groups": [
+   "boom",
+   "cab",
+   "chassis",
+   "chassis_hazard",
+   "house",
+   "house_hazard",
+   "house_paint",
+   "magnet",
+   "magnet_paint",
+   "slew",
+   "stick",
+   "tracks"
+  ],
+  "glb_bytes": 433988,
+  "render": "magnet_crane_t3_industrial.png"
+ },
+ "baler": {
+  "tris": 6352,
+  "draw_calls": 31,
+  "dims_m": [
+   4.24,
+   6.42,
+   3.16
+  ],
+  "center": [
+   0.6,
+   -0.2,
+   1.58
+  ],
+  "groups": [
+   "bale",
+   "chamber",
+   "chamber_hazard",
+   "controls",
+   "controls_hazard",
+   "controls_paint",
+   "door",
+   "hopper",
+   "powerpack",
+   "powerpack_paint",
+   "ram"
+  ],
+  "glb_bytes": 299344,
+  "render": "baler.png"
+ },
+ "baler_t1_rusty": {
+  "tris": 6264,
+  "draw_calls": 30,
+  "dims_m": [
+   4.24,
+   6.42,
+   3.16
+  ],
+  "center": [
+   0.6,
+   -0.2,
+   1.58
+  ],
+  "groups": [
+   "bale",
+   "chamber",
+   "chamber_hazard",
+   "controls",
+   "controls_hazard",
+   "controls_paint",
+   "door",
+   "hopper",
+   "powerpack",
+   "powerpack_paint",
+   "ram"
+  ],
+  "glb_bytes": 287148,
+  "render": "baler_t1_rusty.png"
+ },
+ "baler_t3_industrial": {
+  "tris": 6320,
+  "draw_calls": 31,
+  "dims_m": [
+   4.24,
+   6.42,
+   3.16
+  ],
+  "center": [
+   0.6,
+   -0.2,
+   1.58
+  ],
+  "groups": [
+   "bale",
+   "chamber",
+   "chamber_hazard",
+   "controls",
+   "controls_hazard",
+   "controls_paint",
+   "door",
+   "hopper",
+   "powerpack",
+   "powerpack_paint",
+   "ram"
+  ],
+  "glb_bytes": 288840,
+  "render": "baler_t3_industrial.png"
+ },
+ "shear": {
+  "tris": 4224,
+  "draw_calls": 32,
+  "dims_m": [
+   4.53,
+   5.13,
+   3.31
+  ],
+  "center": [
+   0.19,
+   0.74,
+   1.66
+  ],
+  "groups": [
+   "blade",
+   "clamp",
+   "controls",
+   "controls_hazard",
+   "controls_paint",
+   "frame",
+   "guard",
+   "powerpack",
+   "powerpack_paint",
+   "stock",
+   "table",
+   "table_hazard"
+  ],
+  "glb_bytes": 342688,
+  "render": "shear.png"
+ },
+ "shredder": {
+  "tris": 4972,
+  "draw_calls": 28,
+  "dims_m": [
+   5.04,
+   6.71,
+   4.78
+  ],
+  "center": [
+   -0.14,
+   -0.5,
+   2.36
+  ],
+  "groups": [
+   "chute",
+   "chute_paint",
+   "controls",
+   "controls_hazard",
+   "controls_paint",
+   "discharge",
+   "mill",
+   "mill_hazard",
+   "motor",
+   "motor_hazard",
+   "motor_paint",
+   "platform",
+   "platform_hazard"
+  ],
+  "glb_bytes": 408904,
+  "render": "shredder.png"
+ },
+ "forklift": {
+  "tris": 6300,
+  "draw_calls": 26,
+  "dims_m": [
+   1.58,
+   4.77,
+   3.37
+  ],
+  "center": [
+   0.0,
+   0.44,
+   1.62
+  ],
+  "groups": [
+   "body",
+   "body_hazard",
+   "body_paint",
+   "cab",
+   "carriage",
+   "guard",
+   "mast",
+   "wheels"
+  ],
+  "glb_bytes": 339092,
+  "render": "forklift.png"
+ },
+ "forklift_t1_rusty": {
+  "tris": 6180,
+  "draw_calls": 24,
+  "dims_m": [
+   1.58,
+   4.77,
+   3.37
+  ],
+  "center": [
+   0.0,
+   0.44,
+   1.62
+  ],
+  "groups": [
+   "body",
+   "body_hazard",
+   "body_paint",
+   "cab",
+   "carriage",
+   "guard",
+   "mast",
+   "wheels"
+  ],
+  "glb_bytes": 400900,
+  "render": "forklift_t1_rusty.png"
+ },
+ "forklift_t3_industrial": {
+  "tris": 6300,
+  "draw_calls": 26,
+  "dims_m": [
+   1.58,
+   4.77,
+   3.37
+  ],
+  "center": [
+   0.0,
+   0.44,
+   1.62
+  ],
+  "groups": [
+   "body",
+   "body_hazard",
+   "body_paint",
+   "cab",
+   "carriage",
+   "guard",
+   "mast",
+   "wheels"
+  ],
+  "glb_bytes": 343472,
+  "render": "forklift_t3_industrial.png"
+ },
+ "scale_weighbridge": {
+  "tris": 2356,
+  "draw_calls": 19,
+  "dims_m": [
+   6.42,
+   9.85,
+   3.54
+  ],
+  "center": [
+   -0.29,
+   0.0,
+   1.77
+  ],
+  "groups": [
+   "apron",
+   "bollards",
+   "bollards_hazard",
+   "booth",
+   "booth_paint",
+   "canopy",
+   "deck",
+   "deck_hazard",
+   "deck_paint",
+   "display"
+  ],
+  "glb_bytes": 297320,
+  "render": "scale_weighbridge.png"
+ },
+ "furnace_foundry": {
+  "tris": 6552,
+  "draw_calls": 31,
+  "dims_m": [
+   5.24,
+   4.54,
+   2.59
+  ],
+  "center": [
+   0.36,
+   0.33,
+   1.29
+  ],
+  "groups": [
+   "busbar",
+   "busbar_paint",
+   "cabinet",
+   "cabinet_paint",
+   "charge",
+   "coil",
+   "crucible",
+   "frame",
+   "frame_hazard",
+   "ladle",
+   "moulds",
+   "tilt"
+  ],
+  "glb_bytes": 328812,
+  "render": "furnace_foundry.png"
+ },
+ "furnace_foundry_t1_rusty": {
+  "tris": 6496,
+  "draw_calls": 29,
+  "dims_m": [
+   5.14,
+   4.54,
+   2.59
+  ],
+  "center": [
+   0.41,
+   0.33,
+   1.29
+  ],
+  "groups": [
+   "busbar",
+   "busbar_paint",
+   "cabinet",
+   "cabinet_paint",
+   "charge",
+   "coil",
+   "crucible",
+   "frame",
+   "frame_hazard",
+   "ladle",
+   "moulds",
+   "tilt"
+  ],
+  "glb_bytes": 315480,
+  "render": "furnace_foundry_t1_rusty.png"
+ },
+ "furnace_foundry_t3_industrial": {
+  "tris": 6584,
+  "draw_calls": 31,
+  "dims_m": [
+   5.14,
+   4.54,
+   2.59
+  ],
+  "center": [
+   0.4,
+   0.33,
+   1.29
+  ],
+  "groups": [
+   "busbar",
+   "busbar_paint",
+   "cabinet",
+   "cabinet_paint",
+   "charge",
+   "coil",
+   "crucible",
+   "frame",
+   "frame_hazard",
+   "ladle",
+   "moulds",
+   "tilt"
+  ],
+  "glb_bytes": 319944,
+  "render": "furnace_foundry_t3_industrial.png"
+ },
+ "conveyor": {
+  "tris": 7388,
+  "draw_calls": 25,
+  "dims_m": [
+   2.6,
+   8.25,
+   3.82
+  ],
+  "center": [
+   0.28,
+   0.45,
+   1.86
+  ],
+  "groups": [
+   "belt",
+   "chute",
+   "controls",
+   "controls_hazard",
+   "controls_paint",
+   "drive_hazard",
+   "drive_paint",
+   "hopper",
+   "legs",
+   "pulleys",
+   "rollers",
+   "truss"
+  ],
+  "glb_bytes": 353604,
+  "render": "conveyor.png"
+ },
+ "wire_stripper": {
+  "tris": 16076,
+  "draw_calls": 34,
+  "dims_m": [
+   4.33,
+   2.88,
+   2.2
+  ],
+  "center": [
+   -0.24,
+   0.06,
+   1.1
+  ],
+  "groups": [
+   "bins",
+   "bins_paint",
+   "blade",
+   "cabinet",
+   "cable",
+   "controls",
+   "controls_hazard",
+   "copper",
+   "guide",
+   "motor",
+   "motor_paint",
+   "rollers",
+   "spool",
+   "spool_paint"
+  ],
+  "glb_bytes": 446940,
+  "render": "wire_stripper.png"
+ },
+ "vehicle_crusher": {
+  "tris": 8340,
+  "draw_calls": 37,
+  "dims_m": [
+   7.25,
+   6.36,
+   3.73
+  ],
+  "center": [
+   -0.32,
+   -0.02,
+   1.86
+  ],
+  "groups": [
+   "bale",
+   "car",
+   "car_paint",
+   "chamber",
+   "chamber_hazard",
+   "controls",
+   "controls_hazard",
+   "controls_paint",
+   "outriggers",
+   "platen",
+   "posts",
+   "powerpack",
+   "powerpack_paint",
+   "wings"
+  ],
+  "glb_bytes": 393060,
+  "render": "vehicle_crusher.png"
+ }
+}
