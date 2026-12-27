@@ -1,4 +1,4 @@
-# Scrap Yard Simulator — Walter's remaining steps (updated Dec 12, 2026)
+# Scrap Yard Simulator — Walter's remaining steps (updated Dec 27, 2026)
 
 Everything code-side is done and verified (tests 358/358, listing checker OK,
 CI builds debug APK always + signed AAB when secrets exist). What's left is
@@ -22,7 +22,7 @@ keytool -genkeypair -v -keystore my-upload-key.jks -alias upload -keyalg RSA -ke
 - This is only the *upload* key: Google holds the real app signing key
   (Play App Signing, step 4). If this key is lost, Play support can reset it.
 
-## 2. Add the 3 GitHub secrets
+## 2. Add the 4 GitHub secrets
 
 Repo `mindoblivion/ScrapYard-Simulator` → **Settings → Secrets and variables →
 Actions → New repository secret**. Exact names:
@@ -32,13 +32,25 @@ Actions → New repository secret**. Exact names:
 | `KEYSTORE_BASE64` | base64 of `my-upload-key.jks` (below) |
 | `STORE_PASSWORD` | keystore password from step 1 |
 | `KEY_PASSWORD` | `upload` key password from step 1 |
+| `UPLOAD_CERT_SHA256` | SHA-256 fingerprint of the `upload` certificate (below) |
+
+Fingerprint (safe to share — it is not a secret):
+`keytool -list -v -keystore my-upload-key.jks -alias upload` → copy the
+`SHA256:` line. The workflow refuses to upload an AAB whose signer does not
+match it, so a wrong keystore can never silently ship.
+
+**First check which key signed the bundle already in Console** (vc1/1.0.0):
+Play Console → Test and release → App integrity → Upload key certificate.
+If its SHA-256 matches your keystore, use that keystore. If you no longer
+have that key, request an upload-key reset there (Google support flow)
+*before* building — a new key alone will be rejected on upload.
 
 Base64, one line, copied straight to clipboard:
 
 - macOS/Linux/Git Bash: `base64 -w0 my-upload-key.jks` (macOS: `base64 -i my-upload-key.jks | tr -d '\n'`)
 - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("my-upload-key.jks")) | Set-Clipboard`
 
-All three or none: the workflow now **fails loudly** if only some are set
+All four or none: the workflow now **fails loudly** if only some are set
 (it used to silently skip the AAB). With none set it still builds a debug APK
 and verifies the release bundle with a throwaway key that is never uploaded.
 
@@ -46,9 +58,12 @@ and verifies the release bundle with a throwaway key that is never uploaded.
 
 **Actions → Android release build → Run workflow** (branch `main`).
 
-- `version_code`: **leave blank** (run number + 100, always increasing), or
-  always set it explicitly higher than your last upload. Don't mix the two.
-- `version_name`: blank = `1.0.0`.
+- `version_code`: **`200`** for this upload (Console still holds vc1;
+  CI rehearsals reached vc199). After vc200 is uploaded, leave blank
+  (run number + 100) only once that exceeds 200, else set a higher code
+  explicitly. Never upload a code at or below
+  the last Console code.
+- `version_name`: blank = `2.0` (gradle.properties default).
 - When green, download artifact **`scrapyard-release-aab-<code>`** — contains
   the signed `.aab` + R8 `mapping.txt`. Keep both; note the code number.
 - Also grab `scrapyard-debug-apk-<code>` if you want a sideload build
@@ -104,5 +119,5 @@ Needs a payments profile and an uploaded build first (step 5 covers it).
 
 After 14 days: Dashboard → **Apply for production**, answer the test
 questions, then staged rollout (e.g. 20% → 100%), watching Android vitals.
-Every later upload: run the workflow again (blank version_code), upload the
+Every later upload: run the workflow again (blank version_code once run+100 exceeds 200, else explicit higher), upload the
 new AAB to the track, keep its `mapping.txt`.

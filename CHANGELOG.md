@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0 (versionCode 200) — closed-test candidate, not yet uploaded (Dec 27, 2026)
+
+- Replaces the stale Console Alpha bundle vc1/1.0.0 (Dec 6) once Walter signs
+  and uploads it: friction fixes, Yard Hands crew, Yard Ledger keepsakes +
+  Estate Crates (entries below). Production signing is Walter-gated; any
+  locally/CI-built bundle with a disposable key is NOT FOR PLAY.
+
 ## Unreleased — Yard Ledger keepsakes + Estate Crates (Dec 27, 2026)
 
 - **36 keepsakes in 6 sets** (Gate Finds, Under the Hood, Machine Shop,
