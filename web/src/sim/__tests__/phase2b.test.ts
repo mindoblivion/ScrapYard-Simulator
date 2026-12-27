@@ -284,4 +284,41 @@ describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
     expect(migrated?.data.wireStripper.position).toEqual(WIRE_STRIPPER_POS);
     expect(migrated?.data.wireStripper.conditionPct).toBe(100);
   });
+
+  it('conserves wire mass across every cable condition, blade, feed speed, contamination and wear tier', () => {
+    const conditions = ['clean_wire', 'mixed_wire', 'heavy_insulated', 'damaged_contaminated'] as const;
+    const blades = [1, 2, 3, 4, 5] as const;
+    const speeds = [1, 2, 3] as const;
+    const contaminationRates = [0, 0.1, 0.35] as const;
+    const machineConditions = [0, 49, 50, 100] as const;
+
+    for (const wireCondition of conditions) {
+      for (const blade of blades) {
+        for (const speed of speeds) {
+          for (const contaminationRate of contaminationRates) {
+            for (const conditionPct of machineConditions) {
+              const weightKg = 7.37;
+              const outcome = calculateStrippingOutcome(
+                {
+                  itemId: 'mass-check',
+                  wireCondition,
+                  weightKg,
+                  contaminationRate,
+                  contaminationType: contaminationRate > 0 ? 'oil_grease' : 'none',
+                },
+                blade,
+                speed,
+                conditionPct,
+              );
+              expect(outcome.copperKg).toBeGreaterThanOrEqual(0);
+              expect(outcome.insulationKg).toBeGreaterThanOrEqual(0);
+              expect(outcome.lossKg).toBeGreaterThanOrEqual(0);
+              expect(outcome.copperKg + outcome.insulationKg + outcome.lossKg).toBeCloseTo(weightKg, 2);
+            }
+          }
+        }
+      }
+    }
+  });
+
 });
