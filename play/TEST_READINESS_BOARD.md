@@ -403,3 +403,17 @@ Official source: [Google Play Metadata policy](https://support.google.com/google
 **Repo-executable work completed:** source security fix and Android test, current web and Android CI, release packaging rehearsal with throwaway key, R8/16 KB checks, lockfile license refresh, Android SDK documentation correction, privacy date synchronization, and store-copy truth correction.
 
 **Still open by design:** device verification, live policy URL confirmation, exact Play Console developer name / declarations / product price, final production signing, tester opt-in list, the outstanding emails, and Walter's authorization to publish the closed test. These cannot be honestly marked complete by repository automation.
+
+
+## Rollback, backup and cost controls prepared
+
+- There is **no Play closed-test AAB or uploaded versionCode from this work pass**, so no Play rollback artifact exists yet. The rehearsal artifact with versionCode 253 is throwaway-key / NOT-FOR-PLAY and must never be used as a rollback or upload candidate.
+- Before the first Walter-authorized closed-test upload, record: source SHA, versionName, versionCode, AAB SHA-256, upload-certificate SHA-256, R8 mapping artifact, Play track and upload timestamp. Preserve the previous accepted AAB and mapping.
+- If a test build is defective, stop promoting it and prepare a hotfix from the last known-good source with a **higher** versionCode; do not attempt to downgrade Play-delivered installs. Preserve tester saves. If a schema migration is forward-only, fix forward rather than reverting to code that cannot read the migrated save.
+- For save-related incidents, ask testers to export a backup before any repair; never instruct testers to clear storage as a first response. Keep a known-good source SHA and a separate copy of release artifacts.
+- This pass introduced no paid services, paid assets, subscriptions, card trials or external API dependencies. GitHub Actions CI consumed runner minutes; account billing/quota state is not visible here and remains Walter's account-level check. No signing secrets or Play Console values were created or changed.
+
+## Latest board revision verification
+
+- Board revision `46434c0f3b87478e8ede933b91fa31dae90d1b68` passed [CI run 52162809233](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162809233) on the exact board commit: web and Android jobs both **SUCCESS**.
+- The latest verified source baseline remains `a8d11f3b21843a0b3b753bfb314de1031c663cb3`; the later board commit changes documentation only.
