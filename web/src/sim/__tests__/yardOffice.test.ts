@@ -75,8 +75,8 @@ describe('yard crew', () => {
 
   it('normalises a saved crew record', () => {
     expect(normalizeCrew(null)).toEqual(createInitialCrew());
-    expect(normalizeCrew({ hired: true, hiredDay: 3.7 })).toEqual({ hired: true, hiredDay: 3 });
-    expect(normalizeCrew({ hired: 'yes' })).toEqual({ hired: false, hiredDay: null });
+    expect(normalizeCrew({ hired: true, hiredDay: 3.7 })).toEqual({ hired: true, hiredDay: 3, hands: [{ id: 'hand-1', name: 'Moss', assignment: 'conveyor', hiredDay: 3 }] });
+    expect(normalizeCrew({ hired: 'yes' })).toEqual({ hired: false, hiredDay: null, hands: [] });
   });
 });
 
@@ -301,7 +301,7 @@ describe('yard office actions and persistence', () => {
     useGameStore.getState().takeLoan(2500);
     const saved = buildSaveData(useGameStore.getState());
     const loaded = stateFromSaveData(saved);
-    expect(loaded.crew).toEqual({ hired: true, hiredDay: 2 });
+    expect(loaded.crew).toEqual({ hired: true, hiredDay: 2, hands: [{ id: 'hand-1', name: 'Moss', assignment: 'conveyor', hiredDay: 2 }] });
     expect(loaded.loan?.owed).toBe(useGameStore.getState().loan?.owed);
     expect(loaded.weather).toEqual({ day: 1, kind: weatherForDay(4).kind });
     expect(loaded.specialization).toBe('auto_salvage');
