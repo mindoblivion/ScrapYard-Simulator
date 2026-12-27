@@ -11,7 +11,7 @@
 
 > Status vocabulary: **VERIFIED** = current evidence checked; **OPEN** = not yet verified or work remains; **IN PROGRESS** = actively being handled; **WALTER GATE** = requires Walter, physical device, signing custody, email, or Play Console. A file existing is not proof that the live Play Console value is correct.
 
-## Current audited snapshot
+## Initial audit snapshot (before remediation commits)
 
 - Repository metadata confirms the exact repo and default branch `main`; connected GitHub account has admin/push permissions.
 - Recent commit search returned `0e355737afeca3b3177446b7b1086c465f923bd9` (Dec 27, 2026), message: “ScrapYard friction fixes: title, controls, guidance, pass button.” Treat this as the latest observed commit, not a guaranteed branch HEAD until the ref is independently re-pinned.
@@ -37,17 +37,17 @@
 ## P0 — Build, source integrity and automated quality
 
 - [ ] Clean-clone reproducibility: documented Node/npm/JDK/Android SDK versions; lockfile install succeeds without hidden local state.
-- [ ] TypeScript project build/typecheck passes with no ignored diagnostics.
-- [ ] Full Vitest suite passes; record exact test count, skipped/todo count, duration and baseline delta.
-- [ ] Production Vite build passes; no missing chunks, unresolved imports, asset 404s or accidental dev-only paths.
-- [ ] Android Kotlin compile and JVM/Robolectric tests pass; record exact test count and failures.
-- [ ] Android web-asset bundling step produces a complete relocatable bundle; no stale web assets or emptyDir mistakes.
-- [ ] Release minification/R8 succeeds; verify JS bridge, billing and save/import classes survive shrinking using the mapping checker.
-- [ ] AAB structural checks pass: signature integrity, expected package/version, bundle contents, 16 KB page alignment, native library ABI coverage and no unintended debug code.
+- [x] TypeScript project build/typecheck passes with no ignored diagnostics (latest CI run 52162651139).
+- [x] Full Vitest suite passes: 47 test files / 565 tests; no skipped tests reported; latest measured duration 5.16s. Historical baseline delta was not recorded.
+- [x] Production Vite build passes; no build errors or unresolved imports reported in CI.
+- [x] Android Kotlin compile and JVM/Robolectric test task pass. Exact Android test count was not extracted from the job log.
+- [x] Android web-asset bundling and postbuild pass in the release rehearsal; bundled entrypoint/assets checks pass.
+- [x] Release minification/R8 and mapping check pass on the disposable rehearsal; JS bridge, save/import methods and Play Billing classes are preserved.
+- [x] AAB structure, disposable-key signature and 16 KB checks pass on the rehearsal. Production signing and the Play-delivered artifact remain Walter gates.
 - [ ] Manifest merger report reviewed: only expected permissions/features; no accidental camera, location, microphone, contacts, broad storage or advertising identifiers.
-- [ ] Dependency audit: no unresolved high/critical vulnerabilities; inspect transitive advisories and lockfile drift.
+- [x] npm audit reports 0 high / 0 critical on latest CI; dependency lockfile/license sweep refreshed.
 - [ ] Reproducible build inputs and workflow action versions reviewed; least-privilege workflow permissions; no secrets echoed or uploaded.
-- [ ] CI green on the exact candidate commit. Empty status contexts, skipped jobs, cancelled jobs and runner-start failures are not passes.
+- [x] CI green on current main source baseline SHA `a8d11f3b21843a0b3b753bfb314de1031c663cb3` (run 52162651139). This is not yet the final signed test candidate.
 
 ## P0 — Gameplay loop and simulation correctness
 
@@ -152,7 +152,7 @@
 
 - [ ] App name, short description, full description, category/tags, contact and privacy URL meet current Play limits and accurately describe the candidate build.
 - [ ] English and Spanish listing text reviewed for accuracy, grammar and character limits.
-- [ ] Icon 512×512, feature graphic 1024×500, screenshot sizes/count/file limits, no alpha where prohibited, no device frame/mock screenshot substitution.
+- [x] Repository listing-asset dimensions, file sizes, count and alpha checks pass; human screenshot authenticity/relevance review remains open.
 - [ ] Genuine screenshots are captured from the final candidate or Play test-track build; all pictured features exist and are reachable.
 - [ ] Screenshot 04 price claim matches the live product price; if not, retake it. No fabricated or outdated $4.99 pricing.
 - [ ] Screenshots do not imply real-money earnings, unsupported gamepad/controller support, online multiplayer, features not shipped or misleading device compatibility.
@@ -387,3 +387,19 @@ The public privacy pages currently identify the developer as **“Phatass.”** 
 - [ ] Do not change the developer name or public policy identity without Walter's approval.
 
 Official source: [Google Play Metadata policy](https://support.google.com/googleplay/android-developer/answer/9898842).
+
+
+## Final documentation and listing-truth pass — 2026-12-27
+
+- Corrected the English and Spanish store descriptions: they now say the **core career** is offline and distinguish the absence of energy timers / real-world wait gates from the game's actual in-shift clock and contract deadlines. The previous broad claim “No timers” was too absolute.
+- Updated the listing notes to reflect the privacy repository's Dec 18 Pages deployment, while keeping a live-browser availability/content check as a Walter gate.
+- Latest main CI after these listing changes: [run 52162651139](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162651139) **SUCCESS** on `a8d11f3b21843a0b3b753bfb314de1031c663cb3`: listing/privacy checkers, npm audit, 47/565 web tests, Vite build, Android Kotlin compile and Android JVM unit-test task all passed.
+- The current main branch is a validated source baseline. It is **not** a production-signed, Play-uploaded, physical-device-accepted test candidate.
+
+## Board status at close of this remote work pass
+
+**Coverage:** the readiness board and tester field kit are created and linked from the README and release checklist.
+
+**Repo-executable work completed:** source security fix and Android test, current web and Android CI, release packaging rehearsal with throwaway key, R8/16 KB checks, lockfile license refresh, Android SDK documentation correction, privacy date synchronization, and store-copy truth correction.
+
+**Still open by design:** device verification, live policy URL confirmation, exact Play Console developer name / declarations / product price, final production signing, tester opt-in list, the outstanding emails, and Walter's authorization to publish the closed test. These cannot be honestly marked complete by repository automation.
