@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — Yard Hands crew (Dec 27, 2026)
+
+- **Hire up to 3 yard hands** (Moss, Tilda, Rook) in the Yard Office.
+  Fees $900 / $1,600 / $2,500; wages $55 / $70 / $85 every shift
+  (difficulty cost multiplier applies, printed before you hire).
+- **Assign each hand a job**, free to change any time:
+  Conveyor sorts 1 piece every 6.4s into its bin (stacks with more
+  hands and with the Owner Pass conveyor); Scale Runner carries
+  1 sorted piece to the scale every 12s, stopping at 8 on the deck
+  (you still make the sale); Yard Keeper restores +4% condition to
+  every machine at the shift bell.
+- **Owner's Touch**: metal you sort into bins yourself sells for
+  +25%; crew/conveyor sorting stays +15%. Printed in the office,
+  help and on the piece label.
+- Old saves keep their hand: a previously hired hand becomes Moss
+  on the conveyor. No save reset.
+
 ## Unreleased — Friction fixes (Dec 27, 2026)
 
 - **Title scroll hint**: short landscape phones now show a "Scroll for more"
