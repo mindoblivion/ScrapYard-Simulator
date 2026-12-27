@@ -51,6 +51,12 @@ import org.json.JSONObject
 
 private const val MAX_SAVE_IMPORT_BYTES = 4_000_000
 
+/** Only the bundled HTTPS origin may be loaded inside the privileged WebView. */
+internal fun isTrustedGameAssetUrl(uri: Uri): Boolean =
+    uri.scheme.equals("https", ignoreCase = true) &&
+        uri.host.equals("appassets.androidplatform.net", ignoreCase = true) &&
+        (uri.port == -1 || uri.port == 443)
+
 /** Read a user-selected save with a hard byte ceiling to avoid unbounded WebView-host memory use. */
 internal fun readUtf8Limited(input: InputStream, maxBytes: Int = MAX_SAVE_IMPORT_BYTES): String {
   require(maxBytes > 0) { "maxBytes must be positive" }
@@ -415,15 +421,27 @@ private fun ScrapYardWebHost(
                       request: WebResourceRequest?,
                   ): Boolean {
                     val url = request?.url ?: return true
-                    return url.scheme != "https" || url.host != "appassets.androidplatform.net"
+                    return !isTrustedGameAssetUrl(url)
                   }
 
                   override fun shouldInterceptRequest(
                       view: WebView?,
                       request: WebResourceRequest,
                   ): WebResourceResponse? {
-                    if (request.url.host == "appassets.androidplatform.net" &&
-                        request.url.path == "/favicon.ico") {
+                    // shouldOverrideUrlLoading protects navigations, not subresource
+                    // requests. Fail closed here too: no remote script, image, font or
+                    // fetch request may escape the bundled offline game origin.
+                    if (!isTrustedGameAssetUrl(request.url)) {
+                      return WebResourceResponse(
+                          "text/plain",
+                          "UTF-8",
+                          403,
+                          "Forbidden",
+                          emptyMap(),
+                          ByteArrayInputStream(ByteArray(0)),
+                      )
+                    }
+                    if (request.url.path == "/favicon.ico") {
                       return WebResourceResponse(
                           "image/x-icon",
                           null,
@@ -434,6 +452,14 @@ private fun ScrapYardWebHost(
                       )
                     }
                     return assetLoader.shouldInterceptRequest(request.url)
+                        ?: WebResourceResponse(
+                            "text/plain",
+                            "UTF-8",
+                            404,
+                            "Not Found",
+                            emptyMap(),
+                            ByteArrayInputStream(ByteArray(0)),
+                        )
                   }
 
                   override fun onPageFinished(view: WebView?, url: String?) {
