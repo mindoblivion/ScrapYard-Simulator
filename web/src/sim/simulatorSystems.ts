@@ -218,6 +218,8 @@ export interface EndOfDaySummary {
   bottleneck?: ShiftBottleneck;
   /** Closing the Gate settle-up card (absent in older reports). */
   dayCard?: DayCard;
+  /** Full Yard Ledger (36/36): "Ledger Keeper" title on the Day Card. */
+  ledgerKeeper?: boolean;
   forecast: MarketForecastItem[];
 }
 

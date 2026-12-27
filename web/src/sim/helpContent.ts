@@ -135,6 +135,20 @@ export const STATION_HELP: StationHelp[] = [
     gives: 'Ingots: the best price per kilo in the yard',
   },
   {
+    id: 'keepsakes',
+    name: 'Yard Ledger keepsakes',
+    where: 'LEDGER button, Keepsakes tab',
+    takes: 'Lots, cars and machine output you work yourself',
+    gives: 'Keepsakes for the collection. Duplicates become Ledger Stamps; any missing piece can be bought with stamps. Odds are printed in the Ledger — nothing changes them.',
+  },
+  {
+    id: 'estate_crates',
+    name: 'Estate crates',
+    where: 'Yard Office, under the auction lot',
+    takes: 'In-game cash, one sealed crate a day from day 2',
+    gives: 'Scrap worth less than the price plus keepsake rolls. Crates are for keepsakes, not profit — the auction lot is the money play.',
+  },
+  {
     id: 'forklift',
     name: 'Forklift',
     where: 'Parked by the diesel tank, centre of the yard',

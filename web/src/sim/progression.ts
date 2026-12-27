@@ -9,6 +9,7 @@
  * with every already-met achievement marked unlocked *without* a payout.
  */
 import type { MetalGradeId } from './materials';
+import { KEEPSAKE_BY_ID } from './yardLedger';
 import { getCareerProgress } from './career';
 
 /* ------------------------------------------------------------------ */
@@ -146,6 +147,9 @@ export interface ProgressMetrics {
   cash: number;
   careerLevel: number;
   upgradeLevels: number;
+  /** Distinct Yard Ledger keepsakes owned (0..36). Optional only so
+   *  pre-Ledger metric literals keep compiling; computeMetrics always sets it. */
+  keepsakesFound?: number;
 }
 
 export type MetricKey = keyof ProgressMetrics;
@@ -162,6 +166,9 @@ export interface MetricsSource {
   foundry: { totalBatchesCompleted: number };
   upgrades: Record<string, number>;
   lifetimeStats: LifetimeStats;
+  /** Optional so pre-Ledger callers keep compiling; absent = none found. */
+  yardLedger?: { found: Record<string, number> };
+  keepsakesFound?: number;
 }
 
 export function computeMetrics(s: MetricsSource): ProgressMetrics {
@@ -186,6 +193,12 @@ export function computeMetrics(s: MetricsSource): ProgressMetrics {
     dayNumber: Math.max(1, Math.floor(m(s.dayNumber, 1_000_000)) || 1),
     cash: m(s.cash),
     careerLevel: getCareerProgress(s.xp ?? 0).level,
+    keepsakesFound:
+      typeof s.keepsakesFound === 'number' && Number.isFinite(s.keepsakesFound)
+        ? Math.max(0, Math.min(36, Math.floor(s.keepsakesFound)))
+        : Object.entries(s.yardLedger?.found ?? {}).filter(
+            ([id, n]) => KEEPSAKE_BY_ID[id] !== undefined && typeof n === 'number' && n >= 1
+          ).length,
     upgradeLevels: Math.min(
       10000,
       Object.values(s.upgrades ?? {}).reduce(
@@ -367,7 +380,7 @@ export const CORE_JOB_KINDS = ['sales', 'lots'];
 export function generateDailyJobs(day: number, metrics: ProgressMetrics, salt = 0): DailyJobsState {
   const tier = difficultyTier(metrics.careerLevel);
   const pool = DAILY_JOB_TEMPLATES.filter(
-    (t) => metrics.careerLevel >= t.minLevel && (!t.requiresMetric || metrics[t.requiresMetric] > 0)
+    (t) => metrics.careerLevel >= t.minLevel && (!t.requiresMetric || (metrics[t.requiresMetric] ?? 0) > 0)
   );
   const rnd = mulberry32(day * 7919 + salt * 104729 + 17);
   const shuffled = [...pool];
@@ -392,7 +405,7 @@ export function generateDailyJobs(day: number, metrics: ProgressMetrics, salt = 
       label: t.label(target),
       hint: t.hint,
       target,
-      baseline: metrics[t.metric],
+      baseline: metrics[t.metric] ?? 0,
       rewardCash: Math.round(t.rewardCash * scale),
       rewardXp: Math.round(t.rewardXp * scale),
       completed: false,
@@ -405,11 +418,11 @@ export const METRIC_KEYS: readonly MetricKey[] = [
   'kgSold', 'salesCount', 'copperKgSold', 'aluminumKgSold', 'ferrousKgSold',
   'wireStrippedKg', 'balesMade', 'shellsCrushed', 'foundryBatches', 'lotsBought',
   'carsBought', 'partsPulled', 'millContractsDone', 'dailyJobsDone', 'dayNumber',
-  'cash', 'careerLevel', 'upgradeLevels',
+  'cash', 'careerLevel', 'upgradeLevels', 'keepsakesFound',
 ];
 
 export function dailyJobProgress(job: DailyJob, metrics: ProgressMetrics): number {
-  const raw = metrics[job.metric] - job.baseline;
+  const raw = (metrics[job.metric] ?? 0) - job.baseline;
   if (!Number.isFinite(raw) || !Number.isFinite(job.target)) return 0;
   return Math.max(0, Math.min(job.target, Math.round(raw * 10) / 10));
 }
@@ -449,6 +462,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'cash_10k', title: 'Five Figures', description: 'Hold $10,000 in the bank.', metric: 'cash', goal: 10000, rewardXp: 120 },
   { id: 'upgrades_6', title: 'Tooled Up', description: 'Install 6 machine upgrade levels.', metric: 'upgradeLevels', goal: 6, rewardXp: 90 },
   { id: 'rank_foreman', title: 'Yard Foreman', description: 'Reach career level 20.', metric: 'careerLevel', goal: 20, rewardXp: 150 },
+  { id: 'ledger_keeper', title: 'Ledger Keeper', description: 'Complete the Yard Ledger (36 keepsakes).', metric: 'keepsakesFound', goal: 36, rewardXp: 250 },
 ];
 
 export interface UnlockedAchievement {
@@ -458,7 +472,7 @@ export interface UnlockedAchievement {
 }
 
 export function achievementProgress(def: AchievementDef, metrics: ProgressMetrics): number {
-  const have = metrics[def.metric];
+  const have = metrics[def.metric] ?? 0;
   if (!Number.isFinite(have) || have <= 0) return 0;
   return Math.max(0, Math.min(1, have / def.goal));
 }
@@ -480,7 +494,7 @@ export interface ProgressionState {
 export function createProgressionForExistingSave(metrics: ProgressMetrics): ProgressionState {
   return {
     dailyJobs: generateDailyJobs(metrics.dayNumber, metrics),
-    achievements: ACHIEVEMENTS.filter((a) => metrics[a.metric] >= a.goal).map((a) => ({ id: a.id, day: 0 })),
+    achievements: ACHIEVEMENTS.filter((a) => (metrics[a.metric] ?? 0) >= a.goal).map((a) => ({ id: a.id, day: 0 })),
   };
 }
 
@@ -583,7 +597,7 @@ export function syncProgression(prog: ProgressionState, metrics: ProgressMetrics
   // Count the jobs just finished toward the daily-job achievement in the same pass.
   const effective = { ...metrics, dailyJobsDone: metrics.dailyJobsDone + newlyCompletedJobs.length };
   const have = new Set(prog.achievements.map((a) => a.id));
-  const newlyUnlocked = ACHIEVEMENTS.filter((a) => !have.has(a.id) && effective[a.metric] >= a.goal);
+  const newlyUnlocked = ACHIEVEMENTS.filter((a) => !have.has(a.id) && (effective[a.metric] ?? 0) >= a.goal);
   let achievements = prog.achievements;
   if (newlyUnlocked.length > 0) {
     achievements = [...achievements, ...newlyUnlocked.map((a) => ({ id: a.id, day: metrics.dayNumber }))];

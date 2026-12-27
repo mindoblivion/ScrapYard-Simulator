@@ -19,7 +19,7 @@
  * every tier; there is no hidden fourth multiplier.
  *
  * Costs means the printed list in DIFFICULTY_COSTS_INCLUDED. Negotiated
- * prices (customer lots, salvage cars), the bulk auction lot, loan
+ * prices (customer lots, salvage cars), the bulk auction lot, estate crates, loan
  * principal/interest/repayment and the fluid-spill cleanup fine are excluded
  * and say so in the picker copy. Bell charges (upkeep/wage) still clamp at
  * $0 cash, so cost pressure forgives when broke — same as Standard.
@@ -80,7 +80,7 @@ export const DIFFICULTY_COSTS_INCLUDED =
   'upgrades, specialisation, crew hire & wage, maintenance, contract broker fee, shift upkeep, machine service, power/fuel and dismantling/disposal fees';
 /** What it deliberately does not cover — also printed. */
 export const DIFFICULTY_COSTS_EXCLUDED =
-  'negotiated seller and car prices, the auction lot, loan payments and spill fines';
+  'negotiated seller and car prices, the auction lot, estate crates, loan payments and spill fines';
 
 export function difficultyDef(id: string | null | undefined): DifficultyDef {
   return DIFFICULTIES.find((d) => d.id === id) ?? DIFFICULTIES[1];

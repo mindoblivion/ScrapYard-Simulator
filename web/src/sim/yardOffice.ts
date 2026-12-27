@@ -101,7 +101,8 @@ const LOT_TITLES = [
   'Warehouse clearout',
 ];
 
-const LOT_GRADES: Array<{ grade: MetalGradeId; fromDay: number; weight: [number, number] }> = [
+/** Bulk-lot grade pool; estate crates draw from the same pool/day gates. */
+export const LOT_GRADES: Array<{ grade: MetalGradeId; fromDay: number; weight: [number, number] }> = [
   { grade: 'ferrous_steel', fromDay: 1, weight: [18, 42] },
   { grade: 'aluminum_sheet', fromDay: 1, weight: [6, 16] },
   { grade: 'aluminum_can', fromDay: 1, weight: [4, 10] },

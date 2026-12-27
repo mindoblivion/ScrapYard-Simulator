@@ -74,6 +74,7 @@ import {
   type ProgressionState,
 } from './progression';
 import { normalizeDifficulty, type DifficultyId } from './difficulty';
+import { normalizeYardLedger, type YardLedgerState } from './yardLedger';
 import {
   normalizeOfflineEarnings,
   type OfflineEarningsState,
@@ -432,6 +433,11 @@ export interface SaveDataV11 extends SaveDataV10 {
    *  no stamp and no back-pay on first load. No schema bump; older builds
    *  ignore the field (and drop any pending claim if they re-save). */
   offline?: OfflineEarningsState;
+  /** Yard Ledger keepsake collection + estate crate offer. Optional:
+   *  absent before the Ledger existed -> empty collection, no back-pay, no
+   *  retroactive finds. No schema bump; older builds ignore it (and drop
+   *  it if they re-save, same as offline earnings). */
+  yardLedger?: YardLedgerState;
 }
 
 export interface SavePayload {
@@ -1554,6 +1560,7 @@ function sanitizeEndOfDaySummary(raw: unknown): EndOfDaySummary | null {
     bestShiftProfit: optMoney(raw.bestShiftProfit),
     isNewBestProfit: raw.isNewBestProfit === true,
     yardName: normalizeYardName(raw.yardName) || undefined,
+    ledgerKeeper: raw.ledgerKeeper === true ? true : undefined,
     bottleneck: sanitizeShiftBottleneck(raw.bottleneck),
     dayCard: sanitizeDayCard(raw.dayCard),
     forecast,
@@ -1811,6 +1818,10 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     // Absent stays absent (old save, no back-pay); present is clamped and
     // its pending-claim money recomputed from rate/minutes/difficulty.
     offline: d.offline === undefined ? undefined : normalizeOfflineEarnings(d.offline),
+    // Absent stays absent (pre-Ledger save); present is fully normalized
+    // (unknown keepsakes dropped, claimed sets intersected, corrupt crate
+    // offers discarded) so a hand-edited save cannot mint anything.
+    yardLedger: d.yardLedger === undefined ? undefined : normalizeYardLedger(d.yardLedger),
   };
   // A well-formed save must come back untouched: if every repaired field is
   // already identical to the input, keep the original object (and checksum).

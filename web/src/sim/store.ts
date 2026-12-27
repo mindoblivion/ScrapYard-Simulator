@@ -292,6 +292,31 @@ import {
   type DifficultyId,
 } from './difficulty';
 import {
+  applyCrateRollCounters,
+  buyKeepsakeWithStamps as buyKeepsakeWithStampsPure,
+  claimLedgerRewards,
+  claimableLedgerRewards,
+  consumeMachineRoll,
+  createInitialYardLedger,
+  ensureCrateOffer,
+  grantKeepsake,
+  isLedgerComplete,
+  machineRollAvailable,
+  normalizeCrateOffer,
+  normalizeYardLedger,
+  rollKeepsake,
+  setDef,
+  setOwnedCount,
+  CRATE_TIERS,
+  KEEPSAKE_BY_ID,
+  STAMP_PRICE,
+  type CrateTierId,
+  type KeepsakeRarity,
+  type LedgerSourceId,
+  type MachineRollType,
+  type YardLedgerState,
+} from './yardLedger';
+import {
   applyOfflineClaim,
   computeOfflineEarnings,
   createInitialOfflineEarnings,
@@ -617,6 +642,10 @@ export interface GameState {
   loan: LoanState | null;
   /** Today's bulk auction lot (regenerated each shift). */
   bulkLot: BulkLotOffer | null;
+  /** Yard Ledger keepsake collection + today's estate crate offer. */
+  yardLedger: YardLedgerState;
+  /** Last opened estate crate, shown inline in the office (session only). */
+  crateReveal: CrateReveal | null;
   /** Today's weather: market nudge, foundry heat rate and the scene's sky. */
   weather: WeatherState;
   /** Chosen machine specialisation; locks the other two for this save. */
@@ -640,6 +669,13 @@ export interface GameState {
   takeLoan: (amount: number) => boolean;
   repayLoan: () => boolean;
   buyBulkLot: () => boolean;
+  /** Buy & open today's estate crate (in-game cash, cost-excluded). */
+  buyEstateCrate: () => boolean;
+  /** Buy a missing keepsake outright with Ledger Stamps. */
+  buyKeepsakeWithStamps: (keepsakeId: string) => boolean;
+  /** Generate today's crate offer if it does not exist yet. */
+  ensureEstateCrateOffer: () => void;
+  clearCrateReveal: () => void;
   buyMaintenanceContract: () => boolean;
   chooseSpecialization: (id: SpecializationId) => boolean;
 
@@ -898,6 +934,7 @@ export function buildSaveData(s: GameState): SaveDataV11 {
     crew: s.crew,
     loan: s.loan,
     bulkLot: s.bulkLot,
+    yardLedger: s.yardLedger,
     weather: s.weather,
     specialization: s.specialization,
     difficulty: s.difficulty,    yardName: s.yardName,
@@ -1013,6 +1050,10 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     crew: normalizeCrew(raw.crew),
     loan: normalizeLoan(raw.loan),
     bulkLot: normalizeBulkLot(raw.bulkLot) ?? bulkLotForDay(dayNumber, nonNeg(d.reputation, 0, 1e6)),
+    // Absent in pre-Ledger saves -> empty collection, no back-pay; today's
+    // crate offer is generated (a bought/expired marker stands as-is).
+    yardLedger: ensureCrateOffer(normalizeYardLedger(raw.yardLedger), dayNumber, nonNeg(d.reputation, 0, 1e6)),
+    crateReveal: null,
     weather: normalizeWeather(raw.weather, dayNumber),
     specialization:
       typeof raw.specialization === 'string' && specializationDef(raw.specialization)
@@ -1046,12 +1087,6 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSaveFailureNoticeAt = 0;
 let autoSortAccum = 0;
 let scaleRunnerAccum = 0;
-
-/** Clear per-yard automation progress when a save slot is loaded or reset. */
-function resetYardHandTimers() {
-  autoSortAccum = 0;
-  scaleRunnerAccum = 0;
-}
 let prestigeInFlight = false;
 let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
@@ -1063,6 +1098,101 @@ function scheduleAutosave(getState: () => GameState) {
   saveDebounceTimer = setTimeout(() => {
     void getState().persistNow();
   }, 450);
+}
+
+/** What an opened estate crate contained (office reveal card). */
+export interface CrateReveal {
+  tier: CrateTierId;
+  tierName: string;
+  price: number;
+  estimatedResale: number;
+  pieces: Array<{ grade: MetalGradeId; weightKg: number; contaminationRate: number }>;
+  keepsakes: Array<{
+    id: string;
+    name: string;
+    rarity: KeepsakeRarity;
+    isNew: boolean;
+    stampsGained: number;
+  }>;
+}
+
+type StoreGet = () => GameState;
+type StoreSet = (partial: Partial<GameState>) => void;
+
+const rarityLabel = (rarity: KeepsakeRarity): string =>
+  rarity === 'common' ? 'Common' : rarity === 'uncommon' ? 'Uncommon' : rarity === 'rare' ? 'Rare' : 'Legend';
+
+/**
+ * Commit a ledger change: pay any set/full-ledger completion rewards it
+ * unlocked (cash via applyPayout, XP via awardXp, rep flat — difficulty
+ * never touches odds or crate prices), announce the find first, then the
+ * reward toasts, then autosave. Claims are recorded in the same write as
+ * the payout, so a reload can never double-pay a set.
+ */
+function commitLedger(
+  get: StoreGet,
+  set: StoreSet,
+  ledger: YardLedgerState,
+  announce?: () => void
+): void {
+  const { state, rewards } = claimLedgerRewards(ledger);
+  const s = get();
+  const cash = rewards.reduce((a, r) => a + applyPayout(r.cash, s.difficulty), 0);
+  const xp = rewards.reduce((a, r) => a + awardXp(r.xp, s.difficulty), 0);
+  const rep = rewards.reduce((a, r) => a + r.rep, 0);
+  set({
+    yardLedger: state,
+    cash: Math.round((s.cash + cash) * 100) / 100,
+    xp: s.xp + xp,
+    reputation: s.reputation + rep,
+  });
+  announce?.();
+  for (const r of rewards) {
+    if (r.id === 'full_ledger') {
+      get().showToast(
+        `YARD LEDGER COMPLETE · Ledger Keeper · +$${applyPayout(r.cash, s.difficulty)} +${awardXp(r.xp, s.difficulty)} XP +${r.rep} rep`,
+        'reward'
+      );
+    } else {
+      get().showToast(
+        `Set complete: ${r.label} · +$${applyPayout(r.cash, s.difficulty)} +${awardXp(r.xp, s.difficulty)} XP +${r.rep} rep`,
+        'reward'
+      );
+    }
+  }
+  scheduleAutosave(get);
+}
+
+/** One keepsake roll from a source verb; toast only, never a modal. */
+function rollLedgerFind(get: StoreGet, set: StoreSet, source: LedgerSourceId): void {
+  const s = get();
+  const result = rollKeepsake(source, normalizeYardLedger(s.yardLedger), Math.random, s.dayNumber);
+  if (!result.found || !result.keepsake) {
+    set({ yardLedger: result.state });
+    scheduleAutosave(get);
+    return;
+  }
+  const def = result.keepsake;
+  const inSet = setOwnedCount(result.state, def.set);
+  commitLedger(get, set, result.state, () => {
+    if (result.isNew) {
+      get().showToast(
+        `Keepsake found: ${def.name} (${rarityLabel(def.rarity)}) — ${setDef(def.set).name} ${inSet}/6`,
+        'reward'
+      );
+    } else {
+      get().showToast(`Duplicate keepsake: ${def.name} → +${result.stampsGained} stamp(s)`, 'reward');
+    }
+  });
+}
+
+/** Machine-output find, capped at 3 rolls/shift, one per machine type. */
+function rollMachineFind(get: StoreGet, set: StoreSet, type: MachineRollType): void {
+  const s = get();
+  const ledger = normalizeYardLedger(s.yardLedger);
+  if (!machineRollAvailable(ledger, s.dayNumber, type)) return;
+  set({ yardLedger: consumeMachineRoll(ledger, s.dayNumber, type) });
+  rollLedgerFind(get, set, 'machine');
 }
 
 export function isPointInsideScale(x: number, z: number): boolean {
@@ -1452,6 +1582,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   crew: createInitialCrew(),
   loan: null,
   bulkLot: bulkLotForDay(1, 10),
+  yardLedger: createInitialYardLedger(),
+  crateReveal: null,
   weather: weatherForDay(1),
   specialization: null,
   difficulty: 'standard',  yardName: '',
@@ -1519,8 +1651,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   syncProgression: () => {
-    const s = get();
+    let s = get();
     if (!s.initialized || s.titleScreenOpen) return;
+    // A set completed in a save that never claimed it pays here, once.
+    if (claimableLedgerRewards(normalizeYardLedger(s.yardLedger)).length > 0) {
+      commitLedger(get, set, normalizeYardLedger(s.yardLedger));
+      s = get();
+    }
     // A session that runs past midnight rolls the new day's challenge.
     if (s.dailyChallenge?.date !== localDateKey(new Date())) get().refreshDailyChallenge();
     const metrics: ProgressMetrics = computeMetrics(
@@ -2006,6 +2143,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           partialTracking: (s.dailyStats.dayCardPartial ?? 0) > 0,
         }),
         forecast,
+        ledgerKeeper: isLedgerComplete(normalizeYardLedger(s.yardLedger)) || undefined,
       },
       // Yard Keeper hands: +4 condition per keeper to every machine at the bell.
       ...(handsOnAssignment(normalizeCrew(s.crew), 'upkeep') > 0
@@ -2024,6 +2162,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       shiftEndedDay: s.dayNumber,
       pauseMenuOpen: false,
       ledgerModalOpen: false,
+      // An unpurchased estate crate expires at the bell (no stockpiling).
+      yardLedger: { ...s.yardLedger, crateOffer: null, crateDay: s.dayNumber },
+      crateReveal: null,
     });
     get().markGuideFlag('shift_ended');
     for (const r of rankStep.newRanks)
@@ -2033,6 +2174,14 @@ export const useGameStore = create<GameState>((set, get) => ({
         `DAILY CHALLENGE: ${s.dailyChallenge.title} · +$${challengeCash} · ${challengeClaim.streak}-day streak`,
         'reward'
       );
+    // A 3-star shift turns up one guaranteed keepsake roll at the bell.
+    if (stars >= 3) {
+      rollLedgerFind(get, set, 'threeStar');
+      const after = get();
+      if (isLedgerComplete(after.yardLedger) && after.endOfDaySummary && !after.endOfDaySummary.ledgerKeeper) {
+        set({ endOfDaySummary: { ...after.endOfDaySummary, ledgerKeeper: true } });
+      }
+    }
     scheduleAutosave(get);
   },
 
@@ -2153,6 +2302,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       marketForecast: nextForecast,
       weather: nextWeather,
       bulkLot: bulkLotForDay(nextDay, s.reputation),
+      yardLedger: ensureCrateOffer(s.yardLedger, nextDay, s.reputation),
+      crateReveal: null,
       dailyChallenge: nextChallenge,
       dailyStats: createEmptyDailyStats(),
       shiftTimeRemainingSec: SHIFT_DURATION_SECONDS,
@@ -2355,7 +2506,115 @@ export const useGameStore = create<GameState>((set, get) => ({
     s.showToast(
       `Won the ${lot.title}: ${items.length} pieces, ${Math.round(lot.totalWeightKg)} kg for $${lot.price}`
     );
+    rollLedgerFind(get, set, 'bulk');
     scheduleAutosave(get);
+    return true;
+  },
+
+  ensureEstateCrateOffer: () => {
+    const s = get();
+    const next = ensureCrateOffer(normalizeYardLedger(s.yardLedger), s.dayNumber, s.reputation);
+    if (JSON.stringify(next) !== JSON.stringify(s.yardLedger)) {
+      set({ yardLedger: next });
+      scheduleAutosave(get);
+    }
+  },
+
+  clearCrateReveal: () => set({ crateReveal: null }),
+
+  buyKeepsakeWithStamps: (keepsakeId) => {
+    const s = get();
+    const ledger = normalizeYardLedger(s.yardLedger);
+    const def = KEEPSAKE_BY_ID[keepsakeId];
+    if (!def || (ledger.found[def.id] ?? 0) >= 1) return false;
+    const grant = buyKeepsakeWithStampsPure(ledger, def.id, s.dayNumber);
+    if (!grant) {
+      s.showToast(
+        `Need ${STAMP_PRICE[def.rarity]} stamps for ${def.name} — you have ${ledger.stamps}`
+      );
+      return false;
+    }
+    const inSet = setOwnedCount(grant.state, def.set);
+    commitLedger(get, set, grant.state, () => {
+      get().showToast(
+        `Bought with stamps: ${def.name} (${rarityLabel(def.rarity)}) — ${setDef(def.set).name} ${inSet}/6`,
+        'reward'
+      );
+    });
+    return true;
+  },
+
+  buyEstateCrate: () => {
+    get().ensureEstateCrateOffer();
+    const s = get();
+    // Re-validate at purchase: a hand-edited save must not mint cash.
+    const offer = normalizeCrateOffer(s.yardLedger.crateOffer);
+    if (!offer || offer.day !== s.dayNumber) {
+      s.showToast('No estate crate on offer today');
+      return false;
+    }
+    const tier = CRATE_TIERS[offer.tier];
+    if (s.cash < offer.price) {
+      s.showToast(`Need $${offer.price} for the ${tier.name} — you have $${Math.floor(s.cash)}`);
+      return false;
+    }
+    const items: ScrapItemState[] = offer.pieces.map((piece, i) => ({
+      id: nextItemId('crate'),
+      grade: piece.grade,
+      weightKg: piece.weightKg,
+      position: [
+        -5.4 + (i % 4) * 1.3,
+        0.16,
+        8.8 + Math.floor(i / 4) * 1.2,
+      ] as [number, number, number],
+      rotationY: (i * 1.13) % (Math.PI * 2),
+      zone: 'yard',
+      sortedBonus: false,
+      owner: 'player',
+      contaminationRate: piece.contaminationRate,
+      contaminationType: piece.contaminationRate > 0 ? 'oil_grease' : 'none',
+    }));
+    // Grant the sealed keepsakes against the live ledger (a piece found
+    // since the offer was sealed becomes duplicate stamps, as printed).
+    let ledger = applyCrateRollCounters(normalizeYardLedger(s.yardLedger), offer.keepsakeIds);
+    const revealKeepsakes: CrateReveal['keepsakes'] = [];
+    for (const id of offer.keepsakeIds) {
+      const grant = grantKeepsake(ledger, id, s.dayNumber);
+      if (!grant) continue;
+      ledger = grant.state;
+      revealKeepsakes.push({
+        id,
+        name: grant.keepsake.name,
+        rarity: grant.keepsake.rarity,
+        isNew: grant.isNew,
+        stampsGained: grant.stampsGained,
+      });
+    }
+    ledger = { ...ledger, crateOffer: null, crateDay: s.dayNumber };
+    audioEngine.playMetalClank();
+    haptic(20);
+    set({
+      cash: Math.round((s.cash - offer.price) * 100) / 100,
+      items: [...s.items, ...items],
+      dailyStats: {
+        ...s.dailyStats,
+        scrapPurchases: Math.round((s.dailyStats.scrapPurchases + offer.price) * 100) / 100,
+      },
+      crateReveal: {
+        tier: offer.tier,
+        tierName: tier.name,
+        price: offer.price,
+        estimatedResale: offer.estimatedResale,
+        pieces: offer.pieces.map((piece) => ({ ...piece })),
+        keepsakes: revealKeepsakes,
+      },
+    });
+    commitLedger(get, set, ledger, () => {
+      get().showToast(
+        `Opened the ${tier.name}: ${items.length} pieces + ${revealKeepsakes.length} keepsake(s) for $${offer.price}`,
+        'reward'
+      );
+    });
     return true;
   },
 
@@ -2468,6 +2727,15 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
       dailyChallenge: s.dailyChallenge,
       dailyChallengeMeta: s.dailyChallengeMeta,
+      // The Ledger is a lifetime collection (like achievements): kept
+      // across retirement; today's crate offer is cleared.
+      yardLedger: {
+        ...normalizeYardLedger(s.yardLedger),
+        crateOffer: null,
+        crateDay: 0,
+        machineRolls: { day: 0, used: 0, types: [] },
+      },
+      crateReveal: null,
     };
     // Reset the run without erasing the slot: the legacy lives in this save.
     // persist:false — the intermediate fresh yard (prestige 0) must never hit
@@ -2527,7 +2795,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   hydrateFromSave: async (slot) => {
-    resetYardHandTimers();
     if (slot) {
       setActiveSaveSlot(slot);
       set({ saveSlot: slot });
@@ -2658,7 +2925,6 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
     }
-    resetYardHandTimers();
     const startWeather = weatherForDay(1);
     const startMultipliers = applyWeatherToMarket(DEFAULT_MULTIPLIERS, startWeather);
     set({
@@ -2738,6 +3004,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       crew: createInitialCrew(),
       loan: null,
       bulkLot: bulkLotForDay(1, 10),
+      yardLedger: createInitialYardLedger(),
+      crateReveal: null,
       weather: weatherForDay(1),
       specialization: null,
       difficulty: normalizeDifficulty(opts?.difficulty),      yardName: '',
@@ -3581,6 +3849,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       });
 
       state.showToast(`Purchased ${customer.deliveryLabel} for -$${finalPrice.toFixed(2)}`);
+      rollLedgerFind(get, set, 'customer');
       scheduleAutosave(get);
       return;
     }
@@ -4065,6 +4334,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
     });
     state.showToast(`Collected ${weightKg.toFixed(1)} kg Bare Bright Copper!`);
+    rollMachineFind(get, set, 'stripper');
     scheduleAutosave(get);
     return true;
   },
@@ -4597,6 +4867,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     state.showToast(
       `Collected ${baleMeta.totalWeightKg.toFixed(1)} kg ${baleMeta.compressionQuality} Aluminum Bale!`
     );
+    rollMachineFind(get, set, 'baler');
     scheduleAutosave(get);
     return true;
   },
@@ -5506,6 +5777,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     state.showToast(
       `Recovered ${comp.label} (${comp.weightKg.toFixed(1)} kg)${autoHold ? ' — carrying in hands' : ' — placed on Parts Rack'}`
     );
+    if (
+      comp.stage === 'C' &&
+      !nextComponents.some((c) => c.present && !c.removed && c.stage === 'C')
+    ) {
+      rollLedgerFind(get, set, 'car');
+    }
     scheduleAutosave(get);
   },
 
@@ -5892,6 +6169,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
     });
     state.showToast(`Collected ${output.compressionLabel} (${output.crushedWeightKg} kg) in hands!`);
+    rollLedgerFind(get, set, 'car');
     scheduleAutosave(get);
     return true;
   },
@@ -5944,6 +6222,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
     });
     state.showToast(`Separated crushed shell into ${output.outputItems.length} sorted metal/ASR lots!`);
+    rollLedgerFind(get, set, 'car');
     scheduleAutosave(get);
     return true;
   },
@@ -7110,6 +7389,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     state.showToast(
       `Stacked ${spawnedIngots.length} ${batch.qualityGrade} ${batch.stream.toUpperCase()} ingot(s) (${batch.totalIngotsKg.toFixed(1)} kg) onto Cooling Pallet!`
     );
+    rollMachineFind(get, set, 'foundry');
     scheduleAutosave(get);
     return true;
   },
