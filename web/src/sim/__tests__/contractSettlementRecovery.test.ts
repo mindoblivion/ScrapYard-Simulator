@@ -36,9 +36,12 @@ describe('contract settlement recovery', () => {
     const afterFirstSale = useGameStore.getState();
     expect(afterFirstSale.contracts[0].completed).toBe(true);
     expect(afterFirstSale.items.some((entry) => entry.id === item.id)).toBe(false);
+    expect(afterFirstSale.items.filter((entry) => entry.zone === 'scale')).toHaveLength(0);
     const cashAfterFirstSale = afterFirstSale.cash;
 
     const restored = stateFromSaveData(buildSaveData(afterFirstSale));
+    expect(restored.cash).toBe(cashAfterFirstSale);
+    expect(restored.items.filter((entry) => entry.zone === 'scale')).toHaveLength(0);
     useGameStore.setState({ ...restored, initialized: true });
 
     useGameStore.getState().sellScaleLoad();
