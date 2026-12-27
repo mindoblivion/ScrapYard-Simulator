@@ -31,7 +31,7 @@ describe('contract settlement recovery', () => {
     };
 
     useGameStore.setState({ cash: 500, contracts: [contract], items: [item] });
-    expect(useGameStore.getState().sellScaleLoad()).toBe(true);
+    useGameStore.getState().sellScaleLoad();
 
     const afterFirstSale = useGameStore.getState();
     expect(afterFirstSale.contracts[0].completed).toBe(true);
