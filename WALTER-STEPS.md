@@ -1,8 +1,11 @@
 # Scrap Yard Simulator — Walter's remaining steps (updated Dec 27, 2026)
 
-Everything code-side is done and verified (tests 358/358, listing checker OK,
-CI builds debug APK always + signed AAB when secrets exist). What's left is
-yours only: the upload key, GitHub secrets, Play Console, and testers.
+Automated source checks have passed on the previously recorded source baseline
+(649 web tests, TypeScript/production web build, Android compile/JVM tests;
+see `play/DEVICE-ACCEPTANCE.md` for exact SHAs and run links). This does not
+mean physical-device acceptance, production signing, or Play validation is
+done. Remaining gates include the upload key, GitHub secrets, device checks,
+Play Console review, and testers.
 **Never send keystore passwords or the keystore file in chat, and never commit
 them** (`.gitignore` already blocks `*.jks`/`*.keystore`).
 
@@ -58,11 +61,14 @@ and verifies the release bundle with a throwaway key that is never uploaded.
 
 **Actions → Android release build → Run workflow** (branch `main`).
 
-- `version_code`: **`200`** for this upload (Console still holds vc1;
-  CI rehearsals reached vc199). After vc200 is uploaded, leave blank
-  (run number + 100) only once that exceeds 200, else set a higher code
-  explicitly. Never upload a code at or below
-  the last Console code.
+- `version_code`: **`200`** is the proposed next Play upload code only if
+  Play Console still confirms the highest uploaded code is `1`. Prior CI
+  rehearsals used disposable signing keys and included versionCode `272`;
+  they were never uploaded and do not change Play's accepted upload floor.
+  They are also not suitable for updating a production-signed install. For
+  this first owner-authorized upload, enter `200` explicitly after checking
+  Console. For later uploads, use a code strictly higher than the last
+  Play-uploaded code; do not assume a CI rehearsal code was uploaded.
 - `version_name`: blank = `2.0` (gradle.properties default).
 - When green, download artifact **`scrapyard-release-aab-<code>`** — contains
   the signed `.aab` + R8 `mapping.txt`. Keep both; note the code number.
@@ -79,16 +85,20 @@ and verifies the release bundle with a throwaway key that is never uploaded.
   privacy policy `https://mindoblivion.github.io/scrapyard-privacy/`,
   ads = **No**, app access = no restrictions, content rating questionnaire
   (Everyone expected, in-app purchases declared), target audience **13+**,
-  data safety = **no data collected or shared** (complete the billing-specific
-  Purchase-history review in `play/DATA_SAFETY.md` before submitting that
-  answer), advertising ID = **No**,
+  data safety: follow `play/DATA_SAFETY.md` only after completing its
+  billing-specific Purchase-history review; do not submit a no-data answer
+  until the actual Billing SDK/data flow has been verified. Advertising ID =
+  **No** only if confirmed by the manifest/SDK audit,
   financial features = none.
 - **Main store listing**: paste title/short/full from `play/STORE_LISTING.md`,
   category **Simulation**, contact email phatass731@gmail.com (matches the
   privacy policy/listing); upload
-  `play/assets/icon_512.png`, `feature_graphic_1024x500.png`, screenshots
-  `01`–`07`. Add a **Spanish** listing from `play/STORE_LISTING_ES.md`
-  (same art). Screenshot 04 shows $4.99 — keep that price or retake it.
+  `play/assets/icon_512.png` and `feature_graphic_1024x500.png`. Do not reuse
+  the old gameplay screenshots: the visual audit found stale HUD clocks and
+  inconsistent Owner Pass states. Capture the current candidate on a real
+  device using the eight-shot plan in `play/DEVICE-ACCEPTANCE.md`; use live
+  localized Play pricing or price-neutral imagery. Add a **Spanish** listing
+  from `play/STORE_LISTING_ES.md` and verify its text/art independently.
 
 ## 5. First upload = closed test (starts the 14-day clock)
 
