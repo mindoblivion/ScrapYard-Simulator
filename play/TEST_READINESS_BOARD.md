@@ -300,3 +300,15 @@ Recruit 12 committed testers **plus reserves**. Give them a clear install and fe
 - README now links directly to this board: commit `32ac453b0bf6ac1ca63f49baa3e1306dd9b3e08c`.
 - `play/RELEASE_CHECKLIST.md` now points readers to this live board and labels its Dec 17 notes as historical: commit `7510d78e2f0439ead7d3b57a5283a2a016b9069c`.
 - The successful source/policy CI evidence remains run [52161423690](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161423690) on SHA `48212a0c2cac639445d8c0d4b19c2f2c79ddcaec`; subsequent changes in this pass are documentation-only and still require their triggered CI to finish.
+
+
+## Tester operations artifact prepared — 2026-12-27
+
+Created [CLOSED_TEST_FIELD_KIT.md](CLOSED_TEST_FIELD_KIT.md) with:
+- Tester instructions for joining the Play track and remaining opted in.
+- A 14-slot roster/continuity log using tester IDs rather than email addresses.
+- A suggested day-by-day scenario rotation covering install, core gameplay, each machine, progression, saves, lifecycle, offline play, accessibility, Spanish, low-end performance and billing.
+- A copy-ready privacy-conscious bug report template and severity definitions.
+- Daily release-lead checklist, retest rules and test exit criteria.
+
+This is **PREPARED**, not launched. It contains no tester emails and no Play Console state. Walter fills the roster privately and only after authorizing the test.
