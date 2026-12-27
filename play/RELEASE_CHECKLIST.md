@@ -118,10 +118,11 @@ Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%
   longer sent to the WebView or shown to players. Restore Purchases in Settings → About now shows
   its result and disables while busy (previously silent there).
 - ✅ WebView navigation lock also checks the scheme (`https` + bundled-asset host only).
-- ✅ License ledger completed: title/badge/icon art rows, transitive ieee754 (BSD-3-Clause),
-  2026-12-12 lockfile sweep (174 packages; shipped 27× MIT + 1× ISC + 1× BSD-3-Clause; tslib no
-  longer in the tree; no NC/GPL/MPL shipped; Blender GPL and dev deps are tool-only). In-app
-  license list mirrors the shipped rows.
+- ✅ License ledger completed: title/badge/icon art rows and transitive ieee754 (BSD-3-Clause).
+  Current 2026-12-27 lockfile sweep is recorded in `web/ASSETS_LICENSES.md` (113 locked
+  packages; 22 non-dev entries: 20× MIT + 1× ISC + 1× BSD-3-Clause). Dev-only packages
+  include MPL-2.0 but none ship; Blender GPL remains tool-only. In-app license list mirrors
+  the shipped license families.
 - ✅ Privacy URL written out in both listings + data-safety doc (unchanged:
   https://mindoblivion.github.io/scrapyard-privacy/); Android-backup nuance documented in
   `DATA_SAFETY.md`. `play/PRIVACY_POLICY.md` itself was **not** edited, so it stays identical to the
