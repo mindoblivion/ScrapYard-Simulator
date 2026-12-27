@@ -2,7 +2,7 @@
 
 **Status reviewed December 27, 2026: NOT YET DEVICE-VERIFIED.** This checklist is a human test record, not a claim that the listed steps have been performed.
 
-Latest repository baseline: main `842239f3d9155850bcbdf0e75b5d960e0942d822`; latest main CI [run 52162952033](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162952033) passed. Latest Android release rehearsal [run 52161968871](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161968871) passed packaging/R8/16 KB checks at versionName `2.0` / versionCode `253`, source SHA `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e`, using a **temporary throwaway key**. The rehearsal APK is only for disposable smoke testing and must never be uploaded to Play or used to update a production-key install. It is not the current main SHA and not the final signed test candidate.
+Latest validated repository baseline: main `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`; main CI [run 52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530) passed (50 test files / 614 web tests; Android compile/JVM test task passed). Latest Android release rehearsal [run 52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551) passed packaging/R8/16 KB checks at versionName `2.0` / versionCode `263`, on the same source SHA, using a **temporary throwaway key**. The rehearsal APK is only for disposable smoke testing and must never be uploaded to Play or used to update a production-key install. It is not a production-signed test candidate.
 
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
@@ -123,9 +123,16 @@ Capture genuine screenshots from the final release build or Play test-track inst
 | Evidence | Status | Record |
 |---|---|---|
 | Main CI | PASS | [52162952033](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162952033), main SHA `842239f3d9155850bcbdf0e75b5d960e0942d822` |
-| Release packaging rehearsal | PASS, disposable key only | [52161968871](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161968871), versionCode 253, source SHA `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e` |
+| Release packaging rehearsal | PASS, disposable key only | [52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551), versionCode 263, source SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae` |
 | Production signing | OPEN — Walter gate | No production upload key/secrets configured |
 | Physical Samsung acceptance | OPEN — Walter device gate | No results recorded |
 | Lower-end physical device acceptance | OPEN — Walter device gate | No results recorded |
 | Play-delivered install | OPEN — requires authorized track upload | No Play upload recorded |
 
+
+
+## Evidence refresh — December 27, 2026
+
+- Main CI [52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530) passed on SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`: 50 web test files / 614 tests, production web build, listing/privacy checks, zero high/critical dependency advisories, Android Kotlin compilation and JVM test task.
+- Android release rehearsal [52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551) passed on the same SHA at versionCode 263. Disposable-key AAB signature, R8 bridge/Billing preservation and 16 KB native alignment passed. Production signing and Play upload were skipped.
+- No physical-device results have been recorded. All device rows below remain open until Walter performs the named checks.

@@ -5,6 +5,8 @@ gate, test them with a magnet, sort, strip wire, bale, crush cars, melt ingots
 in the foundry and sell at the scale. Built with TypeScript, React, three.js /
 React Three Fiber and Vite, shipped inside a thin Kotlin WebView shell.
 
+**Closed-test field kit:** [`play/CLOSED_TEST_FIELD_KIT.md`](play/CLOSED_TEST_FIELD_KIT.md) — 12 tester slots plus reserves, opt-in continuity, 14-day schedule and bug-report workflow.
+
 **Current release focus:** see [`play/TEST_READINESS_BOARD.md`](play/TEST_READINESS_BOARD.md) for the detailed closed-test readiness board, current evidence, blockers and Walter gates. The historical portfolio board is [`MASTER-RELEASE-BOARD.md`](MASTER-RELEASE-BOARD.md).
 
 - `web/` – the game (all gameplay, UI, 3D scene, saves, tests).

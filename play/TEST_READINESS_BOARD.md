@@ -461,3 +461,55 @@ Official source: [Google Play Metadata policy](https://support.google.com/google
 1. Wait for CI on exact main SHA `0c79c30c079662434e86cf3e6b4d9fdc84eedc2c` and Android release rehearsal run 155 to settle; record actual conclusions and artifact identity.
 2. Continue source audit of the gameplay loop, accounting/mass conservation and migration idempotency. Only fix reproduced correctness defects or missing deterministic tests; do not add optional features during freeze.
 3. Keep all physical-device, Play Console, signing, email and tester gates with Walter.
+
+
+## Final remote-work pass — December 27, 2026, 20:16 UTC
+
+### Exact current main verification
+
+- Main HEAD: `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`.
+- Main CI [run 52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530): **SUCCESS** on this exact SHA.
+  - Web: **50 test files / 614 tests passed**.
+  - TypeScript project checks and production Vite build passed.
+  - English/Spanish listing and privacy checkers passed.
+  - Dependency audit: **0 high / 0 critical**.
+  - Android Kotlin compilation and JVM unit-test task passed.
+- Web + Android asset CI [run 52165125458](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125458): **SUCCESS** on the same SHA; simulation/progression tests, type-check/build and Android WebView asset build passed.
+- Android release rehearsal [run 52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551): **SUCCESS** on the same SHA, versionName `2.0`, versionCode `263`.
+  - Disposable-key release build, AAB signature integrity, R8 bridge/Billing preservation and 16 KB native-library alignment passed.
+  - Four production signing secrets were absent. Production-signed AAB/APK and Play AAB upload were skipped.
+  - Artifacts: `scrapyard-release-rehearsal-NOT-FOR-PLAY-263` (8.64 MB), `scrapyard-debug-apk-263` (18.64 MB), `scrapyard-r8-mapping-263` (1.29 MB). Expiry: 2027-03-27. Never upload or distribute the throwaway-key AAB/APK.
+- This is the strongest current automated source/release-rehearsal baseline. It is **not** a production-signed Play candidate and has not passed physical-device acceptance.
+
+### Yard Hands feature audit and scope gate
+
+Yard Hands is now present on `main`. It expands the earlier single hired hand into up to three named hands (Moss, Tilda, Rook), with escalating hire fees ($900 / $1,600 / $2,500), per-shift wages ($55 / $70 / $85), and three assignments:
+- Conveyor: one piece per hand every 6.4 seconds; conveyor rates stack.
+- Scale Runner: moves one sorted piece per 12 seconds per runner, capped at eight pieces on the scale. The player still makes the sale.
+- Yard Keeper: restores 4% condition per keeper to each machine at the shift bell.
+- Owner's Touch: personally sorted eligible metal earns +25%; crew/conveyor sorting earns +15%. Contamination at or above 5% removes both bonuses.
+
+Automated coverage verifies hiring caps/fees/wages, conveyor throughput, scale cap, upkeep, resale math, contamination restrictions, non-sortable grades, legacy one-hand save migration, multi-hand save/load round trip and timer reset when a new yard or save slot is loaded. Assignment touch targets are now 44 px.
+
+**Scope decision remains a Walter gate:** the earlier roadmap placed employees/business management in Phase 9, after the initial gameplay phases. The feature is now implemented and covered by CI, but Walter must decide whether it belongs in the 12-player closed-test candidate or should be deferred until after testing. If left on main, it will be included in the next signed build unless explicitly removed/disabled before candidate freeze. Do not silently add further crew features.
+
+### Failures encountered and resolved in this pass
+
+- Intermediate CI run 52164362388 / release run 52164362419 failed after Yard Hands tests were added before the corresponding implementation and i18n changes had landed. The implementation was completed in subsequent commits; CI run 52164534872 then passed with 612 tests.
+- Intermediate CI run 52165040608 / release run 52165040804 exposed three TypeScript strict-null errors in the new save-roundtrip test (`loaded.crew` is optional in the partial restored-state type). Assertions were corrected to use optional chaining in commit `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`; final CI run 52165125530 and release rehearsal 52165125551 passed.
+- Added reset logic for module-level conveyor/scale-runner timers at both save hydration and new-yard reset, preventing partial elapsed time from leaking between save slots or fresh yards.
+- Updated Yard Hands assignment buttons from 40 px to 44 px minimum height.
+
+### Remaining launch gates — no false completion
+
+1. **Walter device gate:** run the full physical acceptance checklist on a modern Samsung-class phone and a lower-end Android phone; capture genuine screenshots and record touch, rotation, lifecycle, save recovery, FPS, RAM, thermal and 15-minute stability results.
+2. **Walter product-scope gate:** decide whether Yard Hands is included in this closed-test candidate.
+3. **Walter identity gate:** confirm the exact public Play developer display name. The policy pages currently identify the developer as “Phatass”; this may be a metadata review risk if the Console display name matches. No identity change was made.
+4. **Walter privacy/Console gate:** open both live privacy URLs in a normal browser; verify the final AAB's merged manifest and Data Safety answers; confirm target audience, content rating, IAP product ID and USD 4.99 product price against the Console.
+5. **Walter signing gate:** create and custody the production upload key; configure secrets only when ready. No key material should be shared in chat.
+6. **Walter tester/email gate:** finish the outstanding emails, recruit at least 12 committed opt-in testers plus reserves, and track each tester's opt-in continuity for 14 full days.
+7. **Walter publication gate:** only after candidate freeze and explicit approval, publish the closed test. The 14-day clock has not started.
+
+### Next work rule
+
+The repository-side CI, web build, Android compile/unit-test task, asset build and disposable release rehearsal are green on main SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`. Stop adding features. Only fix a newly reproduced release blocker or a missing test for an existing critical path. All remaining work is a Walter/device/Console gate listed above.
