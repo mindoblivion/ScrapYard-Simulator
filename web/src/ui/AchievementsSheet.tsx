@@ -23,6 +23,7 @@ export function AchievementsSheet() {
   const totalKgSold = useGameStore((s) => s.totalKgSold);
   const totalSalesCount = useGameStore((s) => s.totalSalesCount);
   const lifetimeStats = useGameStore((s) => s.lifetimeStats);
+  const yardLedger = useGameStore((s) => s.yardLedger);
   const xp = useGameStore((s) => s.xp);
   const cash = useGameStore((s) => s.cash);
   const difficulty = useGameStore((s) => s.difficulty);
@@ -47,8 +48,9 @@ export function AchievementsSheet() {
         foundry: { totalBatchesCompleted: batches },
         upgrades: upgrades as unknown as Record<string, number>,
         lifetimeStats,
+        yardLedger,
       }),
-    [totalKgSold, totalSalesCount, dayNumber, cash, xp, wire, bales, shells, batches, upgrades, lifetimeStats]
+    [totalKgSold, totalSalesCount, dayNumber, cash, xp, wire, bales, shells, batches, upgrades, lifetimeStats, yardLedger]
   );
   const unlocked = new Map(progression.achievements.map((a) => [a.id, a.day]));
   const close = () => useGameStore.getState().setAchievementsOpen(false);

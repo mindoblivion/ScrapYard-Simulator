@@ -2,6 +2,39 @@ import { useEffect, useMemo, useState } from 'react';
 import { ShiftQuotaPanel } from './ShiftQuotaPanel';
 import {
   ArrowUpCircle,
+  Bell,
+  BellRing,
+  BookOpen,
+  Briefcase,
+  Cable,
+  Car,
+  Circle,
+  CircleDot,
+  Cog,
+  CookingPot,
+  Disc,
+  Droplet,
+  Gauge,
+  Hammer,
+  Key,
+  KeyRound,
+  Link,
+  Magnet,
+  Milk,
+  Paintbrush,
+  RectangleHorizontal,
+  Signpost,
+  Slice,
+  Sparkles,
+  Square,
+  Stamp,
+  Tag,
+  Ticket,
+  Utensils,
+  Watch,
+  Wind,
+  Zap,
+  type LucideIcon,
   CircleHelp,
   Crown,
   Flame,
@@ -47,10 +80,65 @@ import {
   nextUpgradeVisualLabel,
 } from '../sim/upgradeVisuals';
 import { computeDayCard } from '../sim/dayCard';
+import {
+  COUNTY_LINE_PCT,
+  ESTATE_ROW_PCT,
+  HOME_SET_PCT,
+  KEEPSAKE_SETS,
+  LEDGER_ODDS,
+  LEDGER_SOURCE_ORDER,
+  PITY_ROLLS,
+  STAMP_PRICE,
+  STAMP_VALUE,
+  formatOddsPct,
+  isLedgerComplete,
+  keepsakesInSet,
+  machineRollsLeft,
+  ownedCount,
+  pityWithin,
+  setOwnedCount,
+} from '../sim/yardLedger';
+
+const KEEPSAKE_ICONS: Record<string, LucideIcon> = {
+  briefcase: Briefcase,
+  bell: Bell,
+  'bell-ring': BellRing,
+  'book-open': BookOpen,
+  cable: Cable,
+  car: Car,
+  circle: Circle,
+  'circle-dot': CircleDot,
+  cog: Cog,
+  'cooking-pot': CookingPot,
+  disc: Disc,
+  droplet: Droplet,
+  flame: Flame,
+  gauge: Gauge,
+  hammer: Hammer,
+  key: Key,
+  'key-round': KeyRound,
+  link: Link,
+  magnet: Magnet,
+  milk: Milk,
+  paintbrush: Paintbrush,
+  'rectangle-horizontal': RectangleHorizontal,
+  signpost: Signpost,
+  slice: Slice,
+  sparkles: Sparkles,
+  square: Square,
+  stamp: Stamp,
+  tag: Tag,
+  ticket: Ticket,
+  utensils: Utensils,
+  watch: Watch,
+  wind: Wind,
+  wrench: Wrench,
+  zap: Zap,
+};
 
 export function YardModals() {
   const [ledgerTab, setLedgerTab] = useState<
-    'prices' | 'contracts' | 'upgrades' | 'purchases' | 'vehicles'
+    'prices' | 'contracts' | 'upgrades' | 'purchases' | 'vehicles' | 'keepsakes'
   >('prices');
   const [priceFilter, setPriceFilter] = useState<'all' | 'priority'>('all');
   const prefersReducedMotion = useReducedMotion();
@@ -100,6 +188,9 @@ export function YardModals() {
   const setPassStoreOpen = useGameStore((s) => s.setPassStoreOpen);
   const ownsPass = useEntitlements((s) => s.ownsPass);
   const dailyJobs = useGameStore((s) => s.progression.dailyJobs.jobs);
+  const yardLedger = useGameStore((s) => s.yardLedger);
+  const dayNumber = useGameStore((s) => s.dayNumber);
+  const buyKeepsakeWithStamps = useGameStore((s) => s.buyKeepsakeWithStamps);
   const dailyJobsDone = dailyJobs.filter((j) => j.completed).length;
   const hotGrades = useMemo(() => getHotMarketGrades(marketMultipliers), [marketMultipliers]);
   const sortedMaterials = useMemo(
@@ -187,6 +278,11 @@ export function YardModals() {
                     : t('eod.sub')}
                 </p>
                 {!yardName && <p className="modal-sub">{t('eod.nameHint')}</p>}
+                {endOfDaySummary.ledgerKeeper && (
+                  <p className="modal-sub" data-testid="eod-ledger-keeper">
+                    {t('eod.ledgerKeeper')}
+                  </p>
+                )}
                 {dayCard && (
                   <motion.span
                     className={`eod-stamp eod-stamp-${dayCard.stamp}`}
@@ -567,6 +663,14 @@ export function YardModals() {
               >
                 {t('ledger.tab.cars', { count: vehicleHistory.length })}
               </button>
+              <button
+                type="button"
+                className={`tab-btn ${ledgerTab === 'keepsakes' ? 'active' : ''}`}
+                onClick={() => setLedgerTab('keepsakes')}
+                data-testid="ledger-tab-keepsakes"
+              >
+                {t('ledger.tab.keepsakes', { count: ownedCount(yardLedger) })}
+              </button>
             </div>
 
             {ledgerTab === 'prices' && (
@@ -841,7 +945,164 @@ export function YardModals() {
               </div>
             )}
 
-            {ledgerTab === 'vehicles' && (
+{ledgerTab === 'keepsakes' && (
+              <div className="price-list" data-testid="keepsakes-panel">
+                <div className="keepsake-head">
+                  <span className="contract-badge" data-testid="keepsake-stamps">
+                    <Stamp size={12} /> {t('keepsake.stamps', { count: yardLedger.stamps })}
+                  </span>
+                  <small>{t('keepsake.pity', { n: pityWithin(yardLedger) })}</small>
+                  <small>
+                    {t('keepsake.machineLeft', {
+                      left: machineRollsLeft(yardLedger, dayNumber),
+                    })}
+                  </small>
+                </div>
+                <small className="modal-sub" style={{ margin: 0 }}>
+                  {t('keepsake.intro')}
+                </small>
+                {isLedgerComplete(yardLedger) && (
+                  <div className="contract-badge done" data-testid="keepsake-full-title">
+                    {t('keepsake.fullTitle')}
+                  </div>
+                )}
+                <details className="keepsake-odds" data-testid="keepsake-odds">
+                  <summary>{t('keepsake.oddsTitle')}</summary>
+                  {LEDGER_SOURCE_ORDER.map((source) => {
+                    const o = LEDGER_ODDS[source];
+                    return (
+                      <div key={source} className="keepsake-odds-row tabular">
+                        <span>{t(`keepsake.odds.${source}` as never)}</span>
+                        <span>
+                          {t('keepsake.oddsLine', {
+                            find: formatOddsPct(o.findChance),
+                            common: formatOddsPct(o.common),
+                            uncommon: formatOddsPct(o.uncommon),
+                            rare: formatOddsPct(o.rare),
+                            legend: formatOddsPct(o.legend),
+                          })}
+                        </span>
+                      </div>
+                    );
+                  })}
+                  <small>
+                    {t('keepsake.assignment', {
+                      home: formatOddsPct(HOME_SET_PCT),
+                      county: formatOddsPct(COUNTY_LINE_PCT),
+                      estate: formatOddsPct(ESTATE_ROW_PCT),
+                    })}
+                  </small>
+                  <small>{t('keepsake.spill')}</small>
+                  <small>{t('keepsake.pityRule', { n: PITY_ROLLS })}</small>
+                  <small>
+                    {t('keepsake.stampRule', {
+                      c: STAMP_VALUE.common,
+                      u: STAMP_VALUE.uncommon,
+                      r: STAMP_VALUE.rare,
+                      l: STAMP_VALUE.legend,
+                      pc: STAMP_PRICE.common,
+                      pu: STAMP_PRICE.uncommon,
+                      pr: STAMP_PRICE.rare,
+                      pl: STAMP_PRICE.legend,
+                    })}
+                  </small>
+                  <small>{t('keepsake.noModifiers')}</small>
+                </details>
+                {KEEPSAKE_SETS.map((set) => {
+                  const owned = setOwnedCount(yardLedger, set.id);
+                  const paid = yardLedger.claimedSets.includes(set.id);
+                  return (
+                    <div key={set.id} className="contract-card" data-testid={`keepsake-set-${set.id}`}>
+                      <div className="contract-head">
+                        <div>
+                          <strong>{txAuto(set.name)}</strong>
+                          <small>
+                            {paid
+                              ? t('keepsake.setPaid')
+                              : t('keepsake.setReward', {
+                                  cash: set.rewardCash,
+                                  xp: set.rewardXp,
+                                  rep: set.rewardRep,
+                                })}
+                          </small>
+                        </div>
+                        <span className={`contract-badge ${owned >= 6 ? 'done' : ''}`}>
+                          {owned}/6
+                        </span>
+                      </div>
+                      <div className="contract-bar">
+                        <div
+                          className="contract-bar-fill"
+                          style={{ width: `${(owned / 6) * 100}%` }}
+                        />
+                      </div>
+                      <div className="keepsake-grid" data-testid="keepsake-grid">
+                        {keepsakesInSet(set.id).map((def) => {
+                          const count = yardLedger.found[def.id] ?? 0;
+                          const have = count >= 1;
+                          const Icon = KEEPSAKE_ICONS[def.icon] ?? Stamp;
+                          const price = STAMP_PRICE[def.rarity];
+                          return (
+                            <div
+                              key={def.id}
+                              className={`keepsake-card rarity-${def.rarity} ${have ? '' : 'missing'}`}
+                              data-testid={`keepsake-card-${def.id}`}
+                            >
+                              <span className="keepsake-medallion" aria-hidden="true">
+                                <Icon size={20} />
+                              </span>
+                              <small className="keepsake-rarity">
+                                {t(`keepsake.rarity.${def.rarity}` as never)}
+                              </small>
+                              <strong>{txAuto(def.name)}</strong>
+                              {have ? (
+                                <>
+                                  <small>{txAuto(def.flavour)}</small>
+                                  <small>
+                                    {yardLedger.foundDay[def.id]
+                                      ? t('keepsake.foundDay', {
+                                          day: yardLedger.foundDay[def.id],
+                                          count,
+                                        })
+                                      : t('keepsake.foundCount', { count })}
+                                  </small>
+                                </>
+                              ) : (
+                                <>
+                                  <small>
+                                    {t('keepsake.foundIn', { where: txAuto(set.sourceHint) })}
+                                  </small>
+                                  <button
+                                    type="button"
+                                    className="menu-btn primary keepsake-buy"
+                                    disabled={yardLedger.stamps < price}
+                                    onClick={() => buyKeepsakeWithStamps(def.id)}
+                                    data-testid={`keepsake-buy-${def.id}`}
+                                    aria-label={`${t('keepsake.buyStamps', { price })}: ${txAuto(def.name)}`}
+                                  >
+                                    <span>{t('keepsake.buyStamps', { price })}</span>
+                                  </button>
+                                  {yardLedger.stamps < price && (
+                                    <small>
+                                      {t('keepsake.needStamps', {
+                                        price,
+                                        have: yardLedger.stamps,
+                                      })}
+                                    </small>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+                        {ledgerTab === 'vehicles' && (
               <div className="price-list">
                 {vehicleHistory.length === 0 ? (
                   <div className="empty-log">{t('ledger.emptyCars')}</div>

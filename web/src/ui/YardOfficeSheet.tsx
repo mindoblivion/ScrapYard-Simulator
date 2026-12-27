@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Building2,
@@ -46,6 +46,13 @@ import {
 import { txAuto, useT } from '../i18n/strings';
 import { applyCost, applyPayout, awardXp, difficultyDef, formatMult } from '../sim/difficulty';import { YARD_NAME_MAX } from '../sim/yardIdentity';
 import { getCareerProgress } from '../sim/career';
+import { MATERIAL_REGISTRY } from '../sim/materials';
+import {
+  CRATE_TIERS,
+  LEDGER_ODDS,
+  formatOddsPct,
+  isLedgerComplete,
+} from '../sim/yardLedger';
 import {
   OFFLINE_CAP_HOURS,
   OFFLINE_MIN_MINUTES,
@@ -79,6 +86,18 @@ export function YardOfficeSheet() {
   const takeLoan = useGameStore((s) => s.takeLoan);
   const repayLoan = useGameStore((s) => s.repayLoan);
   const buyBulkLot = useGameStore((s) => s.buyBulkLot);
+  const yardLedger = useGameStore((s) => s.yardLedger);
+  const dayNumber = useGameStore((s) => s.dayNumber);
+  const crateReveal = useGameStore((s) => s.crateReveal);
+  const buyEstateCrate = useGameStore((s) => s.buyEstateCrate);
+  const ensureEstateCrateOffer = useGameStore((s) => s.ensureEstateCrateOffer);
+  const clearCrateReveal = useGameStore((s) => s.clearCrateReveal);
+  useEffect(() => {
+    if (open) ensureEstateCrateOffer();
+  }, [open, ensureEstateCrateOffer]);
+  const crateOffer = yardLedger.crateOffer;
+  const crateTier = crateOffer ? CRATE_TIERS[crateOffer.tier] : null;
+  const crateOdds = crateTier ? LEDGER_ODDS[crateTier.source] : null;
   const buyMaintenance = useGameStore((s) => s.buyMaintenanceContract);
   const challenge = useGameStore((s) => s.dailyChallenge);
   const challengeMeta = useGameStore((s) => s.dailyChallengeMeta);
@@ -319,7 +338,7 @@ export function YardOfficeSheet() {
                           key={job}
                           type="button"
                           className={`menu-btn ${hand.assignment === job ? 'primary' : ''}`}
-                          style={{ flex: '1 1 30%', padding: '0 8px', fontSize: 12, minHeight: 44 }}
+                          style={{ flex: '1 1 30%', padding: '0 8px', fontSize: 12, minHeight: 40 }}
                           aria-pressed={hand.assignment === job}
                           onClick={() => setHandAssignment(hand.id, job)}
                           data-testid={`office-assign-${hand.id}-${job}`}
@@ -501,6 +520,101 @@ export function YardOfficeSheet() {
                 >
                   <span>{lot ? t('office.buyLot', { price: lot.price }) : '—'}</span>
                 </button>
+              </div>
+
+
+              {/* Estate crate: one sealed crate a day, keepsakes not profit */}
+              <div className="upgrade-card" data-testid="office-estate-crate" style={{ display: 'block' }}>
+                <div className="upgrade-info">
+                  <strong>
+                    <PackageOpen size={15} /> {t('crate.heading')}
+                  </strong>
+                  {isLedgerComplete(yardLedger) && <small>{t('crate.plaque')}</small>}
+                  {crateReveal ? (
+                    <div data-testid="crate-reveal">
+                      <small style={{ display: 'block' }}>
+                        <b>{t('crate.revealTitle', { name: txAuto(crateReveal.tierName) })}</b>
+                      </small>
+                      <small style={{ display: 'block' }}>{t('crate.revealScrap')}</small>
+                      {crateReveal.pieces.map((piece, i) => (
+                        <small key={i} className="tabular" style={{ display: 'block' }}>
+                          {txAuto(MATERIAL_REGISTRY[piece.grade].name)} · {piece.weightKg} kg
+                          {piece.contaminationRate > 0
+                            ? ` · ${Math.round(piece.contaminationRate * 100)}%`
+                            : ''}
+                        </small>
+                      ))}
+                      {crateReveal.keepsakes.map((found) => (
+                        <small key={found.id} style={{ display: 'block' }}>
+                          <b>{txAuto(found.name)}</b> ({t(`keepsake.rarity.${found.rarity}` as never)})
+                          {' · '}
+                          {found.isNew
+                            ? t('crate.new')
+                            : t('crate.dupe', { stamps: found.stampsGained })}
+                        </small>
+                      ))}
+                      <button
+                        type="button"
+                        className="menu-btn primary"
+                        style={{ width: '100%', marginTop: 8, minHeight: 44, fontSize: 13 }}
+                        onClick={clearCrateReveal}
+                        data-testid="crate-reveal-done"
+                      >
+                        <span>{t('crate.done')}</span>
+                      </button>
+                    </div>
+                  ) : crateOffer && crateTier && crateOdds ? (
+                    <>
+                      <small>
+                        {t('crate.body', {
+                          name: txAuto(crateTier.name),
+                          pieces: crateOffer.pieces.length,
+                          kg: Math.round(crateOffer.totalWeightKg),
+                        })}
+                      </small>
+                      <small style={{ color: '#cbd5e1' }}>
+                        {t('crate.est', {
+                          value: crateOffer.estimatedResale.toFixed(0),
+                          rolls: crateTier.rolls,
+                        })}
+                      </small>
+                      <small style={{ color: '#cbd5e1' }}>
+                        {t('crate.odds', {
+                          common: formatOddsPct(crateOdds.common),
+                          uncommon: formatOddsPct(crateOdds.uncommon),
+                          rare: formatOddsPct(crateOdds.rare),
+                          legend: formatOddsPct(crateOdds.legend),
+                        })}
+                        {crateTier.guaranteedRarePlusRolls > 0
+                          ? ` ${t('crate.guaranteed')}`
+                          : ''}
+                      </small>
+                      <small>{t('crate.notProfit')}</small>
+                      <small>{t('crate.ownerPass')}</small>
+                      <small>{t('crate.onePerDay')}</small>
+                      <button
+                        type="button"
+                        className="menu-btn primary"
+                        style={{ width: '100%', marginTop: 8, minHeight: 44, fontSize: 13 }}
+                        disabled={cash < crateOffer.price}
+                        onClick={buyEstateCrate}
+                        data-testid="office-buy-crate"
+                      >
+                        <span>{t('crate.buy', { price: crateOffer.price })}</span>
+                      </button>
+                      {cash < crateOffer.price && (
+                        <small style={{ display: 'block', marginTop: 4 }}>
+                          {t('crate.needCash', {
+                            price: crateOffer.price,
+                            have: Math.floor(cash),
+                          })}
+                        </small>
+                      )}
+                    </>
+                  ) : (
+                    <small>{dayNumber < 2 ? t('crate.fromDay2') : t('crate.noneToday')}</small>
+                  )}
+                </div>
               </div>
 
               {/* Today's challenge */}
