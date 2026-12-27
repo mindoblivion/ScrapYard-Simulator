@@ -2912,6 +2912,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   resetNewGame: async (opts) => {
+    // Per-yard automation timers are module-scoped; never carry partial work into a fresh yard.
+    autoSortAccum = 0;
+    scaleRunnerAccum = 0;
     // An explicit reset/erase must remove the stored copies too, not just
     // overwrite the newest one: the rotation/_prev backups would otherwise
     // still hold the erased yard and could resurrect it (e.g. if the device
