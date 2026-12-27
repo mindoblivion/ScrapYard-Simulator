@@ -376,3 +376,14 @@ Inspected the current implementation rather than assuming the issue is unfinishe
 |---|---|---|---|
 | 2026-12-27 | WebView origin hardening + Android unit coverage | Exact bundled origin enforced for navigation and subresources; tests added; CI and release rehearsal passed | `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e` |
 | 2026-12-27 | Latest main CI and release rehearsal | CI 52162194045 green on current main; release rehearsal 52161968871 green, 16 KB check + R8 bridge verification passed; no production signing or Play upload | `15a4ee9a573f1911f5278503e56e81681a968451` |
+
+
+## Additional Play metadata risk identified — Walter decision
+
+The public privacy pages currently identify the developer as **“Phatass.”** The actual Play Console developer display name has not been verified. Google's Metadata policy explicitly includes the developer name among app metadata and prohibits inappropriate metadata; its examples include profane or vulgar language. This is a **potential review risk, not a confirmed rejection**: Google makes the final contextual decision, and this audit cannot see the account's current public developer name.
+
+- [ ] Walter confirms the exact Play Console developer display name.
+- [ ] If it uses “Phatass” or another term that could be read as vulgar, choose a neutral publisher/brand name before closed-test listing review and update the privacy pages/contact identity consistently.
+- [ ] Do not change the developer name or public policy identity without Walter's approval.
+
+Official source: [Google Play Metadata policy](https://support.google.com/googleplay/android-developer/answer/9898842).
