@@ -319,7 +319,7 @@ export function YardOfficeSheet() {
                           key={job}
                           type="button"
                           className={`menu-btn ${hand.assignment === job ? 'primary' : ''}`}
-                          style={{ flex: '1 1 30%', padding: '0 8px', fontSize: 12, minHeight: 40 }}
+                          style={{ flex: '1 1 30%', padding: '0 8px', fontSize: 12, minHeight: 44 }}
                           aria-pressed={hand.assignment === job}
                           onClick={() => setHandAssignment(hand.id, job)}
                           data-testid={`office-assign-${hand.id}-${job}`}

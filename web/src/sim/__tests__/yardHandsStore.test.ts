@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateScaleSummary, SORTING_BINS, useGameStore } from '../store';
+import { buildSaveData, calculateScaleSummary, SORTING_BINS, stateFromSaveData, useGameStore } from '../store';
 import { MATERIAL_LIST, type MetalGradeId } from '../materials';
 import { normalizeCrew } from '../yardCrew';
 import type { ScrapItemState } from '../saveSystem';
@@ -149,4 +149,53 @@ describe('Yard Hands store integration', () => {
     g().endCurrentShift();
     expect(g().endOfDaySummary?.crewWage).toBe(55);
   });
+
+  it('preserves every hired hand and assignment through a save/load round trip', async () => {
+    await reset();
+    const g = () => useGameStore.getState();
+    g().hireCrew();
+    g().hireCrew();
+    g().hireCrew();
+    const [moss, tilda, rook] = g().crew.hands ?? [];
+    g().setHandAssignment(moss.id, 'conveyor');
+    g().setHandAssignment(tilda.id, 'scale');
+    g().setHandAssignment(rook.id, 'upkeep');
+
+    const expected = g().crew.hands;
+    const loaded = stateFromSaveData(buildSaveData(g()));
+    expect(loaded.crew.hands).toEqual(expected);
+    expect(loaded.crew.hired).toBe(true);
+    expect(loaded.crew.hiredDay).toBe(expected?.[0]?.hiredDay ?? null);
+  });
+
+  it('clears conveyor and scale-runner partial timers when starting a new yard', async () => {
+    await reset();
+    const g = () => useGameStore.getState();
+
+    g().hireCrew();
+    useGameStore.setState({ items: [loosePiece('old-yard')] });
+    g().tickAutoSort(5); // one hand needs 6.4 seconds for a pick
+
+    await g().resetNewGame({ eraseStored: false, persist: false });
+    useGameStore.setState({ cash: 10000, items: [loosePiece('new-yard')] });
+    g().hireCrew();
+    g().tickAutoSort(2);
+    expect(g().items.some((item) => item.zone === 'bin')).toBe(false);
+
+    const hand = (g().crew.hands ?? [])[0];
+    g().setHandAssignment(hand.id, 'scale');
+    useGameStore.setState({
+      items: [loosePiece('old-scale', { zone: 'bin', sortedBonus: true })],
+    });
+    g().tickAutoSort(10); // runner needs 12 seconds for a carry
+
+    await g().resetNewGame({ eraseStored: false, persist: false });
+    useGameStore.setState({ cash: 10000, items: [loosePiece('new-scale', { zone: 'bin', sortedBonus: true })] });
+    g().hireCrew();
+    const newHand = (g().crew.hands ?? [])[0];
+    g().setHandAssignment(newHand.id, 'scale');
+    g().tickAutoSort(3);
+    expect(g().items.some((item) => item.zone === 'scale')).toBe(false);
+  });
+
 });

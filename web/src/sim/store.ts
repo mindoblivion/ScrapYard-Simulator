@@ -1046,6 +1046,12 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSaveFailureNoticeAt = 0;
 let autoSortAccum = 0;
 let scaleRunnerAccum = 0;
+
+/** Clear per-yard automation progress when a save slot is loaded or reset. */
+function resetYardHandTimers() {
+  autoSortAccum = 0;
+  scaleRunnerAccum = 0;
+}
 let prestigeInFlight = false;
 let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
@@ -2521,6 +2527,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   hydrateFromSave: async (slot) => {
+    resetYardHandTimers();
     if (slot) {
       setActiveSaveSlot(slot);
       set({ saveSlot: slot });
@@ -2651,6 +2658,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
     }
+    resetYardHandTimers();
     const startWeather = weatherForDay(1);
     const startMultipliers = applyWeatherToMarket(DEFAULT_MULTIPLIERS, startWeather);
     set({
