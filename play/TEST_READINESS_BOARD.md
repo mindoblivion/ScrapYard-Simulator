@@ -1,0 +1,238 @@
+# Scrap Yard Simulator — Closed-Test Readiness Board
+
+**Owner:** Walter / mindoblivion  
+**Priority:** P0 — sole active game-project priority  
+**Audit date:** 2026-12-27  
+**Repository:** https://github.com/mindoblivion/ScrapYard-Simulator  
+**Default branch:** main  
+**Package:** `com.mindoblivion.scrapyard`  
+**Test target:** Google Play closed test, at least 12 opted-in testers for 14 continuous days  
+**Launch rule:** Do not start the 14-day clock until Walter confirms the email prerequisites are complete and explicitly authorizes the Play Console action.
+
+> Status vocabulary: **VERIFIED** = current evidence checked; **OPEN** = not yet verified or work remains; **IN PROGRESS** = actively being handled; **WALTER GATE** = requires Walter, physical device, signing custody, email, or Play Console. A file existing is not proof that the live Play Console value is correct.
+
+## Current audited snapshot
+
+- Repository metadata confirms the exact repo and default branch `main`; connected GitHub account has admin/push permissions.
+- Recent commit search returned `0e355737afeca3b3177446b7b1086c465f923bd9` (Dec 27, 2026), message: “ScrapYard friction fixes: title, controls, guidance, pass button.” Treat this as the latest observed commit, not a guaranteed branch HEAD until the ref is independently re-pinned.
+- Latest observed commit has no combined status contexts returned. This is **UNKNOWN / not CI-green**, not a pass or failure.
+- Open issue: [#119 — make the yard feel alive between jobs](https://github.com/mindoblivion/ScrapYard-Simulator/issues/119).
+- Open PRs observed: [#140 lucide-react major bump](https://github.com/mindoblivion/ScrapYard-Simulator/pull/140), [#139 web dependency group](https://github.com/mindoblivion/ScrapYard-Simulator/pull/139), [#138 core-ktx](https://github.com/mindoblivion/ScrapYard-Simulator/pull/138), [#137 fragment-ktx](https://github.com/mindoblivion/ScrapYard-Simulator/pull/137), [#136 actions/checkout](https://github.com/mindoblivion/ScrapYard-Simulator/pull/136). Each requires diff, base/head, compatibility and CI review before merge; no blanket dependency merges.
+- Existing `play/RELEASE_CHECKLIST.md` and `play/DEVICE-ACCEPTANCE.md` are useful but contain historical evidence from Dec 17 and an older candidate (2.0 / 199). Re-pin and refresh before any release claim.
+- README documents React 19 + TypeScript + Three.js / React Three Fiber + Vite, a Kotlin Android WebView shell, local IndexedDB/localStorage saves, offline gameplay, and Google Play Billing as the only network-dependent feature.
+- Repository test commands documented: `cd web && npm ci && npx tsc -b && npx vitest run && npm run build`; Android workflow compiles Kotlin and runs JVM tests. Exact current test counts and fresh run outcomes remain to be captured.
+- The last recorded release rehearsal used a disposable key and explicitly was **NOT FOR PLAY**. Production signing, physical-device acceptance, and Play Console state are not verified by that rehearsal.
+
+## P0 — Repository baseline and release control
+
+- [ ] Re-pin `main` HEAD SHA immediately before every work slice; record date, SHA and dirty/clean state.
+- [ ] Read current README, changelog, release checklist, device matrix, policy docs, asset ledger, workflow files and all relevant project notes.
+- [ ] Inspect all open PR diffs, changed paths, base/head SHAs, mergeability, checks and dependency interactions. Do not merge majors merely because Dependabot opened them.
+- [ ] Inspect issue #119 and decide whether it is launch-critical, a safe pre-test improvement, or post-test scope. Keep feature creep out of the test freeze.
+- [ ] Establish a release branch/tag policy and a single candidate versionName/versionCode. No version-code collision with any version already uploaded to Play.
+- [ ] Refresh `play/RELEASE_CHECKLIST.md`, `play/DEVICE-ACCEPTANCE.md`, and this board with evidence and timestamps after each verified slice.
+- [ ] Record rollback anchor: previous accepted commit SHA, prior signed artifact identity, and exact revert/rebuild path.
+- [ ] Confirm GitHub Actions billing/quota and runner availability. If CI is blocked, record **BILLING/INFRA BLOCKED**; never label checks passed.
+
+## P0 — Build, source integrity and automated quality
+
+- [ ] Clean-clone reproducibility: documented Node/npm/JDK/Android SDK versions; lockfile install succeeds without hidden local state.
+- [ ] TypeScript project build/typecheck passes with no ignored diagnostics.
+- [ ] Full Vitest suite passes; record exact test count, skipped/todo count, duration and baseline delta.
+- [ ] Production Vite build passes; no missing chunks, unresolved imports, asset 404s or accidental dev-only paths.
+- [ ] Android Kotlin compile and JVM/Robolectric tests pass; record exact test count and failures.
+- [ ] Android web-asset bundling step produces a complete relocatable bundle; no stale web assets or emptyDir mistakes.
+- [ ] Release minification/R8 succeeds; verify JS bridge, billing and save/import classes survive shrinking using the mapping checker.
+- [ ] AAB structural checks pass: signature integrity, expected package/version, bundle contents, 16 KB page alignment, native library ABI coverage and no unintended debug code.
+- [ ] Manifest merger report reviewed: only expected permissions/features; no accidental camera, location, microphone, contacts, broad storage or advertising identifiers.
+- [ ] Dependency audit: no unresolved high/critical vulnerabilities; inspect transitive advisories and lockfile drift.
+- [ ] Reproducible build inputs and workflow action versions reviewed; least-privilege workflow permissions; no secrets echoed or uploaded.
+- [ ] CI green on the exact candidate commit. Empty status contexts, skipped jobs, cancelled jobs and runner-start failures are not passes.
+
+## P0 — Gameplay loop and simulation correctness
+
+- [ ] First launch, worker/profile creation, tutorial, first delivery, inspection, negotiation, sorting, processing, weighing, sale and end-of-shift loop works without developer tools.
+- [ ] Every job objective explains what to do, where to do it and how progress is counted; pass/skip/close buttons behave and recover cleanly.
+- [ ] All machine interactions have correct prerequisites, input/output accounting, feedback, cycle completion, blocked-state recovery and safe reset.
+- [ ] Delivery inspection and magnet testing distinguish materials/contamination accurately; negotiation never creates negative or impossible transactions.
+- [ ] Scale estimate, market quote, actual payout, fees, bonuses and shift ledger reconcile exactly.
+- [ ] Sorting bins accept only valid materials; purity/quality bonuses are awarded once and only under printed conditions.
+- [ ] Wire stripper: cable input, blade gap/feed speed, jam/overload, copper and insulation outputs, wear and costs.
+- [ ] Baler: accepted materials, load limits, door/guard interlocks, pressure/cycle, bale output, mass conservation and recovery.
+- [ ] Dismantling bay: vehicle purchase, fluids, battery/catalytic converter/engine/wheel outputs, disposal costs and no duplicate extraction.
+- [ ] Crusher/separation: shell intake, safety gates, crush cycle, material outputs, mass balance and inventory accounting.
+- [ ] Foundry: allowed feedstock, temperature/flux/power costs, trip/cooldown, pour output, yield and ledger reconciliation.
+- [ ] Forklift: steering, forward/reverse, mast, fork height/tilt, pickup/drop, load stability, collision, bounds and input cancellation.
+- [ ] Conveyor, magnet crane, auto-sort and owner-pass machines respect unlocks, upgrade levels, capacity and exactly-once rewards.
+- [ ] Daily jobs, contracts, achievements, market shifts, weather, loans, crew wages, upgrades, prestige/Legacy and offline earnings are deterministic where promised and cannot double-pay.
+- [ ] No softlocks, inaccessible objectives, dead-end progression, impossible contract, NaN/Infinity or negative/unknown material states.
+- [ ] Economy pacing is checked over seeded multi-shift simulations, including new-player, average and high-progression paths.
+- [ ] Printed odds/chances, quality, prices, rewards, multipliers and difficulty effects match the implementation exactly.
+- [ ] Issue #119 yard-life improvements are either completed and tested or explicitly deferred until after the test; do not let optional ambience delay a stable candidate.
+
+## P0 — Save system, recovery and data integrity
+
+- [ ] Save schema inventory documented; every new field optional/additive and sanitized with safe defaults.
+- [ ] Oldest supported saves load; current saves load; malformed, truncated, oversized and unknown-version saves fail safely.
+- [ ] Migration is idempotent: repeat load/save/reload does not drift values or duplicate rewards.
+- [ ] IndexedDB primary path and localStorage fallback both tested, including blocked storage, quota exhaustion and transaction abort.
+- [ ] Rotating save copies survive interrupted writes; never destroy the only valid save during recovery.
+- [ ] Autosave triggers after purchases, sales, job settlement, machine state changes and progression milestones.
+- [ ] Background, process death, force-stop, OS reclaim and normal relaunch restore a coherent yard without duplicate settlement.
+- [ ] Import/export validates schema, file size, UTF-8, numbers, nested objects and compatibility before replacing a slot.
+- [ ] Corruption tests use disposable profiles only; primary player saves are never altered.
+- [ ] New Yard / erase is explicit, confirmed, scoped to the selected slot and cannot silently wipe another slot.
+- [ ] App private data backup/device-transfer behavior matches the manifest and privacy policy; export is the documented manual backup path.
+- [ ] Offline earnings clock handles clock rollback, timezone/day boundary, long absence cap and exactly-once claim.
+
+## P0 — Android shell, lifecycle and device behavior
+
+- [ ] Fresh install launches into bundled assets; no blank screen, remote dependency, network requirement or stuck splash.
+- [ ] Landscape/sensorLandscape behavior, rotation/config changes, cutouts, gesture bars, edge-to-edge insets and safe areas are correct.
+- [ ] Android back behavior is deterministic: close top sheet → pause → leave-yard confirmation; no accidental exit or trap.
+- [ ] Pause/resume, screen lock, notification shade, app switch, incoming call interruption and process recreation restore correctly.
+- [ ] WebView renderer crash recovery works and does not duplicate saves, payouts, audio or billing callbacks.
+- [ ] Hardware acceleration, WebView version compatibility, asset loading and JS/native bridge errors are monitored.
+- [ ] No unintended permission prompt; haptics permission is limited to VIBRATE.
+- [ ] Minimum supported API 24 and target API 36 compatibility reviewed against actual supported device fleet.
+- [ ] Test on a modern Samsung Galaxy S24-class phone and at least one genuinely lower-end supported Android device.
+- [ ] Install/update/uninstall/reinstall and upgrade-over-existing-install flows are tested using appropriate disposable and signed builds.
+- [ ] Verify Play-delivered install/splits from the test track after upload; sideload alone does not prove Play delivery.
+
+## P0 — Touch UX, accessibility and localization
+
+- [ ] All controls usable one-handed where appropriate; touch targets meet the project's 44 px minimum and do not overlap.
+- [ ] Joystick, drag, tap, hold, multi-touch and simultaneous UI/gameplay inputs do not stick or leak across screens.
+- [ ] Text fits small landscape screens and system font scaling; no clipped labels, tooltips, modal buttons or keyboard overlap.
+- [ ] Contrast, focus/selection states, color-blind shape/symbol cues, high-contrast HUD and reduced-motion settings work.
+- [ ] Audio, SFX, music, mute, volume, haptics and lifecycle pause/resume obey user settings.
+- [ ] English and Spanish coverage is complete for menus, HUD, machine sheets, tutorials, toasts, jobs, achievements, errors, billing and policy copy.
+- [ ] No raw untranslated keys, mixed-language sentences, truncated Spanish, or English-only error fallback.
+- [ ] 844×390 mobile landscape screenshot/walkthrough and representative desktop/browser viewport reviewed; desktop is not a substitute for device acceptance.
+- [ ] Loading, empty, offline, error, unavailable-price, pending-purchase and recovery states are legible and actionable.
+
+## P0 — Performance, stability and thermal behavior
+
+- [ ] At least 15-minute representative play session on both modern and low-end devices, then extended soak session before freeze.
+- [ ] Record average FPS and 1% lows/frame pacing, peak RAM, thermal throttling, battery drain, load times and WebView renderer resets.
+- [ ] Low graphics / 30 FPS mode remains playable; quality changes actually reduce GPU/CPU load and persist.
+- [ ] No runaway Three.js objects, geometry/material/texture leaks, event listeners, timers, animation loops or audio nodes after scene/screen transitions.
+- [ ] Particle/event queues and physics work remain bounded during long sessions and repeated machine cycles.
+- [ ] No ANRs, crashes, black frames, audio glitches, stuck controls, severe stutters or thermal shutdown.
+- [ ] Performance budgets documented and measured on named devices/builds; no unsupported performance claims.
+
+## P0 — Billing and entitlement correctness
+
+- [ ] Product ID is exactly `yard_owner_pass`, one-time non-consumable; price is configured in Play Console and matches listing screenshot/copy.
+- [ ] UI displays only Play's localized `formattedPrice`; buy action stays disabled until Play returns a valid price.
+- [ ] Product details unavailable, offline, Play Store missing/outdated and billing service errors fail closed with helpful copy.
+- [ ] Successful purchase unlocks only after Play confirms ownership; pending, cancelled, failed and unacknowledged states never unlock early.
+- [ ] Acknowledge exactly once; restore/query after relaunch, reinstall and second device works.
+- [ ] Refund/revocation removes entitlement on authoritative refresh; cached offline entitlement behavior matches documented policy.
+- [ ] Billing client connection/reconnect, callbacks after Activity destruction, duplicate callbacks and lifecycle teardown are safe.
+- [ ] Test purchase, pending/slow card, cancellation, refund, restore and airplane mode using license testers.
+- [ ] Optional pass does not gate the core career; no ads, subscriptions, energy gates, external payment links or pay-to-win claims are introduced.
+- [ ] Do not change product ID or pricing without checking irreversible Play Console constraints and screenshot consistency.
+
+## P0 — Security, privacy and data safety
+
+- [ ] Threat review of WebView: bundled local origin only, remote navigation blocked, JS bridge callable only from trusted bundled content.
+- [ ] Validate all imported saves and user-entered text; no script injection, unsafe HTML, arbitrary URL loading or path traversal.
+- [ ] No embedded credentials, API keys, debug endpoints, test purchase bypasses, hidden premium query flags or production debug menus.
+- [ ] No analytics, ads, crash SDK, account backend or developer-operated gameplay server unless privacy/policy docs are re-audited first.
+- [ ] Confirm Billing is the only network-facing SDK and the merged manifest matches documented permissions.
+- [ ] Review privacy policy live English and Spanish URLs, in-app copies, last-updated date, developer identity and support contact for consistency.
+- [ ] Review Data Safety answers against final AAB behavior and current Google guidance; current worksheet declares Purchase history collected/not shared via Play Billing. Walter enters/submits Console answers.
+- [ ] Confirm no access to card/bank credentials; no misleading claim that purchase history is developer-side stored or deleted.
+- [ ] Review target audience 13+, IARC answers, no ads, no gambling/simulated gambling, no user interaction/UGC, no location, no real-money earnings.
+- [ ] Data deletion wording accurately distinguishes local save erasure from Google Play purchase records.
+- [ ] No PII in diagnostics, tester feedback exports, analytics or crash artifacts.
+
+## P0 — Store listing, creative assets and policy truth
+
+- [ ] App name, short description, full description, category/tags, contact and privacy URL meet current Play limits and accurately describe the candidate build.
+- [ ] English and Spanish listing text reviewed for accuracy, grammar and character limits.
+- [ ] Icon 512×512, feature graphic 1024×500, screenshot sizes/count/file limits, no alpha where prohibited, no device frame/mock screenshot substitution.
+- [ ] Genuine screenshots are captured from the final candidate or Play test-track build; all pictured features exist and are reachable.
+- [ ] Screenshot 04 price claim matches the live product price; if not, retake it. No fabricated or outdated $4.99 pricing.
+- [ ] Screenshots do not imply real-money earnings, unsupported gamepad/controller support, online multiplayer, features not shipped or misleading device compatibility.
+- [ ] Feature graphic, icon and screenshots are legible on small screens and do not use prohibited promotional claims.
+- [ ] Content rating answers match actual gameplay; no violence to people/animals, gambling, user chat or shared UGC.
+- [ ] Asset provenance ledger covers every model, texture, font, sound, music track, icon and tool-generated asset; licenses allow commercial distribution and required attribution is present.
+- [ ] No GPL/AGPL, CC-BY-NC, CC-BY-ND or unlicensed assets shipped; retain source/license evidence and attribution text.
+- [ ] Store listing checker, privacy checker and asset checker pass on the exact candidate.
+
+## P0 — Closed test setup (Walter gate; prepare, do not launch)
+
+- [ ] Walter confirms the outstanding email prerequisites are complete.
+- [ ] Confirm developer account type and 12-tester / 14-continuous-day requirement shown by the account's current Play Console.
+- [ ] Create/select tester Google Group or email list with at least 12 reachable testers plus a few reserves.
+- [ ] Verify tester eligibility, Google account addresses, opt-in access and ability to install the test.
+- [ ] Prepare concise tester instructions, install link message, consent/expectations and support contact.
+- [ ] Create structured feedback form/inbox: device/model, Android version, build version, steps to reproduce, expected/actual, severity, screenshot/video attachment, save-loss/crash flag.
+- [ ] Define daily check-in cadence and bug triage severity: blocker / critical / major / minor / suggestion.
+- [ ] Define test scenarios: onboarding, core loop, all machinery, economy, save/reload, offline, lifecycle, performance, billing test cards, accessibility, Spanish and low-end device.
+- [ ] Freeze candidate scope; only blocker/critical fixes during the 14-day window, with a new build only when justified.
+- [ ] Record exact start timestamp after Play confirms at least 12 testers opted in; track 14 continuous days and any drop below required tester count.
+- [ ] Do not start clock, publish track, or submit Console forms without Walter's explicit go-ahead.
+- [ ] Do not request production access until the required test period is complete and feedback questions/evidence are ready.
+
+## P0 — Tester operations and feedback
+
+- [ ] Provide a one-page install/update/uninstall and known-issues guide.
+- [ ] Explain save export before testing and warn that test builds/saves may change; do not ask testers to share personal data.
+- [ ] Ask testers to complete a short daily core-loop task and a rotating deep-test task.
+- [ ] Capture crashes, ANRs, stuck states, progression blocks, billing errors and device-specific performance separately.
+- [ ] Deduplicate reports and link each actionable report to a GitHub issue and fix commit.
+- [ ] Track tester participation and opt-in status without collecting unnecessary PII.
+- [ ] Check Play pre-launch report and Android vitals after upload; triage findings by severity.
+- [ ] Maintain known issues, resolved issues, fixed-build version and retest evidence.
+- [ ] Keep test build changes auditable; preserve old artifact, commit SHA, mapping and release notes.
+- [ ] Close the test only after the required continuous period and Walter confirms the evidence.
+
+## P0 — Backup, recovery, costs and release rollback
+
+- [ ] Backup source repository, release artifacts, R8 mapping, signing-certificate fingerprint and store assets to a second location.
+- [ ] Verify backups by restoring into a clean workspace; record date and result.
+- [ ] Upload key stays in Walter's custody; never paste it into chat, commit it, or put it in a board/report.
+- [ ] Record all services, SDKs, paid plans, renewal dates, asset costs and license obligations; free-only default.
+- [ ] No paid service, subscription, trial or billing change without Walter's prior approval.
+- [ ] Rollback plan names previous accepted SHA, prior Play track artifact, safe version-code strategy, source revert and any data migration constraints.
+- [ ] Ensure save migrations remain backward compatible; do not assume app rollback can reverse a save migration.
+- [ ] Define emergency response for crash/ANR spike, corrupted save, purchase entitlement error, privacy incident or policy rejection.
+
+## P1 — Documentation and support
+
+- [ ] README install/build/test/release instructions match current repo.
+- [ ] Architecture map covers React/Three scene, simulation/store, IndexedDB/localStorage, Kotlin bridge, BillingClient and asset pipeline.
+- [ ] Changelog groups shipped changes by version; unreleased changes are not presented as already live.
+- [ ] Known issues and troubleshooting cover black screen, low FPS, missing WebView assets, restore purchases, save import/export and offline mode.
+- [ ] Support email and privacy contact are monitored and consistent across policy/listing.
+- [ ] Tester-facing instructions avoid asking for passwords, payment credentials, keystores or unnecessary personal information.
+
+## P1 — Post-test production readiness (not part of starting closed test)
+
+- [ ] Review 14-day tester feedback and Play pre-launch report; fix all blockers/critical issues and retest.
+- [ ] Walter creates/custodies upload key and securely configures the four GitHub Actions secrets: `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`, `UPLOAD_CERT_SHA256`.
+- [ ] Verify production-signed AAB signer matches Walter-confirmed upload certificate fingerprint.
+- [ ] Walter accepts Play App Signing on first upload and verifies package ID/version code.
+- [ ] Complete Console declarations, product configuration, store listing and required production-access application only when authorized.
+- [ ] Stage production rollout, monitor crash/ANR vitals and support inbox, and define pause/rollback thresholds.
+
+## Current Walter gates
+
+1. A couple of outstanding emails before testing can begin — Walter to confirm completion.
+2. Physical-device acceptance on the primary and low-end Android devices.
+3. Production upload key creation/custody and secure GitHub secret configuration.
+4. Play Console app, declarations, product, closed track, tester list and launch authorization.
+5. Genuine final-build store screenshots and any Console-side pricing confirmation.
+
+## Work log
+
+| Date | Slice | Result / evidence | Candidate SHA |
+|---|---|---|---|
+| 2026-12-27 | Initial detailed closed-test readiness audit | Repository and current issue/PR snapshot recorded above; board created before further changes | Latest observed commit: `0e355737afeca3b3177446b7b1086c465f923bd9` |
+
+## Definition of done — closed-test ready
+
+All P0 engineering, gameplay, save, Android, accessibility, performance, billing, security/privacy, store asset and tester-operations items must be verified on one frozen candidate. Exact CI evidence, physical-device acceptance, rollback anchor and tester instructions must be recorded. Walter gates may remain listed but must be completed by Walter before launch. **No status is green merely because documentation says it should be.**
