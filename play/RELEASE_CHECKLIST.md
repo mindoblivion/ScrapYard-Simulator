@@ -1,5 +1,7 @@
 # Release checklist — Scrap Yard Simulator on Google Play
 
+> **Live status:** The authoritative, detailed checklist is [`TEST_READINESS_BOARD.md`](TEST_READINESS_BOARD.md). This document retains the Dec 17 release-preparation snapshot below; refresh any historical candidate/version/CI facts against the current board before acting.
+
 Status reviewed December 17, 2026. Main includes the billing restore-query generation guard, idempotent BillingClient teardown, suppression of post-destroy callbacks, a 4 MB bounded UTF-8 save-import reader, and bounded particle-event queues with invalid-event preservation. Latest Android release workflow run [49805065423](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423) passed the debug build/JVM tests, release rehearsal, AAB signature integrity and 16 KB checks at versionName 2.0 / versionCode 199 (disposable key only). Main CI run [49805065477](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065477) also passed. Production signing was skipped because the four owner upload-key secrets are absent; CI success does not complete physical-device, production-signing or Play Console tasks. ✅ = repo-verified, 🧑 = owner/device/Console action.
 
 ## 1. Package name ✅
