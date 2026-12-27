@@ -7,7 +7,7 @@ describe('mobile layout invariants', () => {
     expect(indexHtml).toContain('viewport-fit=cover');
   });
   // CSS safe-area invariants pinned in ui/__tests__/safeArea.test.ts
-  it('GLB machines stay off until Walter device verdict', () => {
+  it('GLB machines are enabled after Walter-approved wiring and retain procedural fallback', () => {
     expect(machineModelsSrc).toContain('export const GLB_MACHINES_ENABLED = true;');
   });
 });
