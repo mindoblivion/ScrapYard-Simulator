@@ -532,12 +532,24 @@ export function isItemMagnetic(
   return MATERIAL_REGISTRY[grade].isFerrous || contaminationType === 'iron_core';
 }
 
+/** Sorted-bonus multiplier for metal sorted into the correct bin (+15%). */
+export const SORT_BONUS_MULT = 1.15;
+
+/**
+ * Owner's Touch: metal the player personally sorts into the correct bin
+ * sells at +25% instead of the +15% sorted bonus. Crew / pass-conveyor
+ * sorting stays at SORT_BONUS_MULT.
+ */
+export const OWNER_TOUCH_SORT_MULT = 1.25;
+
 export function computeEffectiveItemResaleValue(
   grade: MetalGradeId,
   weightKg: number,
   marketMultipliers: Record<MetalGradeId, number>,
   options?: {
     sortedBonus?: boolean;
+    /** Owner's Touch: the player personally sorted this item (see OWNER_TOUCH_SORT_MULT). */
+    ownerSorted?: boolean;
     contaminationRate?: number;
     contaminationType?: ContaminationType;
     compressionQualityPct?: number;
@@ -583,9 +595,13 @@ export function computeEffectiveItemResaleValue(
     qualityMult *= icwRecoveryMultiplier(options.wireCondition);
   }
 
+  // Owner's Touch never applies without sortedBonus: ownerSorted only
+  // upgrades an earned sorted bonus, it does not create one.
   const sortMult =
     def.canEarnSortBonus && options?.sortedBonus && contaminationRate < 0.05
-      ? 1.15
+      ? options.ownerSorted
+        ? OWNER_TOUCH_SORT_MULT
+        : SORT_BONUS_MULT
       : 1.0;
   const value = Math.round(safeWeightKg * spot * cleanRatio * qualityMult * sortMult * 100) / 100;
   return Number.isFinite(value) ? Math.max(0, Math.min(1e12, value)) : 0;

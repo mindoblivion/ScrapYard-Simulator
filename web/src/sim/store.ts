@@ -203,12 +203,19 @@ import {
 import { detectPromotion, getCareerProgress } from './career';
 import { expansionTotals } from './yardExpansion';
 import {
-  CREW_DAILY_WAGE,
-  CREW_HIRE_FEE,
+  CREW_SORT_INTERVAL_MULT,
+  KEEPER_CONDITION_PER_SHIFT,
+  SCALE_RUNNER_INTERVAL_SEC,
+  SCALE_RUNNER_MAX_ON_SCALE,
   createInitialCrew,
   crewShiftWage,
-  crewSortInterval,
+  dismissHand,
+  handsOnAssignment,
+  hireHand,
+  nextHireFee,
   normalizeCrew,
+  reassignHand,
+  type CrewAssignment,
   type YardCrewState,
 } from './yardCrew';
 import {
@@ -626,6 +633,10 @@ export interface GameState {
   setYardOfficeOpen: (open: boolean) => void;
   hireCrew: () => boolean;
   dismissCrew: () => void;
+  /** Yard Hands: assign one hand a job (free, any time). */
+  setHandAssignment: (handId: string, assignment: CrewAssignment) => void;
+  /** Yard Hands: let one named hand go. */
+  dismissYardHand: (handId: string) => void;
   takeLoan: (amount: number) => boolean;
   repayLoan: () => boolean;
   buyBulkLot: () => boolean;
@@ -1034,6 +1045,7 @@ function withOpex(stats: ShiftDailyStats, cost: number, credit = 0): ShiftDailyS
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSaveFailureNoticeAt = 0;
 let autoSortAccum = 0;
+let scaleRunnerAccum = 0;
 let prestigeInFlight = false;
 let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
@@ -1111,6 +1123,7 @@ export function calculateScaleSummary(
           marketMultipliers,
           {
             sortedBonus: item.sortedBonus,
+            ownerSorted: item.ownerSorted,
             contaminationRate: item.contaminationRate ?? 0,
             contaminationType: item.contaminationType ?? 'none',
             compressionQualityPct:
@@ -1175,6 +1188,7 @@ export function estimateScalePayout(input: ScalePayoutEstimateInput): number {
         if (pct <= 0) return acc;
         return acc + computeEffectiveItemResaleValue(it.grade, it.weightKg, input.marketMultipliers, {
           sortedBonus: it.sortedBonus,
+          ownerSorted: it.ownerSorted,
           contaminationRate: it.contaminationRate ?? 0,
           contaminationType: it.contaminationType ?? 'none',
           partConditionPct: it.partMeta?.conditionPct,
@@ -1635,45 +1649,99 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   tickAutoSort: (dt) => {
     const s = get();
+    if (!s.initialized || isGameplayBlocked(s)) return;
     const passActive = autoSortActive(s.settings, hasYardOwnerPass());
-    // The paid conveyor is faster; a hired hand runs the same belt slower.
-    if (!s.initialized || !(passActive || s.crew.hired)) return;
-    // The conveyor is part of the sim: it stops while the game is paused or a sheet is open.
-    if (isGameplayBlocked(s)) return;
-    const expansion = expansionTotals(s.yardRank.totalStars);
-    const baseInterval = passActive
-      ? AUTO_SORT_INTERVAL_SEC
-      : crewSortInterval(AUTO_SORT_INTERVAL_SEC, s.crew);
-    const interval = baseInterval / (1 + expansion.autoSortPct / 100);
-    autoSortAccum += dt;
-    if (autoSortAccum < interval) return;
-    autoSortAccum = 0;
-    const item = s.items.find(
-      (it) =>
-        it.zone === 'yard' &&
-        it.owner !== 'customer_offer' &&
-        it.id !== s.heldItemId &&
-        !it.sortedBonus &&
-        MATERIAL_REGISTRY[it.grade].canEarnSortBonus &&
-        (it.contaminationRate ?? 0) < 0.05 &&
-        SORTING_BINS.some((b) => doesItemMatchBin(it.grade, b.grade))
-    );
-    if (!item) return;
-    const bin = SORTING_BINS.find((b) => doesItemMatchBin(item.grade, b.grade))!;
-    const jitter = (Math.random() - 0.5) * 0.8;
-    set({
-      autoSortAt: Date.now(),
-      items: s.items.map((it) =>
-        it.id === item.id
-          ? {
-              ...it,
-              zone: 'bin',
-              sortedBonus: true,
-              position: [bin.center[0] + jitter * 0.5, 0.32, bin.center[2] + jitter] as [number, number, number],
-            }
-          : it
-      ),
-    });
+    const crew = normalizeCrew(s.crew);
+    const conveyorHands = handsOnAssignment(crew, 'conveyor');
+    const scaleHands = handsOnAssignment(crew, 'scale');
+    if (!passActive && conveyorHands === 0 && scaleHands === 0) return;
+    const safeDt = Number.isFinite(dt) ? Math.max(0, Math.min(5, dt)) : 0;
+    let items = s.items;
+    let changed = false;
+
+    // Conveyor: the Owner Pass belt sorts 1 piece / 4s; each hand on the
+    // conveyor adds 1 piece / 6.4s. Rates stack; expansion speeds the belt.
+    const sortRate =
+      (passActive ? 1 / AUTO_SORT_INTERVAL_SEC : 0) +
+      conveyorHands / (AUTO_SORT_INTERVAL_SEC * CREW_SORT_INTERVAL_MULT);
+    if (sortRate > 0) {
+      const expansion = expansionTotals(s.yardRank.totalStars);
+      const interval = 1 / (sortRate * (1 + expansion.autoSortPct / 100));
+      autoSortAccum += safeDt;
+      let picks = 0;
+      while (autoSortAccum >= interval && picks < 4) {
+        const item = items.find(
+          (it) =>
+            it.zone === 'yard' &&
+            it.owner !== 'customer_offer' &&
+            it.id !== s.heldItemId &&
+            !it.sortedBonus &&
+            MATERIAL_REGISTRY[it.grade].canEarnSortBonus &&
+            (it.contaminationRate ?? 0) < 0.05 &&
+            SORTING_BINS.some((b) => doesItemMatchBin(it.grade, b.grade))
+        );
+        if (!item) {
+          autoSortAccum = Math.min(autoSortAccum, interval);
+          break;
+        }
+        const bin = SORTING_BINS.find((b) => doesItemMatchBin(item.grade, b.grade))!;
+        const jitter = (Math.random() - 0.5) * 0.8;
+        items = items.map((it) =>
+          it.id === item.id
+            ? {
+                ...it,
+                zone: 'bin' as const,
+                sortedBonus: true,
+                ownerSorted: false,
+                position: [bin.center[0] + jitter * 0.5, 0.32, bin.center[2] + jitter] as [number, number, number],
+              }
+            : it
+        );
+        autoSortAccum -= interval;
+        picks += 1;
+        changed = true;
+      }
+    }
+
+    // Scale Runner: carries sorted bin pieces to the scale deck, one every
+    // 12s per runner, stopping at the printed deck cap. You make the sale.
+    if (scaleHands > 0) {
+      const interval = SCALE_RUNNER_INTERVAL_SEC / scaleHands;
+      scaleRunnerAccum += safeDt;
+      let carries = 0;
+      while (scaleRunnerAccum >= interval && carries < 4) {
+        const onScale = items.filter((it) => it.zone === 'scale');
+        if (onScale.length >= SCALE_RUNNER_MAX_ON_SCALE) {
+          scaleRunnerAccum = Math.min(scaleRunnerAccum, interval);
+          break;
+        }
+        const item = items.find(
+          (it) =>
+            it.zone === 'bin' &&
+            it.owner !== 'customer_offer' &&
+            it.id !== s.heldItemId &&
+            it.sortedBonus
+        );
+        if (!item) {
+          scaleRunnerAccum = Math.min(scaleRunnerAccum, interval);
+          break;
+        }
+        const slot = nextScaleSlot(
+          onScale.map((it) => [it.position[0], it.position[2]] as [number, number])
+        );
+        items = items.map((it) =>
+          it.id === item.id
+            ? { ...it, zone: 'scale' as const, position: [slot[0], slot[1], slot[2]] as [number, number, number] }
+            : it
+        );
+        scaleRunnerAccum -= interval;
+        carries += 1;
+        changed = true;
+      }
+    }
+
+    if (!changed) return;
+    set({ autoSortAt: Date.now(), items });
     scheduleAutosave(get);
   },
 
@@ -1933,6 +2001,19 @@ export const useGameStore = create<GameState>((set, get) => ({
         }),
         forecast,
       },
+      // Yard Keeper hands: +4 condition per keeper to every machine at the bell.
+      ...(handsOnAssignment(normalizeCrew(s.crew), 'upkeep') > 0
+        ? (() => {
+            const bump = KEEPER_CONDITION_PER_SHIFT * handsOnAssignment(normalizeCrew(s.crew), 'upkeep');
+            const fix = (pct: number) => Math.min(100, Math.round((pct + bump) * 10) / 10);
+            return {
+              wireStripper: { ...s.wireStripper, conditionPct: fix(s.wireStripper.conditionPct) },
+              hydraulicBaler: { ...s.hydraulicBaler, conditionPct: fix(s.hydraulicBaler.conditionPct) },
+              vehicleCrusher: { ...s.vehicleCrusher, conditionPct: fix(s.vehicleCrusher.conditionPct) },
+              foundry: { ...s.foundry, conditionPct: fix(s.foundry.conditionPct) },
+            };
+          })()
+        : {}),
       endOfDayModalOpen: true,
       shiftEndedDay: s.dayNumber,
       pauseMenuOpen: false,
@@ -2130,33 +2211,62 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   hireCrew: () => {
     const s = get();
-    if (s.crew.hired) return false;
-    const hireFee = applyCost(CREW_HIRE_FEE, s.difficulty);
-    const wage = applyCost(CREW_DAILY_WAGE, s.difficulty);
+    const crew = normalizeCrew(s.crew);
+    const fee = nextHireFee(crew);
+    if (fee === null) {
+      s.showToast('Crew full — 3 hands max');
+      return false;
+    }
+    const hireFee = applyCost(fee, s.difficulty);
     if (s.cash < hireFee) {
       s.showToast(`Need $${hireFee} to hire a yard hand`);
       return false;
     }
+    const next = hireHand(crew, s.dayNumber);
+    const hand = (next.hands ?? [])[(next.hands ?? []).length - 1];
+    const wage = applyCost(crewShiftWage(next) - crewShiftWage(crew), s.difficulty);
     audioEngine.playUpgradeInstalled();
     set({
       cash: Math.round((s.cash - hireFee) * 100) / 100,
-      crew: { hired: true, hiredDay: s.dayNumber },
+      crew: next,
       dailyStats: {
         ...s.dailyStats,
         capitalInvestments:
           Math.round(((s.dailyStats.capitalInvestments ?? 0) + hireFee) * 100) / 100,
       },
     });
-    s.showToast(`Hired a yard hand · $${hireFee} fee, $${wage}/shift wage`);
+    s.showToast(`Hired ${hand?.name ?? 'a yard hand'} · $${hireFee} fee, $${wage}/shift wage`);
     scheduleAutosave(get);
     return true;
   },
 
   dismissCrew: () => {
     const s = get();
-    if (!s.crew.hired) return;
-    set({ crew: createInitialCrew() });
-    s.showToast('Yard hand let go · no more shift wage');
+    const crew = normalizeCrew(s.crew);
+    const hands = crew.hands ?? [];
+    if (hands.length === 0) return;
+    const last = hands[hands.length - 1];
+    set({ crew: dismissHand(crew, last.id) });
+    s.showToast(`${last.name} let go · wage saved`);
+    scheduleAutosave(get);
+  },
+
+  setHandAssignment: (handId, assignment) => {
+    const s = get();
+    const crew = normalizeCrew(s.crew);
+    const next = reassignHand(crew, handId, assignment);
+    if (next === crew) return;
+    set({ crew: next });
+    scheduleAutosave(get);
+  },
+
+  dismissYardHand: (handId) => {
+    const s = get();
+    const crew = normalizeCrew(s.crew);
+    const hand = (crew.hands ?? []).find((h) => h.id === handId);
+    if (!hand) return;
+    set({ crew: dismissHand(crew, handId) });
+    s.showToast(`${hand.name} let go · wage saved`);
     scheduleAutosave(get);
   },
 
@@ -2773,6 +2883,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     let y = 0.16;
     let zone: ScrapItemState['zone'] = 'yard';
     let sortedBonus = item.sortedBonus;
+    let ownerSorted = item.ownerSorted === true && item.sortedBonus;
 
     if (onScale) {
       const slot = nextScaleSlot(
@@ -2861,17 +2972,21 @@ export const useGameStore = create<GameState>((set, get) => ({
         const def = MATERIAL_REGISTRY[item.grade];
         if (!def.canEarnSortBonus) {
           sortedBonus = false;
+          ownerSorted = false;
           state.showToast(`${def.shortLabel} cannot qualify for clean-metal sorting bonus`);
         } else if (doesItemMatchBin(item.grade, matchedBin) && (item.contaminationRate ?? 0) < 0.05) {
           sortedBonus = true;
+          ownerSorted = true;
           state.showToast(
-            `Sorted ${def.shortLabel} (+15% purity bonus!)`
+            `Sorted ${def.shortLabel} — Owner's Touch +25%!`
           );
         } else if (doesItemMatchBin(item.grade, matchedBin)) {
           sortedBonus = false;
+          ownerSorted = false;
           state.showToast('Contaminated scrap cannot earn clean sorting bonus');
         } else {
           sortedBonus = false;
+          ownerSorted = false;
           state.showToast('Wrong bin! Contamination removes sorting bonus');
         }
         audioEngine.playMetalClank();
@@ -2895,6 +3010,7 @@ export const useGameStore = create<GameState>((set, get) => ({
               ],
               zone,
               sortedBonus,
+              ownerSorted: sortedBonus && ownerSorted,
             }
           : entry
       ),
@@ -2947,6 +3063,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           state.marketMultipliers,
           {
             sortedBonus: soldItem.sortedBonus,
+            ownerSorted: soldItem.ownerSorted,
             contaminationRate: soldItem.contaminationRate ?? 0,
             contaminationType: soldItem.contaminationType ?? 'none',
             partConditionPct: soldItem.partMeta?.conditionPct ?? soldItem.partConditionPct,
@@ -3028,6 +3145,7 @@ export const useGameStore = create<GameState>((set, get) => ({
               acc +
               computeEffectiveItemResaleValue(it.grade, it.weightKg, state.marketMultipliers, {
                 sortedBonus: it.sortedBonus,
+          ownerSorted: it.ownerSorted,
                 contaminationRate: it.contaminationRate ?? 0,
                 contaminationType: it.contaminationType ?? 'none',
                 partConditionPct: it.partMeta?.conditionPct ?? it.partConditionPct,
@@ -4163,6 +4281,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.marketMultipliers,
       {
         sortedBonus: item.sortedBonus,
+            ownerSorted: item.ownerSorted,
         contaminationRate: item.contaminationRate ?? 0,
         contaminationType: item.contaminationType ?? 'none',
       }

@@ -153,6 +153,8 @@ export interface ScrapItemState {
     | 'foundry_charge'
     | 'foundry_ingot_pallet';
   sortedBonus: boolean;
+  /** Owner's Touch: player personally sorted it (+25% vs +15%). */
+  ownerSorted?: boolean;
   owner?: 'player' | 'customer_offer';
   deliveryLotId?: string;
   contaminationRate?: number;
@@ -403,7 +405,7 @@ export interface SaveDataV11 extends SaveDataV10 {
    *  absent in saves written before the customer memory existed. */
   customerMemory?: CustomerMemoryMap;
   /** Hired yard hand (wage + conveyor). Optional: absent before the crew existed. */
-  crew?: { hired: boolean; hiredDay: number | null };
+  crew?: { hired: boolean; hiredDay: number | null; hands?: Array<{ id: string; name: string; assignment: string; hiredDay: number | null }> };
   /** Outstanding yard loan. Optional: absent before the yard office existed. */
   loan?: { principal: number; owed: number; paymentPerShift: number } | null;
   /** Today's bulk auction lot. Optional: regenerated for the day when absent. */
@@ -1443,6 +1445,7 @@ function sanitizeItems(raw: unknown): ScrapItemState[] {
         ? entry.zone
         : 'yard') as ScrapItemState['zone'],
       sortedBonus: entry.sortedBonus === true,
+      ...(entry.sortedBonus === true && (entry as { ownerSorted?: unknown }).ownerSorted === true ? { ownerSorted: true } : { ownerSorted: undefined }),
       ...(entry.owner === 'player' || entry.owner === 'customer_offer' ? { owner: entry.owner } : { owner: undefined }),
       ...(typeof entry.deliveryLotId === 'string' ? { deliveryLotId: entry.deliveryLotId.slice(0, 100) } : { deliveryLotId: undefined }),
       ...(entry.contaminationRate !== undefined

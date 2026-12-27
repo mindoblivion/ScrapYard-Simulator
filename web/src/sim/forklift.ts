@@ -629,6 +629,7 @@ export function estimateForkliftLoadScaleValue(
     if (!idSet.has(it.id)) continue;
     total += computeEffectiveItemResaleValue(it.grade, it.weightKg, marketMultipliers, {
       sortedBonus: it.sortedBonus,
+      ownerSorted: it.ownerSorted,
       contaminationRate: it.contaminationRate ?? 0,
       contaminationType: it.contaminationType ?? 'none',
       compressionQualityPct: it.baleMeta?.compressionQualityPct ?? it.crushedShellMeta?.compressionQualityPct,

@@ -90,7 +90,7 @@ export const STATION_HELP: StationHelp[] = [
     name: 'Sorting Bins',
     where: 'East side, four colour bins',
     takes: 'Clean copper, aluminum, brass or steel',
-    gives: '+15% on that piece when sold. The wrong bin or dirty scrap gets no bonus.',
+    gives: "Owner's Touch: +25% on that piece when sold if you sorted it yourself (+15% if a yard hand or the conveyor did). The wrong bin or dirty scrap gets no bonus.",
   },
   {
     id: 'gate',
