@@ -11,7 +11,7 @@
 
 > Status vocabulary: **VERIFIED** = current evidence checked; **OPEN** = not yet verified or work remains; **IN PROGRESS** = actively being handled; **WALTER GATE** = requires Walter, physical device, signing custody, email, or Play Console. A file existing is not proof that the live Play Console value is correct.
 
-## Initial audit snapshot (before remediation commits)
+## Historical audit snapshot (superseded; retained for audit trail)
 
 - Repository metadata confirms the exact repo and default branch `main`; connected GitHub account has admin/push permissions.
 - Recent commit search returned `0e355737afeca3b3177446b7b1086c465f923bd9` (Dec 27, 2026), message: “ScrapYard friction fixes: title, controls, guidance, pass button.” Treat this as the latest observed commit, not a guaranteed branch HEAD until the ref is independently re-pinned.
@@ -491,7 +491,7 @@ Yard Hands is now present on `main`. It expands the earlier single hired hand in
 
 Automated coverage verifies hiring caps/fees/wages, conveyor throughput, scale cap, upkeep, resale math, contamination restrictions, non-sortable grades, legacy one-hand save migration, multi-hand save/load round trip and timer reset when a new yard or save slot is loaded. Assignment touch targets are now 44 px.
 
-**Scope decision remains a Walter gate:** the earlier roadmap placed employees/business management in Phase 9, after the initial gameplay phases. The feature is now implemented and covered by CI, but Walter must decide whether it belongs in the 12-player closed-test candidate or should be deferred until after testing. If left on main, it will be included in the next signed build unless explicitly removed/disabled before candidate freeze. Do not silently add further crew features.
+**Scope decision APPROVED (December 27, 2026):** keep the existing Yard Hands implementation in the first closed-test candidate. Do not add employee-management features before tester feedback. This approval covers the current implemented scope only; physical-device acceptance remains open.
 
 ### Failures encountered and resolved in this pass
 
@@ -607,3 +607,15 @@ Google's current Help Center still requires eligible new personal developer acco
 - No production signing, Play Console edits/uploads, closed-test publication, or physical-device acceptance was performed. Existing blockers remain: Walter's outstanding emails, Galaxy S24 + lower-end physical-device run, genuine screenshot recapture (stale `D1 · 166:xx` clock and inconsistent paid/free pass states), publisher display-name decision, live EN/ES privacy URL browser check, production upload-key custody, tester roster and explicit publication authorization.
 
 **Decision for this pass:** source baseline remains frozen and green; Yard Hands is approved in its current scope for the first closed test; stale dependency PRs are held rather than merged; issue #119 remains parked; owner/device/Console gates remain open.
+
+
+## Live pre-tester audit — December 27, 2026 (authoritative refresh)
+
+- Current `main` tip: `405c1b67575cc3faabab6848fbf288142fe85eee` (documentation-only change). Its CI run [52189608722](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52189608722) completed successfully: web tests/build and Android Kotlin/JVM test tasks passed.
+- Latest verified application source remains `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8`; application CI [52188259819](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259819) passed with 52 web test files / 649 tests, TypeScript, production Vite build, Android compile/JVM tests and zero npm vulnerabilities. No application code changed in the documentation refresh.
+- Yard Hands scope is approved for the first closed test in its existing form. Device acceptance is still required; no employee feature expansion is authorized before feedback.
+- Open PRs #136–#140 remain unmerged and are held: their base is stale and prior web checks failed on the historical Legacy/scale-sale integration mismatch. Do not merge until refreshed against current main and green. #139 (broad web dependency group) and #140 (lucide-react major) remain deferred during candidate freeze; #137/#138 need fresh Android validation; #136 checkout v7 is not a release blocker.
+- Open issue [#119](https://github.com/mindoblivion/ScrapYard-Simulator/issues/119) remains parked for post-test feedback. The seeded contract completion → settlement exactly once → reload path is not yet demonstrated end-to-end; do not add optional ambience work during freeze.
+- Source review confirmed existing automated coverage for Yard Hands hiring, wages, conveyor throughput, scale cap, upkeep, save/load, new-yard timer reset; offline earnings floor/cap/clock rollback/claim-once; save sanitization and malformed machine-state recovery; Billing reducer purchase/pending/refund/restore behavior. This is code/test evidence, not physical acceptance.
+- Documentation drift identified and corrected in this refresh: old scope-gate wording is historical, not current; the authoritative Yard Hands decision is approved. Physical device results, genuine screenshots, production signing, live Play Console declarations, privacy URL browser verification, tester roster/email completion and explicit publication authorization remain OPEN.
+- No new gameplay defect was proven in this source-only pass. Do not treat static inspection or green CI as a substitute for the Samsung Galaxy S24 + lower-end Android test matrix.
