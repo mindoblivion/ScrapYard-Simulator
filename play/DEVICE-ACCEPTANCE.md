@@ -2,7 +2,7 @@
 
 **Status reviewed December 27, 2026: NOT YET DEVICE-VERIFIED.** This checklist is a human test record, not a claim that the listed steps have been performed.
 
-Latest validated application source baseline: `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`; main CI [run 52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530) passed (50 test files / 614 web tests; Android compile/JVM test task passed). Latest Android release rehearsal [run 52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551) passed packaging/R8/16 KB checks at versionName `2.0` / versionCode `263`, on the same source SHA, using a **temporary throwaway key**. The rehearsal APK is only for disposable smoke testing and must never be uploaded to Play or used to update a production-key install. It is not a production-signed test candidate.
+Latest validated application source baseline: `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8`; main CI [run 52188259819](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259819) passed (52 test files / 649 web tests; TypeScript and production Vite build; Android compile/JVM test task passed). Latest Android release rehearsal [run 52188259777](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259777) passed packaging/R8/16 KB checks at versionName `2.0` / versionCode `272`, on the same source SHA, using a **temporary throwaway key**. The rehearsal APK is only for disposable smoke testing and must never be uploaded to Play or used to update a production-key install. It is not a production-signed test candidate.
 
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
@@ -122,9 +122,9 @@ Capture genuine screenshots from the final release build or Play test-track inst
 
 | Evidence | Status | Record |
 |---|---|---|
-| Main source CI | PASS | [52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530), application source SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`, 614 web tests |
+| Main source CI | PASS | [52188259819](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259819), application source SHA `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8`, 649 web tests |
 | Documentation-only main CI | PASS | [52165686820](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165686820), docs revision `761b64fafd59d668d7280a61520dee0f670990b1` |
-| Release packaging rehearsal | PASS, disposable key only | [52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551), versionCode 263, source SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae` |
+| Release packaging rehearsal | PASS, disposable key only | [52188259777](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259777), versionCode 272, source SHA `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8` |
 | Production signing | OPEN — Walter gate | No production upload key/secrets configured |
 | Physical Samsung acceptance | OPEN — Walter device gate | No results recorded |
 | Lower-end physical device acceptance | OPEN — Walter device gate | No results recorded |
@@ -137,3 +137,14 @@ Capture genuine screenshots from the final release build or Play test-track inst
 - Main CI [52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530) passed on SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`: 50 web test files / 614 tests, production web build, listing/privacy checks, zero high/critical dependency advisories, Android Kotlin compilation and JVM test task.
 - Android release rehearsal [52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551) passed on the same SHA at versionCode 263. Disposable-key AAB signature, R8 bridge/Billing preservation and 16 KB native alignment passed. Production signing and Play upload were skipped.
 - No physical-device results have been recorded. All device rows below remain open until Walter performs the named checks.
+
+
+## Autopilot visual audit — December 27, 2026
+
+- **Do not submit the existing gameplay screenshots as final store assets.** The visual audit found stale HUD clock values `D1 · 166:xx` in screenshots 02, 05, 06 and 07. Current source has `SHIFT_DURATION_SECONDS = 240` and displays the remaining shift as minutes:seconds, so a fresh yard begins at 4:00. These screenshots are from an older state/build and do not match current source.
+- Screenshot 01 shows `Owner Pass active`, while screenshot 04 shows the purchase prompt. Capture the primary title screenshot in the normal base-game state; if an active-pass screenshot is retained, label it as the paid entitlement state rather than implying every player starts with it.
+- Screenshot 04 shows the US `$4.99` price. The live price is supplied by Google Play and may be localized. Capture the live US value for the US listing or use a price-neutral visual for regions sharing the same screenshot.
+- Re-capture all seven gameplay screenshots from the same frozen, current candidate on a physical device. Do not edit the clock or composite UI into the screenshots. Review the genuine images for legibility, safe areas, touch overlays and actual current gameplay.
+- Asset dimension and file-size checks passed; those checks do not prove the screenshot content is current or representative.
+- The release artifact in run 52188259777 is versionCode 272, signed with a temporary throwaway key and **NOT FOR PLAY**. It is suitable only for disposable smoke testing; do not use it to update a production-signed install.
+

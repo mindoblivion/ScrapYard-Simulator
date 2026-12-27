@@ -518,3 +518,81 @@ The repository-side CI, web build, Android compile/unit-test task, asset build a
 ### Documentation-only verification
 
 - Prior documentation-only revision `761b64fafd59d668d7280a61520dee0f670990b1` passed CI [run 52165686820](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165686820). The final board/device-document refresh changes documentation only; the verified application source SHA remains `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`.
+
+
+## Autopilot continuation — 2026-12-27 23:32 UTC
+
+### Fresh live-state pin
+
+- Repository: `mindoblivion/ScrapYard-Simulator`
+- `main` at application source SHA `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8`.
+- Main CI [run 52188259819](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259819): **SUCCESS** on that exact SHA.
+- Web: **52 test files / 649 tests passed**, TypeScript `tsc -b` and production Vite build passed.
+- Dependency audit: **0 vulnerabilities** (npm ci audit); the explicit audit step returned zero advisory groups.
+- Android CI: Kotlin compilation and `testDebugUnitTest` completed successfully.
+- Web + Android asset CI [run 52188259732](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259732): **SUCCESS** on the same SHA; listing assets and EN/ES privacy-policy audits passed (11 checks, 0 failures).
+- Android release rehearsal [run 52188259777](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259777): **SUCCESS** on the same SHA, workflow run number 172, versionCode **272**, default versionName from Gradle (2.0).
+  - Debug build and Android JVM unit tests passed.
+  - Minified release APK/AAB rehearsal signed with a temporary throwaway key passed.
+  - AAB signature integrity and all native `.so` 16 KB alignment checks passed.
+  - R8 mapping uploaded and JS bridge / Play Billing preservation check passed.
+  - Production upload-key secrets: **0/4 present**. Production signing and the production AAB upload were skipped as intended.
+  - Artifacts: `scrapyard-debug-apk-272`, `scrapyard-release-rehearsal-NOT-FOR-PLAY-272`, `scrapyard-r8-mapping-272`. The release rehearsal artifact is **NOT FOR PLAY** and cannot update a production-signed install. Artifacts expire March 27, 2027.
+- No physical-device acceptance or Play-delivered install has been recorded.
+
+### Regression found and fixed
+
+The first run on the Yard Hands changes exposed a real bug: module-scoped conveyor and scale-runner accumulators survived a new-yard reset, so a newly hired hand could inherit partial work time from the previous yard. The code now resets both accumulators after a requested storage erase succeeds, and also when hydrating or importing a valid save. If storage erase fails, the old yard and its timers remain untouched.
+
+The regression test `clears conveyor and scale-runner partial timers when starting a new yard` now passes. The full suite is green at 649 tests. This is a gameplay fix, not a test relaxation.
+
+### Screenshot / store-asset visual audit
+
+I visually inspected the current Play screenshots in `play/assets/`:
+
+- Screenshots 02, 05, 06 and 07 show the HUD clock as `D1 · 166:xx`.
+- Current source sets `SHIFT_DURATION_SECONDS = 240`, and the HUD formats the remaining shift as minutes:seconds. A current fresh yard therefore starts at four minutes, not 166 minutes. These screenshots do not match the current gameplay clock and must be replaced before Play submission.
+- Screenshot 01 shows `Owner Pass active`, while screenshot 04 shows the purchase prompt `Get the pass · $4.99`. These are different entitlement states; do not use the active-pass title screenshot as the default/free-player hero image. Re-capture the title screen with the normal base-game state or clearly identify the paid-pass context.
+- Screenshot 04 is a US-price capture. The actual price is returned by Google Play and can be localized. Avoid presenting the hard-coded US price as universal across all storefronts; capture the live US display for the US listing or use a price-neutral visual if one asset serves multiple regions.
+- The asset dimension/size checker passes, but that only verifies file properties. It does **not** validate semantic accuracy. Re-capture all seven gameplay screenshots from one frozen candidate build and review them on a real device; no mock screenshots or edited clock text.
+
+### Equipment model switch — current code truth
+
+- `GLB_MACHINES_ENABLED = true` on current main.
+- A procedural station remains visible until its GLB has loaded and passed bounds validation; 404, load failure or degenerate bounds leave the procedural fallback in place.
+- Physical-device visual, interaction and performance acceptance for the Blender GLBs remains open. The release checklist has been corrected to match the actual code state; do not claim device approval from the automated fallback tests.
+
+### Open PR / issue triage
+
+- PRs #136–#140 remain open and unmerged. Their base SHA is stale (`ba69e1c...`) and their status endpoints returned no completed check contexts.
+  - #136: `actions/checkout@v7` in web CI only; main still uses checkout v4. Refresh and validate before adopting.
+  - #137 / #138: small AndroidX fragment/core version bumps; validate together against current main before merging.
+  - #139: grouped web dependency updates including Three.js, Rapier, Vite and TypeScript; defer during the pre-test freeze.
+  - #140: lucide-react major version update; defer during the pre-test freeze.
+- Issue #119 (yard contract/quiet-period work) remains open. Existing contract progression is present, but its full seeded achieve → settle exactly once → reload acceptance path is not proven end-to-end. Park it until the closed-test feedback pass; no feature expansion before candidate freeze.
+- No PR was merged in this pass.
+
+### Remaining ranked work
+
+1. **P0 — Screenshot truth:** re-capture all seven Play screenshots from the current frozen candidate on a physical device; correct the stale 166-minute clock and show the correct free/paid entitlement state.
+2. **P0 — Physical acceptance:** modern Samsung-class device and lower-end Android device; controls, machine/GLB fallback, saves, lifecycle, billing, FPS, RAM, heat, crash/ANR and 15-minute sustained run.
+3. **P0 — Product scope:** Walter decides whether Yard Hands stays in the closed-test candidate. No additional employee features until decided.
+4. **P0 — Live privacy URLs:** open EN and ES URLs in a normal browser and verify content/date/contact; web retrieval did not provide a successful direct page view in this audit.
+5. **P0 — Publisher identity:** confirm the actual Play Console developer display name. The policy pages say “Phatass”; Google metadata policy includes developer names and prohibits inappropriate/profane/vulgar metadata. This is a potential review risk, not a confirmed rejection. No identity change was made.
+6. **P0 — Console and product:** verify Data Safety, content rating, target audience, IAP `yard_owner_pass`, USD 4.99 US price, localized prices, license testers and merged manifest against the final AAB.
+7. **P0 — Signing:** Walter creates and retains the production upload key; secrets are configured only by the owner when ready.
+8. **P0 — Email/tester gate:** finish the outstanding emails, confirm account type, recruit at least 12 committed testers plus reserves, and record opt-in timestamps.
+9. **P0 — Launch authorization:** Walter explicitly authorizes the closed-track publication. The 14-day clock has not started.
+
+### Policy requirement rechecked
+
+Google's current Help Center still requires eligible new personal developer accounts (created after Nov 13, 2023) to have at least 12 testers opted in continuously for 14 days before applying for production access. Opting out breaks that tester's continuous period; Google also evaluates tester engagement and may require more testing. The 14 days is continuous opt-in, not a requirement that every tester play every day. Source: [Google Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465).
+
+### Work state
+
+- **PLACED:** timer-reset gameplay fix and regression coverage are on main.
+- **CI-GREEN:** web + Android CI, web/Android asset CI, and disposable release rehearsal on SHA `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8`.
+- **PREPARED:** readiness board, 14-slot tester roster/field kit, release checklist and physical-device acceptance matrix.
+- **WALTER GATE:** product scope, physical-device verdict, screenshot capture, publisher identity, live privacy URLs, signing, Play Console setup, email completion, tester opt-in and closed-test publication.
+- **PARKED:** PRs #136–#140 pending refresh and CI; issue #119 until after test feedback.
+- **NOT DONE:** no production-signed AAB, no Play upload, no closed test published, no 14-day clock started.
