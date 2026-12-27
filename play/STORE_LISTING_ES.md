@@ -38,8 +38,8 @@ HAZ CRECER TU PATIO
 
 HECHO PARA MÓVIL
 • Controles táctiles fluidos con guía en pantalla en tu primer turno. También con teclado.
-• Ajustes gráficos para teléfonos antiguos, modo de 30 FPS para ahorrar batería y juego sin conexión.
-• Sin anuncios. Sin temporizadores. Sin barras de energía. Tu progreso se guarda en tu dispositivo.
+• Ajustes gráficos para teléfonos antiguos, modo de 30 FPS para ahorrar batería y carrera principal sin conexión.
+• Sin anuncios, temporizadores de energía ni esperas obligatorias en tiempo real. Tu progreso se guarda en tu dispositivo.
 
 PASE DE DUEÑO DEL PATIO (OPCIONAL)
 Una sola compra para quien quiera más: una grúa manipuladora que alimenta la prensa y mueve acero a la báscula, vestuario del dueño (casco dorado, chaleco y guantes dorados), una segunda partida guardada, cinta de clasificación automática y velocidad de turno x2. Toda la carrera se puede terminar gratis.
@@ -56,5 +56,5 @@ Ficha, enciende las máquinas y construye el desguace más grande de la ciudad.
 
 ## Contacto y privacidad
 - Correo: phatass731@gmail.com
-- Política de privacidad: https://mindoblivion.github.io/scrapyard-privacy/es/ (no mover; versión en inglés: https://mindoblivion.github.io/scrapyard-privacy/ — ambas en vivo, verificadas el 11 dic 2026; el texto dentro de la app sigue el idioma elegido)
+- Política de privacidad: https://mindoblivion.github.io/scrapyard-privacy/es/ (no mover; versión en inglés: https://mindoblivion.github.io/scrapyard-privacy/ — el último despliegue correcto del repositorio de Pages fue el 18 dic 2026; abre ambas URL en un navegador antes de enviar la ficha para confirmar que están disponibles y que el contenido coincide. Las páginas públicas identifican al desarrollador como Phatass; confirma el nombre visible en Play Console antes de enviar la ficha. El texto dentro de la app sigue el idioma elegido)
 - Anuncios: **No** · Compras integradas: **Sí** (Pase de Dueño, compra única)
