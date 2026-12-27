@@ -138,11 +138,11 @@ Start with a staged rollout (e.g. 20%), watch Android vitals (crash rate < 1.09%
 - 🧑 After publishing, monitor Android vitals' rolling 7-day P90 memory metrics (Anonymous RSS + Swap and bitmap memory) across supported RAM tiers. No production vitals data exists before release.
 - ✅ Current CI release APK DEX payload is approximately 1.53 MB, well below the 50 MB DEX threshold that triggers the 25% obfuscation/optimization/shrinking metrics for games. Recheck the production-signed AAB in Play Console App Bundle Explorer before upload.
 - 🧑 Physical-device profiling on the Galaxy S24 and the declared low-end device floor remains required; record peak memory, background bitmap retention, thermal state and frame pacing in `DEVICE-ACCEPTANCE.md`.
-## RC hardening (Dec 26, 2026)
-- [ ] Bundle/mobile-invariant tests green (`mobileBundleHardening.test.ts`)
-- [ ] Dependabot #136-#140 triaged (grouped minor/patch merge on green; majors separate; billing/AGP/kotlin need Android release workflow + Data Safety re-check) — PR contents unverified headless, verify in GitHub UI
-- [ ] Promo/headless captures labelled; genuine device screenshots (Walter)
+## RC hardening — status reconciled December 27, 2026
+- [x] Bundle/mobile-invariant test exists and is included in the passing main CI suite (`mobileBundleHardening.test.ts`; source CI run 52188259819).
+- [x] Dependabot #136–#140 inspected and triaged: all held unmerged pending current-base validation; #139 broad web dependency group and #140 major icon-library update deferred during candidate freeze; #137/#138 require fresh Android validation; #136 checkout action bump is non-blocking. See the readiness board for exact findings.
+- [ ] Genuine current-candidate screenshots captured on a physical device; existing captures contain stale clock and inconsistent paid/free entitlement states (Walter device gate).
 - [x] `GLB_MACHINES_ENABLED=true` on current main. Each procedural station remains visible until its GLB loads and passes bounds validation; a 404, load failure or degenerate bounds keeps the procedural fallback. Physical-device visual, interaction and performance verdict for the Blender GLBs remains Walter's open gate.
-- [ ] IAP yard_owner_pass USD 4.99 exactly, Play localized price only
-- [ ] Production-signed AAB from Walter upload key; device acceptance low-end + recent
-- [ ] Data Safety purchase-history resolved before submit
+- [ ] IAP `yard_owner_pass` active at USD 4.99 in Play Console; player-facing price must come from Play's localized `formattedPrice`.
+- [ ] Production-signed AAB from Walter's upload key; device acceptance on recent and lower-end devices.
+- [ ] Data Safety purchase-history declaration reconciled against the final AAB and current Play Console before submission.
