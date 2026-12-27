@@ -1,6 +1,7 @@
 package com.mindoblivion.scrapyard
 
 import android.content.Context
+import android.net.Uri
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +18,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ExampleRobolectricTest {
+
+  @Test
+  fun `privileged WebView trusts only the exact bundled HTTPS origin`() {
+    assertTrue(isTrustedGameAssetUrl(Uri.parse("https://appassets.androidplatform.net/assets/web/index.html")))
+    assertTrue(isTrustedGameAssetUrl(Uri.parse("https://appassets.androidplatform.net:443/assets/web/app.js")))
+    assertFalse(isTrustedGameAssetUrl(Uri.parse("http://appassets.androidplatform.net/assets/web/index.html")))
+    assertFalse(isTrustedGameAssetUrl(Uri.parse("https://example.com/script.js")))
+    assertFalse(isTrustedGameAssetUrl(Uri.parse("https://appassets.androidplatform.net.evil.example/script.js")))
+    assertFalse(isTrustedGameAssetUrl(Uri.parse("https://appassets.androidplatform.net:444/script.js")))
+  }
 
   @Test
   fun `read string from context and comply with Play title limit`() {
