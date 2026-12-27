@@ -417,3 +417,47 @@ Official source: [Google Play Metadata policy](https://support.google.com/google
 
 - Board revision `46434c0f3b87478e8ede933b91fa31dae90d1b68` passed [CI run 52162809233](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162809233) on the exact board commit: web and Android jobs both **SUCCESS**.
 - The latest verified source baseline remains `a8d11f3b21843a0b3b753bfb314de1031c663cb3`; the later board commit changes documentation only.
+
+
+## Continued pre-test freeze audit — December 27, 2026
+
+### Fresh repository pin
+
+- Main HEAD at start of this slice: `842239f3d9155850bcbdf0e75b5d960e0942d822`.
+- New test/documentation commits in this slice advanced main to `0c79c30c079662434e86cf3e6b4d9fdc84eedc2c`.
+- Latest CI run for the final board/documentation SHA: [52163751712](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52163751712), still pending at the time this board update was written. Earlier runs on intermediate commits were superseded/cancelled by newer pushes; do not count cancelled runs as a pass.
+- Android release workflow run 155 [52163671603](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52163671603) was triggered by the test-file push and was still running. It uses the workflow's disposable-key path because production signing secrets are absent. Do not treat its output as a Play candidate.
+- Latest open PR inventory remains #136–#140. Their recorded base SHA is `ba69e1c093976a08eef888a1b5d412935065bcd6`, far behind current main. No PR was merged. #136 duplicates the already-present checkout v7 workflow change; #137/#138 are small AndroidX patches but stale; #139/#140 are web dependency updates, with #140 a major lucide-react upgrade. Refresh/retest before considering any of them.
+
+### Android shell and WebView review — source inspection
+
+- Manifest explicitly declares only `VIBRATE`; `allowBackup=false`; fixed `sensorLandscape`; no location, camera, microphone, contacts or broad-storage permission is declared. Play Billing contributes its expected merged network/billing permissions. The merged release manifest still needs inspection from the exact candidate artifact.
+- MainActivity sends host pause/resume events to the game and pauses/resumes the WebView. On resume it refreshes owned purchases from Play.
+- WebView renderer death drops the dead view and recreates it, with a three-recovery ceiling. This is source-reviewed only; process death, renderer crash, background/resume and force-stop still require physical-device execution.
+- The trusted-origin rule is exact HTTPS + `appassets.androidplatform.net` + allowed port. Navigation and subresource requests are blocked off-origin; unknown local paths return 404. The Android unit tests for this guard passed on the earlier source-fix CI run.
+- No remote game analytics, remote gameplay endpoint or third-party network SDK was identified in the inspected Android shell. This is not a substitute for inspecting the final merged manifest and exact shipped dependency closure.
+
+### Billing and save-system review — source inspection
+
+- Billing grants only `PURCHASED`, never `PENDING`; checks `yard_owner_pass`; acknowledges unacknowledged purchases; refreshes authoritative ownership on resume/restore; and uses a generation guard to prevent an older empty restore query from revoking a newer confirmed purchase.
+- Billing code inspection is not a Play license-tester purchase/refund/slow-card test. That remains open until a signed build and Play license-test environment exist.
+- Save schema is version 11. The current save system uses IndexedDB A/B rotation, localStorage current/previous fallback copies, serialized save/erase operations, checksums, sanitization and backup recovery selection.
+- These mechanisms are source-reviewed, not yet proven by the full physical-device fault matrix: quota exhaustion, blocked storage, interrupted writes, force-stop, process death, corrupted copies, export/import and migration idempotency must be executed against disposable profiles on devices.
+
+### GLB equipment readiness wording corrected
+
+- Blender equipment wiring was explicitly approved on Dec 26, 2026; `GLB_MACHINES_ENABLED` is intentionally `true`. The renderer keeps procedural stations visible until each GLB has loaded and fitted, and leaves the procedural station as fallback on load failure or invalid bounds.
+- Two stale test descriptions incorrectly said GLB machines “stay off.” Updated the test names to match the actual approved state and fallback behavior. No model enablement or gameplay behavior was changed.
+- Device performance acceptance remains open: staggered loading and graphics-tier visibility are source-level safeguards, not proof of stable FPS, memory or thermals on the low-end phone.
+
+### Documentation refreshed
+
+- `play/RELEASE_CHECKLIST.md` now points to the current CI/release evidence, records the latest prior successful disposable rehearsal (run 153 / versionCode 253), and corrects `compileSdk` to 37.1 while retaining `targetSdk` 36.
+- `play/DEVICE-ACCEPTANCE.md` now clearly states that no physical-device results have been recorded, separates current main CI from the older disposable release rehearsal, and lists the open modern/low-end/Play-delivered device gates.
+- The latest release rehearsal may advance after this update; always check the latest workflow run and never infer the last uploaded Play versionCode from CI run numbers.
+
+### Current next slice
+
+1. Wait for CI on exact main SHA `0c79c30c079662434e86cf3e6b4d9fdc84eedc2c` and Android release rehearsal run 155 to settle; record actual conclusions and artifact identity.
+2. Continue source audit of the gameplay loop, accounting/mass conservation and migration idempotency. Only fix reproduced correctness defects or missing deterministic tests; do not add optional features during freeze.
+3. Keep all physical-device, Play Console, signing, email and tester gates with Walter.
