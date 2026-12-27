@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crown, Lock, Play, Plus, Settings, Trophy } from 'lucide-react';
+import { ChevronDown, Crown, Lock, Play, Plus, Settings, Trophy } from 'lucide-react';
 import { useGameStore } from '../sim/store';
 import { useEntitlements, canUseSaveSlot } from '../sim/entitlements';
 import {
@@ -37,6 +37,21 @@ export function TitleScreen() {
   const [difficulty, setDifficulty] = useState<DifficultyId>('standard');
   const lastSlot = getLastUsedSaveSlot();
   const t = useT();
+  // Short landscape phones cannot fit the whole title column (difficulty
+  // fine print, slots, pass row): the column scrolls, and a visible hint
+  // says so until the player reaches the bottom.
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const checkMoreBelow = () => {
+    const el = contentRef.current;
+    if (!el) return;
+    setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 8);
+  };
+  useEffect(() => {
+    checkMoreBelow();
+    window.addEventListener('resize', checkMoreBelow);
+    return () => window.removeEventListener('resize', checkMoreBelow);
+  }, [slots]);
 
   useEffect(() => {
     audioEngine.setMusicScene('title');
@@ -106,7 +121,7 @@ export function TitleScreen() {
   return (
     <div className="title-screen" data-testid="title-screen">
       <div className="title-backdrop" />
-      <div className="title-content">
+      <div className="title-content" ref={contentRef} onScroll={checkMoreBelow}>
         <div className="title-logo">
           <img src="./title_badge.png" alt="" className="title-badge" />
           <div>
@@ -295,6 +310,22 @@ export function TitleScreen() {
           </div>
         </div>
       </div>
+      {moreBelow && (
+        <button
+          type="button"
+          className="title-scroll-hint"
+          data-testid="title-scroll-hint"
+          onClick={() => {
+            const el = contentRef.current;
+            if (!el) return;
+            const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            el.scrollBy({ top: el.clientHeight * 0.7, behavior: reduce ? 'auto' : 'smooth' });
+          }}
+        >
+          <span>{t('title.scrollMore')}</span>
+          <ChevronDown size={16} aria-hidden />
+        </button>
+      )}
       <div className="title-version">{t('title.footer', { v: APP_VERSION })}</div>
     </div>
   );

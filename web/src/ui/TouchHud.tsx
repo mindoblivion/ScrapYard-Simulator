@@ -37,7 +37,8 @@ import { VEHICLE_ECONOMY } from '../sim/vehicles';
 import { useEntitlements } from '../sim/entitlements';
 import { useShiftGuide } from './useShiftGuide';
 import { handleHostBack } from './hostBack';
-import { useInputMode } from './inputMode';
+import { showMoveStick, useInputMode } from './inputMode';
+import { cameraModeLabel } from './cameraLabel';
 import { getCareerProgress } from '../sim/career';
 import { hudUnlocks } from '../sim/hudUnlocks';
 import { ForkliftHud } from './ForkliftHud';
@@ -194,6 +195,9 @@ export function TouchHud({
   const activeShiftStep = guide.active;
   const completedStepsCount = guide.doneCount;
   const inputMode = useInputMode();
+  // The shift-guide card already prints STEP x OF y + the step + its hint, so
+  // while it is up the objective chip drops its duplicate AIM/NEXT lines.
+  const guideCardVisible = showHints && !shiftGuideDismissed && Boolean(activeShiftStep);
   const hasMoved = useGameStore((s) => s.guideFlags.includes('moved'));
   const [guideExpanded, setGuideExpanded] = useState(false);
   // The top bar wraps to a second row on narrow phones (or when a customer pill
@@ -244,6 +248,16 @@ export function TouchHud({
   const stickPointerId = useRef<number | null>(null);
   const stickCenter = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [knobOffset, setKnobOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Switching to keys (hybrid device) unmounts the stick; never leave a
+  // stuck move vector behind from a half-finished touch drag.
+  useEffect(() => {
+    if (inputMode !== 'keys') return;
+    stickPointerId.current = null;
+    setKnobOffset({ x: 0, y: 0 });
+    inputState.moveX = 0;
+    inputState.moveY = 0;
+    inputState.sprint = false;
+  }, [inputMode]);
   const stickZoneRef = useRef<HTMLDivElement>(null);
 
   const lookPointerId = useRef<number | null>(null);
@@ -1196,7 +1210,7 @@ export function TouchHud({
   }
 
   return (
-    <div className={`hud-root ${leftHandedHud ? 'left-handed' : ''}`}>
+    <div className={`hud-root ${leftHandedHud ? 'left-handed' : ''} ${inputMode}-mode`}>
       <div
         className="look-pad"
         onPointerDown={onLookPointerDown}
@@ -1299,11 +1313,13 @@ export function TouchHud({
           <button
             type="button"
             className="hud-icon-btn"
+            data-testid="hud-camera"
             onClick={cycleCameraMode}
-            aria-label={tx("Switch camera view")}
+            title={tx("Camera view: {0}. Activate to switch.", [tx(cameraModeLabel(cameraMode))])}
+            aria-label={tx("Camera view: {0}. Activate to switch.", [tx(cameraModeLabel(cameraMode))])}
           >
             <Camera size={18} />
-            <span className="btn-mini-label">{cameraMode.toUpperCase()}</span>
+            <span className="btn-mini-label camera-mode-label">{tx(cameraModeLabel(cameraMode))}</span>
           </button>
           {unlocks.ledger && (
             <button
@@ -1330,7 +1346,7 @@ export function TouchHud({
         </div>
       </header>
 
-      {showHints && !shiftGuideDismissed && activeShiftStep && (
+      {guideCardVisible && activeShiftStep && (
         <div className="shift-guide-card" data-testid="shift-guide">
           <div className="shift-guide-head">
             <span className="shift-guide-badge tabular">
@@ -1393,7 +1409,7 @@ export function TouchHud({
         </button>
       )}
 
-      <ObjectiveTracker />
+      <ObjectiveTracker guideCardVisible={guideCardVisible} />
 
       {heldItem && (
         <div className="held-banner">
@@ -1466,6 +1482,7 @@ export function TouchHud({
         </button>
       </div>
 
+      {showMoveStick(inputMode) && (
       <div
         ref={stickZoneRef}
         className="move-stick-base"
@@ -1483,6 +1500,7 @@ export function TouchHud({
           }}
         />
       </div>
+      )}
 
       <div className="action-cluster">
         {heldItem && (
@@ -1532,7 +1550,7 @@ export function TouchHud({
       {!hasMoved && showHints && (
         <>
           {inputMode === 'touch' && <div className="control-ghost move">{tx("MOVE")}</div>}
-          <div className="control-ghost look">
+          <div className="control-ghost look" data-testid="control-ghost-look">
             {inputMode === 'touch' ? tx("← DRAG TO LOOK →") : tx("W A S D TO WALK · DRAG MOUSE TO LOOK")}
           </div>
         </>

@@ -33,6 +33,18 @@ export function PassStoreSheet() {
   // shipped code has no premium URL mock override.
   const devPurchase = import.meta.env.DEV;
 
+  const buyDisabled = isPassBuyDisabled(ent, devPurchase);
+  // Why the buy button is off, printed right under it (never a price we do
+  // not have: only Google Play's localized price ever shows on the button).
+  const buyReasonKey =
+    buyDisabled && !ent.busy && !ent.pending
+      ? ent.platform === 'web' && !devPurchase
+        ? ('pass.msg.soldInApp' as const)
+        : ent.platform === 'android' && !price
+          ? ('pass.unavailable' as const)
+          : null
+      : null;
+
   const intro =
     source === 'slot'
       ? t('pass.introSlot')
@@ -85,16 +97,6 @@ export function PassStoreSheet() {
             })}
           </ul>
 
-          {ent.platform === 'android' && !price && !ent.pending && !ent.message && !ent.messageKey && (
-            <div className="pass-message" role="status">
-              {t('pass.unavailable')}
-            </div>
-          )}
-          {ent.platform === 'web' && !devPurchase && !ent.ownsPass && !ent.message && !ent.messageKey && (
-            <div className="pass-message" role="status">
-              {t('pass.msg.soldInApp')}
-            </div>
-          )}
           {(ent.messageKey || ent.message) && (
             <div className="pass-message" role="status">
               {ent.messageKey ? t(ent.messageKey) : txAuto(ent.message ?? '')}
@@ -107,9 +109,10 @@ export function PassStoreSheet() {
             <div className="pass-actions">
               <button
                 type="button"
-                className="menu-btn primary pass-buy"
+                className={`menu-btn primary pass-buy${buyDisabled ? ' is-disabled' : ''}`}
                 data-testid="pass-buy"
-                disabled={isPassBuyDisabled(ent, devPurchase)}
+                disabled={buyDisabled}
+                aria-describedby={buyReasonKey ? 'pass-buy-reason' : undefined}
                 onClick={() => purchaseYardOwnerPass()}
               >
                 {ent.busy ? <Loader2 size={18} className="spin" /> : <Crown size={18} />}
@@ -132,6 +135,11 @@ export function PassStoreSheet() {
                 <span>{t('pass.restore')}</span>
               </button>
             </div>
+          )}
+          {buyReasonKey && !ent.ownsPass && (
+            <p className="pass-buy-reason" id="pass-buy-reason" data-testid="pass-buy-reason" role="status">
+              {t(buyReasonKey)}
+            </p>
           )}
           <p className="pass-fairness" data-testid="pass-fairness">{t('pass.fairness')}</p>
           <p className="pass-fineprint">{t('pass.fineprint')}</p>

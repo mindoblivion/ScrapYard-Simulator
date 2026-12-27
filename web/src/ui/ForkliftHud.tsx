@@ -31,6 +31,7 @@ import { isPointInsideScale, useGameStore } from '../sim/store';
 import { applyCost } from '../sim/difficulty';
 import { fmtKg } from './units';
 import { tx, txAuto, useLang, useT } from '../i18n/strings';
+import { cameraModeLabel } from './cameraLabel';
 
 /**
  * Read a store value at most every `ms` milliseconds. The forklift object and
@@ -257,10 +258,11 @@ export function ForkliftHud() {
             type="button"
             className="forklift-btn-pill"
             onClick={cycleForkliftCamera}
-            title={tx("Cycle Camera View")} aria-label={tx("Cycle Camera View")}
+            title={tx("Camera view: {0}. Activate to switch.", [tx(cameraModeLabel(cameraMode))])}
+            aria-label={tx("Camera view: {0}. Activate to switch.", [tx(cameraModeLabel(cameraMode))])}
           >
             <Camera size={15} />
-            <span>{tx("CAM: {0}", [tx(cameraMode.toUpperCase())])}</span>
+            <span>{tx(cameraModeLabel(cameraMode))}</span>
           </button>
           <button
             type="button"

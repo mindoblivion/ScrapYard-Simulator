@@ -21,7 +21,19 @@ import './juiceV1.css';
  * selectors) so the ~1/s metric churn re-renders this small chip, not the
  * whole TouchHud. Tapping opens the campaign sheet.
  */
-export function ObjectiveTracker() {
+/**
+ * While the shift-guide card is on screen it already prints STEP x OF y, the
+ * step label and its hint — exactly what this chip's AIM/NEXT/Then lines
+ * repeat during the first shift. In that state the chip goes compact: only
+ * the longer-term campaign aim (which the card does not show), no duplicate
+ * step guidance eating the mobile HUD. Dismiss the card (or turn hints off)
+ * and the full AIM/NEXT chip returns, so direction is never lost.
+ */
+export function trackerCompact(phase: string, guideCardVisible: boolean): boolean {
+  return guideCardVisible && phase === 'first-shift';
+}
+
+export function ObjectiveTracker({ guideCardVisible = false }: { guideCardVisible?: boolean }) {
   useLang();
   const setObjectivesOpen = useGameStore((s) => s.setObjectivesOpen);
   const claimed = useGameStore((s) => s.claimedObjectives);
@@ -89,6 +101,11 @@ export function ObjectiveTracker() {
   );
   const active = banner.active;
   const nextStep = inputMode === 'touch' ? banner.nextStepTouch : banner.nextStepKeys;
+  const compact = trackerCompact(banner.phase, guideCardVisible);
+  // Compact chip shows the campaign aim the guide card does not; with no
+  // campaign objective left the card alone is the direction, so hide.
+  if (compact && !active) return null;
+  const aimText = compact && active ? active.def.title : banner.aim;
   // Campaign finished: the banner stays as the Legacy aim plus the
   // shift-quota / contract readout (it used to vanish with the last
   // objective, taking the quota stars with it).
@@ -98,9 +115,13 @@ export function ObjectiveTracker() {
   return (
     <button
       type="button"
-      className={`objective-chip${active?.done ? ' ready' : ''}`}
+      className={`objective-chip${active?.done ? ' ready' : ''}${compact ? ' compact' : ''}`}
       onClick={() => setObjectivesOpen(true)}
-      aria-label={tx("Aim: {0}. Next: {1}. Open campaign.", [tx(banner.aim), tx(nextStep)])}
+      aria-label={
+        compact
+          ? tx("Aim: {0}. Open campaign.", [tx(aimText)])
+          : tx("Aim: {0}. Next: {1}. Open campaign.", [tx(banner.aim), tx(nextStep)])
+      }
       data-testid="objective-chip"
     >
       <span className="objective-chip-icon">
@@ -109,13 +130,15 @@ export function ObjectiveTracker() {
       <span className="objective-chip-body">
         <span className="goal-banner-aim" data-testid="goal-aim">
           <span className="goal-banner-tag">{tx("AIM")}</span>
-          <span className="objective-chip-title">{tx(banner.aim)}</span>
+          <span className="objective-chip-title">{tx(aimText)}</span>
         </span>
-        <span className="goal-banner-next" data-testid="goal-next">
-          <span className="goal-banner-tag">{tx("NEXT")}</span>
-          <span className="goal-banner-next-text">{tx(nextStep)}</span>
-        </span>
-        {banner.phase === 'first-shift' ? (
+        {!compact && (
+          <span className="goal-banner-next" data-testid="goal-next">
+            <span className="goal-banner-tag">{tx("NEXT")}</span>
+            <span className="goal-banner-next-text">{tx(nextStep)}</span>
+          </span>
+        )}
+        {banner.phase === 'first-shift' && !compact ? (
           <span className="objective-chip-quota tabular" data-testid="goal-step-count">
             {tx("Step {0} of {1}", [guide.activeIndex + 1, guide.steps.length])}
           </span>
@@ -132,7 +155,7 @@ export function ObjectiveTracker() {
             </span>
           </>
         ) : null}
-        {banner.thenTitle && (
+        {!compact && banner.thenTitle && (
           <span className="goal-banner-then" data-testid="goal-then">
             {tx("Then: {0}", [tx(banner.thenTitle)])}
           </span>
