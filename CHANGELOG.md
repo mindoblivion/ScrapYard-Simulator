@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — Friction fixes (Dec 27, 2026)
+
+- **Title scroll hint**: short landscape phones now show a "Scroll for more"
+  pill (and a visible scrollbar) until the title column is scrolled to the
+  bottom, so the difficulty fine print and save slots are never silently
+  clipped below the fold. Title is also more compact at short heights.
+- **Controls match the input in hand**: the move stick renders only for
+  touch; WASD/key hints only for keyboard/mouse. Hybrid devices follow the
+  last real input (touch brings the stick back, a key press hides it).
+- **First-shift guidance de-duplicated**: while the STEP guide card is up,
+  the objective chip shows only the campaign aim — no repeated NEXT/Then/
+  step-count lines eating the mobile HUD. Dismissing the card restores the
+  full AIM/NEXT chip.
+- **Camera button labelled truthfully**: "CAM 1ST / CAM 3RD / CAM TOP"
+  (ES: "CÁM 1ª / 3ª / CENITAL") instead of "FPS", which read as a frame-rate
+  toggle. Forklift cab and help text match.
+- **First-move hint relocated**: the floating WASD/drag text mid-yard is now
+  a pill above the tool belt.
+- **Owner Pass buy button**: disabled state is grey with a not-allowed
+  cursor, and the reason (sold via Google Play in the Android app / price
+  unavailable) prints directly under the button. Only Play's localized
+  price ever shows; no price is invented on web.
+
 ## Unreleased — Simulator comparison Wave 1 (Dec 26, 2026)
 
 - **While You Were Out**: capped offline earnings (15-minute floor, 8 credited
