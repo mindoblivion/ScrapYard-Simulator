@@ -312,3 +312,67 @@ Created [CLOSED_TEST_FIELD_KIT.md](CLOSED_TEST_FIELD_KIT.md) with:
 - Daily release-lead checklist, retest rules and test exit criteria.
 
 This is **PREPARED**, not launched. It contains no tester emails and no Play Console state. Walter fills the roster privately and only after authorizing the test.
+
+
+## Engineering and release rehearsal update — 2026-12-27 19:51 UTC
+
+### Current repository state
+
+- Latest `main` HEAD: `15a4ee9a573f1911f5278503e56e81681a968451`.
+- Latest CI on that exact HEAD: [run 52162194045](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162194045) **SUCCESS**.
+- Web job: listing checker and English/Spanish privacy checker passed; npm audit **0 high / 0 critical**; **47 test files / 565 tests passed**; production web build passed.
+- Android job: Kotlin compile and `:app:testDebugUnitTest` passed. On the latest docs-only SHA the test task was satisfied from Gradle cache; on the source-fix SHA below, the Android unit test task was actually executed and passed.
+- Latest Android release rehearsal: [run 52161968871](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161968871) **SUCCESS** on source SHA `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e`.
+  - All four signing secrets were absent. Production-key decode and production AAB build were skipped.
+  - CI generated a temporary throwaway key, built the minified release rehearsal, verified AAB signature and 16 KB page-size alignment, and verified R8 preserved all JS bridge methods and Play Billing classes.
+  - Uploaded artifacts are explicitly non-production: `scrapyard-release-rehearsal-NOT-FOR-PLAY-253` (8.63 MB), `scrapyard-r8-mapping-253` (1.29 MB), and `scrapyard-debug-apk-253` (18.64 MB). They expire 2027-03-27. **Do not upload or distribute the throwaway-key APK/AAB.** The workflow skipped the Play AAB upload.
+  - Non-blocking compiler warning remains: BillingManager reads deprecated `Purchase.products`; schedule API cleanup only after checking the supported Billing Library replacement.
+- This verifies the release packaging pipeline with a disposable key. It does not verify production signing, Play-delivered installation, live Console values, or a physical device.
+
+### Security hardening completed
+
+- Commit `e6a8c05519cd5832286ecf557a004b5d41b535b8` blocks all non-bundled WebView subresource requests with HTTP 403 and returns 404 for unknown local-origin paths. Previously, external page navigation was blocked but external subresource requests could still fall through to WebView networking.
+- Commit `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e` adds unit coverage for the exact trusted origin: HTTPS + `appassets.androidplatform.net` + default/443 port; HTTP, other hosts, suffix-spoofed hosts and non-standard ports are rejected.
+- CI run 52161968879 passed on the source-fix SHA: web 565/565, Android Kotlin compile, and Android JVM tests executed successfully. The release rehearsal above also passed on that SHA.
+
+### Policy, privacy and provenance cleanup
+
+- `web/ASSETS_LICENSES.md` now matches `web/package-lock.json`: 113 locked packages; 22 non-dev entries (20 MIT, 1 ISC, 1 BSD-3-Clause) and 91 dev-only entries (53 MIT, 24 Apache-2.0, 12 MPL-2.0, 1 BSD-3-Clause, 1 ISC). No GPL, CC-BY-NC, CC-BY-ND or MPL package is in the non-dev closure. In-app About lists the correct license families.
+- `README.md` now states the actual build baseline: `compileSdk 37.1`, `targetSdk 36`.
+- Local English and Spanish privacy-policy dates now match the public policy repository's Dec 18, 2026 pages. The privacy repository's latest observed Pages deployment (Dec 18, run 29) succeeded. The web viewer could not load the public URLs during this audit, so Walter should still open both live URLs in a normal browser before Console submission.
+- The current Data Safety worksheet still needs a final comparison against the exact Play-delivered AAB and current Console form; this cannot be closed from repository checks alone.
+
+### Existing gameplay contract issue #119 — disposition
+
+Inspected the current implementation rather than assuming the issue is unfinished:
+- Two deterministic mill contracts are generated from day, reputation, refresh salt and active-contract signature.
+- Each has a buyer, title, target material, target kilograms, bonus percentage, reputation reward and expiry.
+- Sale progress is applied by material grade; completion pays the bonus/reputation once and marks the contract complete. Completed contracts are skipped on later sales.
+- Active progress is displayed in the HUD `ObjectiveTracker`; the end-of-day settlement displays the contracts-completed count.
+- Contracts are part of the save schema; tests cover payout, reputation, over-delivery, crushed-shell quality weighting, deterministic generation and legacy migration.
+- Remaining gap: the settlement card does not itemize each completed contract's bonus, and the current deterministic-generation test is not a full multi-day throughput simulation proving every target is comfortably achievable at each reputation band.
+
+**Decision:** this is not a closed-test blocker because the contract loop is already present and tested. Do not expand the feature or change the economy during the pre-test freeze. Keep issue #119 open as a post-test polish/validation candidate; closing it requires Walter approval.
+
+### Dependency PR reclassification
+
+- PR #136's `actions/checkout@v7` change is already present on current `main` in both `.github/workflows/ci.yml` and `.github/workflows/android-release.yml`. It is a superseded close candidate; do not merge duplicate workflow changes. Leave it open until Walter approves closure.
+- PRs #137 and #138 still contain AndroidX patch updates, but their branches are stale and their CI web tests fail on the old-base legacy-sale test. Refresh against current main, rerun CI, then review.
+- PR #139 includes Rapier 0.12 → 0.21 and other grouped major/tooling changes; defer until after closed testing unless a concrete blocker requires it.
+- PR #140 includes lucide-react 0.469 → 1.95 major change; defer until after closed testing unless required. No dependency PR has been merged.
+
+### Remaining ranked work and gates
+
+1. **PREP / repo-side:** complete a final source audit of all machine lifecycle flows, economy/accounting and save migrations; only make additional code changes for reproduced defects or missing test coverage.
+2. **PREP / release:** capture the exact final candidate SHA, versionName/versionCode and production AAB metadata after a Walter-authorized signed build. Current run 253 is a disposable rehearsal only.
+3. **WALTER GATE:** physical-device walkthrough and screenshots on a modern Samsung-class device and a lower-end Android device; inspect 844×390 layout, touch, rotation, lifecycle, 15-minute performance/thermal behavior, and real Play-delivered install.
+4. **WALTER GATE:** open English and Spanish live privacy URLs in a browser; verify developer contact, policy date and Console declarations.
+5. **WALTER GATE:** finish outstanding emails, confirm developer-account type and current Play Console tester requirement, add 12 committed testers plus reserves, then explicitly authorize the closed-track publication. Do not start the 14-day clock before that approval.
+6. **WALTER GATE:** create/custody the production upload key and configure secrets only when Walter is ready to upload the test candidate.
+
+### Work log
+
+| Date | Slice | Result / evidence | Candidate SHA |
+|---|---|---|---|
+| 2026-12-27 | WebView origin hardening + Android unit coverage | Exact bundled origin enforced for navigation and subresources; tests added; CI and release rehearsal passed | `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e` |
+| 2026-12-27 | Latest main CI and release rehearsal | CI 52162194045 green on current main; release rehearsal 52161968871 green, 16 KB check + R8 bridge verification passed; no production signing or Play upload | `15a4ee9a573f1911f5278503e56e81681a968451` |
