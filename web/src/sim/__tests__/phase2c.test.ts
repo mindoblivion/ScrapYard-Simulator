@@ -502,4 +502,34 @@ describe('Phase 2C: Hydraulic Scrap Baler & Bale Production', () => {
     expect(migrated?.data.hydraulicBaler.doorState).toBe('open');
     expect(migrated?.data.hydraulicBaler.faultState).toBe('none');
   });
+
+  it('conserves aluminum mass across contamination, pressure and machine-wear combinations', () => {
+    const contaminationRates = [0, 0.03, 0.1, 0.2] as const;
+    const pressures = [1800, 2400, 3000] as const;
+    const conditions = [20, 55, 100] as const;
+    const grades = ['aluminum_can', 'aluminum_sheet'] as const;
+
+    for (const grade of grades) {
+      for (const contaminationRate of contaminationRates) {
+        for (const targetPressure of pressures) {
+          for (const conditionPct of conditions) {
+            const loadedItems = [{
+              itemId: 'mass-check',
+              grade,
+              weightKg: 7.37,
+              contaminationRate,
+              contaminationType: contaminationRate > 0 ? 'oil_grease' as const : 'none' as const,
+              inputValueAtLoad: 7.37,
+            }];
+            const inputKg = getBalerLoadSummary(loadedItems).totalWeightKg;
+            const outcome = calculateBalerCompressionOutcome(loadedItems, targetPressure, conditionPct, 0);
+            expect(outcome.finishedWeightKg).toBeGreaterThanOrEqual(0);
+            expect(outcome.lossKg).toBeGreaterThanOrEqual(0);
+            expect(outcome.finishedWeightKg + outcome.lossKg).toBeCloseTo(inputKg, 2);
+          }
+        }
+      }
+    }
+  });
+
 });
