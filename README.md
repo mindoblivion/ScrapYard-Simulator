@@ -5,7 +5,7 @@ gate, test them with a magnet, sort, strip wire, bale, crush cars, melt ingots
 in the foundry and sell at the scale. Built with TypeScript, React, three.js /
 React Three Fiber and Vite, shipped inside a thin Kotlin WebView shell.
 
-**Cross-project release tracking:** see [`MASTER-RELEASE-BOARD.md`](MASTER-RELEASE-BOARD.md) for the priority-ordered Google Play readiness board across all active Android games.
+**Current release focus:** see [`play/TEST_READINESS_BOARD.md`](play/TEST_READINESS_BOARD.md) for the detailed closed-test readiness board, current evidence, blockers and Walter gates. The historical portfolio board is [`MASTER-RELEASE-BOARD.md`](MASTER-RELEASE-BOARD.md).
 
 - `web/` – the game (all gameplay, UI, 3D scene, saves, tests).
 - `app/` – the Android shell: `WebViewAssetLoader`, Play Billing (Yard Owner
