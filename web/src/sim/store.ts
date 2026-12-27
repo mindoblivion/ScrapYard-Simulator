@@ -1087,6 +1087,12 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSaveFailureNoticeAt = 0;
 let autoSortAccum = 0;
 let scaleRunnerAccum = 0;
+
+/** Automation progress is transient and belongs to the currently loaded yard only. */
+function resetYardAutomationTimers(): void {
+  autoSortAccum = 0;
+  scaleRunnerAccum = 0;
+}
 let prestigeInFlight = false;
 let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
@@ -2803,6 +2809,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (saved) {
       try {
         const next = stateFromSaveData(saved.data);
+        resetYardAutomationTimers();
         audioEngine.setEnabled(next.settings!.soundEnabled);
         audioEngine.applySettings(next.settings!);
         set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
@@ -2887,6 +2894,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     try {
       const next = stateFromSaveData(parsed.data);
+      resetYardAutomationTimers();
       audioEngine.setEnabled(next.settings!.soundEnabled);
       audioEngine.applySettings(next.settings!);
       set({
@@ -2925,10 +2933,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
     }
-    // Reset only after any requested storage erase has succeeded. These
-    // module-scoped timers belong to the old yard and must never leak forward.
-    autoSortAccum = 0;
-    scaleRunnerAccum = 0;
+    // Reset only after any requested storage erase has succeeded.
+    resetYardAutomationTimers();
     const startWeather = weatherForDay(1);
     const startMultipliers = applyWeatherToMarket(DEFAULT_MULTIPLIERS, startWeather);
     set({
