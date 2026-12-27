@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased — Yard Ledger keepsakes + Estate Crates (Dec 27, 2026)
+
+- **36 keepsakes in 6 sets** (Gate Finds, Under the Hood, Machine Shop,
+  Estate Row, County Line, Yard Legends) in a new **Keepsakes tab** in the
+  Ledger. They turn up while you work: buying customer lots (35%),
+  finishing a car's stage C or collecting a crushed shell (50%),
+  collecting machine output (15%, max 3 rolls a shift, one per machine
+  type), the bulk auction lot and a 3-star shift (one guaranteed roll
+  each). **Printed odds** for every source are in the tab; nothing changes
+  them — not reputation, weather, crew, difficulty or the Owner Pass.
+- **Duplicates become Ledger Stamps** (Common 1 / Uncommon 3 / Rare 8 /
+  Legend 30) and any missing piece can be bought outright with stamps
+  (5 / 15 / 40 / 120), so the collection always finishes without luck.
+  Every 20th roll without a Rare-or-better is guaranteed one, with a live
+  counter in the tab. Set completion pays once ($250 / 120 XP / +3 rep;
+  Legends $1,000 / 400 / +10; full ledger $2,500 / 1,000 / +25 and the
+  **Ledger Keeper** title on the Day Card).
+- **Estate Crates** in the Yard Office: one sealed crate a day from day 2
+  (Curb $180 / Estate $450 / Executor's $950, in-game cash only, contents
+  sealed when offered). Scrap inside is worth less than the price on
+  purpose — crates are for keepsakes, not profit; the auction lot is the
+  money play. Odds are printed on the card; the Owner Pass does not change
+  them. Unbought crates expire at the bell.
+- The collection is kept through Legacy (prestige). Old saves load with an
+  empty ledger — no reset, no back-pay.
+
 ## Unreleased — Yard Hands crew (Dec 27, 2026)
 
 - **Hire up to 3 yard hands** (Moss, Tilda, Rook) in the Yard Office.
