@@ -2912,9 +2912,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   resetNewGame: async (opts) => {
-    // Per-yard automation timers are module-scoped; never carry partial work into a fresh yard.
-    autoSortAccum = 0;
-    scaleRunnerAccum = 0;
     // An explicit reset/erase must remove the stored copies too, not just
     // overwrite the newest one: the rotation/_prev backups would otherwise
     // still hold the erased yard and could resurrect it (e.g. if the device
@@ -2928,6 +2925,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
     }
+    // Reset only after any requested storage erase has succeeded. These
+    // module-scoped timers belong to the old yard and must never leak forward.
+    autoSortAccum = 0;
+    scaleRunnerAccum = 0;
     const startWeather = weatherForDay(1);
     const startMultipliers = applyWeatherToMarket(DEFAULT_MULTIPLIERS, startWeather);
     set({
