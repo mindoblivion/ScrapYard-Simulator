@@ -38,8 +38,8 @@ GROW YOUR YARD
 
 MADE FOR MOBILE
 • Touch controls with an on-screen guide for your first shift. Keyboard-friendly layout too.
-• Graphics settings for older phones, a 30 FPS battery saver and full offline play.
-• No ads. No timers. No energy bars. Your progress saves on your device.
+• Graphics settings for older phones, a 30 FPS battery saver and an offline core career.
+• No ads, energy timers or real-world wait gates. Your progress saves on your device.
 
 OPTIONAL YARD OWNER PASS
 A single one-time purchase for players who want more: a tracked material-handler crane that grapple-feeds the baler and magnets steel onto the scale, an owner's wardrobe (gold hard hat, owner's vest, gold gloves), a second save slot, an auto-sort conveyor and a 2x shift-speed toggle. The Yard Owner Pass is a one-time purchase; Google Play shows the price for your country before you buy. The full career stays free to finish.
@@ -57,7 +57,7 @@ Clock in, fire up the machines and grow your yard from an empty apron to a worki
 ## Contact details
 - Email: phatass731@gmail.com
 - Website: optional (can be the GitHub Pages site that hosts the privacy policy)
-- Privacy policy: https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish: https://mindoblivion.github.io/scrapyard-privacy/es/ — both live, verified Dec 11 2026; developer Phatass, contact phatass731@gmail.com)
+- Privacy policy: https://mindoblivion.github.io/scrapyard-privacy/ (do not move; Spanish: https://mindoblivion.github.io/scrapyard-privacy/es/ — the Pages repository's latest successful deployment was Dec 18, 2026; open both live URLs in a browser before Console submission to confirm availability and matching content. The public pages currently identify developer Phatass; confirm the Play Console display name before submission. Contact: phatass731@gmail.com)
 
 ## Graphics (files in `play/assets/`)
 | Asset | Spec | File |
