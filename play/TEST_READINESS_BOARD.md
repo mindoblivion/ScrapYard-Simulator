@@ -280,3 +280,23 @@ The connector used for this pass can inspect PRs and commit contents but does no
 |---|---|---|---|
 | 2026-12-27 | Initial detailed closed-test readiness audit | Board committed to main | `48212a0c2cac639445d8c0d4b19c2f2c79ddcaec` |
 | 2026-12-27 | Main CI and open-PR failure analysis | CI run 52161423690 passed: 47 files / 565 web tests; web build and policy/listing checks passed; Android compile and cached JVM test task passed. Five stale PR branches held due web test failure. | `48212a0c2cac639445d8c0d4b19c2f2c79ddcaec` |
+
+
+## Google Play requirements rechecked — 2026-12-27
+
+These requirements were checked against Google's current official help pages during this pass:
+
+- **Closed test:** for a personal developer account created after Nov 13, 2023, at least **12 testers must remain opted in continuously for at least 14 days**. The requirement is checked when applying for production access; if a tester opts out and later opts back in, their 14-day continuous period restarts. Google may require more testing if tester engagement is insufficient or the test falls below the required group size. This is a continuous opt-in requirement, not a rule that each tester must play every day. Source: [Google Play — testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465).
+- **Target API:** new apps and app updates must target Android 16 / API 36 or higher from Aug 31, 2026. The current app module declares `targetSdk = 36`, so the source setting meets the published baseline; final merged AAB and Play Console validation remain required. Source: [Google Play — Target API Level Policy](https://support.google.com/googleplay/android-developer/answer/16561298).
+- **Data Safety:** Google requires the Data Safety form for apps published on closed, open or production tracks; internal-only testing is exempt. Declarations must account for third-party SDK behavior. The current worksheet's Billing / Purchase history decision must be checked against the final AAB and the exact current Console questionnaire before Walter submits it. Sources: [Google Play — Data safety section](https://support.google.com/googleplay/android-developer/answer/10787469) and [Google Play — Data types](https://support.google.com/googleplay/answer/11416267).
+- **Payments:** digital goods sold in a Play-distributed app generally must use Google Play Billing unless a documented policy exception applies. The Yard Owner Pass currently uses Play Billing; no external payment path should be added. Source: [Google Play — Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818).
+
+### Clarification for the tester plan
+
+Recruit 12 committed testers **plus reserves**. Give them a clear install and feedback guide and ask them to exercise the game regularly; however, the formal 14-day rule is continuous opt-in. Track opt-in continuity and engagement separately. Do not assume the clock has started until the Play Console track and opted-in tester status are visible and Walter approves the launch.
+
+### Documentation links and latest docs-only commits
+
+- README now links directly to this board: commit `32ac453b0bf6ac1ca63f49baa3e1306dd9b3e08c`.
+- `play/RELEASE_CHECKLIST.md` now points readers to this live board and labels its Dec 17 notes as historical: commit `7510d78e2f0439ead7d3b57a5283a2a016b9069c`.
+- The successful source/policy CI evidence remains run [52161423690](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161423690) on SHA `48212a0c2cac639445d8c0d4b19c2f2c79ddcaec`; subsequent changes in this pass are documentation-only and still require their triggered CI to finish.
