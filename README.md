@@ -24,7 +24,7 @@ storage (IndexedDB with a localStorage fallback); Android cloud backup and devic
 ## Requirements
 
 - Node 20+ and npm (web game)
-- JDK 17 and Android SDK platform 36 for the app; Gradle comes from the wrapper
+- JDK 17 and Android SDK platform 37.1 for the app (`compileSdk 37.1`, `targetSdk 36`); Gradle comes from the wrapper
 
 ## Build and run (web)
 
