@@ -24,7 +24,7 @@ export const CONTROL_SECTIONS: ControlSection[] = [
       { action: 'Walk', touch: 'Drag the left stick', keys: 'W A S D or arrow keys' },
       { action: 'Run', touch: 'Push the stick to its edge', keys: 'Hold Shift' },
       { action: 'Look around', touch: 'Drag anywhere on the right half', keys: 'Drag the mouse' },
-      { action: 'Switch camera', touch: 'Tap the camera button (FPS / TPS / overview)', keys: 'C' },
+      { action: 'Switch camera', touch: 'Tap the CAM button (1st person / 3rd person / top view)', keys: 'C' },
       { action: 'Aim', touch: 'Put the centre dot on a thing; its name and the button word change', keys: 'Same: the centre dot picks the target' },
     ],
   },
