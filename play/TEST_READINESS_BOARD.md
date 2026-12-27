@@ -236,3 +236,47 @@
 ## Definition of done — closed-test ready
 
 All P0 engineering, gameplay, save, Android, accessibility, performance, billing, security/privacy, store asset and tester-operations items must be verified on one frozen candidate. Exact CI evidence, physical-device acceptance, rollback anchor and tester instructions must be recorded. Walter gates may remain listed but must be completed by Walter before launch. **No status is green merely because documentation says it should be.**
+
+
+## Verified execution update — 2026-12-27 19:43 UTC
+
+### Current main CI — PASS
+
+Exact main HEAD at this check: `48212a0c2cac639445d8c0d4b19c2f2c79ddcaec`.
+
+- [CI run 52161423690](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161423690) completed **success** on this exact SHA.
+- Web job: listing checker passed; privacy-policy checker passed; `npm ci` passed; npm audit reported **0 high / 0 critical**; Vitest **47 test files / 565 tests passed**; `npm run build` passed.
+- Android job: Kotlin compile passed; `:app:testDebugUnitTest` passed as a Gradle **FROM-CACHE** task (not freshly executed in this run). The job completed successfully. Fresh Android JVM execution remains desirable before a release candidate.
+- This was the regular CI workflow, **not** the Android release workflow. It did not produce a production-signed AAB, prove R8 release packaging, or replace physical-device acceptance.
+- Store checker confirmed both English and Spanish listing lengths within limits; icon 512×512, feature graphic 1024×500 and seven 1920×1080 images were present and passed file-size/alpha checks. These are repository asset checks, not a human review of final screenshots on a device.
+- Privacy checker returned OK for required disclosures. Live policy URL and Play Console fields still require a current external/Console recheck.
+
+### Open PR triage — do not merge yet
+
+All five observed PRs are mergeable at GitHub metadata level but are based on the older main SHA `ba69e1c093976a08eef888a1b5d412935065bcd6`, not current main. Their web jobs fail on the same test in `web/src/sim/__tests__/prestigeAndChallenge.test.ts:235`:
+
+`every scale sale pays the legacy percentage` — expected 45.08, received 44.45 (difference 0.63). Each PR's Android compile/JVM job reports success; web test failure prevents build completion. The exact current main CI above passes all 565 tests, so these PR branches are stale relative to a subsequent mainline fix; do not “fix” the test by weakening its assertion.
+
+| PR | Change | Observed validation | Decision |
+|---|---|---|---|
+| [#140](https://github.com/mindoblivion/ScrapYard-Simulator/pull/140) | lucide-react 0.469.0 → 1.95.0 (major) | Web red on stale-base test; Android green | HOLD; major icon-library change needs updated-branch CI and UI review |
+| [#139](https://github.com/mindoblivion/ScrapYard-Simulator/pull/139) | Three 0.187 → 0.188, Rapier 0.12 → 0.21, TypeScript/Vite and related group | Web red on stale-base test; Android green | HOLD; includes Rapier major runtime change, full physics/gameplay regression required |
+| [#138](https://github.com/mindoblivion/ScrapYard-Simulator/pull/138) | AndroidX core-ktx 1.18 → 1.20 | Web red on stale-base test; Android green | HOLD; refresh against current main and rerun full CI |
+| [#137](https://github.com/mindoblivion/ScrapYard-Simulator/pull/137) | AndroidX fragment-ktx 1.9.1 → 1.9.2 | Web red on stale-base test; Android green | HOLD; refresh against current main and rerun full CI |
+| [#136](https://github.com/mindoblivion/ScrapYard-Simulator/pull/136) | actions/checkout v4 → v7 | Web red on stale-base test; Android green | HOLD; workflow compatibility and full CI after refresh |
+
+The connector used for this pass can inspect PRs and commit contents but does not provide a safe PR-branch update/rebase operation. No PR was merged, force-updated, or closed. Rebase/update each branch through GitHub's supported update-branch action, then rerun checks; if a branch still fails, diagnose its own diff before merging.
+
+### Immediate ranked work
+
+1. **P0 / EXECUTE:** refresh the five dependency branches against current main (or recreate minimal dependency PRs from current main), then require green web + Android CI. Prioritize small AndroidX patches; defer major Rapier and icon-library changes unless necessary.
+2. **P0 / EXECUTE:** inspect current main's passing daily-challenge/legacy payout logic and preserve the regression fix that makes the test suite green.
+3. **P0 / PREP:** run the Android release workflow without production secrets only as a clearly labelled disposable rehearsal; capture current version metadata, R8 mapping, AAB signature/16 KB checks and artifact names. Never upload a throwaway-key artifact to Play.
+4. **P0 / WALTER GATE:** physical device acceptance, signing key custody, Console values, tester list and the outstanding email prerequisites.
+
+### Work log
+
+| Date | Slice | Result / evidence | Candidate SHA |
+|---|---|---|---|
+| 2026-12-27 | Initial detailed closed-test readiness audit | Board committed to main | `48212a0c2cac639445d8c0d4b19c2f2c79ddcaec` |
+| 2026-12-27 | Main CI and open-PR failure analysis | CI run 52161423690 passed: 47 files / 565 web tests; web build and policy/listing checks passed; Android compile and cached JVM test task passed. Five stale PR branches held due web test failure. | `48212a0c2cac639445d8c0d4b19c2f2c79ddcaec` |
