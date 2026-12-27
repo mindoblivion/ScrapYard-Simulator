@@ -12,9 +12,21 @@ import {
   X,
 } from 'lucide-react';
 import { PresenceLayer } from './PresenceLayer';
-import { useGameStore } from '../sim/store';
+import { AUTO_SORT_INTERVAL_SEC, useGameStore } from '../sim/store';
 import { YARD_EXPANSIONS, expansionTotals, nextExpansion } from '../sim/yardExpansion';
-import { CREW_DAILY_WAGE, CREW_HIRE_FEE } from '../sim/yardCrew';
+import {
+  CREW_SORT_INTERVAL_MULT,
+  KEEPER_CONDITION_PER_SHIFT,
+  MAX_YARD_HANDS,
+  SCALE_RUNNER_INTERVAL_SEC,
+  SCALE_RUNNER_MAX_ON_SCALE,
+  YARD_HAND_NAMES,
+  crewShiftWage,
+  handWage,
+  nextHireFee,
+  normalizeCrew,
+  type CrewAssignment,
+} from '../sim/yardCrew';
 import { LOAN_MAX, LOAN_MIN, maintenanceContractCost } from '../sim/yardOffice';
 import { weatherDef } from '../sim/weather';
 import { localDateKey } from '../sim/yardRank';
@@ -62,7 +74,8 @@ export function YardOfficeSheet() {
   const crusher = useGameStore((s) => s.vehicleCrusher);
   const foundry = useGameStore((s) => s.foundry);
   const hireCrew = useGameStore((s) => s.hireCrew);
-  const dismissCrew = useGameStore((s) => s.dismissCrew);
+  const setHandAssignment = useGameStore((s) => s.setHandAssignment);
+  const dismissYardHand = useGameStore((s) => s.dismissYardHand);
   const takeLoan = useGameStore((s) => s.takeLoan);
   const repayLoan = useGameStore((s) => s.repayLoan);
   const buyBulkLot = useGameStore((s) => s.buyBulkLot);
@@ -258,30 +271,107 @@ export function YardOfficeSheet() {
                 )}
               </div>
 
-              {/* Crew */}
-              <div className="upgrade-card">
+              {/* Yard Hands crew */}
+              <div className="upgrade-card" data-testid="office-crew-card" style={{ display: 'block' }}>
                 <div className="upgrade-info">
                   <strong>
                     <HardHat size={15} /> {t('office.crew')}
                   </strong>
-                  <small>
-                    {crew.hired
-                      ? t('office.crewHired', { wage: applyCost(CREW_DAILY_WAGE, difficulty) })
-                      : t('office.crewIdle')}
-                  </small>
+                  <small>{t('office.handsIntro')}</small>
+                  <small>{t('office.ownersTouch')}</small>
+                  {(normalizeCrew(crew).hands ?? []).length > 0 && (
+                    <small>
+                      {t('office.crewWageTotal', {
+                        count: (normalizeCrew(crew).hands ?? []).length,
+                        wage: applyCost(crewShiftWage(normalizeCrew(crew)), difficulty),
+                      })}
+                    </small>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  className={`menu-btn ${crew.hired ? '' : 'primary'}`}
-                  style={{ minWidth: 120, padding: '0 12px', fontSize: 12 }}
-                  disabled={!crew.hired && cash < applyCost(CREW_HIRE_FEE, difficulty)}
-                  onClick={() => (crew.hired ? dismissCrew() : hireCrew())}
-                  data-testid="office-crew"
-                >
-                  <span>
-                    {crew.hired ? t('office.dismiss') : t('office.hire', { fee: applyCost(CREW_HIRE_FEE, difficulty) })}
-                  </span>
-                </button>
+                {(normalizeCrew(crew).hands ?? []).map((hand, idx) => (
+                  <div key={hand.id} style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+                    <div className="contract-meta tabular" style={{ alignItems: 'center' }}>
+                      <span>
+                        <strong>{hand.name}</strong>{' '}
+                        <small>
+                          {t('office.handWage', { wage: applyCost(handWage(idx), difficulty) })}
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        className="menu-btn"
+                        style={{ minWidth: 76, padding: '0 10px', fontSize: 12 }}
+                        onClick={() => dismissYardHand(hand.id)}
+                        data-testid={`office-dismiss-${hand.id}`}
+                      >
+                        <span>{t('office.dismiss')}</span>
+                      </button>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {(
+                        [
+                          ['conveyor', t('office.handConveyor')],
+                          ['scale', t('office.handScale')],
+                          ['upkeep', t('office.handUpkeep')],
+                        ] as Array<[CrewAssignment, string]>
+                      ).map(([job, label]) => (
+                        <button
+                          key={job}
+                          type="button"
+                          className={`menu-btn ${hand.assignment === job ? 'primary' : ''}`}
+                          style={{ flex: '1 1 30%', padding: '0 8px', fontSize: 12, minHeight: 40 }}
+                          aria-pressed={hand.assignment === job}
+                          onClick={() => setHandAssignment(hand.id, job)}
+                          data-testid={`office-assign-${hand.id}-${job}`}
+                        >
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <small style={{ color: '#cbd5e1' }}>
+                      {hand.assignment === 'conveyor'
+                        ? t('office.handConveyorRate', {
+                            sec: AUTO_SORT_INTERVAL_SEC * CREW_SORT_INTERVAL_MULT,
+                          })
+                        : hand.assignment === 'scale'
+                          ? t('office.handScaleRate', {
+                              sec: SCALE_RUNNER_INTERVAL_SEC,
+                              max: SCALE_RUNNER_MAX_ON_SCALE,
+                            })
+                          : t('office.handUpkeepRate', { pct: KEEPER_CONDITION_PER_SHIFT })}
+                    </small>
+                  </div>
+                ))}
+                {nextHireFee(normalizeCrew(crew)) !== null ? (
+                  <button
+                    type="button"
+                    className="menu-btn primary"
+                    style={{ width: '100%', marginTop: 10, minHeight: 44, fontSize: 13 }}
+                    disabled={
+                      cash < applyCost(nextHireFee(normalizeCrew(crew)) ?? 0, difficulty)
+                    }
+                    onClick={() => hireCrew()}
+                    data-testid="office-crew"
+                  >
+                    <span>
+                      {t('office.hireHand', {
+                        name: YARD_HAND_NAMES[(normalizeCrew(crew).hands ?? []).length],
+                        fee: applyCost(nextHireFee(normalizeCrew(crew)) ?? 0, difficulty),
+                      })}{' '}
+                      ·{' '}
+                      {t('office.handWage', {
+                        wage: applyCost(
+                          handWage((normalizeCrew(crew).hands ?? []).length),
+                          difficulty
+                        ),
+                      })}
+                    </span>
+                  </button>
+                ) : (
+                  <small style={{ display: 'block', marginTop: 10 }}>
+                    {t('office.crewFull')} ({MAX_YARD_HANDS})
+                  </small>
+                )}
               </div>
 
               {/* Offline earnings: printed rate + cap, live from this yard */}

@@ -755,6 +755,7 @@ export function TouchHud({
           marketMultipliers,
           {
             sortedBonus: targetItem.sortedBonus,
+            ownerSorted: targetItem.ownerSorted,
             contaminationRate: targetItem.contaminationRate ?? 0,
             contaminationType: targetItem.contaminationType ?? 'none',
             compressionQualityPct: targetItem.baleMeta?.compressionQualityPct,
@@ -763,7 +764,7 @@ export function TouchHud({
             wireCondition: targetItem.wireCondition,
           }
         );
-        targetTitle = `${targetItem.partMeta ? targetItem.partMeta.label : def.name}${targetItem.sortedBonus ? tx(" [SORTED +15%]") : ''}`;
+        targetTitle = `${targetItem.partMeta ? targetItem.partMeta.label : def.name}${targetItem.sortedBonus ? tx(targetItem.ownerSorted ? " [OWNER'S TOUCH +25%]" : " [SORTED +15%]") : ''}`;
         const wireHint =
           targetItem.grade === 'insulated_copper_wire' && targetItem.wireCondition
             ? ` · ${icwGradeLabel(targetItem.wireCondition)}`
