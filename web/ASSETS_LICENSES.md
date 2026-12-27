@@ -27,7 +27,7 @@ neighbourhood props in `public/models/cc0/` (below).
 | Name patch texture | Canvas-drawn at runtime, this repository | Same as the project |
 | Zone signs, sorting-bin cue plates (shape + symbol + name), floor stencils | Canvas-drawn at runtime, this repository | Same as the project |
 | Sound effects and haptic patterns (scale, cash, level-up, achievement, machines, UI) | Synthesised at runtime with the Web Audio API (`src/sim/audio.ts`), no audio files | Same as the project |
-| UI icons | lucide-react 0.468.0 | ISC (approved by Walter 2026-12-09) |
+| UI icons | lucide-react 0.469.0 | ISC (approved by Walter 2026-12-09) |
 | Store art (`play/assets/`: screenshots, feature graphic, icon, key art) | Rendered from the game itself, this repository | Same as the project |
 | Title background (`web/src/assets/title_bg.jpg`), title badge (`web/public/title_badge.png`), web/store icon (`web/public/icon-512.png`), launcher icon (`app/src/main/res/drawable/scrap_yard_icon_*.jpg` + mipmaps) | Project art for this game, this repository (title background is the HUD-free key-art render; badge/icons derived from it) | Same as the project |
 
@@ -49,27 +49,27 @@ The GLBs are built offline, never at runtime:
 | Library | License |
 | --- | --- |
 | three.js 0.187.0 (incl. GLTFLoader, meshopt decoder, GTAOPass) | MIT |
-| React 18, React DOM | MIT |
-| @react-three/fiber 8 | MIT |
-| framer-motion 15.0.2 | MIT |
-| zustand 5 | MIT |
-| lucide-react 0.468 | ISC (approved by Walter 2026-12-09) |
+| React 19.3.1, React DOM 19.3.1 | MIT |
+| @react-three/fiber 9.8.2 | MIT |
+| framer-motion 15.0.3 | MIT |
+| zustand 5.1.0 | MIT |
+| lucide-react 0.469.0 | ISC (approved by Walter 2026-12-09) |
 | AndroidX (core, activity, webkit, splashscreen, fragment, Compose) | Apache 2.0 |
 | Google Play Billing Library 9.2.1 | Android Software Development Kit License (Google's required Play component; not a third-party asset choice) |
 | ieee754 1.2.1 (transitive, via three.js buffer code) | BSD-3-Clause |
 
 No fonts are bundled; the UI uses the device's system fonts.
 
-## Dependency-license sweep (2026-12-11)
+## Dependency-license sweep (2026-12-27)
 
-Re-checked `web/package-lock.json` 2026-12-12 (174 packages): shipped (non-dev)
-packages are 27× MIT, 1× ISC (lucide-react, approved 2026-12-09) and
-1× BSD-3-Clause (ieee754); tslib is no longer in the tree. No CC BY-NC /
-NoDerivatives / GPL / MPL package ships.
-Dev-only packages (vite, vitest, typescript, …) are build/test tools and do not
-ship in the APK/AAB; their licenses include MIT/ISC/Apache-2.0/BSD-3-Clause and
-one CC BY 4.0 data package (caniuse-lite, via browserslist — build-time only,
-nothing of it is bundled). Blender (GPL) is likewise tool-only, above.
-No fonts are bundled (system fonts), so no OFL entry is needed. Re-run this
-sweep whenever dependencies change; the in-app Settings → About license list
-mirrors the shipped rows above.
+Re-checked the current `web/package-lock.json` (113 locked packages): 22 are
+non-dev/runtime dependency entries — 20× MIT, 1× ISC (`lucide-react` 0.469.0,
+approved 2026-12-09) and 1× BSD-3-Clause (`ieee754` 1.2.1). The direct runtime
+versions are listed above. The remaining 91 entries are dev-only; their
+lockfile licenses are 53× MIT, 24× Apache-2.0, 12× MPL-2.0, 1× BSD-3-Clause
+and 1× ISC. No GPL, CC-BY-NC, CC-BY-ND, or MPL package is in the non-dev
+closure. Blender (GPL) remains a build tool only. No fonts are bundled (system
+fonts), so no OFL entry is needed. Re-run this sweep whenever dependencies
+change; the in-app Settings → About license list mirrors the shipped license
+families above. Re-check the exact AAB dependency inventory before the first
+Play upload.
