@@ -163,9 +163,9 @@ describe('Yard Hands store integration', () => {
 
     const expected = g().crew.hands;
     const loaded = stateFromSaveData(buildSaveData(g()));
-    expect(loaded.crew.hands).toEqual(expected);
-    expect(loaded.crew.hired).toBe(true);
-    expect(loaded.crew.hiredDay).toBe(expected?.[0]?.hiredDay ?? null);
+    expect(loaded.crew?.hands).toEqual(expected);
+    expect(loaded.crew?.hired).toBe(true);
+    expect(loaded.crew?.hiredDay).toBe(expected?.[0]?.hiredDay ?? null);
   });
 
   it('clears conveyor and scale-runner partial timers when starting a new yard', async () => {
