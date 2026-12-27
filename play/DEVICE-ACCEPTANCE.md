@@ -148,3 +148,18 @@ Capture genuine screenshots from the final release build or Play test-track inst
 - Asset dimension and file-size checks passed; those checks do not prove the screenshot content is current or representative.
 - The release artifact in run 52188259777 is versionCode 272, signed with a temporary throwaway key and **NOT FOR PLAY**. It is suitable only for disposable smoke testing; do not use it to update a production-signed install.
 
+
+
+## Yard Hands — first closed-test scope (approved December 27, 2026)
+
+Keep the existing Yard Hands implementation in the first closed-test candidate. Do not add employee-management features before feedback. On the recent and lower-end physical devices, verify only the existing supported flow:
+
+- [ ] Open Yard Hands from the normal gameplay path; no blank, blocked or unreachable screen.
+- [ ] Existing hire/employee selection and assignment controls respond correctly and cannot create duplicate assignments from a repeated tap.
+- [ ] Existing work/task progression updates the expected state and does not grant duplicate rewards or payouts.
+- [ ] Existing pay/expense behavior is understandable and does not produce negative, duplicated or silently missing transactions.
+- [ ] Leaving the screen, backgrounding/resuming, and loading the saved yard preserves the expected employee and assignment state.
+- [ ] Empty, unavailable or invalid states explain what the player can do next; no soft-lock.
+- [ ] Touch targets remain usable in landscape, including on the lower-end device.
+
+Record any failure as a targeted defect with reproduction steps. Do not use the closed test as a reason to add new employee systems; first establish whether players understand and value the current loop.
