@@ -4375,3 +4375,113 @@ body,
   margin-top: 14px;
   font-size: calc(15px * var(--text-scale, 1));
 }
+
+/* ---------------- Friction fixes (2026-12-27) ---------------- */
+/* Title column: visible scrollbar + room at the end so the fine print and
+   last row can scroll clear of the hint pill and version footer. */
+.title-content {
+  padding-right: 6px;
+  padding-bottom: 76px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 158, 11, 0.55) rgba(255, 255, 255, 0.08);
+}
+.title-content::-webkit-scrollbar { width: 6px; }
+.title-content::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.55);
+  border-radius: 999px;
+}
+.title-scroll-hint {
+  position: absolute;
+  right: calc(14px + var(--safe-right));
+  bottom: calc(36px + var(--safe-bottom));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.65);
+  background: rgba(15, 20, 26, 0.92);
+  color: #fbbf24;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+/* Short landscape phones: compact the title so more fits before scrolling. */
+@media (max-height: 520px) {
+  .title-screen {
+    padding-top: calc(10px + var(--safe-top));
+    padding-bottom: calc(10px + var(--safe-bottom));
+  }
+  .title-badge { width: 44px; height: 44px; }
+  .title-logo h1 { font-size: calc(24px * var(--text-scale, 1)); }
+  .title-sub { font-size: calc(11px * var(--text-scale, 1)); }
+  .title-tagline { margin: 6px 0 8px; font-size: calc(12px * var(--text-scale, 1)); }
+  .title-actions { gap: 8px; }
+  .title-continue { min-height: 48px; }
+  .title-difficulty, .title-slot { padding: 6px 8px; }
+  .title-row .menu-btn { min-height: 44px; }
+}
+/* First-move hint: a pill above the tool belt, not floating mid-yard. */
+.control-ghost.look {
+  right: auto;
+  left: 50%;
+  top: auto;
+  bottom: calc(96px + var(--safe-bottom));
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 20, 26, 0.78);
+  max-width: min(380px, 86vw);
+  animation: ghost-sway-centered 2.4s ease-in-out infinite;
+}
+.hud-root.left-handed .control-ghost.look { left: 50%; right: auto; }
+@keyframes ghost-sway-centered {
+  0%, 100% { transform: translateX(calc(-50% - 6px)); }
+  50% { transform: translateX(calc(-50% + 6px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .control-ghost.look { animation: none; }
+}
+/* Desktop (keys) has no move stick, so the objective chip can sit low. */
+@media (min-width: 700px) {
+  .hud-root.keys-mode .objective-chip {
+    bottom: calc(24px + var(--safe-bottom));
+  }
+}
+/* Camera label stays readable on narrow portrait phones (other mini
+   labels hide there); it is short ("CAM 1ST") and names the control. */
+@media (max-width: 480px) {
+  .btn-mini-label.camera-mode-label {
+    display: inline;
+    font-size: calc(10px * var(--text-scale, 1));
+    white-space: nowrap;
+  }
+}
+/* Owner Pass buy button: disabled must LOOK disabled, not gold-and-ready. */
+.pass-actions .menu-btn:disabled,
+.pass-buy:disabled,
+.pass-buy.is-disabled {
+  background: #2a3138;
+  color: #94a3b8;
+  border-color: #3f4750;
+  box-shadow: none;
+  filter: grayscale(0.6);
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+.pass-buy-reason {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: calc(12px * var(--text-scale, 1));
+  line-height: 1.4;
+  color: #e2e8f0;
+}
