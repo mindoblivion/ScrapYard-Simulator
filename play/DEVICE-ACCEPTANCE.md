@@ -1,10 +1,13 @@
 # Scrap Yard Simulator — physical Android acceptance
 
-Candidate: versionName `2.0` / versionCode `199` from main Android release rehearsal [49805065423](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423), source commit `e2d38beba0621d4024d867313bde4b3b962a2e47`. This is the latest disposable-key QA build; the workflow's production-signed AAB steps were skipped because production signing secrets are absent. Record the exact artifact metadata and signer before testing.  
+**Status reviewed December 27, 2026: NOT YET DEVICE-VERIFIED.** This checklist is a human test record, not a claim that the listed steps have been performed.
+
+Latest repository baseline: main `842239f3d9155850bcbdf0e75b5d960e0942d822`; latest main CI [run 52162952033](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162952033) passed. Latest Android release rehearsal [run 52161968871](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161968871) passed packaging/R8/16 KB checks at versionName `2.0` / versionCode `253`, source SHA `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e`, using a **temporary throwaway key**. The rehearsal APK is only for disposable smoke testing and must never be uploaded to Play or used to update a production-key install. It is not the current main SHA and not the final signed test candidate.
+
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
 
-Latest disposable release rehearsal passed: [GitHub Actions run 49805065423](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423), versionName `2.0` / versionCode `199`. [Download the rehearsal APK artifact](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423/artifacts/17004157745) (`scrapyard-release-rehearsal-NOT-FOR-PLAY-199`). The matching debug APK is artifact [17003912869](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423/artifacts/17003912869); R8 mapping is [17003518978](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/49805065423/artifacts/17003518978). These are disposable CI artifacts, signed with a temporary key, and must never be uploaded to Play or used to update a production-key install. The production AAB step was skipped because the four owner signing secrets are not configured.
+**Walter device gate:** no physical phone results, screenshots, FPS/RAM/thermal measurements, Play-delivered installation, or tester-device evidence have been recorded in this board update. Fill the table below only after performing the checks on the named physical device.
 
 ## Install and identify the build
 
@@ -113,3 +116,16 @@ Capture genuine screenshots from the final release build or Play test-track inst
 - [ ] Confirm music stays quieter than machine operation, impacts, tool use, deliveries, negotiation and UI SFX; verify mute/volume and background/resume behavior.
 - [ ] Trigger machine, material, delivery and impact particle events; verify bursts remain bounded, invalid events do not evict valid queued effects, and effects do not obscure machine controls.
 - [ ] Run a busy shift with repeated machine effects; check frame pacing, audio dropouts, memory and thermal behavior.
+
+
+## Evidence record — December 27, 2026
+
+| Evidence | Status | Record |
+|---|---|---|
+| Main CI | PASS | [52162952033](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162952033), main SHA `842239f3d9155850bcbdf0e75b5d960e0942d822` |
+| Release packaging rehearsal | PASS, disposable key only | [52161968871](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52161968871), versionCode 253, source SHA `95cdd78617cb7cbffdc19cdf1dd1c21fe93aa95e` |
+| Production signing | OPEN — Walter gate | No production upload key/secrets configured |
+| Physical Samsung acceptance | OPEN — Walter device gate | No results recorded |
+| Lower-end physical device acceptance | OPEN — Walter device gate | No results recorded |
+| Play-delivered install | OPEN — requires authorized track upload | No Play upload recorded |
+
