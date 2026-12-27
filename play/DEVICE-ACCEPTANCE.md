@@ -122,8 +122,8 @@ Capture genuine screenshots from the final release build or Play test-track inst
 
 | Evidence | Status | Record |
 |---|---|---|
-| Main CI | PASS | [52162952033](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52162952033), main SHA `842239f3d9155850bcbdf0e75b5d960e0942d822` |
-| Release packaging rehearsal | PASS, disposable key only | [52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551), versionCode 263, source SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae` |
+| Main source CI | PASS | [52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530), application source SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`, 614 web tests |
+| Documentation-only main CI | PASS | [52165686820](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165686820), docs revision `761b64fafd59d668d7280a61520dee0f670990b1` |\n| Release packaging rehearsal | PASS, disposable key only | [52165125551](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125551), versionCode 263, source SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae` |
 | Production signing | OPEN — Walter gate | No production upload key/secrets configured |
 | Physical Samsung acceptance | OPEN — Walter device gate | No results recorded |
 | Lower-end physical device acceptance | OPEN — Walter device gate | No results recorded |

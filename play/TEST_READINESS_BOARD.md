@@ -467,7 +467,7 @@ Official source: [Google Play Metadata policy](https://support.google.com/google
 
 ### Exact current main verification
 
-- Main HEAD: `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`.
+- Validated application source SHA: `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`. The current main HEAD is documentation-only revision `761b64fafd59d668d7280a61520dee0f670990b1`; its CI [run 52165686820](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165686820) also passed.
 - Main CI [run 52165125530](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165125530): **SUCCESS** on this exact SHA.
   - Web: **50 test files / 614 tests passed**.
   - TypeScript project checks and production Vite build passed.
@@ -512,4 +512,10 @@ Automated coverage verifies hiring caps/fees/wages, conveyor throughput, scale c
 
 ### Next work rule
 
-The repository-side CI, web build, Android compile/unit-test task, asset build and disposable release rehearsal are green on main SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`. Stop adding features. Only fix a newly reproduced release blocker or a missing test for an existing critical path. All remaining work is a Walter/device/Console gate listed above.
+The repository-side CI, web build, Android compile/unit-test task, asset build and disposable release rehearsal are green on application source SHA `4b640bd16271cf7a3d7afc561f3f09545be8d0ae`; the subsequent documentation-only main revision `761b64fafd59d668d7280a61520dee0f670990b1` also passed CI run 52165686820. Stop adding features. Only fix a newly reproduced release blocker or a missing test for an existing critical path. All remaining work is a Walter/device/Console gate listed above.
+
+
+### Documentation-only head verification
+
+- Current main HEAD after the board/checklist refresh: `761b64fafd59d668d7280a61520dee0f670990b1`.
+- CI [run 52165686820](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165686820) passed on that exact documentation-only commit. It does not change the verified application source SHA or release artifact.
