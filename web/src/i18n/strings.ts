@@ -36,6 +36,7 @@ const en = {
   'title.slotStreak': '{streak}d profit streak · Best {best}',
   'title.slotBestOnly': 'Best Shift {best}',
   'title.footer': 'v{v} · Saves stay on this device',
+  'title.scrollMore': 'Scroll for more',
   // difficulty (per-yard, locked; printed multipliers)
   'difficulty.pick': 'New yard difficulty',
   'difficulty.note': 'Locked for this yard and kept through Legacy. Starting cash is $1,200 on every tier.',
@@ -731,6 +732,7 @@ const es: Partial<Record<StringKey, string>> = {
   'title.slotStreak': 'Racha {streak}d · Récord {best}',
   'title.slotBestOnly': 'Mejor turno {best}',
   'title.footer': 'v{v} · Guardado local en este dispositivo',
+  'title.scrollMore': 'Desplázate para ver más',
   'difficulty.pick': 'Dificultad del nuevo depósito',
   'difficulty.note': 'Bloqueada para este depósito y se mantiene tras el Legado. El dinero inicial es $1,200 en todos los niveles.',
   'difficulty.line': 'Pago {payout} · Costes {costs} · XP {xp}',
