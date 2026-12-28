@@ -30,6 +30,14 @@ import {
 } from '../sim/yardCrew';
 import { LOAN_MAX, LOAN_MIN, maintenanceContractCost } from '../sim/yardOffice';
 import { weatherDef } from '../sim/weather';
+import {
+  HOT_TESTS,
+  haulerRoutesForDay,
+  hotClueKey,
+  hotLoadForDay,
+  normalizeYardJobs,
+  scaleTicketForDay,
+} from '../sim/yardJobs';
 import { localDateKey } from '../sim/yardRank';
 import {
   canPrestige,
@@ -93,6 +101,12 @@ export function YardOfficeSheet() {
   const buyEstateCrate = useGameStore((s) => s.buyEstateCrate);
   const ensureEstateCrateOffer = useGameStore((s) => s.ensureEstateCrateOffer);
   const clearCrateReveal = useGameStore((s) => s.clearCrateReveal);
+  const yardJobs = useGameStore((s) => s.yardJobs);
+  const reputation = useGameStore((s) => s.reputation);
+  const runHotTest = useGameStore((s) => s.runHotTest);
+  const settleHotLoad = useGameStore((s) => s.settleHotLoad);
+  const runHaulerRoute = useGameStore((s) => s.runHaulerRoute);
+  const callScaleAudit = useGameStore((s) => s.callScaleAudit);
   useEffect(() => {
     if (open) ensureEstateCrateOffer();
   }, [open, ensureEstateCrateOffer]);
@@ -261,6 +275,103 @@ export function YardOfficeSheet() {
                 )}
               </div>
             </div>
+
+            {/* Gate & Scale: hot load, hauler route, scale audit */}
+            {(() => {
+              const jobs = normalizeYardJobs(yardJobs);
+              const hot = hotLoadForDay(dayNumber, reputation);
+              const testsRun = jobs.hotTestDay === dayNumber ? jobs.hotTestsRun : [];
+              const routes = haulerRoutesForDay(dayNumber, reputation);
+              const ticket = scaleTicketForDay(dayNumber, reputation);
+              const fee = Math.round(hot.ask * 0.12);
+              const fine = Math.round(hot.ask * 0.45);
+              const btn = { flex: '1 1 30%', padding: '0 8px', fontSize: 12, minHeight: 44 } as const;
+              return (
+                <div className="contract-card" data-testid="office-gate-scale">
+                  <div className="contract-head">
+                    <div>
+                      <strong>{t('jobs.title')}</strong>
+                      <small>{t('jobs.sub')}</small>
+                    </div>
+                  </div>
+                  <strong>{t('jobs.hot')}</strong>
+                  {jobs.hotSettledDay === dayNumber ? (
+                    <small style={{ display: 'block' }}>{t('jobs.hotDone', { caught: jobs.totals.hotCaught })}</small>
+                  ) : (
+                    <>
+                      <small style={{ display: 'block' }}>{t('jobs.hotClaim', { kg: hot.claimKg, ask: hot.ask })}</small>
+                      <small style={{ display: 'block' }}>{t('jobs.hotPayoffs', { ask: hot.ask, fine, fee })}</small>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                        {HOT_TESTS.map((test) => (
+                          <button key={test.id} type="button" className="menu-btn" style={btn}
+                            disabled={testsRun.includes(test.id) || cash < test.cost}
+                            onClick={() => runHotTest(test.id)} data-testid={`office-hot-test-${test.id}`}>
+                            <span>{t(`jobs.test.${test.id}` as never)}</span>
+                          </button>
+                        ))}
+                      </div>
+                      {testsRun.map((id) => (
+                        <small key={id} style={{ display: 'block', color: '#fcd34d' }}>
+                          {t(hotClueKey(id, hot.truth) as never)}
+                        </small>
+                      ))}
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                        <button type="button" className="menu-btn primary" style={btn} disabled={cash < hot.ask}
+                          onClick={() => settleHotLoad('accept')} data-testid="office-hot-accept">
+                          <span>{t('jobs.accept', { ask: hot.ask })}</span>
+                        </button>
+                        <button type="button" className="menu-btn" style={btn} disabled={cash < fee}
+                          onClick={() => settleHotLoad('quarantine')} data-testid="office-hot-quarantine">
+                          <span>{t('jobs.quarantine', { fee })}</span>
+                        </button>
+                        <button type="button" className="menu-btn" style={btn}
+                          onClick={() => settleHotLoad('reject')} data-testid="office-hot-reject">
+                          <span>{t('jobs.reject')}</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  <strong style={{ display: 'block', marginTop: 14 }}>{t('jobs.route')}</strong>
+                  {jobs.routeSettledDay === dayNumber ? (
+                    <small style={{ display: 'block' }}>{t('jobs.routeDone', { n: jobs.totals.routesRun })}</small>
+                  ) : (
+                    <>
+                      <small style={{ display: 'block' }}>{t('jobs.routeBody')}</small>
+                      {routes.map((r) => (
+                        <div key={r.id} className="contract-meta tabular" style={{ alignItems: 'center', marginTop: 6 }}>
+                          <span>
+                            <strong>{t(`jobs.route.${r.id}` as never)}</strong>{' '}
+                            <small>{t('jobs.routeLine', { pieces: r.pieces.length, kg: r.totalKg, est: r.estResale, fuel: r.fuel })}</small>
+                          </span>
+                          <button type="button" className="menu-btn" style={{ minWidth: 120, padding: '0 10px', fontSize: 12, minHeight: 44 }}
+                            disabled={cash < r.fuel} onClick={() => runHaulerRoute(r.id)} data-testid={`office-route-${r.id}`}>
+                            <span>{t('jobs.routeRun', { fuel: r.fuel })}</span>
+                          </button>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  <strong style={{ display: 'block', marginTop: 14 }}>{t('jobs.audit')}</strong>
+                  {jobs.auditSettledDay === dayNumber ? (
+                    <small style={{ display: 'block' }}>{t('jobs.auditDone', { won: jobs.totals.auditsWon, lost: jobs.totals.auditsLost })}</small>
+                  ) : (
+                    <>
+                      <small style={{ display: 'block' }}>
+                        {t('jobs.auditBody', { gross: ticket.grossKg, tare: ticket.tareKg, net: ticket.ticketNetKg, price: ticket.pricePerKg.toFixed(2), paid: ticket.paid, fee: ticket.reward })}
+                      </small>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                        {(['correct', 'shorted', 'overpaid'] as const).map((call) => (
+                          <button key={call} type="button" className="menu-btn" style={btn}
+                            onClick={() => callScaleAudit(call)} data-testid={`office-audit-${call}`}>
+                            <span>{t(`jobs.audit.${call}` as never)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Yard expansions */}
             <div className="price-list">
