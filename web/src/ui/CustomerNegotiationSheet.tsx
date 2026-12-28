@@ -344,18 +344,19 @@ export function CustomerNegotiationSheet() {
             step={0.5}
             value={offerInput}
             onChange={(e) => setOfferInput(Number(e.target.value))}
+            aria-label={t('cust.yourOffer')}
           />
           <div className="stepper-row">
-            <button type="button" className="step-btn" onClick={() => adjustOffer(-5)}>
+            <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '-$5' })} onClick={() => adjustOffer(-5)}>
               -$5
             </button>
-            <button type="button" className="step-btn" onClick={() => adjustOffer(-1)}>
+            <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '-$1' })} onClick={() => adjustOffer(-1)}>
               -$1
             </button>
-            <button type="button" className="step-btn" onClick={() => adjustOffer(1)}>
+            <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '+$1' })} onClick={() => adjustOffer(1)}>
               +$1
             </button>
-            <button type="button" className="step-btn" onClick={() => adjustOffer(5)}>
+            <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '+$5' })} onClick={() => adjustOffer(5)}>
               +$5
             </button>
           </div>
