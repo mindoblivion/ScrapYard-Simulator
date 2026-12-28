@@ -285,6 +285,62 @@ describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
     expect(migrated?.data.wireStripper.conditionPct).toBe(100);
   });
 
+  it('applies the 12% yield specialization by recovering process loss without creating mass', () => {
+    const loaded = {
+      itemId: 'yield-check',
+      wireCondition: 'clean_wire' as const,
+      weightKg: 7.37,
+      contaminationRate: 0,
+      contaminationType: 'none' as const,
+    };
+    const base = calculateStrippingOutcome(loaded, 2, 2, 100);
+    const boosted = calculateStrippingOutcome(loaded, 2, 2, 100, 12);
+
+    expect(boosted.copperKg).toBeGreaterThan(base.copperKg);
+    expect(boosted.insulationKg).toBe(base.insulationKg);
+    expect(boosted.copperKg + boosted.insulationKg + boosted.lossKg).toBeCloseTo(loaded.weightKg, 2);
+    expect(boosted.lossKg).toBeLessThan(base.lossKg);
+  });
+
+  it('keeps copper plus insulation at or below input even for maximum saved contamination', () => {
+    const outcome = calculateStrippingOutcome(
+      {
+        itemId: 'contamination-cap',
+        wireCondition: 'clean_wire',
+        weightKg: 7.37,
+        contaminationRate: 0.75,
+        contaminationType: 'oil_grease',
+      },
+      2,
+      2,
+      100,
+      12
+    );
+    expect(outcome.copperKg + outcome.insulationKg).toBeLessThanOrEqual(7.37);
+    expect(outcome.lossKg).toBeGreaterThanOrEqual(0);
+    expect(outcome.copperKg + outcome.insulationKg + outcome.lossKg).toBeCloseTo(7.37, 2);
+  });
+
+  it('collects exact recovered copper and insulation weights without tenth-kilogram rounding inflation', () => {
+    useGameStore.setState((s) => ({
+      heldItemId: null,
+      wireStripper: {
+        ...s.wireStripper,
+        uncollectedCopperKg: 0.06,
+        uncollectedInsulationKg: 0.06,
+      },
+    }));
+
+    expect(useGameStore.getState().collectStrippedCopper()).toBe(true);
+    const copper = useGameStore.getState().items.find((item) => item.grade === 'bare_bright_copper');
+    expect(copper?.weightKg).toBe(0.06);
+
+    useGameStore.setState({ heldItemId: null });
+    expect(useGameStore.getState().collectStrippedInsulation()).toBe(true);
+    const insulation = useGameStore.getState().items.find((item) => item.grade === 'insulation_waste');
+    expect(insulation?.weightKg).toBe(0.06);
+  });
+
   it('conserves wire mass across every cable condition, blade, feed speed, contamination and wear tier', () => {
     const conditions = ['clean_wire', 'mixed_wire', 'heavy_insulated', 'damaged_contaminated'] as const;
     const blades = [1, 2, 3, 4, 5] as const;

@@ -4260,7 +4260,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       ws.loadedWire,
       ws.bladeSetting,
       ws.feedSpeed,
-      ws.conditionPct
+      ws.conditionPct,
+      specializationEffects(state.specialization).stripYieldPct
     );
     const powerCost = applyCost(preview.powerCost, state.difficulty);
     if (state.cash < powerCost && ws.progress === 0) {
@@ -4345,14 +4346,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     const ws = state.wireStripper;
     if (ws.status !== 'running' || !ws.loadedWire) return;
 
+    const stripSpec = specializationEffects(state.specialization);
     const outcome = calculateStrippingOutcome(
       ws.loadedWire,
       ws.bladeSetting,
       ws.feedSpeed,
-      ws.conditionPct
+      ws.conditionPct,
+      stripSpec.stripYieldPct
     );
-
-    const stripSpec = specializationEffects(state.specialization);
     const speedMult =
       (1 + (state.upgrades.stripper_motor ?? 0) * 0.25) * (1 + stripSpec.stripSpeedPct / 100);
     const deltaProgress = (dt * speedMult) / Math.max(1.5, outcome.durationSec);
@@ -4447,8 +4448,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
 
-    const stripYield = 1 + specializationEffects(state.specialization).stripYieldPct / 100;
-    const weightKg = Math.round(ws.uncollectedCopperKg * stripYield * 10) / 10;
+    // Yield bonuses are applied during the mass-balanced stripping cycle.
+    // Collection only rounds the already-recovered copper; it must not mint mass.
+    const weightKg = Math.round(ws.uncollectedCopperKg * 100) / 100;
     const newItem: ScrapItemState = {
       id: nextItemId('bare_cu'),
       grade: 'bare_bright_copper',
@@ -4492,7 +4494,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
 
-    const weightKg = Math.round(ws.uncollectedInsulationKg * 10) / 10;
+    const weightKg = Math.round(ws.uncollectedInsulationKg * 100) / 100;
     const newItem: ScrapItemState = {
       id: nextItemId('pvc_waste'),
       grade: 'insulation_waste',
