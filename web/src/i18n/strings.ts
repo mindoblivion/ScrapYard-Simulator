@@ -166,6 +166,9 @@ const en = {
   'ledger.specSub': 'One line per yard — choose once.',
   'ledger.specNeeds': 'Needs {name} at Lv {level}',
   'ledger.specChosen': 'Chosen',
+  'ledger.specArmWarning':
+    'Permanent choice: {name} for ${price}. {effect} The other two lines lock for this yard and this cannot be undone. Tap Confirm to lock it in.',
+  'ledger.specConfirm': 'Confirm ${price}',
   // settings chrome
   'settings.title': 'SETTINGS',
   'settings.sub': 'Saved on this device. Changes apply right away unless marked.',
@@ -923,6 +926,9 @@ const es: Partial<Record<StringKey, string>> = {
   'ledger.specSub': 'Una línea por depósito: elige una vez.',
   'ledger.specNeeds': 'Requiere {name} en Nv {level}',
   'ledger.specChosen': 'Elegida',
+  'ledger.specArmWarning':
+    'Elección permanente: {name} por ${price}. {effect} Las otras dos líneas quedan bloqueadas en este depósito y no se puede deshacer. Toca Confirmar para fijarla.',
+  'ledger.specConfirm': 'Confirmar ${price}',
   'settings.title': 'AJUSTES',
   'settings.sub': 'Guardados en este dispositivo. Los cambios se aplican al momento salvo que se indique.',
   'settings.reset': 'Restablecer valores',
