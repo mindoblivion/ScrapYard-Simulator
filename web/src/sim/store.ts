@@ -3060,6 +3060,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
     }
+    // Automation timers are process-local, not part of the save. A fresh yard
+    // must not inherit fractional conveyor/scale-runner progress from the
+    // previous yard (including prestige resets).
+    autoSortAccum = 0;
+    scaleRunnerAccum = 0;
     const startWeather = weatherForDay(1);
     const startMultipliers = applyWeatherToMarket(DEFAULT_MULTIPLIERS, startWeather);
     set({
