@@ -22,6 +22,7 @@ export type BackAction =
   | 'close_negotiation'
   | 'start_next_shift'
   | 'close_ledger'
+  | 'close_yard_office'
   | 'ask_exit'
   | 'close_pause'
   | 'open_pause';
@@ -49,6 +50,8 @@ export interface BackNavState {
   negotiationModalOpen: boolean;
   endOfDayModalOpen: boolean;
   ledgerModalOpen: boolean;
+  /** Optional like objectivesOpen so older fixtures stay valid. */
+  yardOfficeOpen?: boolean;
   pauseMenuOpen: boolean;
 }
 
@@ -72,6 +75,11 @@ export function resolveBackAction(s: BackNavState): BackAction {
   if (s.negotiationModalOpen) return 'close_negotiation';
   if (s.endOfDayModalOpen) return 'start_next_shift';
   if (s.ledgerModalOpen) return 'close_ledger';
+  // Yard Office (opened from pause, pause closed first): back closes it
+  // like its X button. It paints above a host-pause stacked underneath
+  // (DOM order in YardModals), so it closes before the pause menu; without
+  // this, back fell through to open_pause on top of the office.
+  if (s.yardOfficeOpen) return 'close_yard_office';
   if (s.pauseMenuOpen) return 'close_pause';
   if (s.forklift.isMounted) return 'dismount_forklift';
   return 'open_pause';
