@@ -8,6 +8,11 @@ export default defineConfig({
     target: 'es2020',
     sourcemap: false,
     chunkSizeWarningLimit: 1200,
+    // three (1 MB) is only needed after Play is tapped; preloading it at
+    // the title screen costs parse time/memory on low-end phones.
+    modulePreload: {
+      resolveDependencies: (_filename, deps) => deps.filter((d) => !/three-/.test(d)),
+    },
     rollupOptions: {
       output: {
         // Vite 8 (Rolldown) dropped the object form of manualChunks;
