@@ -20,7 +20,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { inputState } from '../input/inputState';
+import { clearHeldInputs, inputState } from '../input/inputState';
 import { audioEngine } from '../sim/audio';
 import {
   MATERIAL_REGISTRY,
@@ -614,6 +614,10 @@ export function TouchHud({
         if (e.code === 'KeyT') inputState.mastTiltBack = true;
         if (e.code === 'KeyG') inputState.mastTiltFwd = true;
         if (e.code === 'Space') inputState.brake = true;
+        // Held keys above may re-assert on auto-repeat; one-shot actions
+        // below must not (holding E would pick up + deposit repeatedly,
+        // holding I/P/C would flap engine/brake/camera).
+        if (e.repeat) return;
         if (e.code === 'KeyH') s.honkForkliftHorn();
         if (e.code === 'KeyI') s.toggleForkliftEngine();
         if (e.code === 'KeyP') s.toggleForkliftParkingBrake();
@@ -630,6 +634,9 @@ export function TouchHud({
         return;
       }
 
+      // Auto-repeat must not re-fire actions: holding E would grab/place/
+      // sell over and over, holding M would flap the magnet toggle.
+      if (e.repeat) return;
       if (e.code === 'Digit1') setEquippedTool('hands');
       if (e.code === 'Digit2' || e.code === 'KeyM') {
         setEquippedTool(s.equippedTool === 'magnet' ? 'hands' : 'magnet');
@@ -661,6 +668,28 @@ export function TouchHud({
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [handlePrimaryAction, handleSecondaryInspect, setEquippedTool, dropPointRef]);
+
+  // Alt-tab / app-switch: the keyup (or stick pointerup) for a held control
+  // may never arrive, leaving movement/forks/brake stuck on when the player
+  // returns. Clear all held input on blur and when the page is hidden.
+  useEffect(() => {
+    const clear = () => {
+      clearHeldInputs();
+      stickPointerId.current = null;
+      lookPointerId.current = null;
+      setKnobOffset({ x: 0, y: 0 });
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') clear();
+    };
+    window.addEventListener('blur', clear);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('blur', clear);
+      document.removeEventListener('visibilitychange', onVisibility);
+      clear();
+    };
+  }, []);
 
   const onStickPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -1192,7 +1221,7 @@ export function TouchHud({
 
   if (forklift.isMounted) {
     return (
-      <div className="hud-root">
+      <div className={`hud-root ${leftHandedHud ? 'left-handed' : ''} ${inputMode}-mode`}>
         <div
           className="look-pad"
           onPointerDown={onLookPointerDown}

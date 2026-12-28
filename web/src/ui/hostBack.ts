@@ -30,7 +30,12 @@ export function handleHostBack() {
       s.dismountForklift();
       return;
     case 'close_customizer':
+      // Match the customizer's own X / Cancel / Done (close() in
+      // CharacterCustomizer): back returns to the pause menu it was opened
+      // from and drops the unsaved draft, instead of dumping the player
+      // straight back into the yard unpaused.
       s.setCustomizerOpen(false);
+      s.setPauseMenuOpen(true);
       return;
     case 'close_foundry':
       s.setFoundryModalOpen(false);
@@ -58,6 +63,9 @@ export function handleHostBack() {
       return;
     case 'close_ledger':
       s.setLedgerModalOpen(false);
+      return;
+    case 'close_yard_office':
+      s.setYardOfficeOpen(false);
       return;
     case 'ask_exit':
       s.setExitConfirmOpen(true);

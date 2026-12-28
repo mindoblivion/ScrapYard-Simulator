@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShiftQuotaPanel } from './ShiftQuotaPanel';
 import {
   ArrowUpCircle,
@@ -57,6 +57,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { PresenceLayer } from './PresenceLayer';
+import { useModalFocus } from './useModalFocus';
 import {
   MATERIAL_LIST,
   MATERIAL_REGISTRY,
@@ -68,7 +69,7 @@ import {
   getHotMarketGrades,
   getUpgradeCost,
 } from '../sim/simulatorSystems';
-import { SPECIALIZATIONS } from '../sim/specializations';
+import { SPECIALIZATIONS, type SpecializationId } from '../sim/specializations';
 import { YardOfficeSheet } from './YardOfficeSheet';
 import { useGameStore } from '../sim/store';
 import { applyCost } from '../sim/difficulty';
@@ -210,10 +211,30 @@ export function YardModals() {
   );
   const visibleMaterials = priceFilter === 'priority' ? priorityMaterials : sortedMaterials;
   const [confirmNewYard, setConfirmNewYard] = useState(false);
+  // Specialisation is permanent and locks the other two lines, so its buy
+  // button is two-step: first tap arms it (warning + price + effect shown),
+  // second tap on the same button confirms. Cancel, arming another line,
+  // switching tab, closing the ledger or choosing one all disarm it.
+  const [armedSpec, setArmedSpec] = useState<SpecializationId | null>(null);
   const t = useT();
   useEffect(() => {
     if (!pauseMenuOpen) setConfirmNewYard(false);
   }, [pauseMenuOpen]);
+  useEffect(() => {
+    if (!ledgerModalOpen || ledgerTab !== 'upgrades' || specialization) {
+      setArmedSpec(null);
+    }
+  }, [ledgerModalOpen, ledgerTab, specialization]);
+
+  // Focus traps for the three modal cards below (pause / ledger / EOD),
+  // matching AnimatedSheet and ExitConfirm: Tab stays in the top-most
+  // layer and focus returns to the opener on close.
+  const eodCardRef = useRef<HTMLDivElement | null>(null);
+  const ledgerCardRef = useRef<HTMLDivElement | null>(null);
+  const pauseCardRef = useRef<HTMLDivElement | null>(null);
+  useModalFocus(eodCardRef, endOfDayModalOpen && Boolean(endOfDaySummary));
+  useModalFocus(ledgerCardRef, ledgerModalOpen);
+  useModalFocus(pauseCardRef, pauseMenuOpen);
 
   const motionInitial = prefersReducedMotion
     ? { opacity: 0 }
@@ -257,6 +278,8 @@ export function YardModals() {
           exit={{ opacity: 0 }}
         >
           <motion.div
+            ref={eodCardRef}
+            tabIndex={-1}
             className="modal-card"
             role="dialog"
             aria-modal="true"
@@ -582,6 +605,8 @@ export function YardModals() {
           exit={{ opacity: 0 }}
         >
           <motion.div
+            ref={ledgerCardRef}
+            tabIndex={-1}
             className="modal-card"
             role="dialog"
             aria-modal="true"
@@ -867,35 +892,78 @@ export function YardModals() {
                   </div>
                   {SPECIALIZATIONS.map((spec) => {
                     const chosen = specialization === spec.id;
+                    const armed = armedSpec === spec.id;
+                    const price = applyCost(spec.cost, difficulty);
                     const level = upgrades[spec.requiresUpgrade] ?? 0;
                     const ready = level >= spec.requiredLevel;
                     const requires = UPGRADE_SPECS.find((u) => u.id === spec.requiresUpgrade);
                     return (
-                      <div key={spec.id} className="upgrade-card" style={{ marginTop: 6 }}>
-                        <div className="upgrade-info">
-                          <strong>
-                            {txAuto(spec.name)}
-                            {chosen && <span className="upgrade-lv"> · {t('ledger.specChosen')}</span>}
-                          </strong>
-                          <small>{txAuto(spec.blurb)}</small>
-                          {!chosen && !ready && (
-                            <small style={{ color: '#cbd5e1' }}>
-                              {t('ledger.specNeeds', {
-                                name: requires?.name ?? spec.requiresUpgrade,
-                                level: spec.requiredLevel,
-                              })}
-                            </small>
-                          )}
+                      <div key={spec.id}>
+                        <div className="upgrade-card" style={{ marginTop: 6 }}>
+                          <div className="upgrade-info">
+                            <strong>
+                              {txAuto(spec.name)}
+                              {chosen && <span className="upgrade-lv"> · {t('ledger.specChosen')}</span>}
+                            </strong>
+                            <small>{txAuto(spec.blurb)}</small>
+                            {!chosen && !ready && (
+                              <small style={{ color: '#cbd5e1' }}>
+                                {t('ledger.specNeeds', {
+                                  name: requires?.name ?? spec.requiresUpgrade,
+                                  level: spec.requiredLevel,
+                                })}
+                              </small>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className={`menu-btn ${chosen ? '' : armed ? 'danger' : 'primary'}`}
+                            style={{ minWidth: 108, padding: '0 12px', fontSize: 12 }}
+                            data-testid={`spec-buy-${spec.id}`}
+                            aria-pressed={armed}
+                            disabled={Boolean(specialization) || !ready || cash < price}
+                            onClick={() => {
+                              if (!armed) {
+                                setArmedSpec(spec.id);
+                                return;
+                              }
+                              setArmedSpec(null);
+                              chooseSpecialization(spec.id);
+                            }}
+                          >
+                            <span>
+                              {chosen
+                                ? t('ledger.specChosen')
+                                : armed
+                                  ? t('ledger.specConfirm', { price })
+                                  : `$${price}`}
+                            </span>
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          className={`menu-btn ${chosen ? '' : 'primary'}`}
-                          style={{ minWidth: 108, padding: '0 12px', fontSize: 12 }}
-                          disabled={Boolean(specialization) || !ready || cash < applyCost(spec.cost, difficulty)}
-                          onClick={() => chooseSpecialization(spec.id)}
-                        >
-                          <span>{chosen ? t('ledger.specChosen') : `$${applyCost(spec.cost, difficulty)}`}</span>
-                        </button>
+                        {armed && !chosen && (
+                          <div
+                            className="confirm-row"
+                            role="alert"
+                            data-testid={`spec-confirm-${spec.id}`}
+                            style={{ flexWrap: 'wrap', marginTop: 6 }}
+                          >
+                            <span style={{ flex: '1 1 180px' }}>
+                              {t('ledger.specArmWarning', {
+                                name: txAuto(spec.name),
+                                price,
+                                effect: txAuto(spec.blurb),
+                              })}
+                            </span>
+                            <button
+                              type="button"
+                              className="menu-btn"
+                              data-testid={`spec-cancel-${spec.id}`}
+                              onClick={() => setArmedSpec(null)}
+                            >
+                              <span>{t('data.cancel')}</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1155,6 +1223,8 @@ export function YardModals() {
           exit={{ opacity: 0 }}
         >
           <motion.div
+            ref={pauseCardRef}
+            tabIndex={-1}
             className="modal-card pause-card"
             role="dialog"
             aria-modal="true"

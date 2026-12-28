@@ -14,7 +14,11 @@ import {
   Wrench,
   CircleHelp,
 } from 'lucide-react';
-import { inputState } from '../input/inputState';
+import {
+  applyHeldPointers,
+  type HeldFlagKey,
+  type HeldPointerControl,
+} from '../input/inputState';
 import {
   FORKLIFT_CONFIG,
   computeForkTipsPosition,
@@ -72,6 +76,30 @@ export function ForkliftHud() {
   const balerReady = useThrottledStore((s) => s.hydraulicBaler.uncollectedBale);
   const crusherReady = useThrottledStore((s) => s.vehicleCrusher.uncollectedOutput);
   const cameraMode = useGameStore((s) => s.cameraMode);
+  const leftHandedHud = useGameStore((s) => Boolean(s.settings.leftHandedHud));
+
+  // Every touch pointer currently holding a drive/hydraulic button, by
+  // pointerId, so multi-touch presses compose instead of overwriting and
+  // releasing one button never cancels another still held.
+  const heldPointersRef = useRef(new Map<number, HeldPointerControl>());
+  useEffect(() => {
+    const clear = () => {
+      heldPointersRef.current.clear();
+      applyHeldPointers(heldPointersRef.current);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') clear();
+    };
+    // Alt-tab/app-switch can swallow the pointerup; don't leave the truck
+    // driving or the forks moving when the player comes back.
+    window.addEventListener('blur', clear);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('blur', clear);
+      document.removeEventListener('visibilitychange', onVisibility);
+      clear();
+    };
+  }, []);
 
   const toggleForkliftEngine = useGameStore((s) => s.toggleForkliftEngine);
   const toggleForkliftParkingBrake = useGameStore((s) => s.toggleForkliftParkingBrake);
@@ -133,41 +161,42 @@ export function ForkliftHud() {
   const loadKg = forklift.carriedLoad?.totalWeightKg ?? 0;
   const loadPct = Math.min(100, Math.round((loadKg / FORKLIFT_CONFIG.ratedCapacityKg) * 100));
 
-  // Pointer event helpers for mobile buttons
-  const bindInput = (key: keyof typeof inputState, value: boolean) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.stopPropagation();
+  // Pointer event helpers for mobile buttons. Each press is recorded
+  // under its pointerId and the axes/flags recomputed from all pointers
+  // still down: FWD+REV cancel only while both are held, and releasing
+  // one restores the other instead of zeroing the axis.
+  const pressPointer = (e: React.PointerEvent, control: HeldPointerControl) => {
+    e.stopPropagation();
+    try {
       e.currentTarget.setPointerCapture(e.pointerId);
-      (inputState[key] as boolean) = value;
-    },
-    onPointerUp: (e: React.PointerEvent) => {
-      e.stopPropagation();
-      (inputState[key] as boolean) = false;
-    },
-    onPointerCancel: (e: React.PointerEvent) => {
-      e.stopPropagation();
-      (inputState[key] as boolean) = false;
-    },
+    } catch {
+      // Pointer already gone; the press/release pair still balances via
+      // the map delete below.
+    }
+    heldPointersRef.current.set(e.pointerId, control);
+    applyHeldPointers(heldPointersRef.current);
+  };
+  const releasePointer = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    if (heldPointersRef.current.delete(e.pointerId)) {
+      applyHeldPointers(heldPointersRef.current);
+    }
+  };
+  const bindHeld = (control: HeldPointerControl) => ({
+    onPointerDown: (e: React.PointerEvent) => pressPointer(e, control),
+    onPointerUp: releasePointer,
+    onPointerCancel: releasePointer,
+    onLostPointerCapture: releasePointer,
   });
-
-  const bindAxis = (axis: 'moveX' | 'moveY', value: number) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.stopPropagation();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      inputState[axis] = value;
-    },
-    onPointerUp: (e: React.PointerEvent) => {
-      e.stopPropagation();
-      inputState[axis] = 0;
-    },
-    onPointerCancel: (e: React.PointerEvent) => {
-      e.stopPropagation();
-      inputState[axis] = 0;
-    },
-  });
+  const bindInput = (key: HeldFlagKey) => bindHeld({ kind: 'flag', key });
+  const bindAxis = (axis: 'moveX' | 'moveY', value: number) =>
+    bindHeld({ kind: 'axis', axis, value });
 
   return (
-    <div className="forklift-hud-overlay" data-testid="forklift-hud">
+    <div
+      className={`forklift-hud-overlay ${leftHandedHud ? 'left-handed' : ''}`}
+      data-testid="forklift-hud"
+    >
       {/* ============================================================ */}
       {/* 1. TOP TELEMETRY STRIP                                       */}
       {/* ============================================================ */}
@@ -408,7 +437,7 @@ export function ForkliftHud() {
             <button
               type="button"
               className="forklift-touch-btn btn-brake"
-              {...bindInput('brake', true)}
+              {...bindInput('brake')}
             >
               <span>{tx("BRAKE")}</span>
               <span className="key-hint">{tx("[SPACE]")}</span>
@@ -515,7 +544,7 @@ export function ForkliftHud() {
               <button
                 type="button"
                 className="forklift-touch-btn btn-hydro"
-                {...bindInput('forkRaise', true)}
+                {...bindInput('forkRaise')}
               >
                 <ArrowUp size={20} />
                 <span>{tx("RAISE [R]")}</span>
@@ -523,7 +552,7 @@ export function ForkliftHud() {
               <button
                 type="button"
                 className="forklift-touch-btn btn-hydro"
-                {...bindInput('forkLower', true)}
+                {...bindInput('forkLower')}
               >
                 <ArrowDown size={20} />
                 <span>{tx("LOWER [F]")}</span>
@@ -535,14 +564,14 @@ export function ForkliftHud() {
               <button
                 type="button"
                 className="forklift-touch-btn btn-hydro"
-                {...bindInput('mastTiltBack', true)}
+                {...bindInput('mastTiltBack')}
               >
                 <span>{tx("BACK [T]")}</span>
               </button>
               <button
                 type="button"
                 className="forklift-touch-btn btn-hydro"
-                {...bindInput('mastTiltFwd', true)}
+                {...bindInput('mastTiltFwd')}
               >
                 <span>{tx("FWD [G]")}</span>
               </button>

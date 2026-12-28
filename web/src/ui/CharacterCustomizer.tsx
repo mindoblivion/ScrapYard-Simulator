@@ -41,6 +41,7 @@ import { useGameStore } from '../sim/store';
 import { useEntitlements } from '../sim/entitlements';
 import { HumanModel } from '../scene/humans/HumanModel';
 import { tx, useLang } from '../i18n/strings';
+import { useModalFocus } from './useModalFocus';
 
 type Tab = 'body' | 'hair' | 'clothes' | 'gear';
 
@@ -224,6 +225,9 @@ export function CharacterCustomizer() {
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  useModalFocus(cardRef, open);
+
   if (!open) return null;
 
   const set = <K extends keyof CharacterAppearance>(k: K, v: CharacterAppearance[K]) =>
@@ -238,7 +242,7 @@ export function CharacterCustomizer() {
 
   return (
     <div className="customizer-backdrop" role="dialog" aria-modal="true" aria-label={tx("Customize worker")}>
-      <div className="customizer-card">
+      <div ref={cardRef} tabIndex={-1} className="customizer-card">
         <Preview appearance={draft} focus={focus} clip={clip} />
         <div className="customizer-panel">
           <div className="modal-header customizer-header">

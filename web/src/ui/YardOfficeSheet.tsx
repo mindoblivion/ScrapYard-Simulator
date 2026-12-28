@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Building2,
@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { PresenceLayer } from './PresenceLayer';
+import { useModalFocus } from './useModalFocus';
 import { AUTO_SORT_INTERVAL_SEC, useGameStore } from '../sim/store';
 import { YARD_EXPANSIONS, expansionTotals, nextExpansion } from '../sim/yardExpansion';
 import {
@@ -95,6 +96,8 @@ export function YardOfficeSheet() {
   useEffect(() => {
     if (open) ensureEstateCrateOffer();
   }, [open, ensureEstateCrateOffer]);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useModalFocus(panelRef, open);
   const crateOffer = yardLedger.crateOffer;
   const crateTier = crateOffer ? CRATE_TIERS[crateOffer.tier] : null;
   const crateOdds = crateTier ? LEDGER_ODDS[crateTier.source] : null;
@@ -162,6 +165,8 @@ export function YardOfficeSheet() {
           exit={{ opacity: 0 }}
         >
           <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             className="modal-card"
             role="dialog"
             aria-modal="true"
