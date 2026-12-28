@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — mobile polish wave (Dec 27, 2026)
+
+- Modal cards can no longer clip under safe-area insets; forklift HUD
+  keeps its insets on phones; portrait tool belt clears the stick/action
+  band; character customizer stacks in portrait; juice overlays follow
+  the measured top bar; 44px touch floor for forklift/keepsake/range
+  controls. Title/settings version now prints 2.0 to match vc200.
+
 ## 2.0 (versionCode 200) — closed-test candidate, not yet uploaded (Dec 27, 2026)
 
 - Replaces the stale Console Alpha bundle vc1/1.0.0 (Dec 6) once Walter signs
