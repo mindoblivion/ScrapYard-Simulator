@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — next wave (Dec 27, 2026)
+
+- Settings → About gains a Send feedback button (EN/ES) that opens email
+  to phatass731@gmail.com with the game version prefilled, so closed-test
+  bug reports arrive actionable.
+
 ## Unreleased — perfection wave (Dec 27, 2026)
 
 - Back/Esc now closes the Yard Office instead of stacking Pause on top;
