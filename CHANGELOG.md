@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — perfection wave (Dec 27, 2026)
+
+- Back/Esc now closes the Yard Office instead of stacking Pause on top;
+  customizer Back returns to Pause like its X. Pause/Ledger/end-of-day/
+  Office/customizer dialogs trap focus. Toasts render above sheets and on
+  the title screen; guide/CARRY/toast no longer stack in the top band.
+- Held keys no longer auto-repeat one-shot actions; alt-tab/blur clears
+  stuck inputs. Forklift HUD honours left-handed mode and multi-touch
+  (releasing one button no longer cancels another still held).
+- Permanent machine specialisation is now a two-step confirm with the
+  permanent warning, price and effect printed before committing.
+- New app icon (magnet crane + crushed car) across Play listing, web,
+  favicon, adaptive icon and legacy mipmaps.
+
 ## Unreleased — mobile polish wave (Dec 27, 2026)
 
 - Modal cards can no longer clip under safe-area insets; forklift HUD
