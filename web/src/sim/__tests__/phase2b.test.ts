@@ -321,6 +321,82 @@ describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
     expect(outcome.copperKg + outcome.insulationKg + outcome.lossKg).toBeCloseTo(7.37, 2);
   });
 
+  it('carries a dismantled vehicle ID through stripping and onto the recovered copper sale item', () => {
+    const vehicleId = 'vehicle-wire-source';
+    const vehicleWire = {
+      id: 'wire-from-vehicle',
+      grade: 'insulated_copper_wire' as const,
+      weightKg: 4,
+      position: [0, 0.2, 0] as [number, number, number],
+      rotationY: 0,
+      zone: 'yard' as const,
+      sortedBonus: false,
+      owner: 'player' as const,
+      contaminationRate: 0,
+      contaminationType: 'none' as const,
+      wireCondition: 'clean_wire' as const,
+      partMeta: {
+        vehicleId,
+        componentId: 'copper_wiring',
+        conditionPct: 82,
+        label: 'Main Copper Wiring Loom',
+      },
+    };
+    useGameStore.setState((s) => ({
+      heldItemId: null,
+      items: [...s.items, vehicleWire],
+    }));
+
+    expect(useGameStore.getState().loadWireIntoStripper(vehicleWire.id)).toBe(true);
+    expect(useGameStore.getState().wireStripper.loadedWire?.sourceVehicleId).toBe(vehicleId);
+    expect(useGameStore.getState().startWireStripper()).toBe(true);
+    useGameStore.getState().tickWireStripper(100);
+    expect(useGameStore.getState().wireStripper.uncollectedCopperSourceVehicleId).toBe(vehicleId);
+
+    expect(useGameStore.getState().collectStrippedCopper()).toBe(true);
+    const recoveredCopper = useGameStore.getState().items.find((item) => item.grade === 'bare_bright_copper');
+    expect(recoveredCopper?.sourceVehicleId).toBe(vehicleId);
+    expect(useGameStore.getState().wireStripper.uncollectedCopperSourceVehicleId).toBeNull();
+  });
+
+  it('does not misattribute mixed-vehicle wire batches to either car', () => {
+    const makeVehicleWire = (id: string) => ({
+      id,
+      grade: 'insulated_copper_wire' as const,
+      weightKg: 4,
+      position: [0, 0.2, 0] as [number, number, number],
+      rotationY: 0,
+      zone: 'yard' as const,
+      sortedBonus: false,
+      owner: 'player' as const,
+      contaminationRate: 0,
+      contaminationType: 'none' as const,
+      wireCondition: 'clean_wire' as const,
+      partMeta: {
+        vehicleId: id,
+        componentId: 'copper_wiring',
+        conditionPct: 82,
+        label: 'Main Copper Wiring Loom',
+      },
+    });
+    const first = makeVehicleWire('vehicle-one');
+    const second = makeVehicleWire('vehicle-two');
+    useGameStore.setState((s) => ({ heldItemId: null, items: [...s.items, first, second] }));
+
+    expect(useGameStore.getState().loadWireIntoStripper(first.id)).toBe(true);
+    expect(useGameStore.getState().startWireStripper()).toBe(true);
+    useGameStore.getState().tickWireStripper(100);
+    expect(useGameStore.getState().wireStripper.uncollectedCopperSourceVehicleId).toBe('vehicle-one');
+
+    expect(useGameStore.getState().loadWireIntoStripper(second.id)).toBe(true);
+    expect(useGameStore.getState().startWireStripper()).toBe(true);
+    useGameStore.getState().tickWireStripper(100);
+    expect(useGameStore.getState().wireStripper.uncollectedCopperSourceVehicleId).toBeNull();
+    expect(useGameStore.getState().collectStrippedCopper()).toBe(true);
+    const recoveredCopper = useGameStore.getState().items.find((item) => item.grade === 'bare_bright_copper');
+    expect(recoveredCopper?.sourceVehicleId).toBeUndefined();
+  });
+
   it('collects exact recovered copper and insulation weights without tenth-kilogram rounding inflation', () => {
     useGameStore.setState((s) => ({
       heldItemId: null,
