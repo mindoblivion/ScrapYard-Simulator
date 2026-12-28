@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — autopilot continue QA (Dec 27, 2026)
+
+- Vehicle offer slider/steppers now have EN/ES screen-reader labels,
+  matching the customer offer controls.
+
 ## Unreleased — continue perfection QA (Dec 27, 2026)
 
 - Keyboard focus is now clearly visible, CSS motion respects
