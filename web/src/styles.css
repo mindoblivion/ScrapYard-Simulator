@@ -76,9 +76,28 @@ body,
 }
 
 .hud-root {
+  /* Top band: guide card/pill (left), CARRY banner and toast (centre) all
+     start under the top bar. --guide-stack reserves the guide's height so
+     the centred banners stack below it instead of painting over it on
+     narrow screens; the toast always reserves the CARRY slot, so its
+     position does not jump when an item is picked up or put down. */
+  --top-band: calc(var(--hud-top-h, 46px) + 18px + var(--safe-top));
+  --guide-stack: 0px;
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.hud-root:has(.shift-guide-pill) {
+  --guide-stack: 52px; /* 44px pill + 8px gap */
+}
+.hud-root:has(.shift-guide-card) {
+  /* Collapsed card ~130px at text-scale 1 (head/title/2-line hint/meter). */
+  --guide-stack: calc(144px * var(--text-scale, 1));
+}
+.hud-root:has(.shift-guide-card .shift-guide-list) {
+  /* Expanded step list adds roughly another card-height. */
+  --guide-stack: calc(292px * var(--text-scale, 1));
 }
 
 .look-pad {
@@ -282,7 +301,7 @@ body,
 
 .held-banner {
   position: absolute;
-  top: calc(var(--hud-top-h, 46px) + 20px + var(--safe-top));
+  top: calc(var(--top-band) + var(--guide-stack) + 2px);
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
@@ -302,7 +321,12 @@ body,
 
 .toast-banner {
   position: absolute;
-  top: calc(var(--hud-top-h, 46px) + 58px + var(--safe-top));
+  /* Below the guide (if any) and the reserved CARRY slot. The var()
+     fallbacks cover the title-screen toast, which lives outside .hud-root. */
+  top: calc(
+    var(--top-band, calc(var(--hud-top-h, 46px) + 18px + var(--safe-top))) +
+      var(--guide-stack, 0px) + 50px
+  );
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 16px;
@@ -315,7 +339,12 @@ body,
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   max-width: 90vw;
   text-align: center;
-  z-index: 35;
+  /* Above the z-70 top-layer sheets (settings/pass/jobs) and the z-60
+     customizer, so action feedback inside a sheet is readable; still
+     below the z-80 exit confirm and loading overlay. Status only: never
+     block taps on the sheet underneath. */
+  z-index: 75;
+  pointer-events: none;
 }
 
 .toast-banner.reward {
@@ -1826,6 +1855,39 @@ body,
     grid-area: drive;
   }
   .hydraulic-cluster {
+    grid-area: hydro;
+  }
+}
+
+/* Left-handed forklift: mirror the on-foot swap (stick hand <-> button
+   hand) — drive pad moves right, hydraulic levers move left, centre stays. */
+.forklift-hud-overlay.left-handed .drive-cluster {
+  grid-column: 3;
+  grid-row: 1;
+}
+.forklift-hud-overlay.left-handed .center-cluster {
+  grid-column: 2;
+  grid-row: 1;
+}
+.forklift-hud-overlay.left-handed .hydraulic-cluster {
+  grid-column: 1;
+  grid-row: 1;
+}
+@media (max-width: 640px) {
+  .forklift-hud-overlay.left-handed .forklift-bottom-controls {
+    grid-template-areas:
+      "center center"
+      "hydro drive";
+  }
+  /* Re-assert the named areas so they, not the wide-layout columns
+     above, place the clusters in the two-column grid. */
+  .forklift-hud-overlay.left-handed .drive-cluster {
+    grid-area: drive;
+  }
+  .forklift-hud-overlay.left-handed .center-cluster {
+    grid-area: center;
+  }
+  .forklift-hud-overlay.left-handed .hydraulic-cluster {
     grid-area: hydro;
   }
 }

@@ -14,6 +14,7 @@ import { handleHostBack } from './ui/hostBack';
 import { initEntitlements, useEntitlements } from './sim/entitlements';
 import { stripPremiumCosmetics } from './sim/characterAppearance';
 import { audioEngine } from './sim/audio';
+import { txAuto, useLang } from './i18n/strings';
 
 const GameCanvas = lazy(() => import('./scene/GameCanvas').then((m) => ({ default: m.GameCanvas })));
 const CustomerNegotiationSheet = lazy(() =>
@@ -77,6 +78,28 @@ function LazySheet({
     <PanelErrorBoundary>
       <Suspense fallback={null}>{children}</Suspense>
     </PanelErrorBoundary>
+  );
+}
+
+/**
+ * Toast on the title screen: TouchHud renders the in-game toast but is not
+ * mounted on the title, so slot/pass/settings feedback there was set in the
+ * store and never seen. Same banner markup/classes (z-75 in styles.css, so
+ * it also reads above the z-70 settings/pass sheets over the title).
+ */
+function TitleToast() {
+  const toastMessage = useGameStore((s) => s.toastMessage);
+  const toastKind = useGameStore((s) => s.toastKind);
+  useLang();
+  if (!toastMessage) return null;
+  return (
+    <div
+      className={`toast-banner ${toastKind === 'reward' ? 'reward' : ''}`}
+      role="status"
+      aria-live="polite"
+    >
+      {txAuto(toastMessage)}
+    </div>
   );
 }
 
@@ -280,6 +303,7 @@ export function App() {
         <PassStoreSheet />
       </LazySheet>
       <ExitConfirm />
+      {!inGame && <TitleToast />}
       {showFps && inGame && <FpsCounter />}
     </main>
     </MotionConfig>
