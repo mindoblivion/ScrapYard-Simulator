@@ -39,7 +39,7 @@
 - **Physical-device acceptance remains OPEN:** Galaxy S24 and lower-end Android testing, lifecycle/save recovery, sustained-play performance, Billing purchase/pending/restore/refund, current screenshots and Play-delivered installation have not been verified in this checkpoint.
 - **Walter gates remain:** production upload key and four GitHub secrets; inspect the actual highest version code and upload certificate in Play Console; finish owner email prerequisites; explicitly authorize any Play Console upload or closed-test publication. No Play Console action or 14-day tester clock has been started.
 
-The source and automation checks are now green on the latest main SHA. This is not a claim that physical-device acceptance, production signing, Play Console review or closed testing is complete.
+The source and automation checks are green on application source SHA `913439d1012a78c326475abc4da389c095c3d5b3`; later main commits in this checkpoint are documentation-only. This is not a claim that physical-device acceptance, production signing, Play Console review or closed testing is complete.
 
 ## P0 — Repository baseline and release control
 
