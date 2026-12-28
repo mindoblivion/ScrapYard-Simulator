@@ -3628,6 +3628,8 @@ body,
   opacity: 0;
   pointer-events: none;
 }
+.loading-stalled { max-width: min(420px, 86vw); text-align: center; color: #e2e8f0; }
+.loading-stalled .exit-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
 .loading-badge {
   width: 84px;
   height: 84px;

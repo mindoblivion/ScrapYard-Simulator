@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { FpsCounter } from './ui/FpsCounter';
-import { LoadingOverlay } from './ui/LoadingOverlay';
+import { LoadingOverlay, LoadingShell } from './ui/LoadingOverlay';
 import { JuiceLayer } from './ui/JuiceLayer';
 import { TouchHud } from './ui/TouchHud';
 import { YardModals } from './ui/YardModals';
@@ -203,7 +203,7 @@ export function App() {
       } else {
         warm();
       }
-    }, 2800);
+    }, 8000); // after first frames settle; warmup must not fight boot
     return () => {
       window.clearTimeout(timer);
       const cic = (window as Window & { cancelIdleCallback?: (id: number) => void })
@@ -227,7 +227,7 @@ export function App() {
       {inGame ? (
         <>
           <PanelErrorBoundary>
-            <Suspense fallback={null}>
+            <Suspense fallback={<LoadingShell />}>
               <GameCanvas dropPointRef={dropPointRef} />
             </Suspense>
           </PanelErrorBoundary>
