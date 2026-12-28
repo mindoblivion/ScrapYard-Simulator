@@ -1,11 +1,13 @@
-# Scrap Yard Simulator — Walter's remaining steps (updated Dec 27, 2026)
+# Scrap Yard Simulator — Walter's remaining steps (updated Dec 28, 2026)
 
-Automated source checks have passed on the previously recorded source baseline
-(649 web tests, TypeScript/production web build, Android compile/JVM tests;
-see `play/DEVICE-ACCEPTANCE.md` for exact SHAs and run links). This does not
-mean physical-device acceptance, production signing, or Play validation is
-done. Remaining gates include the upload key, GitHub secrets, device checks,
-Play Console review, and testers.
+Automated source checks now pass on `main` SHA `913439d1012a78c326475abc4da389c095c3d5b3`:
+61 test files / 692 web tests, TypeScript and production Vite builds, zero npm
+vulnerabilities, Android Kotlin compilation/JVM tests, and WebView asset build.
+See `play/TEST_READINESS_BOARD.md` and `play/DEVICE-ACCEPTANCE.md` for exact
+run links. The latest completed release rehearsal (run #216, versionCode 316)
+passed with a disposable key and is **NOT FOR PLAY**; the post-merge run #217
+(versionCode 317) is still running. Production signing/AAB upload, physical
+device acceptance, Play Console review and tester operations remain open.
 **Never send keystore passwords or the keystore file in chat, and never commit
 them** (`.gitignore` already blocks `*.jks`/`*.keystore`).
 
@@ -42,11 +44,14 @@ Fingerprint (safe to share — it is not a secret):
 `SHA256:` line. The workflow refuses to upload an AAB whose signer does not
 match it, so a wrong keystore can never silently ship.
 
-**First check which key signed the bundle already in Console** (vc1/1.0.0):
-Play Console → Test and release → App integrity → Upload key certificate.
-If its SHA-256 matches your keystore, use that keystore. If you no longer
-have that key, request an upload-key reset there (Google support flow)
-*before* building — a new key alone will be rejected on upload.
+**Inspect the actual Play Console state before choosing the key or version code:**
+Play Console → Test and release → App integrity → Upload key certificate, and
+App bundle explorer / release history for the highest version code actually
+uploaded. Do not assume the Console contains vc1/1.0.0, and do not treat any
+CI rehearsal code as uploaded. If a bundle exists, use the matching upload
+certificate or request an upload-key reset before building. If no bundle has
+been uploaded, confirm the Console's actual next-code floor before selecting
+the first upload code.
 
 Base64, one line, copied straight to clipboard:
 
