@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Gate & Scale gameplay expansion (Dec 28, 2026)
+
+- Three new daily systems in the Yard Office, built on the yard identity:
+  Hot Load Inspection (magnet/spark/core-drill tests with true clues, then
+  accept/quarantine/reject against a printed payoff table), Hauler Route
+  (pick one of three printed routes; the sealed load lands in your yard),
+  and Scale Ticket Audit (call gross−tare tickets correct/shorted/overpaid;
+  right calls recover the exact difference).
+- Offers are deterministic per day, so reloading cannot reroll a truth, a
+  route or a ticket. EN/ES throughout; old saves load with fresh markers
+  and no back-pay.
+
 ## Unreleased — autopilot2 QA (Dec 28, 2026)
 
 - Ledger, achievements, vehicle-stage and price-filter tab buttons now
