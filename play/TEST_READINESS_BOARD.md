@@ -26,20 +26,21 @@
 ## Current live checkpoint — December 28, 2026
 
 **Documentation checkpoint base:** `eb691fd16878f2f99cad1a1ce14ce183ae1341d8` (main before this documentation-only update).  
-**Validated application source SHA:** `913439d1012a78c326475abc4da389c095c3d5b3`.
+**Validated current source + test SHA:** `f330aff3d1e9baf6315937ce1c7ee90e2b30046d` (includes the current-main contract recovery diagnostic test).  
+**Production gameplay source SHA:** `913439d1012a78c326475abc4da389c095c3d5b3` (subsequent changes were test/documentation-only).
 
 - **PR #142 MERGED:** reset the process-local Yard Hands conveyor and scale-runner accumulators when starting a fresh yard. The existing regression test had shown that old-yard fractional timer progress could trigger automation too early in the new yard.
 - **PR #143 MERGED:** added a save/load regression test for Gate & Scale. Hot-load settlement, hauler-route settlement, scale-ticket audit markers and lifetime totals survive serialization; repeating those actions after restore cannot pay or charge cash again.
-- **Main CI PASS:** [run 52325456626](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52325456626), SHA `913439d1012a78c326475abc4da389c095c3d5b3`: 61 test files / 692 web tests, TypeScript build, production Vite build, zero npm vulnerabilities, Android Kotlin compilation and JVM tests.
-- **Web + Android asset CI PASS:** [run 52325456704](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52325456704), same SHA.
+- **Main CI PASS:** [run 52326881696](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52326881696), SHA `f330aff3d1e9baf6315937ce1c7ee90e2b30046d`: 62 test files / 693 web tests, TypeScript build, production Vite build, zero npm vulnerabilities, Android Kotlin compilation and JVM tests.
+- **Web + Android asset CI PASS:** [run 52326881913](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52326881913), same SHA.
 - **Previous Android release rehearsal:** [run 52324705358](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52324705358), workflow run #216 / versionCode 316 / versionName 2.0. Debug build, throwaway-key release rehearsal, signature verification, R8 bridge/Billing preservation and 16 KB alignment passed. Artifacts are debug APK, rehearsal APK marked NOT FOR PLAY, and R8 mapping. Production upload-key secrets were absent; production signing and AAB upload were skipped.
 - **Android release rehearsal PASS:** [run 52325456628](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52325456628), workflow run #217 / versionCode 317 / versionName 2.0. Throwaway-key release rehearsal, signature verification, R8 bridge/Billing preservation, 16 KB alignment, debug APK and NOT-FOR-PLAY rehearsal APK artifacts all passed. Artifacts: `scrapyard-release-rehearsal-NOT-FOR-PLAY-317`, `scrapyard-debug-apk-317`, and `scrapyard-r8-mapping-317`. Production upload-key secrets were absent; production signing and AAB upload were skipped.
-- **PR #141 BLOCKED / stale:** [contract settlement recovery test](https://github.com/mindoblivion/ScrapYard-Simulator/pull/141) remains open on an old base. It reports an unexplained $80 cash increase after save/restore and a repeated sale action (expected 592.5, received 672.5). The restored payload has no scale items before the repeated action. This is not confirmed as a production duplicate-payout defect; do not merge or weaken the assertion until isolated.
+- **PR #141 CLOSED / superseded:** its old-base $80 cash delta (expected 592.5, received 672.5) did not reproduce in the current-main diagnostic merged as PR #146. The stale PR was closed unmerged; no production duplicate-payout defect was confirmed.
 - **Dependency PRs #136–#140 remain under review:** their base snapshots are stale and their previous checks predate the Yard Hands timer fix. No blanket dependency merges; the broad Rapier/TypeScript/Vite group and lucide-react major remain deferred.
 - **Physical-device acceptance remains OPEN:** Galaxy S24 and lower-end Android testing, lifecycle/save recovery, sustained-play performance, Billing purchase/pending/restore/refund, current screenshots and Play-delivered installation have not been verified in this checkpoint.
 - **Walter gates remain:** production upload key and four GitHub secrets; inspect the actual highest version code and upload certificate in Play Console; finish owner email prerequisites; explicitly authorize any Play Console upload or closed-test publication. No Play Console action or 14-day tester clock has been started.
 
-The source and automation checks are green on application source SHA `913439d1012a78c326475abc4da389c095c3d5b3`; later main commits in this checkpoint are documentation-only. This is not a claim that physical-device acceptance, production signing, Play Console review or closed testing is complete.
+The source and automation checks are green on current source + test SHA `f330aff3d1e9baf6315937ce1c7ee90e2b30046d`. The post-merge Android release run #218 (default versionCode 318) is currently repeating the throwaway-key rehearsal; the previous run #217 / versionCode 317 already passed. This is not a claim that physical-device acceptance, production signing, Play Console review or closed testing is complete.
 
 ## P0 — Repository baseline and release control
 
