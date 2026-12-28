@@ -23,6 +23,19 @@
 - Repository test commands documented: `cd web && npm ci && npx tsc -b && npx vitest run && npm run build`; Android workflow compiles Kotlin and runs JVM tests. Exact current test counts and fresh run outcomes remain to be captured.
 - The last recorded release rehearsal used a disposable key and explicitly was **NOT FOR PLAY**. Production signing, physical-device acceptance, and Play Console state are not verified by that rehearsal.
 
+## Current live checkpoint — December 27, 2026
+
+**Current `main` HEAD:** `c3b5f1ef35e6e445a77797ac6b637e0aa321a5a8` (documentation refresh only). The validated application-source baseline immediately beneath these docs is `d2a22dcae23be22f7c2fa76e709d72eb00c17066`.
+
+- **Main CI PASS:** [run 52190507001](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52190507001), source SHA `d2a22dcae23be22f7c2fa76e709d72eb00c17066`: 52 test files / 649 web tests, TypeScript project build, production Vite build, zero npm vulnerabilities, Android Kotlin compilation and JVM tests.
+- **Android release rehearsal PASS, NOT FOR PLAY:** [run 52190507062](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52190507062), versionName `2.0` / versionCode `200`, disposable signing key. Signature integrity, R8 bridge/Billing preservation and 16 KB alignment passed. Production upload-key secrets were absent; production signing and AAB upload were skipped. The rehearsal APK must not be uploaded or used to update a production-signed install.
+- **PR #141 BLOCKED:** [contract settlement recovery test](https://github.com/mindoblivion/ScrapYard-Simulator/pull/141) fails in both CI workflows at the post-restore repeated-sale assertion: expected cash `592.5`, received `672.5`. The test confirms zero scale-zone items in the restored payload before calling `sellScaleLoad()` again. The other 649 tests pass in those PR runs; Android compile/JVM tests pass. This $80 delta is an unresolved diagnostic finding, not proof yet of a production duplicate-payout defect. The PR remains unmerged and the assertion must not be weakened.
+- **PR #141 review note added:** the exact failure and required investigation are recorded in its conversation. Do not merge until the cause is isolated and both workflows pass.
+- **Documentation refreshed:** `WALTER-STEPS.md`, `play/RELEASE_CHECKLIST.md`, and `play/DEVICE-ACCEPTANCE.md` now distinguish current CI evidence, disposable rehearsal artifacts, and owner/device gates.
+- **Still Walter gates:** production upload key and four GitHub secrets; verify last version actually uploaded in Play Console before selecting a code; physical Galaxy S24 and lower-end device acceptance; live Billing purchase/pending/restore/refund; current screenshots; final Data Safety review; tester email prerequisites and explicit publication authorization. No Play Console action or closed-test clock has been started.
+
+The historical checklist sections below are audit work items, not evidence that every unchecked item has been completed. Prefer the dated current evidence above and the linked release/device checklists when reporting status.
+
 ## P0 — Repository baseline and release control
 
 - [ ] Re-pin `main` HEAD SHA immediately before every work slice; record date, SHA and dirty/clean state.
