@@ -4450,7 +4450,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Yield bonuses are applied during the mass-balanced stripping cycle.
     // Collection only rounds the already-recovered copper; it must not mint mass.
-    const weightKg = Math.round(ws.uncollectedCopperKg * 10) / 10;
+    const weightKg = Math.round(ws.uncollectedCopperKg * 100) / 100;
     const newItem: ScrapItemState = {
       id: nextItemId('bare_cu'),
       grade: 'bare_bright_copper',
@@ -4494,7 +4494,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false;
     }
 
-    const weightKg = Math.round(ws.uncollectedInsulationKg * 10) / 10;
+    const weightKg = Math.round(ws.uncollectedInsulationKg * 100) / 100;
     const newItem: ScrapItemState = {
       id: nextItemId('pvc_waste'),
       grade: 'insulation_waste',
