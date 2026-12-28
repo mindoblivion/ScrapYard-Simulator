@@ -347,5 +347,18 @@
  "The Bell That Rings Itself": "La Campana Que Suena Sola",
  "Heard twice on windless days. The crew pretends not to notice.": "Escuchada dos veces en días sin viento. El personal finge no notarlo.",
  "The 3D yard is taking too long to open on this phone. Your yard is saved.": "El depósito 3D tarda demasiado en abrir en este teléfono. Tu depósito está guardado.",
- "Safe graphics + reload": "Gráficos seguros + recargar"
+ "Safe graphics + reload": "Gráficos seguros + recargar",
+ "Need ${0} for that test": "Necesitas ${0} para esa prueba",
+ "Need ${0} to {1} this load": "Necesitas ${0} para {1} esta carga",
+ "accept": "aceptar",
+ "quarantine": "poner en cuarentena",
+ "reject": "rechazar",
+ "Clean load — copper in the yard": "Carga limpia — cobre en el depósito",
+ "Dirty load accepted — hazmat fine paid": "Carga sucia aceptada — multa pagada",
+ "Caught it — that load was not clean copper": "Atrapado — esa carga no era cobre limpio",
+ "Load turned away": "Carga rechazada",
+ "Need ${0} fuel for that route": "Necesitas ${0} de combustible para esa ruta",
+ "Hauler back: {0} pieces, {1} kg in the yard": "Camión de vuelta: {0} piezas, {1} kg en el depósito",
+ "Audit right — +${0} recovered": "Auditoría acertada — +${0} recuperados",
+ "Audit wrong — the ticket stood": "Auditoría fallada — el ticket quedó como estaba"
 }
