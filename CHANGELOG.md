@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — continue perfection QA (Dec 27, 2026)
+
+- Keyboard focus is now clearly visible, CSS motion respects
+  prefers-reduced-motion, and the customer offer slider/steppers have
+  EN/ES screen-reader labels.
+
 ## Unreleased — next wave (Dec 27, 2026)
 
 - Settings → About gains a Send feedback button (EN/ES) that opens email
