@@ -4141,6 +4141,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         ...ws,
         loadedWire: {
           itemId: item.id,
+          sourceVehicleId: item.partMeta?.vehicleId ?? item.sourceVehicleId,
           wireCondition,
           weightKg: item.weightKg,
           contaminationRate: item.contaminationRate ?? 0,
@@ -4390,6 +4391,22 @@ export const useGameStore = create<GameState>((set, get) => ({
         Math.round((ws.uncollectedCopperKg + outcome.copperKg) * 100) / 100;
       const newIns =
         Math.round((ws.uncollectedInsulationKg + outcome.insulationKg) * 100) / 100;
+      // A catch tray can be attributed to one vehicle only while all of its
+      // contributing wire batches share that source. Mixed/legacy batches
+      // deliberately lose attribution rather than charging revenue to the
+      // wrong vehicle.
+      const copperSourceVehicleId =
+        ws.uncollectedCopperKg > 0
+          ? ws.uncollectedCopperSourceVehicleId === ws.loadedWire.sourceVehicleId
+            ? ws.uncollectedCopperSourceVehicleId ?? null
+            : null
+          : ws.loadedWire.sourceVehicleId ?? null;
+      const insulationSourceVehicleId =
+        ws.uncollectedInsulationKg > 0
+          ? ws.uncollectedInsulationSourceVehicleId === ws.loadedWire.sourceVehicleId
+            ? ws.uncollectedInsulationSourceVehicleId ?? null
+            : null
+          : ws.loadedWire.sourceVehicleId ?? null;
       const wearLoss = Math.max(0.4, ws.loadedWire.weightKg * 0.25);
       const powerCost = applyCost(outcome.powerCost, state.difficulty);
 
@@ -4414,6 +4431,8 @@ export const useGameStore = create<GameState>((set, get) => ({
           conditionPct: Math.max(15, Math.round((ws.conditionPct - wearLoss) * 10) / 10),
           uncollectedCopperKg: newCopper,
           uncollectedInsulationKg: newIns,
+          uncollectedCopperSourceVehicleId: copperSourceVehicleId,
+          uncollectedInsulationSourceVehicleId: insulationSourceVehicleId,
           totalProcessedKg:
             Math.round((ws.totalProcessedKg + ws.loadedWire.weightKg) * 10) / 10,
           totalPowerCostPaid:
@@ -4462,6 +4481,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       owner: 'player',
       contaminationRate: 0,
       contaminationType: 'none',
+      ...(ws.uncollectedCopperSourceVehicleId
+        ? { sourceVehicleId: ws.uncollectedCopperSourceVehicleId }
+        : {}),
     };
 
     audioEngine.playPickup();
@@ -4506,6 +4528,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       owner: 'player',
       contaminationRate: 0,
       contaminationType: 'none',
+      ...(ws.uncollectedInsulationSourceVehicleId
+        ? { sourceVehicleId: ws.uncollectedInsulationSourceVehicleId }
+        : {}),
     };
 
     audioEngine.playPickup();
