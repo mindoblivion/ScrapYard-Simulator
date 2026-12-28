@@ -16,6 +16,7 @@ import { SKY_PALETTES } from './surfaces';
 import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
 import { viewDistanceParams } from '../sim/settingsModel';
 import { renderStats } from './renderStats';
+import { shouldRemountContext } from './bootWatchdog';
 import { tx, useLang } from '../i18n/strings';
 
 function DropPreviewMarker({
@@ -293,6 +294,19 @@ function RendererTuning() {
   return null;
 }
 
+let assetHookInstalled = false;
+function installAssetHook() {
+  if (assetHookInstalled) return;
+  assetHookInstalled = true;
+  const mgr = THREE.DefaultLoadingManager;
+  mgr.onStart = () => { renderStats.assetsDone = false; };
+  mgr.onProgress = (_url, loaded, total) => {
+    renderStats.assetsProgress = total ? loaded / total : 1;
+  };
+  mgr.onLoad = () => { renderStats.assetsProgress = 1; renderStats.assetsDone = true; };
+  mgr.onError = () => { /* a failed model must not wedge the boot bar */ renderStats.assetsDone = true; };
+}
+
 export function GameCanvas({
   dropPointRef,
 }: {
@@ -309,6 +323,8 @@ export function GameCanvas({
   // lost and the browser does not hand it back on its own.
   const [canvasKey, setCanvasKey] = useState(0);
   const restoreTimer = useRef<number | null>(null);
+  const remounts = useRef(0);
+  useEffect(installAssetHook, []);
 
   // The host lifecycle (autosave, pause menu, audio) is owned by App; the canvas
   // only stops rendering while the app is in the background.
@@ -363,8 +379,10 @@ export function GameCanvas({
           // If the GPU does not give the context back within a few seconds,
           // rebuild the canvas (fresh context; textures and meshes re-upload).
           if (restoreTimer.current) window.clearTimeout(restoreTimer.current);
+          if (!shouldRemountContext(remounts.current)) return; // banner stays; no remount loop
           restoreTimer.current = window.setTimeout(() => {
             restoreTimer.current = null;
+            remounts.current += 1;
             setCanvasKey((k) => k + 1);
             setContextLost(false);
           }, 2500);
