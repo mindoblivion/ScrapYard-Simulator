@@ -68,8 +68,7 @@ and verifies the release bundle with a throwaway key that is never uploaded.
 **Actions → Android release build → Run workflow** (branch `main`).
 
 - `version_code`: **`200`** is the proposed next Play upload code only if
-  Play Console still confirms the highest uploaded code is `1`. Prior CI
-  rehearsals used disposable signing keys and included versionCode `272`;
+  Play Console still confirms the highest uploaded code is `1`. Recent CI rehearsals used disposable signing keys at versionCodes `316` and `317`;
   they were never uploaded and do not change Play's accepted upload floor.
   They are also not suitable for updating a production-signed install. For
   this first owner-authorized upload, enter `200` explicitly after checking
