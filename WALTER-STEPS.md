@@ -1,15 +1,11 @@
 # Scrap Yard Simulator — Walter's remaining steps (updated Dec 28, 2026)
 
-Automated source checks now pass on source + test SHA `f330aff3d1e9baf6315937ce1c7ee90e2b30046d`:
-62 test files / 693 web tests, TypeScript and production Vite builds, zero npm
-vulnerabilities, Android Kotlin compilation/JVM tests, and WebView asset build.
-See `play/TEST_READINESS_BOARD.md` and `play/DEVICE-ACCEPTANCE.md` for exact
-run links. The latest completed release rehearsal (run #218, versionCode 318 / versionName 2.0)
-passed with a disposable key and is **NOT FOR PLAY**. The debug APK, rehearsal APK
-and R8 mapping artifacts were produced; production signing and AAB upload were
-skipped because the owner-controlled production secrets are absent. Run #218 / versionCode 318 produced the debug APK, NOT-FOR-PLAY rehearsal APK and R8 mapping; production signing/AAB upload remained skipped. Production signing/AAB upload, physical device acceptance, Play Console review and tester operations remain open.
-**Never send keystore passwords or the keystore file in chat, and never commit
-them** (`.gitignore` already blocks `*.jks`/`*.keystore`).
+Automated checks pass on current `main` SHA `99d17b1b971be2dd8b1167905ac0c768c85945d0`: 62 test files / 693 web tests, TypeScript and production Vite builds, zero npm vulnerabilities, Android Kotlin compilation/JVM tests, WebView asset build, and explicit local-only backup rules. See `play/TEST_READINESS_BOARD.md` and `play/DEVICE-ACCEPTANCE.md` for exact run links.
+
+The latest release rehearsal (run #220, versionCode 320 / versionName 2.0) passed with a disposable key and is **NOT FOR PLAY**. Debug APK, rehearsal APK and R8 mapping artifacts were produced; production signing and AAB upload were skipped because the owner-controlled production secrets are absent. Physical-device acceptance, production signing/AAB upload, Play Console review and tester operations remain open.
+
+**Never send keystore passwords or the keystore file in chat, and never commit them** (`.gitignore` already blocks `*.jks`/`*.keystore`).
+
 
 ## 1. Create the upload keystore (once, on your machine)
 
@@ -67,7 +63,7 @@ and verifies the release bundle with a throwaway key that is never uploaded.
 **Actions → Android release build → Run workflow** (branch `main`).
 
 - `version_code`: **`200`** is the proposed next Play upload code only if
-  Play Console still confirms the highest uploaded code is `1`. Recent CI rehearsals used disposable signing keys at versionCodes `316`, `317` and `318`;
+  Play Console still confirms the highest uploaded code is `1`. Recent CI rehearsals used disposable signing keys at versionCodes `316`, `317`, `318` and `320`;
   they were never uploaded and do not change Play's accepted upload floor.
   They are also not suitable for updating a production-signed install. For
   this first owner-authorized upload, enter `200` explicitly after checking
