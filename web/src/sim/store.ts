@@ -4496,6 +4496,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       wireStripper: {
         ...ws,
         uncollectedCopperKg: 0,
+        uncollectedCopperSourceVehicleId: null,
       },
     });
     state.showToast(`Collected ${weightKg.toFixed(1)} kg Bare Bright Copper!`);
@@ -4543,6 +4544,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       wireStripper: {
         ...ws,
         uncollectedInsulationKg: 0,
+        uncollectedInsulationSourceVehicleId: null,
       },
     });
     state.showToast(`Collected ${weightKg.toFixed(1)} kg Stripped PVC Insulation`);
