@@ -31,7 +31,7 @@
 Without the secrets the workflow builds a **debug APK** and a minified **release rehearsal APK** signed with a disposable key. The rehearsal APK is uploaded separately as `scrapyard-release-rehearsal-NOT-FOR-PLAY-*` for disposable-device smoke testing only; it cannot update a production-key install and must never be uploaded to Play. Once production secrets are configured, the release artifact contains the production-signed AAB and matching release APK.
 
 ## 3. Version codes ✅
-`versionCode` comes from the workflow input (default: workflow run number + 100) or `-PVERSION_CODE=`. The latest recorded Android release rehearsal was run number 172 and built **versionCode 272** (default versionName 2.0) with a disposable key; it is NOT-FOR-PLAY. This is the latest CI rehearsal code, not proof of the last version uploaded to Play. Before each Play upload, check the current Play Console version code and set `version_code` explicitly to a higher value if needed.
+`versionCode` comes from the workflow input (default: workflow run number + 100) or `-PVERSION_CODE=`. The latest completed Android release rehearsal was run number 217 and built **versionCode 317** (default versionName 2.0) with a disposable key; it is NOT-FOR-PLAY. The rehearsal, signature, R8 bridge/Billing and 16 KB checks passed. Its debug APK, rehearsal APK and R8 mapping artifacts are not a production-signed Play upload. This is the latest CI rehearsal code, not proof of the last version uploaded to Play. Before each Play upload, check the actual Play Console version code and set `version_code` explicitly to a higher value if needed.
 
 ## 4. Target API ✅
 `targetSdk = 36` (Android 16), `compileSdk 37.1`, `minSdk 24`. Google Play requires new apps and updates to target
