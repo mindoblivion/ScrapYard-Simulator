@@ -140,7 +140,8 @@ export function calculateStrippingOutcome(
   loaded: LoadedWireSpec,
   bladeSetting: 1 | 2 | 3 | 4 | 5,
   feedSpeed: 1 | 2 | 3,
-  conditionPct: number
+  conditionPct: number,
+  yieldBonusPct = 0
 ): StrippingOutcome {
   const spec = WIRE_CONDITION_SPECS[loaded.wireCondition];
   const bladeDelta = bladeSetting - spec.idealBladeSetting;
@@ -160,14 +161,36 @@ export function calculateStrippingOutcome(
   // Extra contamination from item itself reduces usable copper & adds waste
   const extraContam = Math.max(0, Math.min(0.35, loaded.contaminationRate * 0.45));
 
-  const effectiveCopperRatio = Math.max(
+  const baseCopperRatio = Math.max(
     0.2,
     spec.baseCopperRatio - bladePenalty - speedPenalty - wearPenalty - extraContam
   );
-  const effectiveInsulationRatio = Math.max(
+  const rawInsulationRatio = Math.max(
     0.1,
     spec.baseInsulationRatio + extraContam * 0.6 - (bladeDelta > 0 ? absDelta * 0.03 : 0)
   );
+  // Recovery streams must share the original input mass. On highly contaminated
+  // wire, the independent copper/insulation modifiers can otherwise sum above
+  // 100%, creating material. Clamp insulation to the mass left after copper.
+  const effectiveInsulationRatio = Math.min(
+    rawInsulationRatio,
+    Math.max(0, 1 - baseCopperRatio)
+  );
+  const availableLossRatio = Math.max(
+    0,
+    1 - baseCopperRatio - effectiveInsulationRatio
+  );
+  // The specialization's yield bonus recovers part of process loss as copper;
+  // it never adds mass on top of the input.
+  const safeYieldBonusPct =
+    typeof yieldBonusPct === 'number' && Number.isFinite(yieldBonusPct)
+      ? Math.max(0, Math.min(100, yieldBonusPct))
+      : 0;
+  const recoveredCopperBonus = Math.min(
+    availableLossRatio,
+    baseCopperRatio * (safeYieldBonusPct / 100)
+  );
+  const effectiveCopperRatio = baseCopperRatio + recoveredCopperBonus;
 
   const copperKg = Math.round(loaded.weightKg * effectiveCopperRatio * 100) / 100;
   const insulationKg =
