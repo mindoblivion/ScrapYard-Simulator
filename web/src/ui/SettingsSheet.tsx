@@ -23,6 +23,7 @@ import { AnimatedSheet } from './AnimatedSheet';
 import { PassControls } from './PassStoreSheet';
 import { tx, useT, type StringKey } from '../i18n/strings';
 import { difficultyDef, formatMult } from '../sim/difficulty';
+import { feedbackMailto } from '../sim/feedback';
 import privacyPolicy from '../../../play/PRIVACY_POLICY.md?raw';
 import privacyPolicyEs from '../../../play/PRIVACY_POLICY_ES.md?raw';
 
@@ -459,6 +460,13 @@ export function SettingsSheet() {
                 {(s.language === 'es' ? privacyPolicyEs : privacyPolicy).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '')}
               </pre>
             )}
+            <p className="setting-note">{t('about.feedbackNote')}</p>
+            <div className="settings-btn-row">
+              <a className="menu-btn" data-testid="about-feedback" href={feedbackMailto(APP_VERSION, s.language === 'es' ? 'es' : 'en')}>
+                <Info size={16} />
+                <span>{t('about.feedback')}</span>
+              </a>
+            </div>
             <p className="setting-note">{t('about.contact')}</p>
           </>
         );
