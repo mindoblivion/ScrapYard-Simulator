@@ -330,18 +330,19 @@ export function VehicleSheet() {
               step={5}
               value={Math.min(maxOffer, Math.max(minOffer, offerInput))}
               onChange={(e) => setOfferInput(Number(e.target.value))}
+              aria-label={t('veh.yourOffer')}
             />
             <div className="stepper-row">
-              <button type="button" className="step-btn" onClick={() => adjustOffer(-50)}>
+              <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '-$50' })} onClick={() => adjustOffer(-50)}>
                 -$50
               </button>
-              <button type="button" className="step-btn" onClick={() => adjustOffer(-10)}>
+              <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '-$10' })} onClick={() => adjustOffer(-10)}>
                 -$10
               </button>
-              <button type="button" className="step-btn" onClick={() => adjustOffer(10)}>
+              <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '+$10' })} onClick={() => adjustOffer(10)}>
                 +$10
               </button>
-              <button type="button" className="step-btn" onClick={() => adjustOffer(50)}>
+              <button type="button" className="step-btn" aria-label={t('cust.adjustOffer', { amount: '+$50' })} onClick={() => adjustOffer(50)}>
                 +$50
               </button>
             </div>
