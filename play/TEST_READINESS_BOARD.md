@@ -25,7 +25,7 @@
 
 ## Current live checkpoint — December 28, 2026
 
-**Current `main` HEAD:** `eb691fd16878f2f99cad1a1ce14ce183ae1341d8` (documentation-only readiness refresh).  
+**Documentation checkpoint base:** `eb691fd16878f2f99cad1a1ce14ce183ae1341d8` (main before this documentation-only update).  
 **Validated application source SHA:** `913439d1012a78c326475abc4da389c095c3d5b3`.
 
 - **PR #142 MERGED:** reset the process-local Yard Hands conveyor and scale-runner accumulators when starting a fresh yard. The existing regression test had shown that old-yard fractional timer progress could trigger automation too early in the new yard.
