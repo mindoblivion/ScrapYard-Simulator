@@ -4700,3 +4700,14 @@ body,
   background: #2a3138; color: #94a3b8; border-color: #3f4750;
   box-shadow: none; filter: grayscale(0.6); opacity: 0.75; cursor: not-allowed;
 }
+
+/* Continue perfection QA: visible keyboard focus + reduced motion. */
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
