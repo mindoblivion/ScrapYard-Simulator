@@ -73,7 +73,7 @@ export function AchievementsSheet() {
             </button>
           </div>
           <div className="tab-row">
-            <button type="button" className={`tab-btn ${tab === 'daily' ? 'active' : ''}`} onClick={() => setTab('daily')}>
+            <button type="button" className={`tab-btn ${tab === 'daily' ? 'active' : ''}`} aria-pressed={tab === 'daily'} onClick={() => setTab('daily')}>
               <CalendarCheck size={13} />{' '}
               {t('achievements.dayJobs', {
                 day: dayNumber,
@@ -83,7 +83,7 @@ export function AchievementsSheet() {
             </button>
             <button
               type="button"
-              className={`tab-btn ${tab === 'achievements' ? 'active' : ''}`}
+              className={`tab-btn ${tab === 'achievements' ? 'active' : ''}`} aria-pressed={tab === 'achievements'}
               onClick={() => setTab('achievements')}
             >
               <Trophy size={13} />{' '}

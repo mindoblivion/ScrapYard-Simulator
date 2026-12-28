@@ -655,42 +655,42 @@ export function YardModals() {
             <div className="tab-row ledger-tabs-wrap">
               <button
                 type="button"
-                className={`tab-btn ${ledgerTab === 'prices' ? 'active' : ''}`}
+                className={`tab-btn ${ledgerTab === 'prices' ? 'active' : ''}`} aria-pressed={ledgerTab === 'prices'}
                 onClick={() => setLedgerTab('prices')}
               >
                 {t('ledger.tab.prices')}
               </button>
               <button
                 type="button"
-                className={`tab-btn ${ledgerTab === 'contracts' ? 'active' : ''}`}
+                className={`tab-btn ${ledgerTab === 'contracts' ? 'active' : ''}`} aria-pressed={ledgerTab === 'contracts'}
                 onClick={() => setLedgerTab('contracts')}
               >
                 {t('ledger.tab.orders', { count: contracts.filter((c) => !c.completed).length })}
               </button>
               <button
                 type="button"
-                className={`tab-btn ${ledgerTab === 'upgrades' ? 'active' : ''}`}
+                className={`tab-btn ${ledgerTab === 'upgrades' ? 'active' : ''}`} aria-pressed={ledgerTab === 'upgrades'}
                 onClick={() => setLedgerTab('upgrades')}
               >
                 {t('ledger.tab.upgrades')}
               </button>
               <button
                 type="button"
-                className={`tab-btn ${ledgerTab === 'purchases' ? 'active' : ''}`}
+                className={`tab-btn ${ledgerTab === 'purchases' ? 'active' : ''}`} aria-pressed={ledgerTab === 'purchases'}
                 onClick={() => setLedgerTab('purchases')}
               >
                 {t('ledger.tab.lots', { count: purchaseHistory.length })}
               </button>
               <button
                 type="button"
-                className={`tab-btn ${ledgerTab === 'vehicles' ? 'active' : ''}`}
+                className={`tab-btn ${ledgerTab === 'vehicles' ? 'active' : ''}`} aria-pressed={ledgerTab === 'vehicles'}
                 onClick={() => setLedgerTab('vehicles')}
               >
                 {t('ledger.tab.cars', { count: vehicleHistory.length })}
               </button>
               <button
                 type="button"
-                className={`tab-btn ${ledgerTab === 'keepsakes' ? 'active' : ''}`}
+                className={`tab-btn ${ledgerTab === 'keepsakes' ? 'active' : ''}`} aria-pressed={ledgerTab === 'keepsakes'}
                 onClick={() => setLedgerTab('keepsakes')}
                 data-testid="ledger-tab-keepsakes"
               >
@@ -731,7 +731,7 @@ export function YardModals() {
                   <button
                     type="button"
                     data-testid="price-filter-all"
-                    className={`tab-btn ${priceFilter === 'all' ? 'active' : ''}`}
+                    className={`tab-btn ${priceFilter === 'all' ? 'active' : ''}`} aria-pressed={priceFilter === 'all'}
                     onClick={() => setPriceFilter('all')}
                   >
                     {t('ledger.filterAll')}
@@ -739,7 +739,7 @@ export function YardModals() {
                   <button
                     type="button"
                     data-testid="price-filter-priority"
-                    className={`tab-btn ${priceFilter === 'priority' ? 'active' : ''}`}
+                    className={`tab-btn ${priceFilter === 'priority' ? 'active' : ''}`} aria-pressed={priceFilter === 'priority'}
                     onClick={() => setPriceFilter('priority')}
                   >
                     {t('ledger.filterPriority', { count: priorityMaterials.length })}

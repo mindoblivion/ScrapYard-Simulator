@@ -546,7 +546,7 @@ export function VehicleSheet() {
                 <button
                   key={st}
                   type="button"
-                  className={`tab-btn ${activeStage === st ? 'active' : ''}`}
+                  className={`tab-btn ${activeStage === st ? 'active' : ''}`} aria-pressed={activeStage === st}
                   onClick={() => setActiveStage(st)}
                 >
                   {label}
