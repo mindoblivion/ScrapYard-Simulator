@@ -255,6 +255,8 @@ const en = {
   'about.privacy': 'Privacy policy',
   'about.restore': 'Restore Purchases',
   'about.contact': 'Questions: phatass731@gmail.com',
+  'about.feedback': 'Send feedback',
+  'about.feedbackNote': 'Found a bug or have an idea? Email us — your version is included automatically.',
   // common / HUD
   'common.close': 'Close',
   'common.on': 'On',
@@ -1006,6 +1008,8 @@ const es: Partial<Record<StringKey, string>> = {
   'about.privacy': 'Política de privacidad',
   'about.restore': 'Restaurar compras',
   'about.contact': 'Preguntas: phatass731@gmail.com',
+  'about.feedback': 'Enviar comentarios',
+  'about.feedbackNote': '¿Un error o una idea? Escríbenos: tu versión se incluye automáticamente.',
   'common.close': 'Cerrar',
   'common.on': 'Sí',
   'common.off': 'No',
