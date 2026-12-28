@@ -73,6 +73,31 @@ describe('nested machine save sanitizing', () => {
 });
 
 
+  it('preserves wire-stripper vehicle provenance through a save/load repair pass', () => {
+    const data = baseData();
+    data.wireStripper = {
+      ...data.wireStripper,
+      loadedWire: {
+        itemId: 'loaded-vehicle-wire',
+        sourceVehicleId: 'vehicle-save-provenance',
+        wireCondition: 'clean_wire',
+        weightKg: 4,
+        contaminationRate: 0,
+        contaminationType: 'none',
+      },
+      uncollectedCopperKg: 1.23,
+      uncollectedCopperSourceVehicleId: 'vehicle-copper-tray',
+      uncollectedInsulationKg: 0.45,
+      uncollectedInsulationSourceVehicleId: 'vehicle-insulation-tray',
+    };
+
+    const repaired = validateSavePayload(crafted(data));
+    expect(repaired).not.toBeNull();
+    expect(repaired?.data.wireStripper.loadedWire?.sourceVehicleId).toBe('vehicle-save-provenance');
+    expect(repaired?.data.wireStripper.uncollectedCopperSourceVehicleId).toBe('vehicle-copper-tray');
+    expect(repaired?.data.wireStripper.uncollectedInsulationSourceVehicleId).toBe('vehicle-insulation-tray');
+  });
+
   it('repairs nested forklift, crusher, baler and foundry state', () => {
     const data = baseData();
     const validBale = {

@@ -5,6 +5,8 @@ export type WireStripperStatus = 'idle' | 'running' | 'jammed' | 'estop';
 
 export interface LoadedWireSpec {
   itemId: string;
+  /** Source vehicle for the vehicle-profit ledger, when this wire came from a dismantled car. */
+  sourceVehicleId?: string;
   wireCondition: WireCondition;
   weightKg: number;
   contaminationRate: number;
@@ -23,6 +25,9 @@ export interface WireStripperState {
   jamReason: string | null;
   uncollectedCopperKg: number;
   uncollectedInsulationKg: number;
+  /** Provenance is retained only while every batch in the tray has the same source. */
+  uncollectedCopperSourceVehicleId?: string | null;
+  uncollectedInsulationSourceVehicleId?: string | null;
   totalProcessedKg: number;
   totalPowerCostPaid: number;
 }
@@ -112,6 +117,8 @@ export function createInitialWireStripperState(): WireStripperState {
     jamReason: null,
     uncollectedCopperKg: 0,
     uncollectedInsulationKg: 0,
+    uncollectedCopperSourceVehicleId: null,
+    uncollectedInsulationSourceVehicleId: null,
     totalProcessedKg: 0,
     totalPowerCostPaid: 0,
   };
