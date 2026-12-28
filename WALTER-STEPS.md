@@ -1,14 +1,13 @@
 # Scrap Yard Simulator — Walter's remaining steps (updated Dec 28, 2026)
 
-Automated source checks now pass on application source SHA `913439d1012a78c326475abc4da389c095c3d5b3`:
-61 test files / 692 web tests, TypeScript and production Vite builds, zero npm
+Automated source checks now pass on source + test SHA `f330aff3d1e9baf6315937ce1c7ee90e2b30046d`:
+62 test files / 693 web tests, TypeScript and production Vite builds, zero npm
 vulnerabilities, Android Kotlin compilation/JVM tests, and WebView asset build.
 See `play/TEST_READINESS_BOARD.md` and `play/DEVICE-ACCEPTANCE.md` for exact
 run links. The latest completed release rehearsal (run #217, versionCode 317 / versionName 2.0)
 passed with a disposable key and is **NOT FOR PLAY**. The debug APK, rehearsal APK
 and R8 mapping artifacts were produced; production signing and AAB upload were
-skipped because the owner-controlled production secrets are absent. Production signing/AAB upload, physical
-device acceptance, Play Console review and tester operations remain open.
+skipped because the owner-controlled production secrets are absent. Post-merge run #218 / versionCode 318 is repeating the rehearsal. Production signing/AAB upload, physical device acceptance, Play Console review and tester operations remain open.
 **Never send keystore passwords or the keystore file in chat, and never commit
 them** (`.gitignore` already blocks `*.jks`/`*.keystore`).
 
