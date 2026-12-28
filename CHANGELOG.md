@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — autopilot2 QA (Dec 28, 2026)
+
+- Ledger, achievements, vehicle-stage and price-filter tab buttons now
+  expose their selected state to screen readers (aria-pressed).
+
 ## Unreleased — autopilot continue QA (Dec 27, 2026)
 
 - Vehicle offer slider/steppers now have EN/ES screen-reader labels,
