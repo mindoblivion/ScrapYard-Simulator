@@ -26,7 +26,7 @@ import { difficultyDef, formatMult } from '../sim/difficulty';
 import privacyPolicy from '../../../play/PRIVACY_POLICY.md?raw';
 import privacyPolicyEs from '../../../play/PRIVACY_POLICY_ES.md?raw';
 
-const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
+const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '2.0';
 
 type Tab = SettingsSection | 'data' | 'about';
 const TABS: Array<{ id: Tab; label: StringKey; icon: ReactNode }> = [

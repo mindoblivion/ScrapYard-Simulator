@@ -18,7 +18,7 @@ import {
   type DifficultyId,
 } from '../sim/difficulty';
 
-const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
+const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '2.0';
 
 /**
  * Title / continue screen: shown at launch and from Pause -> Main Menu.
