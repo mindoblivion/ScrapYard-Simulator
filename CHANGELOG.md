@@ -7,6 +7,14 @@
   Estate Crates (entries below). Production signing is Walter-gated; any
   locally/CI-built bundle with a disposable key is NOT FOR PLAY.
 
+## Unreleased — black-screen guard + boot performance (Dec 27, 2026)
+
+- Loading overlay can no longer fade out over a dead canvas: if no frame
+  renders in 15 s it stays up with Safe graphics + reload / Reload options.
+  Canvas chunk loads behind a visible shell, WebGL context remounts are
+  capped, three.js is no longer preloaded at the title screen, and sheet
+  warmup waits until boot settles.
+
 ## Unreleased — Yard Ledger keepsakes + Estate Crates (Dec 27, 2026)
 
 - **36 keepsakes in 6 sets** (Gate Finds, Under the Hood, Machine Shop,
