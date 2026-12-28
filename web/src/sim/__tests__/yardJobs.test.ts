@@ -6,7 +6,7 @@ import {
   normalizeYardJobs,
   scaleTicketForDay,
 } from '../yardJobs';
-import { useGameStore } from '../store';
+import { buildSaveData, stateFromSaveData, useGameStore } from '../store';
 
 describe('Gate & Scale daily jobs', () => {
   it('offers are deterministic per day (reload cannot reroll)', () => {
@@ -84,4 +84,42 @@ describe('Gate & Scale daily jobs', () => {
     expect(s().callScaleAudit(ticket.answer)).toBe(false);
     expect(s().yardJobs.totals).toMatchObject({ routesRun: 1, auditsWon: 1 });
   });
+
+
+  it('persists daily settlement markers across save/load and prevents duplicate rewards', () => {
+    const day = 12;
+    useGameStore.setState({
+      cash: 5000,
+      reputation: 50,
+      xp: 0,
+      dayNumber: day,
+      items: [],
+      yardJobs: createInitialYardJobs(),
+      difficulty: 'standard',
+    });
+    const s = () => useGameStore.getState();
+
+    expect(s().runHotTest('magnet')).toBe(true);
+    expect(s().settleHotLoad('reject')).toBe(true);
+    const route = haulerRoutesForDay(day, s().reputation)[0];
+    expect(s().runHaulerRoute(route.id)).toBe(true);
+    const ticket = scaleTicketForDay(day, s().reputation);
+    expect(s().callScaleAudit(ticket.answer)).toBe(true);
+
+    const settled = s();
+    const cashAfterSettlement = settled.cash;
+    const savedJobs = settled.yardJobs;
+    const restored = stateFromSaveData(buildSaveData(settled));
+    expect(restored.yardJobs).toEqual(savedJobs);
+    useGameStore.setState({ ...restored, initialized: true });
+
+    expect(s().cash).toBe(cashAfterSettlement);
+    expect(s().runHotTest('magnet')).toBe(false);
+    expect(s().settleHotLoad('reject')).toBe(false);
+    expect(s().runHaulerRoute(route.id)).toBe(false);
+    expect(s().callScaleAudit(ticket.answer)).toBe(false);
+    expect(s().cash).toBe(cashAfterSettlement);
+    expect(s().yardJobs).toEqual(savedJobs);
+  });
+
 });
