@@ -317,6 +317,18 @@ import {
   type YardLedgerState,
 } from './yardLedger';
 import {
+  HOT_TESTS,
+  createInitialYardJobs,
+  haulerRoutesForDay,
+  hotLoadForDay,
+  normalizeYardJobs,
+  scaleTicketForDay,
+  type AuditCall,
+  type HotDecision,
+  type HotTestId,
+  type YardJobsState,
+} from './yardJobs';
+import {
   applyOfflineClaim,
   computeOfflineEarnings,
   createInitialOfflineEarnings,
@@ -644,6 +656,8 @@ export interface GameState {
   bulkLot: BulkLotOffer | null;
   /** Yard Ledger keepsake collection + today's estate crate offer. */
   yardLedger: YardLedgerState;
+  /** Gate & Scale daily jobs: hot load, hauler route, scale audit. */
+  yardJobs: YardJobsState;
   /** Last opened estate crate, shown inline in the office (session only). */
   crateReveal: CrateReveal | null;
   /** Today's weather: market nudge, foundry heat rate and the scene's sky. */
@@ -675,6 +689,14 @@ export interface GameState {
   buyKeepsakeWithStamps: (keepsakeId: string) => boolean;
   /** Generate today's crate offer if it does not exist yet. */
   ensureEstateCrateOffer: () => void;
+  /** Run one hot-load test today (printed cost, clue is a true fact). */
+  runHotTest: (test: HotTestId) => boolean;
+  /** Settle today's hot load: accept / quarantine / reject. */
+  settleHotLoad: (decision: HotDecision) => boolean;
+  /** Run one printed hauler route today; the load lands in the yard. */
+  runHaulerRoute: (routeId: string) => boolean;
+  /** Call today's scale ticket correct / shorted / overpaid. */
+  callScaleAudit: (call: AuditCall) => boolean;
   clearCrateReveal: () => void;
   buyMaintenanceContract: () => boolean;
   chooseSpecialization: (id: SpecializationId) => boolean;
@@ -935,6 +957,7 @@ export function buildSaveData(s: GameState): SaveDataV11 {
     loan: s.loan,
     bulkLot: s.bulkLot,
     yardLedger: s.yardLedger,
+    yardJobs: s.yardJobs,
     weather: s.weather,
     specialization: s.specialization,
     difficulty: s.difficulty,    yardName: s.yardName,
@@ -1054,6 +1077,7 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     // crate offer is generated (a bought/expired marker stands as-is).
     yardLedger: ensureCrateOffer(normalizeYardLedger(raw.yardLedger), dayNumber, nonNeg(d.reputation, 0, 1e6)),
     crateReveal: null,
+    yardJobs: normalizeYardJobs(raw.yardJobs),
     weather: normalizeWeather(raw.weather, dayNumber),
     specialization:
       typeof raw.specialization === 'string' && specializationDef(raw.specialization)
@@ -1087,12 +1111,6 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSaveFailureNoticeAt = 0;
 let autoSortAccum = 0;
 let scaleRunnerAccum = 0;
-
-/** Automation progress is transient and belongs to the currently loaded yard only. */
-function resetYardAutomationTimers(): void {
-  autoSortAccum = 0;
-  scaleRunnerAccum = 0;
-}
 let prestigeInFlight = false;
 let lastWireLoadAt = 0;
 /** Seconds between items the auto-sort conveyor drops into a bin. */
@@ -1589,6 +1607,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   loan: null,
   bulkLot: bulkLotForDay(1, 10),
   yardLedger: createInitialYardLedger(),
+  yardJobs: createInitialYardJobs(),
   crateReveal: null,
   weather: weatherForDay(1),
   specialization: null,
@@ -2528,6 +2547,114 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   clearCrateReveal: () => set({ crateReveal: null }),
 
+  runHotTest: (test) => {
+    const s = get();
+    const jobs = normalizeYardJobs(s.yardJobs);
+    if (jobs.hotSettledDay === s.dayNumber) return false;
+    const run = jobs.hotTestDay === s.dayNumber ? jobs.hotTestsRun : [];
+    if (run.includes(test)) return false;
+    const cost = HOT_TESTS.find((x) => x.id === test)?.cost ?? 0;
+    if (s.cash < cost) { s.showToast(`Need $${cost} for that test`); return false; }
+    audioEngine.playInspectTick();
+    set({
+      cash: Math.round((s.cash - cost) * 100) / 100,
+      yardJobs: { ...jobs, hotTestDay: s.dayNumber, hotTestsRun: [...run, test] },
+      dailyStats: { ...s.dailyStats, operatingExpenses: Math.round((s.dailyStats.operatingExpenses + cost) * 100) / 100 },
+    });
+    scheduleAutosave(get);
+    return true;
+  },
+
+  settleHotLoad: (decision) => {
+    const s = get();
+    const jobs = normalizeYardJobs(s.yardJobs);
+    if (jobs.hotSettledDay === s.dayNumber) return false;
+    const offer = hotLoadForDay(s.dayNumber, s.reputation);
+    const payoff = offer.payoffs[decision][offer.truth];
+    if (payoff.cash < 0 && s.cash < -payoff.cash) {
+      s.showToast(`Need $${-payoff.cash} to ${decision} this load`);
+      return false;
+    }
+    const items: ScrapItemState[] = decision === 'accept'
+      ? offer.pieces.map((piece, i) => ({
+          id: nextItemId('hot'), grade: piece.grade, weightKg: piece.weightKg,
+          position: [-5.4 + (i % 4) * 1.3, 0.16, 4.6] as [number, number, number],
+          rotationY: (i * 1.07) % (Math.PI * 2), zone: 'yard' as const, sortedBonus: false,
+          owner: 'player' as const, contaminationRate: piece.contaminationRate,
+          contaminationType: piece.contaminationRate > 0 ? (offer.truth === 'iron_core' ? 'iron_core' as const : 'oil_grease' as const) : 'none' as const,
+        }))
+      : [];
+    const caught = decision !== 'accept' && offer.truth !== 'clean';
+    audioEngine.playMetalClank();
+    set({
+      cash: Math.round((s.cash + payoff.cash) * 100) / 100,
+      reputation: Math.max(0, s.reputation + payoff.rep),
+      xp: s.xp + awardXp(payoff.xp, s.difficulty),
+      items: [...s.items, ...items],
+      yardJobs: { ...jobs, hotSettledDay: s.dayNumber, totals: { ...jobs.totals,
+        hotCaught: jobs.totals.hotCaught + (caught ? 1 : 0),
+        hotAccepted: jobs.totals.hotAccepted + (decision === 'accept' ? 1 : 0) } },
+    });
+    s.showToast(
+      decision === 'accept'
+        ? offer.truth === 'clean' ? 'Clean load — copper in the yard' : 'Dirty load accepted — hazmat fine paid'
+        : caught ? 'Caught it — that load was not clean copper' : 'Load turned away',
+      caught || offer.truth === 'clean' ? 'reward' : 'info'
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
+  runHaulerRoute: (routeId) => {
+    const s = get();
+    const jobs = normalizeYardJobs(s.yardJobs);
+    if (jobs.routeSettledDay === s.dayNumber) return false;
+    const route = haulerRoutesForDay(s.dayNumber, s.reputation).find((r) => r.id === routeId);
+    if (!route) return false;
+    if (s.cash < route.fuel) { s.showToast(`Need $${route.fuel} fuel for that route`); return false; }
+    const items: ScrapItemState[] = route.pieces.map((piece, i) => ({
+      id: nextItemId('route'), grade: piece.grade, weightKg: piece.weightKg,
+      position: [-5.4 + (i % 4) * 1.3, 0.16, 10.4 + Math.floor(i / 4) * 1.2] as [number, number, number],
+      rotationY: (i * 0.83) % (Math.PI * 2), zone: 'yard' as const, sortedBonus: false,
+      owner: 'player' as const, contaminationRate: piece.contaminationRate,
+      contaminationType: piece.contaminationRate > 0 ? 'oil_grease' as const : 'none' as const,
+    }));
+    audioEngine.playMetalClank();
+    set({
+      cash: Math.round((s.cash - route.fuel) * 100) / 100,
+      xp: s.xp + awardXp(25, s.difficulty),
+      items: [...s.items, ...items],
+      dailyStats: { ...s.dailyStats, operatingExpenses: Math.round((s.dailyStats.operatingExpenses + route.fuel) * 100) / 100 },
+      yardJobs: { ...jobs, routeSettledDay: s.dayNumber, totals: { ...jobs.totals, routesRun: jobs.totals.routesRun + 1 } },
+    });
+    s.showToast(`Hauler back: ${items.length} pieces, ${route.totalKg} kg in the yard`, 'reward');
+    scheduleAutosave(get);
+    return true;
+  },
+
+  callScaleAudit: (call) => {
+    const s = get();
+    const jobs = normalizeYardJobs(s.yardJobs);
+    if (jobs.auditSettledDay === s.dayNumber) return false;
+    const ticket = scaleTicketForDay(s.dayNumber, s.reputation);
+    const right = call === ticket.answer;
+    const cashDelta = right ? applyPayout(ticket.reward, s.difficulty) : 0;
+    set({
+      cash: Math.round((s.cash + cashDelta) * 100) / 100,
+      reputation: Math.max(0, s.reputation + (right ? 3 : -2)),
+      xp: s.xp + awardXp(right ? 40 : 10, s.difficulty),
+      yardJobs: { ...jobs, auditSettledDay: s.dayNumber, totals: { ...jobs.totals,
+        auditsWon: jobs.totals.auditsWon + (right ? 1 : 0),
+        auditsLost: jobs.totals.auditsLost + (right ? 0 : 1) } },
+    });
+    s.showToast(
+      right ? `Audit right — +$${cashDelta} recovered` : 'Audit wrong — the ticket stood',
+      right ? 'reward' : 'info'
+    );
+    scheduleAutosave(get);
+    return true;
+  },
+
   buyKeepsakeWithStamps: (keepsakeId) => {
     const s = get();
     const ledger = normalizeYardLedger(s.yardLedger);
@@ -2742,6 +2869,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         machineRolls: { day: 0, used: 0, types: [] },
       },
       crateReveal: null,
+      // Gate & Scale lifetime totals survive; daily markers reset with the run.
+      yardJobs: { ...createInitialYardJobs(), totals: normalizeYardJobs(s.yardJobs).totals },
     };
     // Reset the run without erasing the slot: the legacy lives in this save.
     // persist:false — the intermediate fresh yard (prestige 0) must never hit
@@ -2809,7 +2938,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (saved) {
       try {
         const next = stateFromSaveData(saved.data);
-        resetYardAutomationTimers();
         audioEngine.setEnabled(next.settings!.soundEnabled);
         audioEngine.applySettings(next.settings!);
         set({ ...next, initialized: true, playerTeleportSeq: get().playerTeleportSeq + 1 });
@@ -2894,7 +3022,6 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     try {
       const next = stateFromSaveData(parsed.data);
-      resetYardAutomationTimers();
       audioEngine.setEnabled(next.settings!.soundEnabled);
       audioEngine.applySettings(next.settings!);
       set({
@@ -2933,8 +3060,6 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
     }
-    // Reset only after any requested storage erase has succeeded.
-    resetYardAutomationTimers();
     const startWeather = weatherForDay(1);
     const startMultipliers = applyWeatherToMarket(DEFAULT_MULTIPLIERS, startWeather);
     set({
@@ -3015,6 +3140,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       loan: null,
       bulkLot: bulkLotForDay(1, 10),
       yardLedger: createInitialYardLedger(),
+      yardJobs: createInitialYardJobs(),
       crateReveal: null,
       weather: weatherForDay(1),
       specialization: null,

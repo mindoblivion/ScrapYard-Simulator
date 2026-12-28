@@ -75,6 +75,7 @@ import {
 } from './progression';
 import { normalizeDifficulty, type DifficultyId } from './difficulty';
 import { normalizeYardLedger, type YardLedgerState } from './yardLedger';
+import { normalizeYardJobs, type YardJobsState } from './yardJobs';
 import {
   normalizeOfflineEarnings,
   type OfflineEarningsState,
@@ -438,6 +439,9 @@ export interface SaveDataV11 extends SaveDataV10 {
    *  retroactive finds. No schema bump; older builds ignore it (and drop
    *  it if they re-save, same as offline earnings). */
   yardLedger?: YardLedgerState;
+  /** Gate & Scale daily jobs. Optional: absent before the expansion ->
+   *  fresh markers/totals, no back-pay. No schema bump. */
+  yardJobs?: YardJobsState;
 }
 
 export interface SavePayload {
@@ -1822,6 +1826,7 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     // (unknown keepsakes dropped, claimed sets intersected, corrupt crate
     // offers discarded) so a hand-edited save cannot mint anything.
     yardLedger: d.yardLedger === undefined ? undefined : normalizeYardLedger(d.yardLedger),
+    yardJobs: d.yardJobs === undefined ? undefined : normalizeYardJobs(d.yardJobs),
   };
   // A well-formed save must come back untouched: if every repaired field is
   // already identical to the input, keep the original object (and checksum).
