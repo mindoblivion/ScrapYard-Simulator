@@ -2,7 +2,7 @@
 
 **Status reviewed December 27, 2026: NOT YET DEVICE-VERIFIED.** This checklist is a human test record, not a claim that the listed steps have been performed.
 
-Latest validated application source baseline: `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8`; main CI [run 52188259819](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259819) passed (52 test files / 649 web tests; TypeScript and production Vite build; Android compile/JVM test task passed). Latest Android release rehearsal [run 52188259777](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259777) passed packaging/R8/16 KB checks at versionName `2.0` / versionCode `272`, on the same source SHA, using a **temporary throwaway key**. The rehearsal APK is only for disposable smoke testing and must never be uploaded to Play or used to update a production-key install. It is not a production-signed test candidate.
+Latest validated application source baseline: `d2a22dcae23be22f7c2fa76e709d72eb00c17066`; main CI [run 52190507001](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52190507001) passed (52 test files / 649 web tests; TypeScript and production Vite build; Android compile/JVM test task passed; zero npm vulnerabilities). Latest Android release rehearsal [run 52190507062](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52190507062) passed packaging/R8/16 KB checks at versionName `2.0` / versionCode `200`, on the same source SHA, using a **temporary throwaway key**. Production upload-key secrets were absent, so production signing and AAB upload were skipped. The rehearsal APK is only for disposable smoke testing and must never be uploaded to Play or used to update a production-key install. It is not a production-signed test candidate. PR #141 adds a contract recovery test but remains unmerged because it fails with an unexplained $80 cash delta after save/restore and repeated sale; this is under investigation.
 
 Package: `com.mindoblivion.scrapyard`  
 Purpose: human acceptance before internal/closed-track submission. CI does not replace this test.
@@ -118,13 +118,15 @@ Capture genuine screenshots from the final release build or Play test-track inst
 - [ ] Run a busy shift with repeated machine effects; check frame pacing, audio dropouts, memory and thermal behavior.
 
 
-## Evidence record — December 27, 2026
+## Evidence record — December 27, 2026 (latest refresh)
+
+PR #141 regression-test evidence: both CI workflows fail at the repeated-sale assertion after restore. The test verifies zero scale items in the restored payload, then observes cash rise from `$592.50` to `$672.50` after invoking `sellScaleLoad()` again. The other 649 web tests pass in those runs; Android compile/JVM tests pass. This is not accepted as a passing regression test until the extra `$80` is explained.
 
 | Evidence | Status | Record |
 |---|---|---|
-| Main source CI | PASS | [52188259819](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259819), application source SHA `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8`, 649 web tests |
+| Main source CI | PASS | [52190507001](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52190507001), application source SHA `d2a22dcae23be22f7c2fa76e709d72eb00c17066`, 649 web tests |
 | Documentation-only main CI | PASS | [52165686820](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52165686820), docs revision `761b64fafd59d668d7280a61520dee0f670990b1` |
-| Release packaging rehearsal | PASS, disposable key only | [52188259777](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52188259777), versionCode 272, source SHA `cc29f8a34ace813e6efc2c17804b6e4c8199e3f8` |
+| Release packaging rehearsal | PASS, disposable key only | [52190507062](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52190507062), versionCode 200, source SHA `d2a22dcae23be22f7c2fa76e709d72eb00c17066`; production signing/upload skipped |
 | Production signing | OPEN — Walter gate | No production upload key/secrets configured |
 | Physical Samsung acceptance | OPEN — Walter device gate | No results recorded |
 | Lower-end physical device acceptance | OPEN — Walter device gate | No results recorded |
