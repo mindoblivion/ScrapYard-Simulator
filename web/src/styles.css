@@ -3628,8 +3628,6 @@ body,
   opacity: 0;
   pointer-events: none;
 }
-.loading-stalled { max-width: min(420px, 86vw); text-align: center; color: #e2e8f0; }
-.loading-stalled .exit-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
 .loading-badge {
   width: 84px;
   height: 84px;
@@ -4588,4 +4586,55 @@ body,
   font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.4;
   color: #e2e8f0;
+}
+
+/* ---------------- Polish wave (2026-12-27) ----------------
+   Mobile-fit audit fixes. Modal cards cap against the padded backdrop
+   box (not raw viewport) so safe-area insets can't push header/footer
+   off-screen; forklift HUD keeps its insets on phones; portrait tool
+   belt lifts clear of stick/action band; customizer stacks; juice
+   overlays follow measured top-bar height; 44px touch floor. */
+.modal-card { max-height: min(90dvh, 100%); }
+.negotiation-sheet { max-height: min(82dvh, 100%); }
+.modal-card, .negotiation-sheet, .cz-scroll, .delivery-items-list,
+.privacy-text, .shift-guide-list { overscroll-behavior: contain; }
+@media (max-width: 640px) {
+  .forklift-hud-overlay {
+    padding: calc(6px + var(--safe-top)) calc(6px + var(--safe-right))
+      calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));
+  }
+}
+@media (max-height: 520px) {
+  .forklift-hud-overlay { overflow-y: auto; }
+}
+.forklift-sys-btn, .forklift-primary-action-btn,
+.keepsake-buy, .keepsake-odds summary, .career-jobs-link {
+  min-height: 44px;
+}
+.offer-controls input[type='range'], .cz-row input[type='range'] {
+  height: 44px;
+}
+.cz-swatch-row, .cz-swatches { gap: 14px; }
+@media (max-width: 560px) {
+  .tool-belt { bottom: calc(150px + var(--safe-bottom)); }
+  .customizer-card { flex-direction: column; }
+  .customizer-preview { flex: 0 0 34dvh; min-width: 0; }
+  .customizer-panel { overflow-y: auto; }
+}
+.juice-cards { top: calc(var(--hud-top-h, 46px) + 18px + var(--safe-top)); }
+.juice-pops { top: calc(var(--hud-top-h, 46px) + var(--safe-top)); }
+.modal-header > div, .achievement-card > div, .contract-head > div,
+.upgrade-info, .price-name, .forklift-load-title-box,
+.kpi-box, .yield-box { min-width: 0; }
+.kpi-box strong, .yield-box strong { overflow-wrap: anywhere; }
+.held-banner, .toast-banner {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px);
+}
+.reticle-card { max-width: min(280px, 86vw); }
+.loading-stalled { max-width: min(420px, 86vw); text-align: center; color: #e2e8f0; }
+.loading-stalled .exit-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+/* Disabled primary buttons must not look gold-and-ready (bug hunt #3). */
+.menu-btn:disabled, .secondary-action-btn:disabled, .step-btn:disabled {
+  background: #2a3138; color: #94a3b8; border-color: #3f4750;
+  box-shadow: none; filter: grayscale(0.6); opacity: 0.75; cursor: not-allowed;
 }
