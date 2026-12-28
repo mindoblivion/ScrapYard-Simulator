@@ -354,8 +354,8 @@ describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
     expect(useGameStore.getState().wireStripper.uncollectedCopperSourceVehicleId).toBe(vehicleId);
 
     expect(useGameStore.getState().collectStrippedCopper()).toBe(true);
-    const recoveredCopper = useGameStore.getState().items.find((item) => item.grade === 'bare_bright_copper');
-    expect(recoveredCopper?.sourceVehicleId).toBe(vehicleId);
+    const recoveredCopper = useGameStore.getState().items.find((item) => item.sourceVehicleId === vehicleId);
+    expect(recoveredCopper?.grade).toBe('bare_bright_copper');
     expect(useGameStore.getState().wireStripper.uncollectedCopperSourceVehicleId).toBeNull();
   });
 
@@ -392,8 +392,9 @@ describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
     expect(useGameStore.getState().startWireStripper()).toBe(true);
     useGameStore.getState().tickWireStripper(100);
     expect(useGameStore.getState().wireStripper.uncollectedCopperSourceVehicleId).toBeNull();
+    const beforeCollectIds = new Set(useGameStore.getState().items.map((item) => item.id));
     expect(useGameStore.getState().collectStrippedCopper()).toBe(true);
-    const recoveredCopper = useGameStore.getState().items.find((item) => item.grade === 'bare_bright_copper');
+    const recoveredCopper = useGameStore.getState().items.find((item) => !beforeCollectIds.has(item.id) && item.grade === 'bare_bright_copper');
     expect(recoveredCopper?.sourceVehicleId).toBeUndefined();
   });
 
