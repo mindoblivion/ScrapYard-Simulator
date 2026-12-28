@@ -1780,4 +1780,6 @@ export const ES_CONTENT: Record<string, string> = {
   "In return, every sale pays +6% more for good, and the new yard starts with $400 extra cash on top of the usual $1,200.": "A cambio, cada venta paga +6% más para siempre, y el depósito nuevo empieza con $400 extra sobre los $1,200 habituales.",
   "Each later retirement needs 5 more stars than the last and adds another +6%.": "Cada retiro posterior necesita 5 estrellas más que el anterior y suma otro +6%.",
   "It is always optional. Keep your yard as long as you like; retire only when a fresh start sounds fun.": "Siempre es opcional. Conserva tu depósito cuanto quieras; retíralo solo cuando un nuevo comienzo suene divertido.",
+  "The 3D yard is taking too long to open on this phone. Your yard is saved.": "El depósito 3D tarda demasiado en abrir en este teléfono. Tu depósito está guardado.",
+  "Safe graphics + reload": "Gráficos seguros + recargar",
 };
