@@ -321,6 +321,26 @@ describe('Phase 2B: Wire-Stripping Workstation & Copper Recovery', () => {
     expect(outcome.copperKg + outcome.insulationKg + outcome.lossKg).toBeCloseTo(7.37, 2);
   });
 
+  it('collects exact recovered copper and insulation weights without tenth-kilogram rounding inflation', () => {
+    useGameStore.setState((s) => ({
+      heldItemId: null,
+      wireStripper: {
+        ...s.wireStripper,
+        uncollectedCopperKg: 0.06,
+        uncollectedInsulationKg: 0.06,
+      },
+    }));
+
+    expect(useGameStore.getState().collectStrippedCopper()).toBe(true);
+    const copper = useGameStore.getState().items.find((item) => item.grade === 'bare_bright_copper');
+    expect(copper?.weightKg).toBe(0.06);
+
+    useGameStore.setState({ heldItemId: null });
+    expect(useGameStore.getState().collectStrippedInsulation()).toBe(true);
+    const insulation = useGameStore.getState().items.find((item) => item.grade === 'insulation_waste');
+    expect(insulation?.weightKg).toBe(0.06);
+  });
+
   it('conserves wire mass across every cable condition, blade, feed speed, contamination and wear tier', () => {
     const conditions = ['clean_wire', 'mixed_wire', 'heavy_insulated', 'damaged_contaminated'] as const;
     const blades = [1, 2, 3, 4, 5] as const;
