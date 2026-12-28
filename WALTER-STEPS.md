@@ -4,10 +4,10 @@ Automated source checks now pass on source + test SHA `f330aff3d1e9baf6315937ce1
 62 test files / 693 web tests, TypeScript and production Vite builds, zero npm
 vulnerabilities, Android Kotlin compilation/JVM tests, and WebView asset build.
 See `play/TEST_READINESS_BOARD.md` and `play/DEVICE-ACCEPTANCE.md` for exact
-run links. The latest completed release rehearsal (run #217, versionCode 317 / versionName 2.0)
+run links. The latest completed release rehearsal (run #218, versionCode 318 / versionName 2.0)
 passed with a disposable key and is **NOT FOR PLAY**. The debug APK, rehearsal APK
 and R8 mapping artifacts were produced; production signing and AAB upload were
-skipped because the owner-controlled production secrets are absent. Post-merge run #218 / versionCode 318 is repeating the rehearsal. Production signing/AAB upload, physical device acceptance, Play Console review and tester operations remain open.
+skipped because the owner-controlled production secrets are absent. Run #218 / versionCode 318 produced the debug APK, NOT-FOR-PLAY rehearsal APK and R8 mapping; production signing/AAB upload remained skipped. Production signing/AAB upload, physical device acceptance, Play Console review and tester operations remain open.
 **Never send keystore passwords or the keystore file in chat, and never commit
 them** (`.gitignore` already blocks `*.jks`/`*.keystore`).
 
@@ -67,7 +67,7 @@ and verifies the release bundle with a throwaway key that is never uploaded.
 **Actions → Android release build → Run workflow** (branch `main`).
 
 - `version_code`: **`200`** is the proposed next Play upload code only if
-  Play Console still confirms the highest uploaded code is `1`. Recent CI rehearsals used disposable signing keys at versionCodes `316` and `317`;
+  Play Console still confirms the highest uploaded code is `1`. Recent CI rehearsals used disposable signing keys at versionCodes `316`, `317` and `318`;
   they were never uploaded and do not change Play's accepted upload floor.
   They are also not suitable for updating a production-signed install. For
   this first owner-authorized upload, enter `200` explicitly after checking
