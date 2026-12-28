@@ -1653,6 +1653,9 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     contaminationType: CONTAMINATION_TYPES.has(String(wireRaw.contaminationType))
       ? wireRaw.contaminationType as ContaminationType
       : 'none',
+    ...(typeof wireRaw.sourceVehicleId === 'string' && wireRaw.sourceVehicleId.length > 0
+      ? { sourceVehicleId: wireRaw.sourceVehicleId.slice(0, 100) }
+      : {}),
   } : null;
   if (!wireStripper.loadedWire && wireStripper.status !== 'idle') {
     wireStripper.status = 'idle';
@@ -1672,6 +1675,18 @@ export function sanitizeSaveData(data: SaveDataV11): SaveDataV11 | null {
     : null;
   wireStripper.uncollectedCopperKg = nonNeg(wireStripper.uncollectedCopperKg, 0, MAX_ITEM_WEIGHT_KG);
   wireStripper.uncollectedInsulationKg = nonNeg(wireStripper.uncollectedInsulationKg, 0, MAX_ITEM_WEIGHT_KG);
+  wireStripper.uncollectedCopperSourceVehicleId =
+    wireStripper.uncollectedCopperKg > 0 &&
+    typeof wireStripper.uncollectedCopperSourceVehicleId === 'string' &&
+    wireStripper.uncollectedCopperSourceVehicleId.length > 0
+      ? wireStripper.uncollectedCopperSourceVehicleId.slice(0, 100)
+      : null;
+  wireStripper.uncollectedInsulationSourceVehicleId =
+    wireStripper.uncollectedInsulationKg > 0 &&
+    typeof wireStripper.uncollectedInsulationSourceVehicleId === 'string' &&
+    wireStripper.uncollectedInsulationSourceVehicleId.length > 0
+      ? wireStripper.uncollectedInsulationSourceVehicleId.slice(0, 100)
+      : null;
   wireStripper.totalProcessedKg = nonNeg(wireStripper.totalProcessedKg, 0, 1e9);
   wireStripper.totalPowerCostPaid = nonNeg(wireStripper.totalPowerCostPaid, 0, MAX_CASH);
   if (!['idle', 'running', 'jammed', 'estop'].includes(wireStripper.status)) {
