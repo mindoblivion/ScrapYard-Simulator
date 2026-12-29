@@ -25,21 +25,18 @@
 
 ## Current live checkpoint — December 28, 2026
 
-**Current `main` HEAD:** `99d17b1b971be2dd8b1167905ac0c768c85945d0`.  
-**Validated source + test baseline:** same SHA; latest main CI [run 52330778942](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52330778942) passed 62 test files / 693 web tests, TypeScript and production Vite builds, zero npm vulnerabilities, Android Kotlin compilation and JVM tests.  
-**Web + Android asset CI:** [run 52330778912](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52330778912) passed.
+**Current `main` HEAD:** `d11a49b8aa171efa6c687f8c164fa60a39209d62`.
+**Source CI:** [run 52337655983](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52337655983) passed on this exact SHA: 62 test files / 699 web tests, TypeScript and production Vite build, 0 npm vulnerabilities, Android Kotlin compilation and JVM tests.
+**Web + Android asset CI:** [run 52337655970](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52337655970) passed.
+**Android release rehearsal:** [run 52337656079](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52337656079), workflow #222, completed successfully. It built versionName 2.0 / versionCode 322 using a disposable CI key. AAB signature integrity, 16 KB alignment, R8 mapping upload and JS bridge / Play Billing preservation checks passed. Artifacts include `scrapyard-debug-apk-322`, `scrapyard-r8-mapping-322`, and `scrapyard-release-rehearsal-NOT-FOR-PLAY-322`. The rehearsal APK is explicitly NOT FOR PLAY. Production upload-key secrets were absent, so production signing and AAB upload were skipped; the workflow removed the disposable-key AAB.
+- **PR #153 MERGED:** wire-stripper output mass conservation and yield-bonus accounting; output precision retained to hundredths.
+- **PR #154 MERGED:** vehicle provenance retained through wire-stripper load, processing, collection and save/recovery; mixed/unknown-source batches do not receive false attribution.
+- **PR #141 CLOSED UNMERGED:** the old contract-settlement recovery test was superseded by current-main diagnostics in PR #146; do not treat #141 as a production fix or merge.
+- **Open PRs:** none at checkpoint.
+- **Physical-device acceptance remains OPEN:** Galaxy S24 and lower-end Android testing, lifecycle/save recovery, sustained-play performance, Billing purchase/pending/restore/refund, and genuine screenshots remain unverified.
+- **Walter gates remain:** production upload-key custody and four GitHub secrets; inspect actual highest version code and upload certificate in Play Console; finish owner email prerequisites; explicitly authorize any Play Console upload or closed-test publication. No Play Console action or 14-day tester clock has started.
 
-- **PR #150 MERGED:** refreshed current-main dependencies: GitHub Actions checkout v7, androidx.core:core-ktx 1.20.0, androidx.fragment 1.9.2 and lucide-react 1.95.0. Fresh web/Android CI passed. Stale duplicate PRs #136, #137, #138 and #140 were closed as superseded.
-- **PR #151 MERGED:** explicitly excludes all supported app-data domains from legacy Android backup, Android 12+ cloud backup and device-to-device transfer. This reinforces the local-only save policy while retaining explicit JSON export/import. Android compile/JVM tests and asset CI passed.
-- **PR #142 and #143 MERGED:** fresh-yard Yard Hands timer reset and Gate & Scale save/recovery regression coverage.
-- **PR #146 MERGED:** current-main contract settlement diagnostic passed restored completion/counter checks and immediate/delayed cash checks. The old $80 delta in PR #141 did not reproduce on current main; PR #141 was closed superseded, not treated as a confirmed production payout defect.
-- **PR #139 CLOSED unmerged:** current-main rebase confirmed that Three.js / @types/three 0.188.0 breaks the production TypeScript build at `PostFX.tsx` because `GTAOPass.js` no longer resolves. Keep the working Three.js 0.187.0 line until the GTAO pass is migrated and validated.
-- **Android release rehearsal PASS:** [run 52330778957](https://github.com/mindoblivion/ScrapYard-Simulator/actions/runs/52330778957), workflow run #220 / versionName 2.0 / versionCode 320. Disposable-key release rehearsal, signature, R8 bridge/Billing preservation and 16 KB alignment passed. Artifacts: `scrapyard-release-rehearsal-NOT-FOR-PLAY-320`, `scrapyard-debug-apk-320`, `scrapyard-r8-mapping-320`. Production upload-key secrets were absent; production signing and AAB upload were skipped. These artifacts are NOT FOR PLAY.
-- **Physical-device acceptance remains OPEN:** Galaxy S24 and lower-end Android testing, lifecycle/save recovery, sustained-play performance, Billing purchase/pending/restore/refund, current genuine screenshots and Play-delivered installation are not verified.
-- **Walter gates remain:** production upload-key custody and four GitHub secrets; inspect the actual highest version code and upload certificate in Play Console; finish owner email prerequisites; explicitly authorize any Play Console upload or closed-test publication. No Play Console action or 14-day tester clock has started.
-
-This checkpoint is the current source of truth. Historical audit snapshots and older CI/version-code entries below are retained for traceability only; do not use them as current release evidence.
-
+This checkpoint supersedes older current-live entries below. Historical snapshots are retained for audit traceability only; do not use them as current release evidence. VersionCode 322 is a CI rehearsal value, not evidence of the last version uploaded to Play.
 
 ## P0 — Repository baseline and release control
 
