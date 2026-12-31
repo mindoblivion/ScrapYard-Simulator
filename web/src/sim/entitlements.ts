@@ -133,7 +133,7 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     storeAvailable: u.available,
     // An explicit null (native always sends the field) clears a stale price so
     // the buy button re-gates instead of showing a price the store no longer offers.
-    // A store-unavailable update also clears it: a price Play is not currently
+    // A store-unavailable update also clears it: a price the store is not currently
     // offering must never stay printed/enabled, and blank prices are no price.
     price: !u.available
       ? null
