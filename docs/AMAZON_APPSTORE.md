@@ -86,9 +86,29 @@ Never submit a sandbox-configured build or a build signed with a disposable CI k
 - [ ] Store listing icon, screenshots, feature graphic, age rating, content declarations, and support contact are entered in the Amazon Console.
 - [ ] Amazon pre-submission checklist and physical-device test are complete.
 
-## Receipt verification hardening
+## Receipt verification (required before purchases can unlock)
 
-The current Amazon flavor consumes Appstore SDK purchase callbacks and persists the entitlement locally per Amazon app-specific user ID. Amazon's implementation guidance says to verify each receipt with its Receipt Verification Service (RVS) from a developer-operated server before fulfilling the purchase. This repository currently has no developer backend or RVS credentials, so server-side receipt verification is **not implemented**. The current client-side callback grant is suitable only for integration/sandbox work and must not be treated as production-secure. Add RVS verification before public release, and never place an RVS shared secret in the Android app.
+The repository includes a Cloudflare Worker in `amazon-rvs-worker/`. It accepts the Amazon app-specific user ID and receipt IDs, verifies them directly with Amazon RVS, and returns only receipt IDs whose SKU is exactly `yard_owner_pass`, product type is `ENTITLED`, and `cancelDate` is null. HTTP 400/410 receipts are treated as invalid; throttling, configuration errors, and upstream failures fail closed. The Worker never returns or logs the shared secret.
+
+Deploy and configure it from the repository root:
+
+```bash
+npx wrangler deploy --config amazon-rvs-worker/wrangler.toml
+npx wrangler secret put AMAZON_RVS_SHARED_SECRET --config amazon-rvs-worker/wrangler.toml
+```
+
+For sandbox testing, set `AMAZON_RVS_ENV=sandbox` in the Worker variables and use any non-empty sandbox shared secret. For production, set `AMAZON_RVS_ENV=production` and use the Developer Console shared key. Keep the secret in the Worker secret store only; never commit it or package it in the Android app.
+
+Set the public Worker endpoint as Gradle build configuration when producing the Amazon variant:
+
+```bash
+./gradlew -PAMAZON_RVS_URL=https://YOUR-WORKER.workers.dev/v1/amazon/verify :app:assembleAmazonDebug
+./gradlew -PAMAZON_RVS_URL=https://YOUR-WORKER.workers.dev/v1/amazon/verify :app:bundleAmazonRelease
+```
+
+The endpoint is public configuration, not a credential. If it is missing or RVS cannot be reached, the Amazon app does not grant or fulfill the purchase. Purchase restoration also uses RVS to revoke canceled receipts. Incremental resume sync preserves an existing entitlement when Amazon returns no changed pass receipts; a full history restore is authoritative.
+
+Worker checks run in CI with Node's built-in test runner. Before production, deploy the Worker, configure the production secret, build with its endpoint, and test purchases and refunds on a physical Fire tablet.
 
 ## Official references
 
