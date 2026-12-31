@@ -1,17 +1,17 @@
 /**
- * Yard Owner Pass entitlement (one-time, non-consumable Play product
+ * Yard Owner Pass entitlement (one-time, non-consumable store product
  * `yard_owner_pass`).
  *
  * Source of truth:
- *  - Android: Google Play. The native BillingManager reports every change via
+ *  - Android: the active store flavor (Google Play or Amazon Appstore). The native BillingManager reports every change via
  *    `window.__onBillingUpdate(json)`; a successful owned-purchases query
  *    ("restore" event while the store is available) decides ownership, so a
  *    refund removes the pass on the next resume.
- *  - The last Play answer is cached in localStorage so the pass still works
- *    offline / before Play has answered. The cache never overrides a fresh
- *    Play answer.
+ *  - The last store answer is cached in localStorage so the pass still works
+ *    offline / before the store has answered. The cache never overrides a fresh
+ *    store answer.
  *  - Browser: no store and no URL override — ownership comes only from the
- *    Play cache above, and buying points at the Android app. (A labelled
+ *    store cache above, and buying points at the Android app. (A labelled
  *    test grant exists only in Vite DEV builds, compiled out of shipped
  *    bundles; there is no premium URL mock in production code.)
  *
@@ -36,9 +36,9 @@ export interface BillingUpdate {
   owned: boolean;
   pending: boolean;
   available: boolean;
-  /** True only when native received a complete owned-purchases query from Play. */
+  /** True only when native received a complete owned-purchases query from the active store. */
   authoritative?: boolean;
-  /** Play's localized formattedPrice; explicit null clears a stale price. */
+  /** The store's localized formatted price; explicit null clears a stale price. */
   price?: string | null;
   message?: string;
 }
@@ -65,7 +65,7 @@ export interface EntitlementState {
   busy: boolean;
   /** Short player-facing status line for the store card ("Purchase cancelled"...).
    *  `messageKey` is the localized form the UI renders; `message` is its English
-   *  source (tests / fallback). Raw Play debug messages are never shown. */
+   *  source (tests / fallback). Raw store debug messages are never shown. */
   message: string | null;
   messageKey: PassMessageKey | null;
 }
@@ -122,7 +122,7 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     ...prev,
     storeAvailable: u.available,
     // An explicit null (native always sends the field) clears a stale price so
-    // the buy button re-gates instead of showing a price Play no longer offers.
+    // the buy button re-gates instead of showing a price the store no longer offers.
     // A store-unavailable update also clears it: a price Play is not currently
     // offering must never stay printed/enabled, and blank prices are no price.
     price: !u.available
@@ -152,13 +152,13 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
   switch (u.event) {
     case 'purchase':
       if (u.owned) setMsg('pass.msg.thanks', 'Thanks for supporting the yard! The Yard Owner Pass is active.');
-      else if (u.pending) setMsg('pass.msg.pending', 'Payment pending. The pass unlocks as soon as Google Play confirms it.');
+      else if (u.pending) setMsg('pass.msg.pending', 'Payment pending. The pass unlocks as soon as the store confirms it.');
       else setMsg(null, null);
       break;
     case 'restore':
       if (prev.busy) {
         if (u.owned) setMsg('pass.msg.restored', 'Purchase restored. The Yard Owner Pass is active.');
-        else if (u.pending) setMsg('pass.msg.pendingStill', 'Payment still pending with Google Play.');
+        else if (u.pending) setMsg('pass.msg.pendingStill', 'Payment is still pending with the store.');
         else setMsg('pass.msg.notFound', 'No Yard Owner Pass found on this Google account.');
       }
       break;
@@ -166,12 +166,12 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
       setMsg('pass.msg.cancelled', 'Purchase cancelled.');
       break;
     case 'unavailable':
-      if (prev.busy) setMsg('pass.msg.unavailable', 'Google Play is not available right now.');
+      if (prev.busy) setMsg('pass.msg.unavailable', 'The app store is not available right now.');
       break;
     case 'purchase_error':
     case 'restore_error':
     case 'product_error':
-      // Never surface Play's raw debugMessage to players.
+      // Never surface store raw debugMessage to players.
       if (prev.busy || u.event !== 'product_error') setMsg('pass.msg.storeError', 'Store error. Please try again.');
       break;
     default:
@@ -182,7 +182,7 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
 
 /* ---- Gates (pure) ---- */
 
-/** Buy stays disabled until Play returns its localized price (no fallback
+/** Buy stays disabled until the active store returns its localized price (no fallback
  *  price is ever printed). `devPurchaseAllowed` is only the Vite DEV build,
  *  where the grant is a labelled test purchase compiled out of shipments. */
 export function isPassBuyDisabled(
@@ -215,7 +215,7 @@ function initialState(): EntitlementState {
     ownsPass,
     pending: false,
     storeAvailable: false,
-    // No hard-coded price on any platform: only Play's localized price prints.
+    // No hard-coded price on any platform: only the active store's localized price prints.
     price: null,
     source: ownsPass ? 'cache' : 'none',
     platform: isAndroid ? 'android' : 'web',
@@ -233,7 +233,7 @@ export function hasYardOwnerPass(): boolean {
 
 let installed = false;
 
-/** Wire the native callback and ask Play for the current state. Safe to call twice. */
+/** Wire the native callback and ask the active store for the current state. Safe to call twice. */
 export function initEntitlements(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
