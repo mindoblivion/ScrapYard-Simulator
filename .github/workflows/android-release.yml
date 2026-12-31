@@ -95,6 +95,24 @@ jobs:
             exit 1
           fi
 
+          if [[ "$AMAZON_RVS_URL" != */v1/amazon/verify ]]; then
+            echo "::error::AMAZON_RVS_URL must end in /v1/amazon/verify."
+            exit 1
+          fi
+          health_url="${AMAZON_RVS_URL%/v1/amazon/verify}/health"
+          health="$(curl -fsS "$health_url")" || {
+            echo "::error::Amazon RVS Worker health check failed."
+            exit 1
+          }
+          echo "$health" | grep -Fq '"ready":true' || {
+            echo "::error::Amazon RVS Worker is not configured with its shared secret."
+            exit 1
+          }
+          echo "$health" | grep -Fq '"environment":"production"' || {
+            echo "::error::Signed Amazon release requires a production RVS Worker, not sandbox."
+            exit 1
+          }
+
       - name: Check store listing + assets
         run: python3 play/check_listing.py
 
