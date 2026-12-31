@@ -165,7 +165,10 @@ class BillingManager(
           }
         }
         if (response.hasMore()) {
-          PurchasingService.getPurchaseUpdates(true)
+          // The first restore request uses reset=true to read full history.
+          // Amazon requires reset=false for subsequent pages; repeating true
+          // would restart at page one and can loop forever.
+          PurchasingService.getPurchaseUpdates(false)
         } else {
           restoreInFlight = false
           owned = restoreOwned
