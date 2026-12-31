@@ -217,6 +217,10 @@ class BillingManager(
                 currentUserId = userId
                 owned = validReceiptIds.isNotEmpty()
                 persistOwnership(userId)
+                // Complete any restored receipt that was not fulfilled before the app closed.
+                validReceiptIds.forEach { receiptId ->
+                  PurchasingService.notifyFulfillment(receiptId, FulfillmentResult.FULFILLED)
+                }
                 report(restoreEvent, authoritative = purchaseUpdatesReset, available = true)
               }
             }
