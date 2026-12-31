@@ -211,7 +211,14 @@ describe('vehicle variants', () => {
 });
 
 describe('store integration', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   beforeEach(async () => {
+    // Pin the calendar: the daily challenge is keyed to the local date, and on
+    // some days (e.g. Dec 31, 2026) its reward lands at END SHIFT and moves cash.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0));
     await useGameStore.getState().resetNewGame();
     useGameStore.setState({ initialized: true, titleScreenOpen: false });
   });

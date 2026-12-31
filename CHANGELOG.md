@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — PHAT STUDIOS boot intro (Dec 31, 2026)
+
+- Every cold launch opens with the 10-second PHAT STUDIOS intro, full
+  screen and letterboxed on black, before the title screen (which loads
+  underneath). Tap/click anywhere, Esc/Enter/Space or Android back skips it.
+- It never blocks boot: sound-on play falls back to muted, and a load
+  failure, a 2 s no-start, a stall or a 12 s cap all go straight to the
+  title. It does not replay on resume, reload or renderer-crash recovery
+  (`?recovered=1`); `?nointro=1` skips it for automation. No new
+  permissions, network calls or data collection.
+
 ## Unreleased — Gate & Scale gameplay expansion (Dec 28, 2026)
 
 - Three new daily systems in the Yard Office, built on the yard identity:
