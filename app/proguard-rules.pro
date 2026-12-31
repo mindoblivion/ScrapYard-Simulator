@@ -9,7 +9,7 @@
 # The web game calls these by name through window.AndroidBridge; a renamed method silently
 # becomes undefined in JS (no crash, the feature just stops working).
 -keepattributes JavascriptInterface,*Annotation*,InnerClasses,EnclosingMethod
--keep class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge
+-keep class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge { *; }
 -keepclassmembers class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge {
     @android.webkit.JavascriptInterface <methods>;
     public *;
