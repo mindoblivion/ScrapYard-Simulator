@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails the build if R8 renamed or removed the JS bridge methods or the Play Billing API.
 set -euo pipefail
-MAP="${1:-app/build/outputs/mapping/release/mapping.txt}"
+MAP="${1:-app/build/outputs/mapping/playRelease/mapping.txt}"
 [ -f "$MAP" ] || { echo "::error::R8 mapping not found at $MAP (was minify on?)"; exit 1; }
 fail=0
 BRIDGE='com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge'
