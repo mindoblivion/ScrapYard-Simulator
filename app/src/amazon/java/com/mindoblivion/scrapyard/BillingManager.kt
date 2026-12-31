@@ -92,7 +92,11 @@ class BillingManager(
       }
       UserDataResponse.RequestStatus.FAILED,
       UserDataResponse.RequestStatus.NOT_SUPPORTED,
-      null -> report("unavailable", message = "Amazon Appstore is unavailable.")
+      null -> {
+        productAvailable = false
+        productPrice = null
+        report("unavailable", message = "Amazon Appstore is unavailable.", available = false)
+      }
     }
   }
 
