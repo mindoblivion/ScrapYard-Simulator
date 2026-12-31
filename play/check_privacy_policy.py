@@ -7,7 +7,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 EN = ROOT / "play" / "PRIVACY_POLICY.md"
 ES = ROOT / "play" / "PRIVACY_POLICY_ES.md"
-BILLING = ROOT / "app" / "src" / "main" / "java" / "com" / "mindoblivion" / "scrapyard" / "BillingManager.kt"
+PLAY_BILLING = ROOT / "app" / "src" / "play" / "java" / "com" / "mindoblivion" / "scrapyard" / "BillingManager.kt"
+AMAZON_BILLING = ROOT / "app" / "src" / "amazon" / "java" / "com" / "mindoblivion" / "scrapyard" / "BillingManager.kt"
+AMAZON_MANIFEST = ROOT / "app" / "src" / "amazon" / "AndroidManifest.xml"
 MANIFEST = ROOT / "app" / "src" / "main" / "AndroidManifest.xml"
 MODERN_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "data_extraction_rules.xml"
 LEGACY_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "backup_rules.xml"
@@ -54,17 +56,22 @@ def require_root_exclusion(label: str, section: ET.Element) -> None:
         failures.append(f"{label}: missing <exclude domain=\"root\" path=\".\" />")
 
 
-for path in (EN, ES, BILLING, MANIFEST, MODERN_RULES, LEGACY_RULES):
+for path in (EN, ES, PLAY_BILLING, AMAZON_BILLING, AMAZON_MANIFEST, MANIFEST, MODERN_RULES, LEGACY_RULES):
     if not path.is_file():
         failures.append(f"missing required file: {path.relative_to(ROOT)}")
 
 if not failures:
     en = EN.read_text(encoding="utf-8")
     es = ES.read_text(encoding="utf-8")
-    billing = BILLING.read_text(encoding="utf-8")
+    billing = PLAY_BILLING.read_text(encoding="utf-8")
+    amazon_billing = AMAZON_BILLING.read_text(encoding="utf-8")
+    amazon_manifest = AMAZON_MANIFEST.read_text(encoding="utf-8")
 
     require("English privacy policy", en, (
         "Google Play Billing Library",
+        "Amazon Appstore SDK",
+        "app-specific Amazon user ID",
+        "receipt IDs are processed in memory",
         "product ID",
         "purchase state",
         "purchase token",
@@ -75,6 +82,9 @@ if not failures:
     ))
     require("Spanish privacy policy", es, (
         "Google Play Billing",
+        "Amazon Appstore",
+        "ID de usuario de Amazon específico para la aplicación",
+        "ID de recibo se procesan en memoria",
         "ID del producto",
         "estado de compra",
         "token",
@@ -88,6 +98,20 @@ if not failures:
         "purchaseToken",
         "acknowledgePurchase",
         "PASS_PRODUCT_ID",
+    ))
+    require("Amazon IAP implementation evidence", amazon_billing, (
+        "PurchasingService.registerListener",
+        "getPurchaseUpdates(true)",
+        "getProductData",
+        "notifyFulfillment",
+        "PASS_PRODUCT_ID",
+        '"store", "amazon"',
+    ))
+    require("Amazon IAP manifest", amazon_manifest, (
+        "com.amazon.sdktestclient",
+        "com.amazon.venezia",
+        "com.amazon.device.iap.ResponseReceiver",
+        "com.amazon.inapp.purchasing.NOTIFY",
     ))
     forbid("English privacy policy", en, (
         "We do not collect any personal data.",
