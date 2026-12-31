@@ -30,7 +30,15 @@ android {
   flavorDimensions += "store"
   productFlavors {
     create("play") { dimension = "store" }
-    create("amazon") { dimension = "store" }
+    create("amazon") {
+      dimension = "store"
+      // Public endpoint only; the RVS shared secret remains server-side.
+      val rvsUrl = providers.gradleProperty("AMAZON_RVS_URL")
+        .orElse(providers.environmentVariable("AMAZON_RVS_URL"))
+        .getOrElse("")
+      val escapedRvsUrl = rvsUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+      buildConfigField("String", "AMAZON_RVS_URL", "\"$escapedRvsUrl\"")
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
