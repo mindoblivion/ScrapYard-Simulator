@@ -16,6 +16,7 @@ on:
     paths:
       - "web/**"
       - "app/**"
+      - "play/**"
       - "gradle/**"
       - "scripts/**"
       - "package.json"
