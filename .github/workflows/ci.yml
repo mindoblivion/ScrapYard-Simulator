@@ -33,6 +33,7 @@ on:
       - 'scripts/**'
       - 'play/**'
       - 'store-assets/**'
+      - 'amazon-rvs-worker/**'
       - 'gradle/**'
       - 'package.json'
       - 'package-lock.json'
