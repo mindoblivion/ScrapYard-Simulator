@@ -1,6 +1,6 @@
 # Privacy Policy — Scrap Yard Simulator
 
-_Last updated: December 18, 2026. Developer: Phatass. Contact: phatass731@gmail.com._
+_Last updated: December 31, 2026. Developer: Phatass. Contact: phatass731@gmail.com._
 _Live version: https://mindoblivion.github.io/scrapyard-privacy/ (Spanish: https://mindoblivion.github.io/scrapyard-privacy/es/)_
 
 Scrap Yard Simulator ("the game") is made by independent developer Phatass ("we", "us"). This policy
@@ -12,11 +12,8 @@ explains what happens to your information when you play the game on Android.
 - **Your saves stay on your device.** Game progress, settings and your worker's look are stored
   locally in the app's private storage. We never receive them.
 - **Purchases are handled by the store for your app edition.** Google Play handles purchases in the Google Play edition; Amazon Appstore handles purchases in the Fire tablet edition. If you buy the optional one-time Yard Owner Pass
-  (product ID `yard_owner_pass`), the payment is processed entirely by Google Play under
-  [Google's Privacy Policy](https://policies.google.com/privacy). The game does not receive or
-  store your name, email address or payment details. It only asks Google Play whether the pass is
-  owned on your Google account so it can unlock the pass content, including after a reinstall or
-  on another device signed in to the same account.
+  (product ID `yard_owner_pass`), the payment is processed by the store for your edition under
+  [Google's Privacy Policy](https://policies.google.com/privacy). The game does not receive or store your name, email address or payment details. It receives only the store-provided product and entitlement information needed to determine whether the pass is owned, including after a reinstall or on another device signed in to the same store account.
 
 When you buy or restore the pass in the Google Play edition, the Google Play Billing Library communicates with Google Play and the app receives the product ID, purchase state and purchase token needed to determine whether the pass is owned. The app processes the token in memory and sends it back to Google Play in an acknowledgement request. The token is not persisted by the app or sent to a developer-operated server. Google Play processes payment credentials under its own terms and privacy policy.\n\nIn the Amazon Fire tablet edition, the Amazon Appstore SDK communicates with Amazon Appstore. The app receives an app-specific Amazon user ID, marketplace, product SKU, localized price and receipt/ownership status so it can display the pass price, grant or restore the entitlement, and detect canceled purchases. The app stores only the Amazon user ID and a local pass-ownership flag in private device storage; receipt IDs are processed in memory for Amazon fulfillment and are not sent to a developer-operated server. Amazon processes account and payment information under its own terms and [privacy notice](https://www.amazon.com/gp/help/customer/display.html?nodeId=468496).
 
@@ -28,6 +25,7 @@ When you buy or restore the pass in the Google Play edition, the Google Play Bil
 | Settings (language, volume, graphics, controls) | To remember your preferences | On your device only |
 | Your worker's appearance | So your character looks the way you chose | On your device only |
 | A cached "Yard Owner Pass owned" flag | So the pass works offline | On your device only |
+| Amazon app-specific user ID (Amazon edition only) | To scope the local entitlement to the signed-in Amazon account | On your device only |
 
 You can export a save file yourself from the pause menu, and import a save file you choose.
 Exported files go wherever you choose to put them; we never see them. Android cloud backup and device-to-device transfer are disabled for the app's private data. Your saves therefore are not
@@ -41,8 +39,7 @@ Gameplay and save management are designed to work offline, and the app does not 
 ## Permissions
 
 - **Vibrate** — for optional haptic feedback (can be turned off in Settings).
-- **Google Play billing, network access and network state** — added by the Google Play Billing
-  Library to support the optional purchase. The game does not use them for anything else.
+- **Store billing and network access** — Google Play Billing is included in the Google Play build; Amazon Appstore IAP and package-visibility declarations are included in the Fire tablet build. These support the optional purchase and are not used for gameplay telemetry.
 
 ## Children
 
