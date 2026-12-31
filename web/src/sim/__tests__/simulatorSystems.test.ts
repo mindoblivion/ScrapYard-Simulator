@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MATERIAL_REGISTRY } from '../materials';
 import {
   SAVE_SCHEMA_VERSION,
@@ -26,7 +26,14 @@ import { resolveYardCircleCollision } from '../yardCollision';
 import { WIRE_STRIPPER_POS, officeLocalToWorld } from '../yardLayout';
 
 describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 Save)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   beforeEach(async () => {
+    // Pin the calendar: the daily challenge is keyed to the local date, and on
+    // some days (e.g. Dec 31, 2026) its reward lands at END SHIFT and moves cash.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0));
     await useGameStore.getState().resetNewGame();
   });
 
