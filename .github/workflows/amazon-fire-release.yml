@@ -12,11 +12,12 @@ on:
         required: false
         type: string
   push:
-    branches: [feature/amazon-appstore-fire-tablet]
+    branches: [feature/amazon-iap-rvs]
     paths:
       - "web/**"
       - "app/**"
       - "play/**"
+      - "amazon-rvs-worker/**"
       - "gradle/**"
       - "scripts/**"
       - "package.json"
@@ -42,6 +43,7 @@ jobs:
       HAS_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
+      AMAZON_RVS_URL: ${{ vars.AMAZON_RVS_URL }}
     steps:
       - uses: actions/checkout@v7
 
@@ -97,7 +99,7 @@ jobs:
         run: |
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           chmod +x gradlew
-          bash scripts/gradle-retry-429.sh --stacktrace :app:assemblePlayDebug :app:testPlayDebugUnitTest :app:assembleAmazonDebug :app:testAmazonDebugUnitTest -PVERSION_CODE="$V_CODE" -PVERSION_NAME="$V_NAME"
+          bash scripts/gradle-retry-429.sh --stacktrace :app:assemblePlayDebug :app:testPlayDebugUnitTest :app:assembleAmazonDebug :app:testAmazonDebugUnitTest -PVERSION_CODE="$V_CODE" -PVERSION_NAME="$V_NAME" -PAMAZON_RVS_URL="$AMAZON_RVS_URL"
 
       - name: Validate release signing secrets
         run: |
@@ -107,6 +109,14 @@ jobs:
           [ "$HAS_KEY_PASSWORD" = "true" ] && n=$((n+1)) || true
           if [ "$n" -ne 0 ] && [ "$n" -ne 3 ]; then
             echo "::error::Set KEYSTORE_BASE64, STORE_PASSWORD and KEY_PASSWORD together, or leave all three unset."
+            exit 1
+          fi
+
+      - name: Require RVS endpoint for signed release
+        if: env.HAS_KEYSTORE_BASE64 == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true'
+        run: |
+          if [ -z "$AMAZON_RVS_URL" ] || [[ "$AMAZON_RVS_URL" != https://* ]]; then
+            echo "::error::Set the repository variable AMAZON_RVS_URL to the deployed HTTPS RVS Worker endpoint before creating a signed Amazon release."
             exit 1
           fi
 
@@ -137,7 +147,7 @@ jobs:
           V_CODE: ${{ steps.version.outputs.code }}
           V_NAME: ${{ steps.version.outputs.name }}
         run: |
-          bash scripts/gradle-retry-429.sh --stacktrace :app:bundleAmazonRelease :app:assembleAmazonRelease -PVERSION_CODE="$V_CODE" -PVERSION_NAME="$V_NAME"
+          bash scripts/gradle-retry-429.sh --stacktrace :app:bundleAmazonRelease :app:assembleAmazonRelease -PVERSION_CODE="$V_CODE" -PVERSION_NAME="$V_NAME" -PAMAZON_RVS_URL="$AMAZON_RVS_URL"
           aab=$(find app/build/outputs/bundle/amazonRelease -name '*.aab' -type f | head -n1)
           apk=$(find app/build/outputs/apk/amazon/release -name '*.apk' -type f | head -n1)
           test -s "$aab" && test -s "$apk"
