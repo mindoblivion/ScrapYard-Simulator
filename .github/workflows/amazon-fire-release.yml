@@ -140,13 +140,24 @@ jobs:
           python3 scripts/check_16kb.py "$aab"
           STORE_FLAVOR=amazon bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/amazonRelease/mapping.txt
 
-      - name: Upload Amazon Fire artifacts
+      - name: Upload signed Amazon Fire release artifacts
+        if: env.HAS_KEYSTORE_BASE64 == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: scrapyard-amazon-fire-${{ steps.version.outputs.code }}
+          name: scrapyard-amazon-fire-release-${{ steps.version.outputs.code }}
           path: |
             app/build/outputs/bundle/amazonRelease/*.aab
             app/build/outputs/apk/amazon/release/*.apk
+            app/build/outputs/mapping/amazonRelease/mapping.txt
+          if-no-files-found: error
+
+      - name: Upload non-submission rehearsal artifact
+        if: env.HAS_KEYSTORE_BASE64 != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrapyard-amazon-NOT-FOR-SUBMISSION-${{ steps.version.outputs.code }}
+          path: |
+            app/build/outputs/apk/amazon/debug/*.apk
             app/build/outputs/mapping/amazonRelease/mapping.txt
           if-no-files-found: error
 
