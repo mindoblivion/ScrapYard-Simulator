@@ -188,6 +188,7 @@ export function YardModals() {
   const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
   const setPassStoreOpen = useGameStore((s) => s.setPassStoreOpen);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
   const dailyJobs = useGameStore((s) => s.progression.dailyJobs.jobs);
   const yardLedger = useGameStore((s) => s.yardLedger);
   const dayNumber = useGameStore((s) => s.dayNumber);
@@ -1314,15 +1315,17 @@ export function YardModals() {
                 <Building2 size={18} />
                 <span>{t('pause.office')}</span>
               </button>
-              <button
-                type="button"
-                className="menu-btn pass-menu-btn"
-                data-testid="pause-pass"
-                onClick={() => setPassStoreOpen(true, 'pause')}
-              >
-                <Crown size={18} />
-                <span>{ownsPass ? t('pause.passActive') : t('pause.pass')}</span>
-              </button>
+              {!passHidden && (
+                <button
+                  type="button"
+                  className="menu-btn pass-menu-btn"
+                  data-testid="pause-pass"
+                  onClick={() => setPassStoreOpen(true, 'pause')}
+                >
+                  <Crown size={18} />
+                  <span>{ownsPass ? t('pause.passActive') : t('pause.pass')}</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="menu-btn"

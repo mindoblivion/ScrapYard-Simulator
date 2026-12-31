@@ -27,6 +27,7 @@ const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '2.0';
  */
 export function TitleScreen() {
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
   const startFromTitle = useGameStore((s) => s.startFromTitle);
   const [slots, setSlots] = useState<SaveSlotSummary[] | null>(null);
   const [slotsFailed, setSlotsFailed] = useState(false);
@@ -298,15 +299,17 @@ export function TitleScreen() {
               <Settings size={16} />
               <span>{t('title.settings')}</span>
             </button>
-            <button
-              type="button"
-              className="menu-btn"
-              data-testid="title-pass"
-              onClick={() => useGameStore.getState().setPassStoreOpen(true, 'title')}
-            >
-              {ownsPass ? <Trophy size={16} /> : <Crown size={16} />}
-              <span>{ownsPass ? t('title.passActive') : t('title.pass')}</span>
-            </button>
+            {!passHidden && (
+              <button
+                type="button"
+                className="menu-btn"
+                data-testid="title-pass"
+                onClick={() => useGameStore.getState().setPassStoreOpen(true, 'title')}
+              >
+                {ownsPass ? <Trophy size={16} /> : <Crown size={16} />}
+                <span>{ownsPass ? t('title.passActive') : t('title.pass')}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

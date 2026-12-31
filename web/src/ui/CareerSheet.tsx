@@ -35,7 +35,8 @@ export function CareerSheet() {
   const jobs = dailyJobs.day === dayNumber ? dailyJobs.jobs : [];
   const achievementsCount = useGameStore((s) => s.progression.achievements.length);
   // The pass card shows on (at most) one visit to this sheet, then never again.
-  const showPassCard = !ownsPass && !careerPassCardSeen;
+  const passHidden = useEntitlements((st) => Boolean(st.passHidden));
+  const showPassCard = !ownsPass && !passHidden && !careerPassCardSeen;
   const shownRef = useRef(false);
   useEffect(() => {
     if (open && showPassCard) shownRef.current = true;

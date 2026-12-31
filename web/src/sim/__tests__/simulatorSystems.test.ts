@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MATERIAL_REGISTRY } from '../materials';
 import {
   SAVE_SCHEMA_VERSION,
@@ -26,6 +26,15 @@ import { resolveYardCircleCollision } from '../yardCollision';
 import { WIRE_STRIPPER_POS, officeLocalToWorld } from '../yardLayout';
 
 describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 Save)', () => {
+  // The daily challenge is keyed on the real calendar date; on some dates its
+  // reward lands during END SHIFT and skews these exact cash assertions.
+  // Pin the clock (Date only) to a fixed day so the tests are date-independent.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   beforeEach(async () => {
     await useGameStore.getState().resetNewGame();
   });

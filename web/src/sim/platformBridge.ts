@@ -19,6 +19,8 @@ export interface PlatformBridge {
 
 interface AndroidBridgeNative {
   getPlatform?: () => string;
+  /** Storefront the native build ships to ("play" | "amazon"); missing on older builds = play. */
+  getStore?: () => string;
   vibrate?: (durationMs: number) => void;
   exportSaveJson?: (filename: string, json: string) => void;
   requestImportSaveJson?: () => void;
@@ -38,6 +40,21 @@ declare global {
     __onHostResume?: () => void;
     __onHostBackPressed?: () => void;
     __onBillingUpdate?: (json: string) => void;
+  }
+}
+
+export type HostStore = 'play' | 'amazon' | 'web';
+
+/** Which storefront this build belongs to. Native builds before the store
+ *  bridge existed were Play-only, so an Android host without getStore is Play. */
+export function getHostStore(): HostStore {
+  if (typeof window === 'undefined') return 'web';
+  const native = window.AndroidBridge;
+  if (!native || native.getPlatform?.() !== 'android') return 'web';
+  try {
+    return native.getStore?.() === 'amazon' ? 'amazon' : 'play';
+  } catch {
+    return 'play';
   }
 }
 

@@ -211,6 +211,15 @@ describe('vehicle variants', () => {
 });
 
 describe('store integration', () => {
+  // The daily challenge is keyed on the real calendar date; on some dates its
+  // reward lands during END SHIFT and skews these exact cash assertions.
+  // Pin the clock (Date only) to a fixed day so the tests are date-independent.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   beforeEach(async () => {
     await useGameStore.getState().resetNewGame();
     useGameStore.setState({ initialized: true, titleScreenOpen: false });

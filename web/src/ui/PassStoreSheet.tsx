@@ -63,9 +63,10 @@ export function PassStoreSheet() {
             <div>
               <div className="customer-badge-row">
                 <span className="pass-pill">
-                  <Crown size={12} /> {ent.ownsPass ? t('pass.badgeActive') : t('pass.badgeOneTime')}
+                  <Crown size={12} />{' '}
+                  {ent.passHidden ? t('pass.comingSoon.badge') : ent.ownsPass ? t('pass.badgeActive') : t('pass.badgeOneTime')}
                 </span>
-                <span className="patience-pill">{t('pass.noAds')}</span>
+                {!ent.passHidden && <span className="patience-pill">{t('pass.noAds')}</span>}
               </div>
               <h2>{t('pass.title')}</h2>
               <p className="modal-sub">{intro}</p>
@@ -80,6 +81,19 @@ export function PassStoreSheet() {
             </button>
           </div>
 
+          {ent.passHidden ? (
+            <>
+              <p className="pass-message" role="status" data-testid="pass-coming-soon">
+                {t('pass.comingSoon.body')}
+              </p>
+              <div className="pass-actions">
+                <button type="button" className="menu-btn primary" data-testid="pass-coming-soon-close" onClick={close}>
+                  <span>OK</span>
+                </button>
+              </div>
+            </>
+          ) : (
+          <>
           <ul className="pass-features">
             {PASS_FEATURES.map((f) => {
               const keys = PASS_FEAT_KEYS[f.id];
@@ -143,6 +157,8 @@ export function PassStoreSheet() {
           )}
           <p className="pass-fairness" data-testid="pass-fairness">{t('pass.fairness')}</p>
           <p className="pass-fineprint">{t('pass.fineprint')}</p>
+          </>
+          )}
         </div>
       )}
     />

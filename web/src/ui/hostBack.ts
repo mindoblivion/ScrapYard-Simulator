@@ -1,10 +1,11 @@
 import { useGameStore } from '../sim/store';
 import { resolveBackAction } from '../sim/backNav';
+import { getHostStore } from '../sim/platformBridge';
 
 /** Android back button and Esc: close the top-most layer (see sim/backNav.ts). */
 export function handleHostBack() {
   const s = useGameStore.getState();
-  switch (resolveBackAction(s)) {
+  switch (resolveBackAction({ ...s, pauseBackToTitle: getHostStore() === 'amazon' })) {
     case 'claim_offline':
       s.claimOfflineEarnings();
       return;
@@ -72,6 +73,9 @@ export function handleHostBack() {
       return;
     case 'close_pause':
       s.setPauseMenuOpen(false);
+      return;
+    case 'return_to_title':
+      void s.returnToTitle();
       return;
     case 'open_pause':
       s.setPauseMenuOpen(true);
