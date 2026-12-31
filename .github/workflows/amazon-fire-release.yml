@@ -126,7 +126,7 @@ jobs:
             exit 1
           fi
           health_url="${AMAZON_RVS_URL%/v1/amazon/verify}/health"
-          health="$(curl -fsS "$health_url")" || {
+          health="$(curl -fsS --connect-timeout 5 --max-time 10 "$health_url")" || {
             echo "::error::Amazon RVS Worker health check failed."
             exit 1
           }
