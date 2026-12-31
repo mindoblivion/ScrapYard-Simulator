@@ -225,7 +225,7 @@ describe('store integration', () => {
     expect(sum.stars).toBe(3);
     expect(sum.newYardRanks?.map((r) => r.title)).toEqual(['Neighborhood Yard']);
     const upkeep = sum.upkeepCharged;
-    expect(s.cash).toBeCloseTo(1000 - upkeep + shiftStarBonus(3, 1).cash + YARD_RANKS[1].rewardCash, 2);
+    expect(s.cash).toBeCloseTo(1000 - upkeep + shiftStarBonus(3, 1).cash + (sum.challengeCash ?? 0) + YARD_RANKS[1].rewardCash, 2);
     expect(s.yardRank.totalStars).toBe(3);
     // Next shift: same stars do not re-pay the rank.
     s.startNextShift();
