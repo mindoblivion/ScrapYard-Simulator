@@ -9,14 +9,16 @@ import com.amazon.device.iap.model.ProductDataResponse
 import com.amazon.device.iap.model.PurchaseResponse
 import com.amazon.device.iap.model.PurchaseUpdatesResponse
 import com.amazon.device.iap.model.UserDataResponse
+import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Amazon Appstore IAP implementation for the Amazon product flavor.
  *
- * Yard Owner Pass is an Amazon ENTITLED item (non-consumable). Amazon's
- * purchase-update history is authoritative for restore/revocation; local
- * preferences are only a fast cache scoped to the signed-in Amazon user.
+ * Yard Owner Pass is an Amazon ENTITLED item. Amazon RVS is authoritative:
+ * client callbacks and local preferences never grant access by themselves.
  */
 class BillingManager(
   context: Context,
@@ -38,9 +40,10 @@ class BillingManager(
   private var owned = false
   private var productPrice: String? = null
   private var productAvailable = false
-  private var restoreOwned = false
   private var restoreInFlight = false
   private var restoreEvent = "restore"
+  private var purchaseUpdatesReset = true
+  private val restoreReceiptIds = linkedSetOf<String>()
 
   override fun start() {
     if (ended || registered) return
@@ -52,13 +55,12 @@ class BillingManager(
     if (ended || restoreInFlight) return
     restoreInFlight = true
     restoreEvent = event
-    restoreOwned = false
-    // Amazon requires user, purchase history, and product validation requests.
-    // Restore reads the full history; ordinary foreground sync asks for changes
-    // since the previous request to avoid repeatedly downloading all receipts.
+    restoreReceiptIds.clear()
+    // A new Amazon user requires a complete restore. We decide reset=true only
+    // after getUserData identifies the active user.
+    purchaseUpdatesReset = event == "restore" || currentUserId == null
     PurchasingService.getUserData()
     PurchasingService.getProductData(setOf(PASS_PRODUCT_ID))
-    PurchasingService.getPurchaseUpdates(event == "restore")
   }
 
   override fun launchPurchase(activity: Activity) {
@@ -83,18 +85,22 @@ class BillingManager(
     when (response.requestStatus) {
       UserDataResponse.RequestStatus.SUCCESSFUL -> {
         val nextUser = response.userData.userId
-        if (currentUserId != nextUser) {
+        val userChanged = currentUserId != nextUser
+        if (userChanged) {
           currentUserId = nextUser
           owned = prefs.getString(KEY_USER, null) == nextUser &&
             prefs.getBoolean(KEY_OWNED, false)
         }
+        purchaseUpdatesReset = restoreEvent == "restore" || userChanged
         report("user", available = true)
+        if (restoreInFlight) PurchasingService.getPurchaseUpdates(purchaseUpdatesReset)
       }
       UserDataResponse.RequestStatus.FAILED,
       UserDataResponse.RequestStatus.NOT_SUPPORTED,
       null -> {
         productAvailable = false
         productPrice = null
+        restoreInFlight = false
         report("unavailable", message = "Amazon Appstore is unavailable.", available = false)
       }
     }
@@ -121,22 +127,27 @@ class BillingManager(
     when (response.requestStatus) {
       PurchaseResponse.RequestStatus.SUCCESSFUL -> {
         val receipt = response.receipt
-        if (receipt.sku == PASS_PRODUCT_ID &&
-          receipt.productType.toString() == "ENTITLED" &&
-          !receipt.isCanceled
-        ) {
-          owned = true
-          persistOwnership()
-          // Entitlements are fulfilled only after the entitlement has been
-          // persisted locally. A server-side RVS check is documented as a
-          // production hardening requirement in docs/AMAZON_APPSTORE.md.
-          PurchasingService.notifyFulfillment(
-            receipt.receiptId,
-            FulfillmentResult.FULFILLED
-          )
-          report("purchase", authoritative = false, available = true)
-        } else {
+        if (receipt.sku != PASS_PRODUCT_ID || receipt.productType.toString() != "ENTITLED") {
           report("purchase_error", message = "Amazon returned an unexpected purchase item.")
+          return
+        }
+        val userId = response.userData?.userId ?: currentUserId
+        if (userId.isNullOrBlank()) {
+          report("purchase_error", message = "Amazon account details are unavailable.")
+          return
+        }
+        verifyReceipts(userId, listOf(receipt.receiptId)) { validReceiptIds ->
+          if (validReceiptIds == null) {
+            report("purchase_error", message = "Purchase verification is temporarily unavailable.")
+          } else if (receipt.receiptId in validReceiptIds) {
+            currentUserId = userId
+            owned = true
+            persistOwnership(userId)
+            PurchasingService.notifyFulfillment(receipt.receiptId, FulfillmentResult.FULFILLED)
+            report("purchase", authoritative = false, available = true)
+          } else {
+            report("purchase_error", message = "Amazon could not verify this purchase.")
+          }
         }
       }
       PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> refresh("restore")
@@ -149,7 +160,8 @@ class BillingManager(
       )
       PurchaseResponse.RequestStatus.INACTIVE_BASE_SUBSCRIPTION ->
         report("purchase_error", message = "Amazon returned an inactive subscription for a one-time pass.")
-      PurchaseResponse.RequestStatus.FAILED -> report("purchase_error", message = "Amazon purchase was not completed.")
+      PurchaseResponse.RequestStatus.FAILED ->
+        report("purchase_error", message = "Amazon purchase was not completed.")
       PurchaseResponse.RequestStatus.INVALID_SKU,
       PurchaseResponse.RequestStatus.NOT_SUPPORTED,
       null -> report("purchase_error", message = "Amazon purchase could not be completed.")
@@ -161,28 +173,49 @@ class BillingManager(
     when (response.requestStatus) {
       PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL -> {
         val responseUser = response.userData?.userId
-        if (!responseUser.isNullOrBlank()) {
-          if (currentUserId != responseUser) {
-            currentUserId = responseUser
-            restoreOwned = false
-          }
+        if (!responseUser.isNullOrBlank() && responseUser != currentUserId) {
+          restoreInFlight = false
+          restoreReceiptIds.clear()
+          report("restore_error", message = "Amazon account changed during purchase restoration.")
+          return
         }
         for (receipt in response.receipts) {
-          if (receipt.sku != PASS_PRODUCT_ID) continue
-          if (!receipt.isCanceled && receipt.productType.toString() == "ENTITLED") {
-            restoreOwned = true
+          if (receipt.sku == PASS_PRODUCT_ID &&
+            receipt.productType.toString() == "ENTITLED" &&
+            receipt.receiptId.isNotBlank()
+          ) {
+            // Include canceled receipts: RVS, not the local callback, decides validity.
+            restoreReceiptIds.add(receipt.receiptId)
           }
         }
         if (response.hasMore()) {
-          // The first restore request uses reset=true to read full history.
-          // Amazon requires reset=false for subsequent pages; repeating true
-          // would restart at page one and can loop forever.
           PurchasingService.getPurchaseUpdates(false)
         } else {
+          val userId = responseUser ?: currentUserId
+          val receiptIds = restoreReceiptIds.toList()
           restoreInFlight = false
-          owned = restoreOwned
-          persistOwnership()
-          report(restoreEvent, authoritative = true, available = true)
+          if (userId.isNullOrBlank()) {
+            report("restore_error", message = "Amazon account details are unavailable.")
+          } else if (receiptIds.isEmpty()) {
+            // An incremental sync with no pass receipts says nothing about a
+            // previously owned entitlement. Only full history can revoke it.
+            if (purchaseUpdatesReset) {
+              owned = false
+              persistOwnership(userId)
+            }
+            report(restoreEvent, authoritative = purchaseUpdatesReset, available = true)
+          } else {
+            verifyReceipts(userId, receiptIds) { validReceiptIds ->
+              if (validReceiptIds == null) {
+                report("restore_error", message = "Amazon purchase verification is temporarily unavailable.")
+              } else {
+                currentUserId = userId
+                owned = validReceiptIds.isNotEmpty()
+                persistOwnership(userId)
+                report(restoreEvent, authoritative = purchaseUpdatesReset, available = true)
+              }
+            }
+          }
         }
       }
       PurchaseUpdatesResponse.RequestStatus.FAILED,
@@ -194,10 +227,60 @@ class BillingManager(
     }
   }
 
-  private fun persistOwnership() {
-    val user = currentUserId ?: return
+  /**
+   * Verify receipts through the developer-operated RVS Worker. Its URL is
+   * public build configuration; the Amazon shared secret remains server-side.
+   * A null result means verification is unavailable and must never grant access.
+   */
+  private fun verifyReceipts(
+    userId: String,
+    receiptIds: List<String>,
+    onComplete: (Set<String>?) -> Unit,
+  ) {
+    val endpoint = BuildConfig.AMAZON_RVS_URL
+    if (endpoint.isBlank()) {
+      onComplete(null)
+      return
+    }
+    Thread({
+      var verified: Set<String>? = null
+      var connection: HttpURLConnection? = null
+      try {
+        connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+          requestMethod = "POST"
+          connectTimeout = 8_000
+          readTimeout = 12_000
+          doOutput = true
+          setRequestProperty("Content-Type", "application/json")
+          setRequestProperty("Accept", "application/json")
+        }
+        val body = JSONObject()
+          .put("userId", userId)
+          .put("receipts", JSONArray(receiptIds.map { JSONObject().put("receiptId", it) }))
+          .toString()
+        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        if (connection.responseCode in 200..299) {
+          val responseText = connection.inputStream.bufferedReader().use { it.readText() }
+          val response = JSONObject(responseText)
+          if (response.optBoolean("verified", false)) {
+            val ids = response.optJSONArray("validReceiptIds") ?: JSONArray()
+            verified = (0 until ids.length())
+              .mapNotNull { ids.optString(it).takeIf(String::isNotBlank) }
+              .toSet()
+          }
+        }
+      } catch (_: Exception) {
+        // Fail closed; callers retain cached ownership on transient failures.
+      } finally {
+        connection?.disconnect()
+      }
+      if (!ended) onComplete(verified)
+    }, "amazon-rvs-verification").start()
+  }
+
+  private fun persistOwnership(userId: String) {
     prefs.edit()
-      .putString(KEY_USER, user)
+      .putString(KEY_USER, userId)
       .putBoolean(KEY_OWNED, owned)
       .apply()
   }
