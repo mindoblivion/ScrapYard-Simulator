@@ -2,9 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Haptics only, declared here. Play Billing merges in BILLING, INTERNET and
-         ACCESS_NETWORK_STATE from its own manifest (disclosed in the privacy policy);
-         the game itself ships fully offline and makes no network calls of its own. -->
+    <!-- Haptics only, declared here. Store-specific flavors add only their billing
+         permissions: Play Billing adds BILLING/INTERNET/ACCESS_NETWORK_STATE, while
+         Amazon IAP adds INTERNET/ACCESS_NETWORK_STATE. The game core remains offline. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application

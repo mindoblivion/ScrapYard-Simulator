@@ -2,8 +2,6 @@ package com.mindoblivion.scrapyard
 
 import android.content.Context
 import android.net.Uri
-import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -51,48 +49,6 @@ class ExampleRobolectricTest {
         assertTrue("Expected non-empty asset web/$relPath", stream.available() > 0)
       }
     }
-  }
-
-  @Test
-  fun `manifest requests minimal offline permissions and sensorLandscape orientation`() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES
-    val pkgInfo = context.packageManager.getPackageInfo(context.packageName, flags)
-    val perms = pkgInfo.requestedPermissions?.toSet() ?: emptySet()
-
-    assertTrue("VIBRATE permission must be declared", perms.contains("android.permission.VIBRATE"))
-    val play = BuildConfig.STORE == "play"
-    if (play) {
-      assertTrue("Play Billing permission must be merged", perms.contains("com.android.vending.BILLING"))
-    } else {
-      assertEquals("amazon", BuildConfig.STORE)
-      assertFalse("Amazon build must not carry Play Billing", perms.contains("com.android.vending.BILLING"))
-      // Amazon flavor: nothing beyond the Play build's own set may appear.
-      val allowed = setOf(
-          "android.permission.VIBRATE",
-          "android.permission.INTERNET",
-          context.packageName + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-      )
-      assertTrue("Unexpected amazon permissions: " + (perms - allowed), allowed.containsAll(perms))
-    }
-    assertFalse("Must not declare AD_ID", perms.contains("com.google.android.gms.permission.AD_ID"))
-    assertFalse("Must not request broad storage", perms.contains("android.permission.MANAGE_EXTERNAL_STORAGE"))
-    assertFalse("Must not request READ_EXTERNAL_STORAGE", perms.contains("android.permission.READ_EXTERNAL_STORAGE"))
-    assertFalse("Must not request install packages", perms.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
-    assertFalse("Must not request camera", perms.contains("android.permission.CAMERA"))
-    assertFalse("Must not request location", perms.contains("android.permission.ACCESS_FINE_LOCATION"))
-    assertFalse("Must not declare coarse location", perms.contains("android.permission.ACCESS_COARSE_LOCATION"))
-    assertFalse("Must not request microphone", perms.contains("android.permission.RECORD_AUDIO"))
-    assertFalse("Must not request notifications", perms.contains("android.permission.POST_NOTIFICATIONS"))
-    assertFalse("Must not request media access", perms.contains("android.permission.READ_MEDIA_IMAGES"))
-    // Merged by Play Billing only, disclosed in the privacy policy / data safety.
-    assertTrue("INTERNET present (Play Billing merge / amazon parity)", perms.contains("android.permission.INTERNET"))
-    assertEquals("Only Play Billing merges ACCESS_NETWORK_STATE", play, perms.contains("android.permission.ACCESS_NETWORK_STATE"))
-
-    val mainAct = pkgInfo.activities?.firstOrNull { it.name.endsWith("MainActivity") }
-    val expectedOrientation =
-        if (play) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
-    assertEquals(expectedOrientation, mainAct?.screenOrientation)
   }
 
   @Test

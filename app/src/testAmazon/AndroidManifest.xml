@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Amazon SDK 3.0.9's receiver bytecode is not loadable by Robolectric's JVM.
+         Remove it only from the unit-test manifest; the production flavor manifest
+         continues to declare the protected receiver required by Amazon IAP. -->
+    <application>
+        <receiver
+            android:name="com.amazon.device.iap.ResponseReceiver"
+            tools:node="remove" />
+    </application>
+</manifest>

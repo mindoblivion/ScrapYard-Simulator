@@ -1,0 +1,8 @@
+name = "scrapyard-amazon-rvs"
+main = "src/index.mjs"
+compatibility_date = "2026-12-31"
+workers_dev = true
+
+[vars]
+AMAZON_RVS_ENV = "production"
+AMAZON_PRODUCT_ID = "yard_owner_pass"

@@ -2,12 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Amazon (Fire tablet) flavor. No billing library is linked in v1.0, so
-         nothing merges BILLING / ACCESS_NETWORK_STATE here. INTERNET is declared
-         to keep parity with the Play build (which gets it from Play Billing) and
-         so the WebView never treats its bundled https://appassets origin as a
-         blocked network load. The game itself makes no network calls. -->
+    <!-- Amazon Appstore IAP and the WebView asset origin. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <queries>
+        <package android:name="com.amazon.sdktestclient" />
+        <package android:name="com.amazon.venezia" />
+        <intent>
+            <action android:name="*" />
+        </intent>
+    </queries>
 
     <application>
         <!-- Amazon test criteria 2.33: honour the device rotation lock. -->
@@ -15,5 +20,14 @@
             android:name=".MainActivity"
             android:screenOrientation="userLandscape"
             tools:replace="android:screenOrientation" />
+
+        <receiver
+            android:name="com.amazon.device.iap.ResponseReceiver"
+            android:exported="true"
+            android:permission="com.amazon.inapp.purchasing.Permission.NOTIFY">
+            <intent-filter>
+                <action android:name="com.amazon.inapp.purchasing.NOTIFY" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

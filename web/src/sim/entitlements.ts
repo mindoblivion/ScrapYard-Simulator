@@ -1,17 +1,17 @@
 /**
- * Yard Owner Pass entitlement (one-time, non-consumable Play product
+ * Yard Owner Pass entitlement (one-time, non-consumable store product
  * `yard_owner_pass`).
  *
  * Source of truth:
- *  - Android: Google Play. The native BillingManager reports every change via
+ *  - Android: the active store flavor (Google Play or Amazon Appstore). The native BillingManager reports every change via
  *    `window.__onBillingUpdate(json)`; a successful owned-purchases query
  *    ("restore" event while the store is available) decides ownership, so a
  *    refund removes the pass on the next resume.
- *  - The last Play answer is cached in localStorage so the pass still works
- *    offline / before Play has answered. The cache never overrides a fresh
- *    Play answer.
+ *  - The last store answer is cached in localStorage so the pass still works
+ *    offline / before the store has answered. The cache never overrides a fresh
+ *    store answer.
  *  - Browser: no store and no URL override — ownership comes only from the
- *    Play cache above, and buying points at the Android app. (A labelled
+ *    store cache above, and buying points at the Android app. (A labelled
  *    test grant exists only in Vite DEV builds, compiled out of shipped
  *    bundles; there is no premium URL mock in production code.)
  *
@@ -23,22 +23,22 @@
  * The free game stays fully completable; nothing here gates progression.
  */
 import { create } from 'zustand';
-import { getHostStore, type HostStore } from './platformBridge';
 
 export const PASS_PRODUCT_ID = 'yard_owner_pass';
 const CACHE_KEY = 'scrapyard_entitlement_v1';
 
-export type EntitlementSource = 'play' | 'cache' | 'dev' | 'none';
+export type EntitlementSource = 'play' | 'amazon' | 'cache' | 'dev' | 'none';
 
 export interface BillingUpdate {
   event: string;
   productId?: string;
+  store?: 'play' | 'amazon';
   owned: boolean;
   pending: boolean;
   available: boolean;
-  /** True only when native received a complete owned-purchases query from Play. */
+  /** True only when native received a complete owned-purchases query from the active store. */
   authoritative?: boolean;
-  /** Play's localized formattedPrice; explicit null clears a stale price. */
+  /** The store's localized formatted price; explicit null clears a stale price. */
   price?: string | null;
   message?: string;
 }
@@ -62,15 +62,10 @@ export interface EntitlementState {
   price: string | null;
   source: EntitlementSource;
   platform: 'android' | 'web';
-  /** Storefront of this build (play / amazon / web). */
-  store?: HostStore;
-  /** True where the pass is not sold yet (Amazon Fire build v1.0): no buy,
-   *  restore, price or store copy is shown, and nothing is ever granted. */
-  passHidden?: boolean;
   busy: boolean;
   /** Short player-facing status line for the store card ("Purchase cancelled"...).
    *  `messageKey` is the localized form the UI renders; `message` is its English
-   *  source (tests / fallback). Raw Play debug messages are never shown. */
+   *  source (tests / fallback). Raw store debug messages are never shown. */
   message: string | null;
   messageKey: PassMessageKey | null;
 }
@@ -98,7 +93,16 @@ export const PASS_FEATURES: Array<{ id: string; title: string; detail: string }>
   },
 ];
 
+function isAmazonHost(): boolean {
+  return typeof window !== 'undefined' &&
+    Boolean(window.AndroidBridge && window.AndroidBridge.getPlatform?.() === 'android') &&
+    window.AndroidBridge?.getStore?.() === 'amazon';
+}
+
 function readCache(): boolean {
+  // Amazon ownership is cached natively per Amazon user ID. Never trust the
+  // older shared WebView cache, which may have been written by Google Play.
+  if (isAmazonHost()) return false;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return false;
@@ -110,6 +114,7 @@ function readCache(): boolean {
 }
 
 function writeCache(ownsPass: boolean) {
+  if (isAmazonHost()) return;
   try {
     if (ownsPass) localStorage.setItem(CACHE_KEY, JSON.stringify({ ownsPass: true, at: Date.now() }));
     else localStorage.removeItem(CACHE_KEY);
@@ -127,8 +132,8 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     ...prev,
     storeAvailable: u.available,
     // An explicit null (native always sends the field) clears a stale price so
-    // the buy button re-gates instead of showing a price Play no longer offers.
-    // A store-unavailable update also clears it: a price Play is not currently
+    // the buy button re-gates instead of showing a price the store no longer offers.
+    // A store-unavailable update also clears it: a price the store is not currently
     // offering must never stay printed/enabled, and blank prices are no price.
     price: !u.available
       ? null
@@ -141,13 +146,14 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     busy: false,
   };
   const authoritative = u.available && u.authoritative === true;
+  const storeSource: EntitlementSource = u.store === 'amazon' ? 'amazon' : 'play';
   if (authoritative) {
     next.ownsPass = u.owned;
-    next.source = u.owned ? 'play' : 'none';
+    next.source = u.owned ? storeSource : 'none';
   } else if (u.owned) {
     // A non-authoritative event can still only ever ADD ownership.
     next.ownsPass = true;
-    next.source = 'play';
+    next.source = storeSource;
   }
   const setMsg = (key: PassMessageKey | null, en: string | null) => {
     next.messageKey = key;
@@ -156,26 +162,26 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
   switch (u.event) {
     case 'purchase':
       if (u.owned) setMsg('pass.msg.thanks', 'Thanks for supporting the yard! The Yard Owner Pass is active.');
-      else if (u.pending) setMsg('pass.msg.pending', 'Payment pending. The pass unlocks as soon as Google Play confirms it.');
+      else if (u.pending) setMsg('pass.msg.pending', 'Payment pending. The pass unlocks as soon as the store confirms it.');
       else setMsg(null, null);
       break;
     case 'restore':
       if (prev.busy) {
         if (u.owned) setMsg('pass.msg.restored', 'Purchase restored. The Yard Owner Pass is active.');
-        else if (u.pending) setMsg('pass.msg.pendingStill', 'Payment still pending with Google Play.');
-        else setMsg('pass.msg.notFound', 'No Yard Owner Pass found on this Google account.');
+        else if (u.pending) setMsg('pass.msg.pendingStill', 'Payment is still pending with the store.');
+        else setMsg('pass.msg.notFound', 'No Yard Owner Pass found on this store account.');
       }
       break;
     case 'cancelled':
       setMsg('pass.msg.cancelled', 'Purchase cancelled.');
       break;
     case 'unavailable':
-      if (prev.busy) setMsg('pass.msg.unavailable', 'Google Play is not available right now.');
+      if (prev.busy) setMsg('pass.msg.unavailable', 'The app store is not available right now.');
       break;
     case 'purchase_error':
     case 'restore_error':
     case 'product_error':
-      // Never surface Play's raw debugMessage to players.
+      // Never surface store raw debugMessage to players.
       if (prev.busy || u.event !== 'product_error') setMsg('pass.msg.storeError', 'Store error. Please try again.');
       break;
     default:
@@ -186,7 +192,7 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
 
 /* ---- Gates (pure) ---- */
 
-/** Buy stays disabled until Play returns its localized price (no fallback
+/** Buy stays disabled until the active store returns its localized price (no fallback
  *  price is ever printed). `devPurchaseAllowed` is only the Vite DEV build,
  *  where the grant is a labelled test purchase compiled out of shipments. */
 export function isPassBuyDisabled(
@@ -208,32 +214,21 @@ export function autoSortActive(settings: { autoSort?: boolean }, ownsPass: boole
   return ownsPass && Boolean(settings.autoSort);
 }
 
-/** The pass is sold only where a storefront integration exists (Play; the
- *  browser build points at the app). Amazon IAP is planned for v1.1. */
-export function isPassHiddenForStore(store: HostStore): boolean {
-  return store === 'amazon';
-}
-
 /* ---- Store ---- */
 
 function initialState(): EntitlementState {
   const isAndroid =
     typeof window !== 'undefined' &&
     Boolean(window.AndroidBridge && window.AndroidBridge.getPlatform?.() === 'android');
-  const store = getHostStore();
-  const passHidden = isPassHiddenForStore(store);
-  // Amazon v1.0 has no storefront for the pass: never honour a cache there.
-  const ownsPass = passHidden ? false : readCache();
+  const ownsPass = readCache();
   return {
     ownsPass,
     pending: false,
     storeAvailable: false,
-    // No hard-coded price on any platform: only Play's localized price prints.
+    // No hard-coded price on any platform: only the active store's localized price prints.
     price: null,
     source: ownsPass ? 'cache' : 'none',
     platform: isAndroid ? 'android' : 'web',
-    store,
-    passHidden,
     busy: false,
     message: null,
     messageKey: null,
@@ -248,12 +243,12 @@ export function hasYardOwnerPass(): boolean {
 
 let installed = false;
 
-/** Wire the native callback and ask Play for the current state. Safe to call twice. */
+/** Wire the native callback and ask the active store for the current state. Safe to call twice. */
 export function initEntitlements(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   const s = useEntitlements.getState();
-  if (s.platform !== 'android' || s.passHidden) return;
+  if (s.platform !== 'android') return;
 
   window.__onBillingUpdate = (json: string) => {
     try {
@@ -261,7 +256,7 @@ export function initEntitlements(): void {
       const prev = useEntitlements.getState();
       const next = applyBillingUpdate(prev, u);
       useEntitlements.setState(next);
-      if (next.source === 'play' || (u.available && u.event === 'restore')) writeCache(next.ownsPass);
+      if (next.source === 'play' || next.source === 'amazon' || (u.available && u.event === 'restore')) writeCache(next.ownsPass);
     } catch {
       // ignore malformed payloads
     }
@@ -276,10 +271,10 @@ export function initEntitlements(): void {
 
 export function purchaseYardOwnerPass(): void {
   const s = useEntitlements.getState();
-  if (s.passHidden || s.ownsPass || s.busy || s.pending) return;
+  if (s.ownsPass || s.busy || s.pending) return;
   if (s.platform === 'android') {
     // Price gate (defense in depth under the disabled button): never launch
-    // Play's flow until Play itself has returned the real localized price.
+    // the store's flow until the active store has returned the real localized price.
     if (!s.price || !s.storeAvailable) {
       useEntitlements.setState({
         messageKey: 'pass.msg.priceUnavailable',
@@ -290,7 +285,7 @@ export function purchaseYardOwnerPass(): void {
     }
     useEntitlements.setState({ busy: true, message: null, messageKey: null });
     window.AndroidBridge?.billingPurchase?.();
-    // Safety net: never leave the button spinning if Play never answers.
+    // Safety net: never leave the button spinning if the store never answers.
     window.setTimeout(() => {
       if (useEntitlements.getState().busy) useEntitlements.setState({ busy: false });
     }, 20000);
@@ -307,14 +302,13 @@ export function purchaseYardOwnerPass(): void {
     return;
   }
   useEntitlements.setState({
-    message: 'The Yard Owner Pass is sold through Google Play in the Android app.',
+    message: 'The Yard Owner Pass is sold through the store in the installed app.',
     messageKey: 'pass.msg.soldInApp',
   });
 }
 
 export function restoreYardOwnerPass(): void {
   const s = useEntitlements.getState();
-  if (s.passHidden) return;
   if (s.platform === 'android') {
     if (s.busy) return;
     useEntitlements.setState({ busy: true, message: null, messageKey: null });
