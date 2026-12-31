@@ -32,3 +32,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Amazon Appstore IAP. Preserve the asynchronous SDK callback surface and receiver.
+-keep class com.amazon.device.iap.** { *; }
+-dontwarn com.amazon.device.iap.**
