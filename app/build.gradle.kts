@@ -82,9 +82,8 @@ android {
   }
 }
 
-// Kept deliberately small so the Play Data safety form stays minimal: no analytics,
-// ads, Firebase, networking, camera or location libraries. Billing is the only
-// Google Play service the app talks to.
+// Keep the game lean: no analytics, ads, Firebase, camera or location libraries.
+// Each store flavor adds only its own billing SDK and required network permissions.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
