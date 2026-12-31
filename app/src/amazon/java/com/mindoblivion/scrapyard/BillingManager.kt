@@ -207,9 +207,10 @@ class BillingManager(
     authoritative: Boolean = false,
     message: String? = null,
     available: Boolean = productAvailable,
+    pending: Boolean = false,
   ) {
     if (ended) return
-    emit(stateJson(event, owned, available, productPrice, authoritative, message))
+    emit(stateJson(event, owned, available, productPrice, authoritative, message, pending))
   }
 
   private fun stateJson(
@@ -219,13 +220,14 @@ class BillingManager(
     price: String?,
     authoritative: Boolean = false,
     message: String? = null,
+    pending: Boolean = false,
   ): String {
     val json = JSONObject()
       .put("event", event)
       .put("store", "amazon")
       .put("productId", PASS_PRODUCT_ID)
       .put("owned", owned)
-      .put("pending", false)
+      .put("pending", pending)
       .put("available", available)
       .put("authoritative", authoritative)
       .put("price", price ?: JSONObject.NULL)
