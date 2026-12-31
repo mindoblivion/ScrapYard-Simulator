@@ -56,6 +56,7 @@ class BillingManager(
     ): String {
       val o = JSONObject()
       o.put("event", event)
+      o.put("store", "play")
       o.put("productId", PASS_PRODUCT_ID)
       o.put("owned", owned)
       o.put("pending", pending)
