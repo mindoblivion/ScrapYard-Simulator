@@ -12,7 +12,7 @@ Scrap Yard Simulator («el juego») está creado por el desarrollador independie
 - **Tus partidas guardadas permanecen en tu dispositivo.** El progreso, los ajustes y el aspecto de
   tu trabajador se guardan localmente en el almacenamiento privado de la aplicación. Nunca los
   recibimos.
-- **Las compras las gestiona la tienda de tu edición.** Google Play gestiona las compras en la edición de Google Play; Amazon Appstore las gestiona en la edición para tabletas Fire. Si compras el Pase de Propietario del Desguace opcional
+- ****Las compras las gestiona la tienda de tu edición.** Google Play gestiona las compras en la edición de Google Play; Amazon Appstore las gestiona en la edición para tabletas Fire. Si compras el Pase de Propietario del Desguace opcional
   de pago único (ID de producto `yard_owner_pass`), el pago lo procesa la tienda de tu edición conforme a sus condiciones y política de privacidad. El juego no recibe ni almacena tu nombre, tu correo electrónico ni tus datos de pago. Solo recibe la información del producto y del derecho de compra necesaria para determinar si el pase pertenece a la misma cuenta de la tienda, también después de reinstalar el juego o en otro dispositivo.
 
 Al comprar o restaurar el pase en la edición de Google Play, la biblioteca Google Play Billing se comunica con Google Play y la aplicación recibe el ID del producto, el estado de compra y el token necesarios para determinar si el pase pertenece al usuario. La aplicación procesa el token en memoria y lo devuelve a Google Play en una solicitud de confirmación de compra. La aplicación no guarda el token ni lo envía a un servidor del desarrollador. Google Play procesa los datos de pago conforme a sus propias condiciones y política de privacidad.
