@@ -140,7 +140,7 @@ class BillingManager(
         }
       }
       PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> refresh("restore")
-      PurchaseResponse.RequestStatus.FAILED -> report("cancelled")
+      PurchaseResponse.RequestStatus.FAILED -> report("purchase_error", message = "Amazon purchase was not completed.")
       PurchaseResponse.RequestStatus.INVALID_SKU,
       PurchaseResponse.RequestStatus.NOT_SUPPORTED,
       null -> report("purchase_error", message = "Amazon purchase could not be completed.")
