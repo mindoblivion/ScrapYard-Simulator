@@ -41,7 +41,6 @@ class BillingManager(
   private var restoreOwned = false
   private var restoreInFlight = false
   private var restoreEvent = "restore"
-  private val fulfilledReceipts = mutableSetOf<String>()
 
   override fun start() {
     if (ended || registered) return
@@ -80,6 +79,7 @@ class BillingManager(
   }
 
   override fun onUserDataResponse(response: UserDataResponse) {
+    if (ended) return
     when (response.requestStatus) {
       UserDataResponse.RequestStatus.SUCCESSFUL -> {
         val nextUser = response.userData.userId
@@ -97,6 +97,7 @@ class BillingManager(
   }
 
   override fun onProductDataResponse(response: ProductDataResponse) {
+    if (ended) return
     if (response.requestStatus == ProductDataResponse.RequestStatus.SUCCESSFUL) {
       val product = response.productData[PASS_PRODUCT_ID]
       productAvailable = product != null &&
@@ -112,6 +113,7 @@ class BillingManager(
   }
 
   override fun onPurchaseResponse(response: PurchaseResponse) {
+    if (ended) return
     when (response.requestStatus) {
       PurchaseResponse.RequestStatus.SUCCESSFUL -> {
         val receipt = response.receipt
@@ -142,6 +144,7 @@ class BillingManager(
   }
 
   override fun onPurchaseUpdatesResponse(response: PurchaseUpdatesResponse) {
+    if (ended) return
     when (response.requestStatus) {
       PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL -> {
         val responseUser = response.userData?.userId
