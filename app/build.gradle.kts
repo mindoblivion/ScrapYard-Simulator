@@ -27,6 +27,22 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // One codebase, two storefronts. `play` ships Google Play Billing (Yard Owner
+  // Pass); `amazon` (Fire tablets) ships no Google/Play library at all and hides
+  // the Pass for v1.0 (Amazon IAP is planned for v1.1). The web bundle reads
+  // the store through AndroidBridge.getStore().
+  flavorDimensions += "store"
+  productFlavors {
+    create("play") {
+      dimension = "store"
+      buildConfigField("String", "STORE", "\"play\"")
+    }
+    create("amazon") {
+      dimension = "store"
+      buildConfigField("String", "STORE", "\"amazon\"")
+    }
+  }
+
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
@@ -77,8 +93,8 @@ android {
 }
 
 // Kept deliberately small so the Play Data safety form stays minimal: no analytics,
-// ads, Firebase, networking, camera or location libraries. Billing is the only
-// Google Play service the app talks to.
+// ads, Firebase, networking, camera or location libraries. Play Billing is the only
+// Google Play service the play flavor talks to; the amazon flavor has none.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
@@ -87,7 +103,7 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.webkit)
   implementation(libs.androidx.core.splashscreen)
-  implementation(libs.play.billing)
+  add("playImplementation", libs.play.billing)
   implementation(libs.androidx.fragment.ktx)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

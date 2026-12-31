@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Amazon (Fire tablet) flavor. No billing library is linked in v1.0, so
+         nothing merges BILLING / ACCESS_NETWORK_STATE here. INTERNET is declared
+         to keep parity with the Play build (which gets it from Play Billing) and
+         so the WebView never treats its bundled https://appassets origin as a
+         blocked network load. The game itself makes no network calls. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- Amazon test criteria 2.33: honour the device rotation lock. -->
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="userLandscape"
+            tools:replace="android:screenOrientation" />
+    </application>
+</manifest>

@@ -171,6 +171,8 @@ export function SettingsSheet() {
   const saveSlot = useGameStore((s) => s.saveSlot);
   const difficulty = useGameStore((s) => s.difficulty);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  // Amazon Fire v1.0 does not sell the pass: no locked upsell row, no restore, no Play licence line.
+  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
   const entBusy = useEntitlements((s) => s.busy);
   const entMessage = useEntitlements((s) => s.message);
   const entMessageKey = useEntitlements((s) => s.messageKey);
@@ -325,7 +327,7 @@ export function SettingsSheet() {
               ])}
               onChange={(v) => set({ autosaveIntervalSec: v })}
             />
-            {ownsPass ? (
+            {passHidden ? null : ownsPass ? (
               <PassControls />
             ) : (
               <button
@@ -430,7 +432,7 @@ export function SettingsSheet() {
             <div className="settings-subhead">{t('about.licenses')}</div>
             <table className="keybind-table">
               <tbody>
-                {LICENSES.map(([a, l]) => (
+                {LICENSES.filter(([a]) => !(passHidden && a.startsWith('Google Play'))).map(([a, l]) => (
                   <tr key={a}>
                     <td>{tx(a)}</td>
                     <td>
@@ -445,10 +447,12 @@ export function SettingsSheet() {
                 <Info size={16} />
                 <span>{t('about.privacy')}</span>
               </button>
-              <button type="button" className="menu-btn" data-testid="about-restore" disabled={entBusy} onClick={() => restoreYardOwnerPass()}>
-                <RotateCcw size={16} />
-                <span>{t('about.restore')}</span>
-              </button>
+              {!passHidden && (
+                <button type="button" className="menu-btn" data-testid="about-restore" disabled={entBusy} onClick={() => restoreYardOwnerPass()}>
+                  <RotateCcw size={16} />
+                  <span>{t('about.restore')}</span>
+                </button>
+              )}
             </div>
             {(entMessageKey || entMessage) && (
               <p className="setting-note" role="status" data-testid="about-restore-status">

@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 EN = ROOT / "play" / "PRIVACY_POLICY.md"
 ES = ROOT / "play" / "PRIVACY_POLICY_ES.md"
-BILLING = ROOT / "app" / "src" / "main" / "java" / "com" / "mindoblivion" / "scrapyard" / "BillingManager.kt"
+BILLING = ROOT / "app" / "src" / "play" / "java" / "com" / "mindoblivion" / "scrapyard" / "BillingManager.kt"
 MANIFEST = ROOT / "app" / "src" / "main" / "AndroidManifest.xml"
 MODERN_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "data_extraction_rules.xml"
 LEGACY_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "backup_rules.xml"

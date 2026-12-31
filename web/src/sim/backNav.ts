@@ -25,6 +25,7 @@ export type BackAction =
   | 'close_yard_office'
   | 'ask_exit'
   | 'close_pause'
+  | 'return_to_title'
   | 'open_pause';
 
 export interface BackNavState {
@@ -53,6 +54,10 @@ export interface BackNavState {
   /** Optional like objectivesOpen so older fixtures stay valid. */
   yardOfficeOpen?: boolean;
   pauseMenuOpen: boolean;
+  /** Amazon Appstore test 2.6/4.5: Back must walk toward the home (title)
+   *  screen, never toggle pause/resume in a loop. When set, Back on the pause
+   *  menu returns to the title screen (autosaves) instead of resuming. */
+  pauseBackToTitle?: boolean;
 }
 
 export function resolveBackAction(s: BackNavState): BackAction {
@@ -80,7 +85,7 @@ export function resolveBackAction(s: BackNavState): BackAction {
   // (DOM order in YardModals), so it closes before the pause menu; without
   // this, back fell through to open_pause on top of the office.
   if (s.yardOfficeOpen) return 'close_yard_office';
-  if (s.pauseMenuOpen) return 'close_pause';
+  if (s.pauseMenuOpen) return s.pauseBackToTitle ? 'return_to_title' : 'close_pause';
   if (s.forklift.isMounted) return 'dismount_forklift';
   return 'open_pause';
 }

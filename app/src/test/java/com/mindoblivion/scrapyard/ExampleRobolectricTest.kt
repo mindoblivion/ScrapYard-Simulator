@@ -61,7 +61,20 @@ class ExampleRobolectricTest {
     val perms = pkgInfo.requestedPermissions?.toSet() ?: emptySet()
 
     assertTrue("VIBRATE permission must be declared", perms.contains("android.permission.VIBRATE"))
-    assertTrue("Play Billing permission must be merged", perms.contains("com.android.vending.BILLING"))
+    val play = BuildConfig.STORE == "play"
+    if (play) {
+      assertTrue("Play Billing permission must be merged", perms.contains("com.android.vending.BILLING"))
+    } else {
+      assertEquals("amazon", BuildConfig.STORE)
+      assertFalse("Amazon build must not carry Play Billing", perms.contains("com.android.vending.BILLING"))
+      // Amazon flavor: nothing beyond the Play build's own set may appear.
+      val allowed = setOf(
+          "android.permission.VIBRATE",
+          "android.permission.INTERNET",
+          context.packageName + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+      )
+      assertTrue("Unexpected amazon permissions: " + (perms - allowed), allowed.containsAll(perms))
+    }
     assertFalse("Must not declare AD_ID", perms.contains("com.google.android.gms.permission.AD_ID"))
     assertFalse("Must not request broad storage", perms.contains("android.permission.MANAGE_EXTERNAL_STORAGE"))
     assertFalse("Must not request READ_EXTERNAL_STORAGE", perms.contains("android.permission.READ_EXTERNAL_STORAGE"))
@@ -73,30 +86,32 @@ class ExampleRobolectricTest {
     assertFalse("Must not request notifications", perms.contains("android.permission.POST_NOTIFICATIONS"))
     assertFalse("Must not request media access", perms.contains("android.permission.READ_MEDIA_IMAGES"))
     // Merged by Play Billing only, disclosed in the privacy policy / data safety.
-    assertTrue("Billing merges INTERNET", perms.contains("android.permission.INTERNET"))
-    assertTrue("Billing merges ACCESS_NETWORK_STATE", perms.contains("android.permission.ACCESS_NETWORK_STATE"))
+    assertTrue("INTERNET present (Play Billing merge / amazon parity)", perms.contains("android.permission.INTERNET"))
+    assertEquals("Only Play Billing merges ACCESS_NETWORK_STATE", play, perms.contains("android.permission.ACCESS_NETWORK_STATE"))
 
     val mainAct = pkgInfo.activities?.firstOrNull { it.name.endsWith("MainActivity") }
-    assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, mainAct?.screenOrientation)
+    val expectedOrientation =
+        if (play) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+    assertEquals(expectedOrientation, mainAct?.screenOrientation)
   }
 
   @Test
   fun `billing state json carries pass ownership and keeps pending purchases unowned`() {
-    val ownedJson = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99", authoritative = true))
+    val ownedJson = org.json.JSONObject(PassState.json("restore", true, false, true, "$4.99", authoritative = true))
     assertEquals("yard_owner_pass", ownedJson.getString("productId"))
     assertTrue(ownedJson.getBoolean("owned"))
     assertTrue(ownedJson.getBoolean("authoritative"))
     assertFalse(ownedJson.getBoolean("pending"))
     assertEquals("$4.99", ownedJson.getString("price"))
 
-    val pendingJson = org.json.JSONObject(BillingManager.stateJson("purchase", false, true, true, "$4.99", authoritative = false))
+    val pendingJson = org.json.JSONObject(PassState.json("purchase", false, true, true, "$4.99", authoritative = false))
     assertFalse(pendingJson.getBoolean("owned"))
     assertTrue(pendingJson.getBoolean("pending"))
     assertFalse(pendingJson.getBoolean("authoritative"))
 
     // No Play price yet: explicit JSON null so the game clears any stale price
     // and keeps the buy button gated.
-    val noPriceJson = org.json.JSONObject(BillingManager.stateJson("product", false, false, true, null))
+    val noPriceJson = org.json.JSONObject(PassState.json("product", false, false, true, null))
     assertTrue(noPriceJson.has("price"))
     assertTrue(noPriceJson.isNull("price"))
   }

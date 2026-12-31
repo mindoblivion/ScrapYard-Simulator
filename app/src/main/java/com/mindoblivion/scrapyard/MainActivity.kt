@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
 
   private var gameWebView: WebView? = null
   private var pendingExportJson: String? = null
-  private var billing: BillingManager? = null
+  private var billing: PassBilling? = null
 
   /** True once the game page has finished loading; the splash screen stays up until then. */
   @Volatile private var pageReady = false
@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
     }
 
     billing =
-        BillingManager(this) { json ->
+        createPassBilling(this) { json ->
           dispatchToWeb(
               "window.__onBillingUpdate && window.__onBillingUpdate(${JSONObject.quote(json)})"
           )
@@ -185,7 +185,7 @@ class MainActivity : ComponentActivity() {
     super.onResume()
     gameWebView?.onResume()
     dispatchToWeb("window.__onHostResume && window.__onHostResume()")
-    // Play is the source of truth for the pass: re-check owned purchases on every resume
+    // The store is the source of truth for the pass: re-check owned purchases on every resume
     // (catches refunds, pending payments that completed, purchases on another device).
     billing?.refresh("restore")
   }
@@ -227,6 +227,10 @@ class MainActivity : ComponentActivity() {
   inner class AndroidPlatformBridge {
     @JavascriptInterface
     fun getPlatform(): String = "android"
+
+    /** Storefront this build ships to: "play" or "amazon" (BuildConfig.STORE). */
+    @JavascriptInterface
+    fun getStore(): String = BuildConfig.STORE
 
     @JavascriptInterface
     fun vibrate(durationMs: Long) {
@@ -286,7 +290,7 @@ class MainActivity : ComponentActivity() {
     @JavascriptInterface
     fun billingState(): String {
       runOnUiThread { billing?.refresh("restore") }
-      return billing?.currentStateJson() ?: BillingManager.stateJson("state", false, false, false, null)
+      return billing?.currentStateJson() ?: PassState.json("state", false, false, false, null)
     }
 
     @JavascriptInterface
