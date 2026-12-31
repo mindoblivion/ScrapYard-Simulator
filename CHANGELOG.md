@@ -1,13 +1,5 @@
 # Changelog
 
-## 2.0 (versionCode 400) — Play closed-test upload candidate (Dec 31, 2026)
-
-- Supersedes the vc200 plan: vc400 sits above every code ever built (CI
-  rehearsals reached vc322, never uploaded). Includes the black-screen guard,
-  Gate & Scale dailies and all Dec 27–28 QA waves below.
-- The van model is now the "Ironvale Cargo Van".
-- Play "What's new" text: `play/RELEASE_NOTES.md`.
-
 ## Unreleased — Gate & Scale gameplay expansion (Dec 28, 2026)
 
 - Three new daily systems in the Yard Office, built on the yard identity:
@@ -63,6 +55,14 @@
   band; character customizer stacks in portrait; juice overlays follow
   the measured top bar; 44px touch floor for forklift/keepsake/range
   controls. Title/settings version now prints 2.0 to match vc200.
+
+## 2.0 (versionCode 400) — Play closed-test upload candidate (Dec 31, 2026)
+
+- Supersedes the vc200 plan: vc400 sits above every code ever built (CI
+  rehearsals reached vc322, never uploaded). Includes the black-screen guard,
+  Gate & Scale dailies and all Dec 27–28 QA waves below.
+- The van model is now the "Ironvale Cargo Van".
+- Play "What's new" text: `play/RELEASE_NOTES.md`.
 
 ## 2.0 (versionCode 200) — closed-test candidate, not yet uploaded (Dec 27, 2026)
 
