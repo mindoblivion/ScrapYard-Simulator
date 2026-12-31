@@ -1,12 +1,28 @@
 package com.mindoblivion.scrapyard
 
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.test.core.app.ApplicationProvider
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class PlayBillingManagerTest {
+  @Test
+  fun `Play flavor retains Google Play billing permission`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+    val permissions = info.requestedPermissions?.toSet() ?: emptySet()
+    assertTrue(permissions.contains("com.android.vending.BILLING"))
+  }
+
   @Test
   fun `billing state json carries Play store identity and pass ownership`() {
     val ownedJson = JSONObject(
