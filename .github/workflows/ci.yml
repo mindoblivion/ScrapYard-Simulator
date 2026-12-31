@@ -140,3 +140,11 @@ jobs:
           bash scripts/gradle-retry-429.sh :app:compilePlayDebugKotlin :app:compileAmazonDebugKotlin
       - name: Run Android JVM unit tests (retry Maven Central 429 only)
         run: bash scripts/gradle-retry-429.sh :app:testPlayDebugUnitTest :app:testAmazonDebugUnitTest
+      - name: Upload Android JVM test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-jvm-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7
