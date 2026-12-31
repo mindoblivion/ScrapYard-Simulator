@@ -116,6 +116,8 @@ jobs:
         run: |
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload-key.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-key.jks" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=${{ secrets.STORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
 
       - name: Create disposable signing key for build rehearsal
         if: env.HAS_KEYSTORE_BASE64 != 'true'
@@ -127,8 +129,6 @@ jobs:
 
       - name: Build Amazon release AAB and APK
         env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           V_CODE: ${{ steps.version.outputs.code }}
           V_NAME: ${{ steps.version.outputs.name }}
         run: |
