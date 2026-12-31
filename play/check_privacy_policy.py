@@ -101,7 +101,8 @@ if not failures:
     ))
     require("Amazon IAP implementation evidence", amazon_billing, (
         "PurchasingService.registerListener",
-        "getPurchaseUpdates(true)",
+        'getPurchaseUpdates(event == "restore")',
+        "getPurchaseUpdates(false)",
         "getProductData",
         "notifyFulfillment",
         "PASS_PRODUCT_ID",
