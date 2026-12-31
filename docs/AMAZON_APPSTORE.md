@@ -106,7 +106,7 @@ Set the public Worker endpoint as Gradle build configuration when producing the 
 ./gradlew -PAMAZON_RVS_URL=https://YOUR-WORKER.workers.dev/v1/amazon/verify :app:bundleAmazonRelease
 ```
 
-The endpoint is public configuration, not a credential. If it is missing or RVS cannot be reached, the Amazon app does not grant or fulfill the purchase. Purchase restoration also uses RVS to revoke canceled receipts. Incremental resume sync preserves an existing entitlement when Amazon returns no changed pass receipts; a full history restore is authoritative.
+The endpoint is public configuration, not a credential. If it is missing or RVS cannot be reached, the Amazon app does not grant or fulfill the purchase. For signed release builds in GitHub Actions, set the repository variable `AMAZON_RVS_URL` to this deployed HTTPS endpoint. The release workflow refuses to create a signed Amazon release if that variable is missing. Signing credentials remain separate GitHub secrets and are not needed for debug verification. Purchase restoration also uses RVS to revoke canceled receipts. Incremental resume sync preserves an existing entitlement when Amazon returns no changed pass receipts; a full history restore is authoritative.
 
 Worker checks run in CI with Node's built-in test runner. Before production, deploy the Worker, configure the production secret, build with its endpoint, and test purchases and refunds on a physical Fire tablet.
 
