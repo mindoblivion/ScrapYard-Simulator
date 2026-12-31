@@ -27,7 +27,7 @@ export function PassStoreSheet() {
   const source = useGameStore((s) => s.passStoreSource);
   const close = () => useGameStore.getState().setPassStoreOpen(false);
   const ent = useEntitlements();
-  // Only Play's localized price ever prints; there is no fallback price.
+  // Only the active store's localized price ever prints; there is no fallback price.
   const price = ent.price;
   // Labelled test grant only in Vite DEV builds (compiled out of shipments);
   // shipped code has no premium URL mock override.
