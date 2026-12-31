@@ -218,7 +218,13 @@ describe('store integration', () => {
 
   it('END SHIFT grades the quota, pays the bell bonus and the first yard rank', () => {
     const [, , three] = shiftQuotaTargets(1);
-    useGameStore.setState((s) => ({ cash: 1000, dailyStats: { ...s.dailyStats, grossSales: three } }));
+    // Close today's daily challenge so its date-seeded reward (e.g. a gross target
+    // the synthetic shift happens to clear on some calendar days) cannot leak in.
+    useGameStore.setState((s) => ({
+      cash: 1000,
+      dailyStats: { ...s.dailyStats, grossSales: three },
+      dailyChallengeMeta: { ...s.dailyChallengeMeta, completedDate: s.dailyChallenge?.date ?? null },
+    }));
     useGameStore.getState().endCurrentShift();
     const s = useGameStore.getState();
     const sum = s.endOfDaySummary!;
