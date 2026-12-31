@@ -185,9 +185,9 @@ class MainActivity : ComponentActivity() {
     super.onResume()
     gameWebView?.onResume()
     dispatchToWeb("window.__onHostResume && window.__onHostResume()")
-    // Play is the source of truth for the pass: re-check owned purchases on every resume
-    // (catches refunds, pending payments that completed, purchases on another device).
-    billing?.refresh("restore")
+    // The active store is the source of truth: sync purchase changes on every resume.
+    // Explicit Restore Purchases requests a full history query through the JS bridge.
+    billing?.refresh("sync")
   }
 
   override fun onDestroy() {
