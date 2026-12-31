@@ -211,23 +211,27 @@ describe('vehicle variants', () => {
 });
 
 describe('store integration', () => {
-  // The daily challenge is keyed on the real calendar date; on some dates its
-  // reward lands during END SHIFT and skews these exact cash assertions.
-  // Pin the clock (Date only) to a fixed day so the tests are date-independent.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00') });
-  });
   afterEach(() => {
     vi.useRealTimers();
   });
   beforeEach(async () => {
+    // Pin the calendar: the daily challenge is keyed to the local date, and on
+    // some days (e.g. Dec 31, 2026) its reward lands at END SHIFT and moves cash.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0));
     await useGameStore.getState().resetNewGame();
     useGameStore.setState({ initialized: true, titleScreenOpen: false });
   });
 
   it('END SHIFT grades the quota, pays the bell bonus and the first yard rank', () => {
     const [, , three] = shiftQuotaTargets(1);
-    useGameStore.setState((s) => ({ cash: 1000, dailyStats: { ...s.dailyStats, grossSales: three } }));
+    // Close today's daily challenge so its date-seeded reward (e.g. a gross target
+    // the synthetic shift happens to clear on some calendar days) cannot leak in.
+    useGameStore.setState((s) => ({
+      cash: 1000,
+      dailyStats: { ...s.dailyStats, grossSales: three },
+      dailyChallengeMeta: { ...s.dailyChallengeMeta, completedDate: s.dailyChallenge?.date ?? null },
+    }));
     useGameStore.getState().endCurrentShift();
     const s = useGameStore.getState();
     const sum = s.endOfDaySummary!;

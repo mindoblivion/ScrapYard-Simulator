@@ -4711,3 +4711,35 @@ body,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* PHAT STUDIOS boot intro (ui/StudioIntro.tsx): full screen over the title,
+   letterboxed on black, video kept inside the safe area. */
+.studio-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  box-sizing: border-box;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.studio-intro-video,
+.studio-intro-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  pointer-events: none;
+}
+.studio-intro.poster .studio-intro-video,
+.studio-intro-poster[hidden] {
+  display: none;
+}
