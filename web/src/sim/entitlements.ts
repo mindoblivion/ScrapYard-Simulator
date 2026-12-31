@@ -264,7 +264,7 @@ export function purchaseYardOwnerPass(): void {
   if (s.ownsPass || s.busy || s.pending) return;
   if (s.platform === 'android') {
     // Price gate (defense in depth under the disabled button): never launch
-    // Play's flow until Play itself has returned the real localized price.
+    // the store's flow until the active store has returned the real localized price.
     if (!s.price || !s.storeAvailable) {
       useEntitlements.setState({
         messageKey: 'pass.msg.priceUnavailable',
@@ -275,7 +275,7 @@ export function purchaseYardOwnerPass(): void {
     }
     useEntitlements.setState({ busy: true, message: null, messageKey: null });
     window.AndroidBridge?.billingPurchase?.();
-    // Safety net: never leave the button spinning if Play never answers.
+    // Safety net: never leave the button spinning if the store never answers.
     window.setTimeout(() => {
       if (useEntitlements.getState().busy) useEntitlements.setState({ busy: false });
     }, 20000);
