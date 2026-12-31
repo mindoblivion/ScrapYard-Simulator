@@ -13,8 +13,10 @@ class PlayBillingManagerTest {
   }
 
   @Test
-  fun playBuildReportsPlayStoreAndKeepsLegacyStateJson() {
+  fun playBuildReportsPlayStoreAndKeepsProductId() {
+    // Plain JVM test (android.jar org.json is stubbed here); JSON shape is covered
+    // by the Robolectric test in src/test.
     assertEquals("play", BuildConfig.STORE)
-    assertEquals(PassState.json("x", true, false, true, "$1"), BillingManager.stateJson("x", true, false, true, "$1"))
+    assertEquals(PassState.PASS_PRODUCT_ID, BillingManager.PASS_PRODUCT_ID)
   }
 }
