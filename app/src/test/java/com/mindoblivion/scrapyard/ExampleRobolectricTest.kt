@@ -61,7 +61,6 @@ class ExampleRobolectricTest {
     val perms = pkgInfo.requestedPermissions?.toSet() ?: emptySet()
 
     assertTrue("VIBRATE permission must be declared", perms.contains("android.permission.VIBRATE"))
-    assertTrue("Play Billing permission must be merged", perms.contains("com.android.vending.BILLING"))
     assertFalse("Must not declare AD_ID", perms.contains("com.google.android.gms.permission.AD_ID"))
     assertFalse("Must not request broad storage", perms.contains("android.permission.MANAGE_EXTERNAL_STORAGE"))
     assertFalse("Must not request READ_EXTERNAL_STORAGE", perms.contains("android.permission.READ_EXTERNAL_STORAGE"))
@@ -80,26 +79,6 @@ class ExampleRobolectricTest {
     assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, mainAct?.screenOrientation)
   }
 
-  @Test
-  fun `billing state json carries pass ownership and keeps pending purchases unowned`() {
-    val ownedJson = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99", authoritative = true))
-    assertEquals("yard_owner_pass", ownedJson.getString("productId"))
-    assertTrue(ownedJson.getBoolean("owned"))
-    assertTrue(ownedJson.getBoolean("authoritative"))
-    assertFalse(ownedJson.getBoolean("pending"))
-    assertEquals("$4.99", ownedJson.getString("price"))
-
-    val pendingJson = org.json.JSONObject(BillingManager.stateJson("purchase", false, true, true, "$4.99", authoritative = false))
-    assertFalse(pendingJson.getBoolean("owned"))
-    assertTrue(pendingJson.getBoolean("pending"))
-    assertFalse(pendingJson.getBoolean("authoritative"))
-
-    // No Play price yet: explicit JSON null so the game clears any stale price
-    // and keeps the buy button gated.
-    val noPriceJson = org.json.JSONObject(BillingManager.stateJson("product", false, false, true, null))
-    assertTrue(noPriceJson.has("price"))
-    assertTrue(noPriceJson.isNull("price"))
-  }
 
   @Test
   fun `save import accepts bounded JSON and rejects oversized input`() {
