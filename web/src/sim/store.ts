@@ -416,6 +416,15 @@ export const SCALE_ZONE = {
  *  already on the deck; returns the first free slot. */
 const SCALE_SLOT_DX = 0.62;
 const SCALE_SLOT_DZ = 0.55;
+/**
+ * Loose pieces the yard holds before new deliveries are turned away. Walk-in
+ * drop-offs always honoured it; bought deliveries (auction lot, hot load,
+ * hauler route, estate crate) now do too, so an unsold yard cannot pile up
+ * hundreds of overlapping pieces (WebView perf, save size).
+ */
+export const YARD_ITEM_CAP = 34;
+const YARD_FULL_TOAST = 'Yard apron is full — weigh & sell existing scrap first!';
+
 export function nextScaleSlot(taken: Array<[number, number]>): [number, number, number] {
   for (let n = 0; n < 36; n += 1) {
     const layer = Math.floor(n / 9);
@@ -2498,6 +2507,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.showToast('No auction lot on the block today');
       return false;
     }
+    if (s.items.length >= YARD_ITEM_CAP) {
+      s.showToast(YARD_FULL_TOAST);
+      return false;
+    }
     if (s.cash < lot.price) {
       s.showToast(`Need $${lot.price} to win the auction lot`);
       return false;
@@ -2571,6 +2584,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (jobs.hotSettledDay === s.dayNumber) return false;
     const offer = hotLoadForDay(s.dayNumber, s.reputation);
     const payoff = offer.payoffs[decision][offer.truth];
+    if (decision === 'accept' && s.items.length >= YARD_ITEM_CAP) {
+      s.showToast(YARD_FULL_TOAST);
+      return false;
+    }
     if (payoff.cash < 0 && s.cash < -payoff.cash) {
       s.showToast(`Need $${-payoff.cash} to ${decision} this load`);
       return false;
@@ -2612,6 +2629,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const route = haulerRoutesForDay(s.dayNumber, s.reputation).find((r) => r.id === routeId);
     if (!route) return false;
     if (s.cash < route.fuel) { s.showToast(`Need $${route.fuel} fuel for that route`); return false; }
+    if (s.items.length >= YARD_ITEM_CAP) { s.showToast(YARD_FULL_TOAST); return false; }
     const items: ScrapItemState[] = route.pieces.map((piece, i) => ({
       id: nextItemId('route'), grade: piece.grade, weightKg: piece.weightKg,
       position: [-5.4 + (i % 4) * 1.3, 0.16, 10.4 + Math.floor(i / 4) * 1.2] as [number, number, number],
@@ -2684,6 +2702,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const offer = normalizeCrateOffer(s.yardLedger.crateOffer);
     if (!offer || offer.day !== s.dayNumber) {
       s.showToast('No estate crate on offer today');
+      return false;
+    }
+    if (s.items.length >= YARD_ITEM_CAP) {
+      s.showToast(YARD_FULL_TOAST);
       return false;
     }
     const tier = CRATE_TIERS[offer.tier];
@@ -3705,8 +3727,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast(`${state.activeCustomer.name} is already at the receiving pad!`);
       return;
     }
-    if (state.items.length >= 34) {
-      state.showToast('Yard apron is full — weigh & sell existing scrap first!');
+    if (state.items.length >= YARD_ITEM_CAP) {
+      state.showToast(YARD_FULL_TOAST);
       return;
     }
 
