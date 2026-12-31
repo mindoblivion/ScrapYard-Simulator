@@ -1,6 +1,6 @@
 const PRODUCT_ID = "yard_owner_pass";
 const MAX_BODY_BYTES = 32 * 1024;
-const MAX_RECEIPTS = 50;
+const MAX_RECEIPTS = 10;
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -28,7 +28,9 @@ async function verifyOne(userId, receiptId, env) {
   const secret = env.AMAZON_RVS_SHARED_SECRET;
   if (!secret) throw new Error("RVS_NOT_CONFIGURED");
 
-  const sandbox = env.AMAZON_RVS_ENV === "sandbox";
+  const mode = env.AMAZON_RVS_ENV || "production";
+  if (mode !== "sandbox" && mode !== "production") throw new Error("RVS_ENV_INVALID");
+  const sandbox = mode === "sandbox";
   const prefix = sandbox ? "/sandbox" : "";
   const url = "https://appstore-sdk.amazon.com" + prefix +
     "/version/1.0/verifyReceiptId/developer/" + encodeURIComponent(secret) +
@@ -71,12 +73,31 @@ export default {
 
     let body;
     try {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+      const reader = request.body?.getReader();
+      if (!reader) return json({ error: "invalid_json" }, 400);
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > MAX_BODY_BYTES) {
+          await reader.cancel();
+          return json({ error: "payload_too_large" }, 413);
+        }
+        chunks.push(part.value);
+      }
+      const bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      body = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (error) {
+      if (error instanceof Error && error.message === "PAYLOAD_TOO_LARGE") {
         return json({ error: "payload_too_large" }, 413);
       }
-      body = JSON.parse(raw);
-    } catch {
       return json({ error: "invalid_json" }, 400);
     }
     if (!validInput(body)) return json({ error: "invalid_request" }, 400);
