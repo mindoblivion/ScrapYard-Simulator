@@ -54,11 +54,11 @@ class BillingManager(
     restoreEvent = event
     restoreOwned = false
     // Amazon requires user, purchase history, and product validation requests.
-    // Full history is intentionally requested for restore so canceled receipts
-    // can revoke a previously cached entitlement.
+    // Restore reads the full history; ordinary foreground sync asks for changes
+    // since the previous request to avoid repeatedly downloading all receipts.
     PurchasingService.getUserData()
     PurchasingService.getProductData(setOf(PASS_PRODUCT_ID))
-    PurchasingService.getPurchaseUpdates(true)
+    PurchasingService.getPurchaseUpdates(event == "restore")
   }
 
   override fun launchPurchase(activity: Activity) {
