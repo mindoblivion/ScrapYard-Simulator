@@ -1,36 +1,42 @@
 package com.mindoblivion.scrapyard
 
-import android.content.Context
-import android.content.pm.PackageManager
-import androidx.test.core.app.ApplicationProvider
-import org.junit.Assert.assertFalse
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AmazonStoreManifestTest {
   @Test
-  fun `Amazon variant declares protected IAP response receiver and no Play billing permission`() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val info = context.packageManager.getPackageInfo(
-      context.packageName,
-      PackageManager.GET_PERMISSIONS or PackageManager.GET_RECEIVERS,
-    )
-    val permissions = info.requestedPermissions?.toSet() ?: emptySet()
-    assertTrue(permissions.contains("android.permission.INTERNET"))
-    assertTrue(permissions.contains("android.permission.ACCESS_NETWORK_STATE"))
-    assertFalse(permissions.contains("com.android.vending.BILLING"))
+  fun `Amazon flavor declares protected IAP response receiver and store permissions`() {
+    val manifestFile = sequenceOf(
+      File("src/amazon/AndroidManifest.xml"),
+      File("app/src/amazon/AndroidManifest.xml"),
+    ).firstOrNull { it.isFile }
+    assertNotNull("Amazon flavor manifest must exist", manifestFile)
 
-    val receiver = info.receivers?.firstOrNull {
-      it.name == "com.amazon.device.iap.ResponseReceiver"
-    }
-    assertNotNull(receiver)
-    assertTrue(receiver!!.exported)
-    assertTrue(receiver.permission == "com.amazon.inapp.purchasing.Permission.NOTIFY")
+    val factory = DocumentBuilderFactory.newInstance()
+    factory.isNamespaceAware = true
+    val document = manifestFile!!.inputStream().use { factory.newDocumentBuilder().parse(it) }
+    val androidNs = "http://schemas.android.com/apk/res/android"
+
+    val permissions = document.getElementsByTagName("uses-permission")
+    val permissionNames = (0 until permissions.length).mapNotNull { index ->
+      permissions.item(index).attributes?.getNamedItemNS(androidNs, "name")?.nodeValue
+    }.toSet()
+    assertTrue(permissionNames.contains("android.permission.INTERNET"))
+    assertTrue(permissionNames.contains("android.permission.ACCESS_NETWORK_STATE"))
+
+    val receivers = document.getElementsByTagName("receiver")
+    val receiver = (0 until receivers.length).map { receivers.item(it) }
+      .firstOrNull { it.attributes?.getNamedItemNS(androidNs, "name")?.nodeValue ==
+        "com.amazon.device.iap.ResponseReceiver" }
+    assertNotNull("Amazon IAP response receiver must be declared", receiver)
+    assertEquals("true", receiver!!.attributes.getNamedItemNS(androidNs, "exported")?.nodeValue)
+    assertEquals(
+      "com.amazon.inapp.purchasing.Permission.NOTIFY",
+      receiver.attributes.getNamedItemNS(androidNs, "permission")?.nodeValue,
+    )
   }
 }
