@@ -12,10 +12,24 @@ function request(body, headers = {}) {
   });
 }
 
-test("health endpoint does not disclose configuration", async () => {
+test("health endpoint reports readiness without disclosing the secret", async () => {
   const response = await worker.fetch(new Request("https://worker.test/health"), env);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, service: "scrapyard-amazon-rvs" });
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    ready: true,
+    environment: "sandbox",
+    service: "scrapyard-amazon-rvs",
+  });
+});
+
+test("health endpoint is not ready when the RVS secret is missing", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/health"), {});
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.ready, false);
+  assert.equal(body.environment, "production");
+  assert.equal("secret" in body, false);
 });
 
 test("rejects malformed receipt payloads", async () => {
