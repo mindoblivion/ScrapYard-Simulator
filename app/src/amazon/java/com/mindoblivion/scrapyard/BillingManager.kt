@@ -87,7 +87,7 @@ class BillingManager(
           owned = prefs.getString(KEY_USER, null) == nextUser &&
             prefs.getBoolean(KEY_OWNED, false)
         }
-        report("user")
+        report("user", available = true)
       }
       UserDataResponse.RequestStatus.FAILED,
       UserDataResponse.RequestStatus.NOT_SUPPORTED,
@@ -127,7 +127,7 @@ class BillingManager(
             receipt.receiptId,
             FulfillmentResult.FULFILLED
           )
-          report("purchase", authoritative = false)
+          report("purchase", authoritative = false, available = true)
         } else {
           report("purchase_error", message = "Amazon returned an unexpected purchase item.")
         }
@@ -165,7 +165,7 @@ class BillingManager(
         } else {
           owned = restoreOwned
           persistOwnership()
-          report(restoreEvent, authoritative = true)
+          report(restoreEvent, authoritative = true, available = true)
         }
       }
       PurchaseUpdatesResponse.RequestStatus.FAILED,
@@ -186,9 +186,10 @@ class BillingManager(
     event: String,
     authoritative: Boolean = false,
     message: String? = null,
+    available: Boolean = productAvailable,
   ) {
     if (ended) return
-    emit(stateJson(event, owned, productAvailable, productPrice, authoritative, message))
+    emit(stateJson(event, owned, available, productPrice, authoritative, message))
   }
 
   private fun stateJson(
