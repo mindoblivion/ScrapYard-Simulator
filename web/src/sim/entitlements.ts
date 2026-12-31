@@ -27,11 +27,12 @@ import { create } from 'zustand';
 export const PASS_PRODUCT_ID = 'yard_owner_pass';
 const CACHE_KEY = 'scrapyard_entitlement_v1';
 
-export type EntitlementSource = 'play' | 'cache' | 'dev' | 'none';
+export type EntitlementSource = 'play' | 'amazon' | 'cache' | 'dev' | 'none';
 
 export interface BillingUpdate {
   event: string;
   productId?: string;
+  store?: 'play' | 'amazon';
   owned: boolean;
   pending: boolean;
   available: boolean;
@@ -135,13 +136,14 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     busy: false,
   };
   const authoritative = u.available && u.authoritative === true;
+  const storeSource: EntitlementSource = u.store === 'amazon' ? 'amazon' : 'play';
   if (authoritative) {
     next.ownsPass = u.owned;
-    next.source = u.owned ? 'play' : 'none';
+    next.source = u.owned ? storeSource : 'none';
   } else if (u.owned) {
     // A non-authoritative event can still only ever ADD ownership.
     next.ownsPass = true;
-    next.source = 'play';
+    next.source = storeSource;
   }
   const setMsg = (key: PassMessageKey | null, en: string | null) => {
     next.messageKey = key;
@@ -244,7 +246,7 @@ export function initEntitlements(): void {
       const prev = useEntitlements.getState();
       const next = applyBillingUpdate(prev, u);
       useEntitlements.setState(next);
-      if (next.source === 'play' || (u.available && u.event === 'restore')) writeCache(next.ownsPass);
+      if (next.source === 'play' || next.source === 'amazon' || (u.available && u.event === 'restore')) writeCache(next.ownsPass);
     } catch {
       // ignore malformed payloads
     }
@@ -290,7 +292,7 @@ export function purchaseYardOwnerPass(): void {
     return;
   }
   useEntitlements.setState({
-    message: 'The Yard Owner Pass is sold through Google Play in the Android app.',
+    message: 'The Yard Owner Pass is sold through the store in the installed app.',
     messageKey: 'pass.msg.soldInApp',
   });
 }
