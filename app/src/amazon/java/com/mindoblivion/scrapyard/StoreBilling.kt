@@ -39,8 +39,8 @@ class BillingManager(
   private val mainHandler = Handler(Looper.getMainLooper())
   private var registered = false
   private var ended = false
-  private var currentUserId: String? = null
-  private var owned = false
+  private var currentUserId: String? = prefs.getString(KEY_USER, null)
+  private var owned = currentUserId != null && prefs.getBoolean(KEY_OWNED, false)
   private var productPrice: String? = null
   private var productAvailable = false
   private var restoreInFlight = false
@@ -95,7 +95,7 @@ class BillingManager(
             prefs.getBoolean(KEY_OWNED, false)
         }
         purchaseUpdatesReset = restoreEvent == "restore" || userChanged
-        report("user", available = true)
+        report("user", authoritative = userChanged, available = true)
         if (restoreInFlight) PurchasingService.getPurchaseUpdates(purchaseUpdatesReset)
       }
       UserDataResponse.RequestStatus.FAILED,
