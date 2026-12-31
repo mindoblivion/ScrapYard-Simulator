@@ -187,7 +187,7 @@ class MainActivity : ComponentActivity() {
     dispatchToWeb("window.__onHostResume && window.__onHostResume()")
     // The store is the source of truth for the pass: re-check owned purchases on every resume
     // (catches refunds, pending payments that completed, purchases on another device).
-    billing?.refresh("restore")
+    billing?.refresh("sync")
   }
 
   override fun onDestroy() {
