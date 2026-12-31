@@ -8,18 +8,18 @@ Scrap Yard Simulator («el juego») está creado por el desarrollador independie
 
 ## La versión corta
 
-- **No operamos cuentas, publicidad, analíticas, informes de fallos ni sistemas de seguimiento.** El juego no tiene un sistema de cuentas ni un servidor propio y no nos envía partidas guardadas ni perfiles de trabajadores. Google Play Billing es un servicio de plataforma independiente que se utiliza para la compra opcional; a continuación se describe el flujo de datos de compra y propiedad.
+- **No operamos cuentas, publicidad, analíticas, informes de fallos ni sistemas de seguimiento.** El juego no tiene un sistema de cuentas ni un servidor propio y no nos envía partidas guardadas ni perfiles de trabajadores. Google Play Billing o Amazon Appstore IAP es un servicio de plataforma independiente utilizado para la compra opcional, según la edición de la tienda; a continuación se describe el flujo de datos de compra y propiedad.
 - **Tus partidas guardadas permanecen en tu dispositivo.** El progreso, los ajustes y el aspecto de
   tu trabajador se guardan localmente en el almacenamiento privado de la aplicación. Nunca los
   recibimos.
-- **Las compras las gestiona Google Play.** Si compras el Pase de Propietario del Desguace opcional
+- **Las compras las gestiona la tienda de tu edición.** Google Play gestiona las compras en la edición de Google Play; Amazon Appstore las gestiona en la edición para tabletas Fire. Si compras el Pase de Propietario del Desguace opcional
   de pago único (ID de producto `yard_owner_pass`), el pago lo procesa íntegramente Google Play
   conforme a la [Política de Privacidad de Google](https://policies.google.com/privacy). El juego
   no recibe ni almacena tu nombre, tu correo electrónico ni tus datos de pago. Solo pregunta a
   Google Play si el pase pertenece a tu cuenta de Google para desbloquear su contenido, también
   después de reinstalar el juego o en otro dispositivo con la misma cuenta.
 
-Al comprar o restaurar el pase, la biblioteca Google Play Billing se comunica con Google Play y la aplicación recibe el ID del producto, el estado de compra y el token necesarios para determinar si el pase pertenece al usuario. La aplicación procesa el token en memoria y lo devuelve a Google Play en una solicitud de confirmación de compra. La aplicación no guarda el token ni lo envía a un servidor del desarrollador. Google Play procesa los datos de pago conforme a sus propias condiciones y política de privacidad.
+Al comprar o restaurar el pase en la edición de Google Play, la biblioteca Google Play Billing se comunica con Google Play y la aplicación recibe el ID del producto, el estado de compra y el token necesarios para determinar si el pase pertenece al usuario. La aplicación procesa el token en memoria y lo devuelve a Google Play en una solicitud de confirmación de compra. La aplicación no guarda el token ni lo envía a un servidor del desarrollador. Google Play procesa los datos de pago conforme a sus propias condiciones y política de privacidad.\n\nEn la edición para tabletas Amazon Fire, el SDK de Amazon Appstore se comunica con Amazon Appstore. La aplicación recibe un ID de usuario de Amazon específico para la aplicación, el mercado, el SKU del producto, el precio localizado y el estado del recibo/propiedad para mostrar el precio, conceder o restaurar el derecho y detectar compras canceladas. La aplicación solo guarda el ID de usuario de Amazon y un indicador local de propiedad del pase en el almacenamiento privado del dispositivo; los ID de recibo se procesan en memoria para completar la compra con Amazon y no se envían a un servidor del desarrollador. Amazon procesa la información de cuenta y pago conforme a sus condiciones y su [aviso de privacidad](https://www.amazon.com/gp/help/customer/display.html?nodeId=468496).
 
 ## Información que el juego guarda en tu dispositivo
 
@@ -38,7 +38,7 @@ si quieres tener una copia aparte.
 
 ## Acceso a la red
 
-La jugabilidad y la gestión de partidas están diseñadas para funcionar sin conexión, y la aplicación no sube partidas guardadas a un servidor del desarrollador. La biblioteca Google Play Billing sí utiliza la red para obtener los detalles del producto, consultar la propiedad de la compra y confirmar compras del Pase de Propietario del Desguace opcional. Por eso, el manifiesto Android combinado incluye los permisos INTERNET y ACCESS_NETWORK_STATE a través de esa biblioteca. Las comunicaciones de facturación se realizan con Google Play conforme a la [Política de Privacidad de Google](https://policies.google.com/privacy).
+La jugabilidad y la gestión de partidas están diseñadas para funcionar sin conexión, y la aplicación no sube partidas guardadas a un servidor del desarrollador. La biblioteca Google Play Billing utiliza la red para obtener detalles del producto, consultar la propiedad y confirmar compras en la edición de Google Play. El SDK de Amazon Appstore utiliza la red para obtener detalles del producto y el historial de compras en la edición para tabletas Fire. Los manifiestos Android correspondientes incluyen los permisos de red necesarios para cada SDK. Las comunicaciones de facturación las gestiona Google Play conforme a la [Política de Privacidad de Google](https://policies.google.com/privacy) o Amazon Appstore conforme a su [aviso de privacidad](https://www.amazon.com/gp/help/customer/display.html?nodeId=468496).
 
 ## Permisos
 
@@ -48,7 +48,7 @@ La jugabilidad y la gestión de partidas están diseñadas para funcionar sin co
 
 ## Menores
 
-El juego no está dirigido a menores de 13 años. El desarrollador no opera cuentas ni recopila partidas guardadas mediante un servidor propio. Si un usuario realiza o restaura la compra opcional, Google Play procesa la información asociada a la compra y a su propiedad mediante su servicio de facturación, sujeto a las condiciones y la política de privacidad de Google.
+El juego no está dirigido a menores de 13 años. El desarrollador no opera cuentas ni recopila partidas guardadas mediante un servidor propio. Si un usuario realiza o restaura la compra opcional, Google Play o Amazon Appstore procesa la información asociada a la compra y a su propiedad mediante su servicio de facturación, sujeto a las condiciones y la política de privacidad del proveedor.
 
 ## Eliminar tus datos
 
