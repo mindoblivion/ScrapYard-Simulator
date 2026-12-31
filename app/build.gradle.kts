@@ -4,7 +4,7 @@ plugins {
 }
 
 // Release identity lives in gradle.properties (APP_ID) so it changes in one line.
-// VERSION_CODE / VERSION_NAME can be passed by CI: ./gradlew bundleRelease -PVERSION_CODE=12
+// VERSION_CODE / VERSION_NAME can be passed by CI: ./gradlew bundlePlayRelease -PVERSION_CODE=12
 val appId: String = providers.gradleProperty("APP_ID").get()
 val appVersionCode: Int =
     providers.gradleProperty("VERSION_CODE").orNull?.toIntOrNull()
