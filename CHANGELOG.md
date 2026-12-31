@@ -60,7 +60,7 @@
 
 - Supersedes the vc200 plan: vc400 sits above every code ever built (CI
   rehearsals reached vc322, never uploaded). Includes the black-screen guard,
-  Gate & Scale dailies and all Dec 27–28 QA waves below.
+  Gate & Scale dailies and all Dec 27–28 "Unreleased" entries above.
 - The van model is now the "Ironvale Cargo Van".
 - Play "What's new" text: `play/RELEASE_NOTES.md`.
 
