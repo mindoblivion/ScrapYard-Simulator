@@ -11,6 +11,7 @@ import { ExitConfirm } from './ui/ExitConfirm';
 import { PanelErrorBoundary } from './ui/PanelErrorBoundary';
 import { useGameStore, type GameState } from './sim/store';
 import { handleHostBack } from './ui/hostBack';
+import { SpendConfirmDialog } from './ui/SpendConfirmDialog';
 import { initEntitlements, useEntitlements } from './sim/entitlements';
 import { stripPremiumCosmetics } from './sim/characterAppearance';
 import { audioEngine } from './sim/audio';
@@ -196,6 +197,10 @@ export function App() {
   const colorblind = useGameStore((s) => s.settings.colorblindCues !== false);
   const showFps = useGameStore((s) => Boolean(s.settings.showFps));
   const language = useGameStore((s) => s.settings.language ?? 'en');
+  const uiScale = useGameStore((s) => s.settings.uiScale ?? 1);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ui-scale', String(uiScale));
+  }, [uiScale]);
   useEffect(() => {
     document.documentElement.style.setProperty('--text-scale', String(textScale));
     document.documentElement.lang = language;
@@ -303,6 +308,7 @@ export function App() {
         <PassStoreSheet />
       </LazySheet>
       <ExitConfirm />
+      <SpendConfirmDialog />
       {!inGame && <TitleToast />}
       {showFps && inGame && <FpsCounter />}
     </main>

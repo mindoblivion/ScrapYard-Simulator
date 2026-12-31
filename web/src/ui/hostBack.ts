@@ -1,8 +1,26 @@
 import { useGameStore } from '../sim/store';
 import { resolveBackAction } from '../sim/backNav';
 
+/**
+ * Layers inside a sheet (a confirm step, an expanded panel, the big-spend
+ * prompt) register here so back / Esc closes them first. The newest
+ * interceptor runs first; it returns true when it consumed the press.
+ */
+const backInterceptors: Array<() => boolean> = [];
+
+export function pushBackInterceptor(fn: () => boolean): () => void {
+  backInterceptors.push(fn);
+  return () => {
+    const i = backInterceptors.lastIndexOf(fn);
+    if (i >= 0) backInterceptors.splice(i, 1);
+  };
+}
+
 /** Android back button and Esc: close the top-most layer (see sim/backNav.ts). */
 export function handleHostBack() {
+  for (let i = backInterceptors.length - 1; i >= 0; i -= 1) {
+    if (backInterceptors[i]()) return;
+  }
   const s = useGameStore.getState();
   switch (resolveBackAction(s)) {
     case 'claim_offline':

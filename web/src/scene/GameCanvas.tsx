@@ -10,7 +10,7 @@ import { WeatherLayer } from './WeatherLayer';
 import { Atmosphere } from './Atmosphere';
 import { PostFX } from './PostFX';
 import { SHIFT_DURATION_SECONDS } from '../sim/simulatorSystems';
-import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
+import { getSkyPreset, getSunDirection, useEffectiveGraphics, useGfxTier } from './quality';
 import { weatherDef } from '../sim/weather';
 import { SKY_PALETTES } from './surfaces';
 import { SHADOW_PRUNE_RADIUS, shouldPruneShadowCaster } from './shadowPrune';
@@ -121,7 +121,7 @@ function ShiftAtmosphere() {
   }, [scene, overcast, duskT]);
   const shadowSize = tier === 'high' ? 2048 : 1024;
   const viewDistance = useGameStore((s) => s.settings.viewDistance);
-  const shadowsOn = useGameStore((s) => s.settings.shadowsEnabled !== false);
+  const shadowsOn = useEffectiveGraphics().shadowsEnabled;
   const vd = viewDistanceParams(viewDistance);
   const fogScale = vd.fogFar / 185;
   const dist = 70;
@@ -270,7 +270,7 @@ function RendererTuning() {
   const tier = useGfxTier();
   const preset = useMemo(() => getSkyPreset(), []);
   const brightness = useGameStore((s) => s.settings.brightness ?? 1);
-  const shadowsOn = useGameStore((s) => s.settings.shadowsEnabled !== false);
+  const shadowsOn = useEffectiveGraphics().shadowsEnabled;
   const viewDistance = useGameStore((s) => s.settings.viewDistance);
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
@@ -314,8 +314,8 @@ export function GameCanvas({
 }) {
   useLang();
   const tier = useGfxTier();
-  const fpsCap = useGameStore((s) => s.settings.fpsCap);
-  const renderScale = useGameStore((s) => s.settings.renderScale ?? 1);
+  // Battery saver folds into these (30 fps, lower pixel ratio); see effectiveGraphics.
+  const { fpsCap, renderScale } = useEffectiveGraphics();
   const fov = useGameStore((s) => s.settings.fov ?? 64);
   const [hostPaused, setHostPaused] = useState(false);
   const [contextLost, setContextLost] = useState(false);
@@ -342,6 +342,10 @@ export function GameCanvas({
 
   const maxDpr = (tier === 'low' ? 1 : tier === 'medium' ? 1.25 : 1.5) * renderScale;
   const dpr: [number, number] = [Math.min(1, maxDpr), maxDpr];
+  if (DEBUG_HOOKS && typeof window !== 'undefined') {
+    // `?debug` only: what the settings probe reads back (frame cap / DPR range).
+    (window as unknown as { __scrapyardRender?: unknown }).__scrapyardRender = { fpsCap, dpr, tier };
+  }
 
   return (
     <>

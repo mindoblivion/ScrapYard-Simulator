@@ -56,6 +56,9 @@ function useThrottledStore<T>(select: (s: ReturnType<typeof useGameStore.getStat
   return value;
 }
 
+/** Pointer id for the tap-mode fork/mast latch (real pointer ids are >= 0). */
+const HYDRO_LATCH_ID = -7001;
+
 export function ForkliftHud() {
   useLang();
   const t = useT();
@@ -77,6 +80,9 @@ export function ForkliftHud() {
   const crusherReady = useThrottledStore((s) => s.vehicleCrusher.uncollectedOutput);
   const cameraMode = useGameStore((s) => s.cameraMode);
   const leftHandedHud = useGameStore((s) => Boolean(s.settings.leftHandedHud));
+  // Settings > Controls > Fork & mast buttons: 'hold' (press and hold) or 'tap' (tap to start, tap to stop).
+  const hydraulicsTap = useGameStore((s) => s.settings.hydraulicsInput === 'tap');
+  const [latched, setLatched] = useState<HeldFlagKey | null>(null);
 
   // Every touch pointer currently holding a drive/hydraulic button, by
   // pointerId, so multi-touch presses compose instead of overwriting and
@@ -86,6 +92,7 @@ export function ForkliftHud() {
     const clear = () => {
       heldPointersRef.current.clear();
       applyHeldPointers(heldPointersRef.current);
+      setLatched(null);
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') clear();
@@ -100,6 +107,13 @@ export function ForkliftHud() {
       clear();
     };
   }, []);
+
+  // Drop a tap-mode latch when the player leaves the truck or switches back to hold.
+  useEffect(() => {
+    if (isMounted && hydraulicsTap) return;
+    if (heldPointersRef.current.delete(HYDRO_LATCH_ID)) applyHeldPointers(heldPointersRef.current);
+    setLatched(null);
+  }, [isMounted, hydraulicsTap]);
 
   const toggleForkliftEngine = useGameStore((s) => s.toggleForkliftEngine);
   const toggleForkliftParkingBrake = useGameStore((s) => s.toggleForkliftParkingBrake);
@@ -189,6 +203,25 @@ export function ForkliftHud() {
     onLostPointerCapture: releasePointer,
   });
   const bindInput = (key: HeldFlagKey) => bindHeld({ kind: 'flag', key });
+  /** Fork / mast button: hold-to-move, or (tap mode) one tap latches the motion
+   *  until the same button is tapped again or another fork/mast button is tapped.
+   *  The latch is a synthetic pointer id in the same held-pointer map, so it
+   *  composes with the drive buttons and is cleared by blur / backgrounding. */
+  const bindHydro = (key: HeldFlagKey) => {
+    if (!hydraulicsTap) return { ...bindInput(key), 'data-latched': undefined as undefined | 'true' };
+    return {
+      onPointerDown: (e: React.PointerEvent) => {
+        e.stopPropagation();
+        const map = heldPointersRef.current;
+        map.delete(HYDRO_LATCH_ID);
+        const next = latched === key ? null : key;
+        if (next) map.set(HYDRO_LATCH_ID, { kind: 'flag', key: next });
+        applyHeldPointers(map);
+        setLatched(next);
+      },
+      'data-latched': latched === key ? ('true' as const) : undefined,
+    };
+  };
   const bindAxis = (axis: 'moveX' | 'moveY', value: number) =>
     bindHeld({ kind: 'axis', axis, value });
 
@@ -543,16 +576,16 @@ export function ForkliftHud() {
               <span className="lever-title">{tx("LIFT")}</span>
               <button
                 type="button"
-                className="forklift-touch-btn btn-hydro"
-                {...bindInput('forkRaise')}
+                className={`forklift-touch-btn btn-hydro ${latched === 'forkRaise' ? 'latched' : ''}`}
+                {...bindHydro('forkRaise')}
               >
                 <ArrowUp size={20} />
                 <span>{tx("RAISE [R]")}</span>
               </button>
               <button
                 type="button"
-                className="forklift-touch-btn btn-hydro"
-                {...bindInput('forkLower')}
+                className={`forklift-touch-btn btn-hydro ${latched === 'forkLower' ? 'latched' : ''}`}
+                {...bindHydro('forkLower')}
               >
                 <ArrowDown size={20} />
                 <span>{tx("LOWER [F]")}</span>
@@ -563,15 +596,15 @@ export function ForkliftHud() {
               <span className="lever-title">{tx("TILT")}</span>
               <button
                 type="button"
-                className="forklift-touch-btn btn-hydro"
-                {...bindInput('mastTiltBack')}
+                className={`forklift-touch-btn btn-hydro ${latched === 'mastTiltBack' ? 'latched' : ''}`}
+                {...bindHydro('mastTiltBack')}
               >
                 <span>{tx("BACK [T]")}</span>
               </button>
               <button
                 type="button"
-                className="forklift-touch-btn btn-hydro"
-                {...bindInput('mastTiltFwd')}
+                className={`forklift-touch-btn btn-hydro ${latched === 'mastTiltFwd' ? 'latched' : ''}`}
+                {...bindHydro('mastTiltFwd')}
               >
                 <span>{tx("FWD [G]")}</span>
               </button>

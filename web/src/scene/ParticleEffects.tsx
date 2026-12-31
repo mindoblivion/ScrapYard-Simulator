@@ -6,6 +6,7 @@ import {
   type ParticleBurstKind,
 } from '../sim/particleEvents';
 import { noRaycast } from './interactPick';
+import { useGameStore } from '../sim/store';
 
 interface ParticleSlot {
   active: boolean;
@@ -85,7 +86,11 @@ export function ParticleEffects() {
     const dt = Math.min(delta, 0.05);
     const slots = slotsRef.current;
 
-    const incoming = drainPendingParticleBursts();
+    const drained = drainPendingParticleBursts();
+    // Particles & effects off (or Battery saver): drop new bursts; live ones fade out.
+    // (Same rule as effectiveGraphics, read without allocating every frame.)
+    const st = useGameStore.getState().settings;
+    const incoming = st.effectsEnabled !== false && !st.batterySaver ? drained : [];
     for (const req of incoming) {
       const palette = BURST_COLORS[req.kind];
       for (let i = 0; i < req.count; i += 1) {

@@ -39,6 +39,42 @@ const TX_FILES = [
   'PanelErrorBoundary',
 ];
 
+/** Settings v2 (Dec 31 2026): keyed strings the settings menu and big-spend prompt use. */
+const SETTINGS_V2_KEYS = [
+  'set.mute',
+  'set.effects',
+  'set.batterySaver',
+  'set.batterySaverOn',
+  'set.uiScale',
+  'set.hydraulics',
+  'set.hydro.hold',
+  'set.hydro.tap',
+  'set.confirmSpends',
+  'set.resetAll',
+  'set.resetAllConfirm',
+  'set.resetAllYes',
+  'set.resetAllDone',
+  'tab.account',
+  'data.purchases',
+  'data.restoreNote',
+  'about.privacyOpen',
+  'about.privacyRead',
+  'about.build',
+  'about.fullLicenses',
+  'spend.title',
+  'spend.body',
+  'spend.settingHint',
+  'spend.buy',
+  'spend.item.hire',
+  'spend.item.lot',
+  'spend.item.crate',
+  'spend.item.maintenance',
+  'spend.item.vehicle',
+  'spend.item.vehicleOffer',
+  'spend.item.scrap',
+  'spend.item.scrapOffer',
+] as const;
+
 function txLiterals(src: string): string[] {
   const out: string[] = [];
   for (const m of src.matchAll(/\btx\(\s*"((?:[^"\\]|\\.)*)"/g)) out.push(JSON.parse(`"${m[1]}"`));
@@ -60,6 +96,17 @@ function toastTemplates(src: string): string[] {
 }
 
 describe('i18n: English and Spanish coverage', () => {
+  it('settings v2 + big-spend prompt strings exist in both languages with matching placeholders', () => {
+    const en = STRINGS.en as Record<string, string>;
+    const es = STRINGS.es as Record<string, string>;
+    const names = (s: string) => (s.match(/\{[a-z]+\}/gi) ?? []).sort().join(',');
+    for (const k of SETTINGS_V2_KEYS) {
+      expect(en[k], `en ${k}`).toBeTruthy();
+      expect(es[k], `es ${k}`).toBeTruthy();
+      expect(names(es[k]), k).toBe(names(en[k]));
+    }
+  });
+
   it('every keyed UI string (title, pause, settings, HUD chrome) exists in both languages', () => {
     const en = Object.keys(STRINGS.en);
     const es = STRINGS.es;
