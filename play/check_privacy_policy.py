@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard privacy disclosures against Android backup and Google Play Billing drift."""
+"""Guard privacy disclosures against Android backup and both store billing integrations."""
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
