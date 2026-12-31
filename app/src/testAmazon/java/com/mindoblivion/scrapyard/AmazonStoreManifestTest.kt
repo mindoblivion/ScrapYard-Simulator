@@ -11,12 +11,15 @@ import org.junit.Test
 class AmazonStoreManifestTest {
   @Test
   fun `Amazon flavor declares protected IAP receiver without Play billing`() {
-    val manifestFile = File("app/src/amazon/AndroidManifest.xml")
-    assertTrue("Amazon flavor manifest must exist", manifestFile.isFile)
+    val manifestFile = sequenceOf(
+      File("src/amazon/AndroidManifest.xml"),
+      File("app/src/amazon/AndroidManifest.xml"),
+    ).firstOrNull { it.isFile }
+    assertNotNull("Amazon flavor manifest must exist", manifestFile)
 
     val factory = DocumentBuilderFactory.newInstance()
     factory.isNamespaceAware = true
-    val document = manifestFile.inputStream().use { factory.newDocumentBuilder().parse(it) }
+    val document = manifestFile!!.inputStream().use { factory.newDocumentBuilder().parse(it) }
     val androidNs = "http://schemas.android.com/apk/res/android"
 
     val permissions = document.getElementsByTagName("uses-permission")
