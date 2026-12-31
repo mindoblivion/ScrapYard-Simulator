@@ -39,6 +39,7 @@ class BillingManager(
   private var productPrice: String? = null
   private var productAvailable = false
   private var restoreOwned = false
+  private var restoreInFlight = false
   private var restoreEvent = "restore"
   private val fulfilledReceipts = mutableSetOf<String>()
 
@@ -46,11 +47,11 @@ class BillingManager(
     if (ended || registered) return
     registered = true
     PurchasingService.registerListener(appContext, this)
-    refresh("restore")
   }
 
   override fun refresh(event: String) {
-    if (ended) return
+    if (ended || restoreInFlight) return
+    restoreInFlight = true
     restoreEvent = event
     restoreOwned = false
     // Amazon requires user, purchase history, and product validation requests.
@@ -163,6 +164,7 @@ class BillingManager(
         if (response.hasMore()) {
           PurchasingService.getPurchaseUpdates(true)
         } else {
+          restoreInFlight = false
           owned = restoreOwned
           persistOwnership()
           report(restoreEvent, authoritative = true, available = true)
@@ -170,7 +172,10 @@ class BillingManager(
       }
       PurchaseUpdatesResponse.RequestStatus.FAILED,
       PurchaseUpdatesResponse.RequestStatus.NOT_SUPPORTED,
-      null -> report("restore_error", message = "Amazon purchase history could not be restored.")
+      null -> {
+        restoreInFlight = false
+        report("restore_error", message = "Amazon purchase history could not be restored.")
+      }
     }
   }
 
