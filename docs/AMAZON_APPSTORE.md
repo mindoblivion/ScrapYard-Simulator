@@ -3,7 +3,7 @@
 This repository now has separate Android store variants:
 
 - `play`: Google Play Billing, unchanged store product ID `yard_owner_pass`.
-- `amazon`: Amazon Appstore IAP using the Amazon Appstore SDK 3.0.3 and the same game entitlement SKU, `yard_owner_pass`.
+- `amazon`: Amazon Appstore IAP using the Amazon Appstore SDK 3.0.9 and the same game entitlement SKU, `yard_owner_pass`.
 
 Both variants use the same application ID (`com.mindoblivion.scrapyard`), game assets, save format, and game code. Do not install the two variants over one another during QA unless the signing certificate and application ID match.
 
@@ -49,7 +49,7 @@ From the repository root:
 ./gradlew :app:bundleAmazonRelease :app:assembleAmazonRelease
 ```
 
-The Amazon SDK dependency is `com.amazon.device:amazon-appstore-sdk:3.0.3`. The Amazon flavor adds the Appstore/Test Client package visibility declarations, Internet permission, and the protected Appstore `ResponseReceiver`; the Google Play flavor does not merge those Amazon-only declarations.
+The Amazon SDK dependency is `com.amazon.device:amazon-appstore-sdk:3.0.9`, the latest release listed in Amazon's Appstore SDK release notes as of May 2026. Before production, download the app-specific `AppstoreAuthenticationKey.pem` public key from the Amazon Developer Console and place it at `app/src/amazon/assets/AppstoreAuthenticationKey.pem`; do not add a fake key or put the key into the Play flavor. The Amazon flavor adds the Appstore/Test Client package visibility declarations, Internet permission, and the protected Appstore `ResponseReceiver`; the Google Play flavor does not merge those Amazon-only declarations.
 
 ## Sandbox purchase test
 
@@ -88,10 +88,12 @@ Never submit a sandbox-configured build or a build signed with a disposable CI k
 
 ## Receipt verification hardening
 
-The current Amazon flavor consumes Appstore SDK purchase callbacks and persists the entitlement locally per Amazon app-specific user ID. Amazon strongly recommends verifying each receipt with its Receipt Verification Service (RVS) from a developer-operated server before granting the entitlement. This repository currently has no developer backend or RVS credentials, so server-side receipt verification is **not implemented** and must be treated as a production-hardening item before relying on the purchase for high-value or account-synced entitlements. Never place an RVS shared secret in the Android app.
+The current Amazon flavor consumes Appstore SDK purchase callbacks and persists the entitlement locally per Amazon app-specific user ID. Amazon's implementation guidance says to verify each receipt with its Receipt Verification Service (RVS) from a developer-operated server before fulfilling the purchase. This repository currently has no developer backend or RVS credentials, so server-side receipt verification is **not implemented**. The current client-side callback grant is suitable only for integration/sandbox work and must not be treated as production-secure. Add RVS verification before public release, and never place an RVS shared secret in the Android app.
 
 ## Official references
 
+- [Amazon Appstore SDK integration](https://developer.amazon.com/docs/appstore-sdk/integrate-appstore-sdk)
+- [Amazon Appstore SDK release notes](https://developer.amazon.com/docs/appstore-sdk/release-notes)
 - [Amazon Appstore SDK IAP implementation](https://developer.amazon.com/docs/in-app-purchasing/iap-implement-iap)
 - [Transition to the Appstore SDK](https://developer.amazon.com/docs/in-app-purchasing/transitioning-to-appstore-sdk)
 - [Fire OS device filtering and compatibility](https://developer.amazon.com/docs/app-submission/device-filtering-and-compatibility)
