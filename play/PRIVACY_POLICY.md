@@ -11,7 +11,7 @@ explains what happens to your information when you play the game on Android.
 - **We do not operate accounts, advertising, analytics, crash reporting or tracking.** The game has no developer-operated account system or backend and does not upload gameplay saves or worker profiles to us. Google Play Billing or Amazon Appstore IAP is a separate platform service used for the optional purchase, depending on the store build; its purchase and ownership data flow is described below.
 - **Your saves stay on your device.** Game progress, settings and your worker's look are stored
   locally in the app's private storage. We never receive them.
-- **Purchases are handled by the store for your app edition.** Google Play handles purchases in the Google Play edition; Amazon Appstore handles purchases in the Fire tablet edition. If you buy the optional one-time Yard Owner Pass
+- ****Purchases are handled by the store for your app edition.** Google Play handles purchases in the Google Play edition; Amazon Appstore handles purchases in the Fire tablet edition. If you buy the optional one-time Yard Owner Pass
   (product ID `yard_owner_pass`), the payment is processed by the store for your edition under
   the applicable store provider's terms and privacy notice. The game does not receive or store your name, email address or payment details. It receives only the store-provided product and entitlement information needed to determine whether the pass is owned, including after a reinstall or on another device signed in to the same store account.
 
