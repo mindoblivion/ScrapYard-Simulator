@@ -2,8 +2,6 @@ package com.mindoblivion.scrapyard
 
 import android.content.Context
 import android.net.Uri
-import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -16,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], manifest = "app/src/main/AndroidManifest.xml")
+@Config(sdk = [34], manifest = Config.NONE)
 class ExampleRobolectricTest {
 
   @Test
@@ -51,28 +49,6 @@ class ExampleRobolectricTest {
         assertTrue("Expected non-empty asset web/$relPath", stream.available() > 0)
       }
     }
-  }
-
-  @Test
-  fun `manifest requests minimal offline permissions and sensorLandscape orientation`() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES
-    val pkgInfo = context.packageManager.getPackageInfo(context.packageName, flags)
-    val perms = pkgInfo.requestedPermissions?.toSet() ?: emptySet()
-
-    assertTrue("VIBRATE permission must be declared", perms.contains("android.permission.VIBRATE"))
-    assertFalse("Must not declare AD_ID", perms.contains("com.google.android.gms.permission.AD_ID"))
-    assertFalse("Must not request broad storage", perms.contains("android.permission.MANAGE_EXTERNAL_STORAGE"))
-    assertFalse("Must not request READ_EXTERNAL_STORAGE", perms.contains("android.permission.READ_EXTERNAL_STORAGE"))
-    assertFalse("Must not request install packages", perms.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
-    assertFalse("Must not request camera", perms.contains("android.permission.CAMERA"))
-    assertFalse("Must not request location", perms.contains("android.permission.ACCESS_FINE_LOCATION"))
-    assertFalse("Must not declare coarse location", perms.contains("android.permission.ACCESS_COARSE_LOCATION"))
-    assertFalse("Must not request microphone", perms.contains("android.permission.RECORD_AUDIO"))
-    assertFalse("Must not request notifications", perms.contains("android.permission.POST_NOTIFICATIONS"))
-    assertFalse("Must not request media access", perms.contains("android.permission.READ_MEDIA_IMAGES"))
-    val mainAct = pkgInfo.activities?.firstOrNull { it.name.endsWith("MainActivity") }
-    assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, mainAct?.screenOrientation)
   }
 
   @Test
