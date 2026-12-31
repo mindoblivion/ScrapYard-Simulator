@@ -40,6 +40,14 @@ android {
     create("amazon") {
       dimension = "store"
       buildConfigField("String", "STORE", "\"amazon\"")
+      // Public endpoint only; the RVS shared secret stays in Worker secrets.
+      val rvsUrl = providers.gradleProperty("AMAZON_RVS_URL")
+        .orElse(providers.environmentVariable("AMAZON_RVS_URL"))
+        .getOrElse("")
+      require(rvsUrl.isBlank() || rvsUrl.startsWith("https://")) {
+        "AMAZON_RVS_URL must be an HTTPS endpoint"
+      }
+      buildConfigField("String", "AMAZON_RVS_URL", "\"$rvsUrl\"")
     }
   }
 
@@ -104,6 +112,7 @@ dependencies {
   implementation(libs.androidx.webkit)
   implementation(libs.androidx.core.splashscreen)
   add("playImplementation", libs.play.billing)
+  add("amazonImplementation", libs.amazon.appstore.sdk)
   implementation(libs.androidx.fragment.ktx)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
