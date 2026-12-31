@@ -16,7 +16,7 @@ splashscreen = "1.2.0"
 # Google Play Billing Library for the one-time "Yard Owner Pass". Keep this
 # version synchronized with the BillingManager API and the Data Safety audit.
 billing = "9.2.1"
-amazonIap = "3.0.3"
+amazonIap = "3.0.9"
 # Play Billing pulls an old androidx.fragment transitively; ActivityResult APIs need >= 1.3.0
 # (lintVitalRelease: InvalidFragmentVersionForActivityResult).
 fragment = "1.9.2"
