@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGameStore } from '../sim/store';
+import { getHostStore } from '../sim/platformBridge';
 import { restoreYardOwnerPass, useEntitlements } from '../sim/entitlements';
 import type { GameSettings, GfxSetting, LanguageCode, ViewDistance, WeightUnit } from '../sim/saveSystem';
 import { AUTOSAVE_INTERVALS, resetSection, type SettingsSection } from '../sim/settingsModel';
@@ -65,6 +66,7 @@ const LICENSES: Array<[string, string]> = [
   ['lucide-react icons', 'ISC'],
   ['AndroidX libraries', 'Apache 2.0'],
   ['Google Play Billing Library', 'Android SDK licence'],
+  ['Amazon Appstore SDK', 'Amazon Appstore SDK terms'],
   ['ieee754 (transitive)', 'BSD-3-Clause'],
 ];
 
@@ -171,8 +173,7 @@ export function SettingsSheet() {
   const saveSlot = useGameStore((s) => s.saveSlot);
   const difficulty = useGameStore((s) => s.difficulty);
   const ownsPass = useEntitlements((s) => s.ownsPass);
-  // Amazon Fire v1.0 does not sell the pass: no locked upsell row, no restore, no Play licence line.
-  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
+  const activeStore = getHostStore();
   const entBusy = useEntitlements((s) => s.busy);
   const entMessage = useEntitlements((s) => s.message);
   const entMessageKey = useEntitlements((s) => s.messageKey);
@@ -327,7 +328,7 @@ export function SettingsSheet() {
               ])}
               onChange={(v) => set({ autosaveIntervalSec: v })}
             />
-            {passHidden ? null : ownsPass ? (
+            {ownsPass ? (
               <PassControls />
             ) : (
               <button
@@ -432,7 +433,7 @@ export function SettingsSheet() {
             <div className="settings-subhead">{t('about.licenses')}</div>
             <table className="keybind-table">
               <tbody>
-                {LICENSES.filter(([a]) => !(passHidden && a.startsWith('Google Play'))).map(([a, l]) => (
+                {LICENSES.filter(([name]) => activeStore === 'amazon' ? !name.startsWith('Google Play') : activeStore === 'play' ? !name.startsWith('Amazon Appstore') : !name.startsWith('Google Play') && !name.startsWith('Amazon Appstore')).map(([a, l]) => (
                   <tr key={a}>
                     <td>{tx(a)}</td>
                     <td>
@@ -447,7 +448,7 @@ export function SettingsSheet() {
                 <Info size={16} />
                 <span>{t('about.privacy')}</span>
               </button>
-              {!passHidden && (
+              {(
                 <button type="button" className="menu-btn" data-testid="about-restore" disabled={entBusy} onClick={() => restoreYardOwnerPass()}>
                   <RotateCcw size={16} />
                   <span>{t('about.restore')}</span>
