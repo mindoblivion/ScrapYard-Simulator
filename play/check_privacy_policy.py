@@ -105,7 +105,7 @@ if not failures:
         "getProductData",
         "notifyFulfillment",
         "PASS_PRODUCT_ID",
-        '"store", "amazon"',
+        'put("store", "amazon")',
     ))
     require("Amazon IAP manifest", amazon_manifest, (
         "com.amazon.sdktestclient",
