@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
 
   private var gameWebView: WebView? = null
   private var pendingExportJson: String? = null
-  private var billing: BillingManager? = null
+  private var billing: StoreBillingManager? = null
 
   /** True once the game page has finished loading; the splash screen stays up until then. */
   @Volatile private var pageReady = false
@@ -286,7 +286,7 @@ class MainActivity : ComponentActivity() {
     @JavascriptInterface
     fun billingState(): String {
       runOnUiThread { billing?.refresh("restore") }
-      return billing?.currentStateJson() ?: BillingManager.stateJson("state", false, false, false, null)
+      return billing?.currentStateJson() ?: """{"event":"state","productId":"yard_owner_pass","owned":false,"pending":false,"available":false,"authoritative":false,"price":null}"""
     }
 
     @JavascriptInterface
