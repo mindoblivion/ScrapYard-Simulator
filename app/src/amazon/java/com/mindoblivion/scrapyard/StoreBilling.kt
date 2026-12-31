@@ -2,6 +2,8 @@ package com.mindoblivion.scrapyard
 
 import android.app.Activity
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import com.amazon.device.iap.PurchasingListener
 import com.amazon.device.iap.PurchasingService
 import com.amazon.device.iap.model.FulfillmentResult
@@ -34,6 +36,7 @@ class BillingManager(
 
   private val appContext = context.applicationContext
   private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+  private val mainHandler = Handler(Looper.getMainLooper())
   private var registered = false
   private var ended = false
   private var currentUserId: String? = null
@@ -193,10 +196,11 @@ class BillingManager(
         } else {
           val userId = responseUser ?: currentUserId
           val receiptIds = restoreReceiptIds.toList()
-          restoreInFlight = false
           if (userId.isNullOrBlank()) {
+            restoreInFlight = false
             report("restore_error", message = "Amazon account details are unavailable.")
           } else if (receiptIds.isEmpty()) {
+            restoreInFlight = false
             // An incremental sync with no pass receipts says nothing about a
             // previously owned entitlement. Only full history can revoke it.
             if (purchaseUpdatesReset) {
@@ -206,6 +210,7 @@ class BillingManager(
             report(restoreEvent, authoritative = purchaseUpdatesReset, available = true)
           } else {
             verifyReceipts(userId, receiptIds) { validReceiptIds ->
+              restoreInFlight = false
               if (validReceiptIds == null) {
                 report("restore_error", message = "Amazon purchase verification is temporarily unavailable.")
               } else {
@@ -274,7 +279,7 @@ class BillingManager(
       } finally {
         connection?.disconnect()
       }
-      if (!ended) onComplete(verified)
+      if (!ended) mainHandler.post { if (!ended) onComplete(verified) }
     }, "amazon-rvs-verification").start()
   }
 
