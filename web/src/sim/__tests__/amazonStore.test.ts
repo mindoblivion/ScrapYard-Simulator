@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveBackAction, type BackNavState } from '../backNav';
-import { applyBillingUpdate, isPassHiddenForStore, PASS_PRODUCT_ID, type EntitlementState } from '../entitlements';
+import { applyBillingUpdate, PASS_PRODUCT_ID, type EntitlementState } from '../entitlements';
 import { getHostStore } from '../platformBridge';
 
 const closed: BackNavState = {
@@ -11,6 +11,14 @@ const closed: BackNavState = {
   endOfDayModalOpen: false, ledgerModalOpen: false, pauseMenuOpen: false,
 };
 
+function entitlement(overrides: Partial<EntitlementState> = {}): EntitlementState {
+  return {
+    ownsPass: false, pending: false, storeAvailable: true, price: "$4.99",
+    source: "none", platform: "android", busy: false, message: null, messageKey: null,
+    ...overrides,
+  };
+}
+
 describe('Amazon Fire back button (Appstore test 2.6 / 4.5)', () => {
   it('walks yard -> pause -> title -> exit dialog without a pause/resume loop', () => {
     const amazon = { ...closed, pauseBackToTitle: true };
@@ -18,7 +26,6 @@ describe('Amazon Fire back button (Appstore test 2.6 / 4.5)', () => {
     expect(resolveBackAction({ ...amazon, pauseMenuOpen: true })).toBe('return_to_title');
     expect(resolveBackAction({ ...amazon, initialized: false, titleScreenOpen: true })).toBe('ask_exit');
     expect(resolveBackAction({ ...amazon, titleScreenOpen: true, exitConfirmOpen: true })).toBe('close_exit_confirm');
-    // Sheets above the pause menu still close first.
     expect(resolveBackAction({ ...amazon, pauseMenuOpen: true, settingsOpen: true })).toBe('close_settings');
   });
 
@@ -27,7 +34,7 @@ describe('Amazon Fire back button (Appstore test 2.6 / 4.5)', () => {
   });
 });
 
-describe('store detection and hidden pass', () => {
+describe('store detection and Amazon IAP entitlement', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -41,22 +48,31 @@ describe('store detection and hidden pass', () => {
     expect(getHostStore()).toBe('web');
   });
 
-  it('hides the pass only on the amazon store', () => {
-    expect(isPassHiddenForStore('amazon')).toBe(true);
-    expect(isPassHiddenForStore('play')).toBe(false);
-    expect(isPassHiddenForStore('web')).toBe(false);
+  it('grants the Amazon pass only after a verified native purchase update', () => {
+    const next = applyBillingUpdate(entitlement({ busy: true }), {
+      event: 'purchase', store: 'amazon', productId: PASS_PRODUCT_ID,
+      owned: true, pending: false, available: true, price: "$4.99",
+    });
+    expect(next.ownsPass).toBe(true);
+    expect(next.source).toBe('amazon');
   });
 
-  it('the amazon native "unavailable" state never grants ownership or a price', () => {
-    const prev: EntitlementState = {
-      ownsPass: false, pending: false, storeAvailable: false, price: null, source: 'none',
-      platform: 'android', store: 'amazon', passHidden: true, busy: false, message: null, messageKey: null,
-    };
-    const next = applyBillingUpdate(prev, {
-      event: 'unavailable', productId: PASS_PRODUCT_ID, owned: false, pending: false, available: false, price: null,
+  it('does not unlock a pending Amazon purchase', () => {
+    const next = applyBillingUpdate(entitlement({ busy: true }), {
+      event: 'purchase', store: 'amazon', productId: PASS_PRODUCT_ID,
+      owned: false, pending: true, available: true, price: "$4.99",
     });
     expect(next.ownsPass).toBe(false);
-    expect(next.price).toBeNull();
-    expect(next.passHidden).toBe(true);
+    expect(next.pending).toBe(true);
+    expect(next.messageKey).toBe('pass.msg.pending');
+  });
+
+  it('revokes Amazon ownership after an authoritative RVS restore finds only canceled receipts', () => {
+    const next = applyBillingUpdate(entitlement({ ownsPass: true, source: 'amazon', busy: true }), {
+      event: 'restore', store: 'amazon', productId: PASS_PRODUCT_ID,
+      owned: false, pending: false, available: true, authoritative: true, price: "$4.99",
+    });
+    expect(next.ownsPass).toBe(false);
+    expect(next.source).toBe('none');
   });
 });
