@@ -190,7 +190,7 @@ jobs:
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
-            bash scripts/gradle-retry-429.sh --stacktrace bundleRelease assembleRelease "${args[@]}"
+            bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease "${args[@]}"
           ls -la app/build/outputs/bundle/playRelease/
           # AAB stays for the signature/16KB checks below; it is never uploaded
           # (production AAB upload is gated on USE_PRODUCTION_KEY) and cleanup deletes it.
@@ -202,7 +202,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          aab=$(ls app/build/outputs/bundle/release/*.aab)
+          aab=$(ls app/build/outputs/bundle/playRelease/*.aab)
           jarsigner -verify "$aab"
           if [ "$USE_PRODUCTION_KEY" = "true" ]; then
             actual=$(keytool -printcert -jarfile "$aab" | awk -F': ' '/SHA256:/ {gsub(/:/, "", $2); print toupper($2); exit}')
@@ -265,7 +265,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Verify R8 kept the JS bridge and Play Billing
-        run: bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/release/mapping.txt
+        run: bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/playRelease/mapping.txt
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
@@ -280,9 +280,9 @@ jobs:
         with:
           name: scrapyard-release-aab-${{ steps.version.outputs.code }}
           path: |
-            app/build/outputs/bundle/release/*.aab
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/mapping/release/mapping.txt
+            app/build/outputs/bundle/playRelease/*.aab
+            app/build/outputs/apk/play/release/*.apk
+            app/build/outputs/mapping/playRelease/mapping.txt
           if-no-files-found: error
 
       - name: Upload release rehearsal APK (NOT FOR PLAY)
@@ -290,11 +290,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: scrapyard-release-rehearsal-NOT-FOR-PLAY-${{ steps.version.outputs.code }}
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/play/release/*.apk
           if-no-files-found: error
 
       - name: Clean up keystore
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/upload-key.jks" "$RUNNER_TEMP/throwaway.jks"
-          if [ "$USE_PRODUCTION_KEY" != "true" ]; then rm -f app/build/outputs/bundle/release/*.aab; fi
+          if [ "$USE_PRODUCTION_KEY" != "true" ]; then rm -f app/build/outputs/bundle/playRelease/*.aab; fi
