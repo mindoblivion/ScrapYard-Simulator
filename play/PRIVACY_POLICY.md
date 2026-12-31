@@ -13,7 +13,7 @@ explains what happens to your information when you play the game on Android.
   locally in the app's private storage. We never receive them.
 - **Purchases are handled by the store for your app edition.** Google Play handles purchases in the Google Play edition; Amazon Appstore handles purchases in the Fire tablet edition. If you buy the optional one-time Yard Owner Pass
   (product ID `yard_owner_pass`), the payment is processed by the store for your edition under
-  [Google's Privacy Policy](https://policies.google.com/privacy). The game does not receive or store your name, email address or payment details. It receives only the store-provided product and entitlement information needed to determine whether the pass is owned, including after a reinstall or on another device signed in to the same store account.
+  the applicable store provider's terms and privacy notice. The game does not receive or store your name, email address or payment details. It receives only the store-provided product and entitlement information needed to determine whether the pass is owned, including after a reinstall or on another device signed in to the same store account.
 
 When you buy or restore the pass in the Google Play edition, the Google Play Billing Library communicates with Google Play and the app receives the product ID, purchase state and purchase token needed to determine whether the pass is owned. The app processes the token in memory and sends it back to Google Play in an acknowledgement request. The token is not persisted by the app or sent to a developer-operated server. Google Play processes payment credentials under its own terms and privacy policy.
 
