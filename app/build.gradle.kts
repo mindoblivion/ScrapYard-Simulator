@@ -27,6 +27,12 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  flavorDimensions += "store"
+  productFlavors {
+    create("play") { dimension = "store" }
+    create("amazon") { dimension = "store" }
+  }
+
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
@@ -87,8 +93,9 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.webkit)
   implementation(libs.androidx.core.splashscreen)
-  implementation(libs.play.billing)
-  implementation(libs.androidx.fragment.ktx)
+  playImplementation(libs.play.billing)
+  amazonImplementation(libs.amazon.appstore.sdk)
+  playImplementation(libs.androidx.fragment.ktx)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
   testImplementation(libs.junit)
