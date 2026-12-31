@@ -140,6 +140,15 @@ class BillingManager(
         }
       }
       PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> refresh("restore")
+      PurchaseResponse.RequestStatus.PENDING -> report(
+        "pending",
+        message = "Amazon purchase is pending approval.",
+        pending = true,
+        authoritative = false,
+        available = true,
+      )
+      PurchaseResponse.RequestStatus.INACTIVE_BASE_SUBSCRIPTION ->
+        report("purchase_error", message = "Amazon returned an inactive subscription for a one-time pass.")
       PurchaseResponse.RequestStatus.FAILED -> report("purchase_error", message = "Amazon purchase was not completed.")
       PurchaseResponse.RequestStatus.INVALID_SKU,
       PurchaseResponse.RequestStatus.NOT_SUPPORTED,
