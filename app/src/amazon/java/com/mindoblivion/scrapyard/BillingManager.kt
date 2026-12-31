@@ -162,10 +162,6 @@ class BillingManager(
           if (receipt.sku != PASS_PRODUCT_ID) continue
           if (!receipt.isCanceled && receipt.productType.toString() == "ENTITLED") {
             restoreOwned = true
-            PurchasingService.notifyFulfillment(
-              receipt.receiptId,
-              FulfillmentResult.FULFILLED
-            )
           }
         }
         if (response.hasMore()) {
