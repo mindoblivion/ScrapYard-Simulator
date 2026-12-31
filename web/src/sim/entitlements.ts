@@ -93,7 +93,16 @@ export const PASS_FEATURES: Array<{ id: string; title: string; detail: string }>
   },
 ];
 
+function isAmazonHost(): boolean {
+  return typeof window !== 'undefined' &&
+    Boolean(window.AndroidBridge && window.AndroidBridge.getPlatform?.() === 'android') &&
+    window.AndroidBridge?.getStore?.() === 'amazon';
+}
+
 function readCache(): boolean {
+  // Amazon ownership is cached natively per Amazon user ID. Never trust the
+  // older shared WebView cache, which may have been written by Google Play.
+  if (isAmazonHost()) return false;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return false;
@@ -105,6 +114,7 @@ function readCache(): boolean {
 }
 
 function writeCache(ownsPass: boolean) {
+  if (isAmazonHost()) return;
   try {
     if (ownsPass) localStorage.setItem(CACHE_KEY, JSON.stringify({ ownsPass: true, at: Date.now() }));
     else localStorage.removeItem(CACHE_KEY);
