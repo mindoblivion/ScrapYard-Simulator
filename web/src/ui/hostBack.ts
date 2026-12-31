@@ -1,8 +1,18 @@
 import { useGameStore } from '../sim/store';
 import { resolveBackAction } from '../sim/backNav';
 
+/** While the studio intro plays, back skips it instead of reaching the title. */
+let introBackHandler: (() => void) | null = null;
+export function setIntroBackHandler(fn: (() => void) | null) {
+  introBackHandler = fn;
+}
+
 /** Android back button and Esc: close the top-most layer (see sim/backNav.ts). */
 export function handleHostBack() {
+  if (introBackHandler) {
+    introBackHandler();
+    return;
+  }
   const s = useGameStore.getState();
   switch (resolveBackAction(s)) {
     case 'claim_offline':

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { FpsCounter } from './ui/FpsCounter';
 import { LoadingOverlay, LoadingShell } from './ui/LoadingOverlay';
@@ -15,6 +15,18 @@ import { initEntitlements, useEntitlements } from './sim/entitlements';
 import { stripPremiumCosmetics } from './sim/characterAppearance';
 import { audioEngine } from './sim/audio';
 import { txAuto, useLang } from './i18n/strings';
+import { StudioIntro, StudioIntroBoundary } from './ui/StudioIntro';
+import { INTRO_HARD_CAP_MS, safeSessionStorage, shouldPlayStudioIntro } from './boot/studioIntro';
+
+/** Dev builds only: localStorage `scrapyard.nointro` = '1' skips the studio intro. */
+function devIntroSkip(): boolean {
+  if (!import.meta.env.DEV) return false;
+  try {
+    return window.localStorage.getItem('scrapyard.nointro') === '1';
+  } catch {
+    return false;
+  }
+}
 
 const GameCanvas = lazy(() => import('./scene/GameCanvas').then((m) => ({ default: m.GameCanvas })));
 const CustomerNegotiationSheet = lazy(() =>
@@ -107,6 +119,25 @@ export function App() {
   const initialized = useGameStore((s) => s.initialized);
   const titleScreenOpen = useGameStore((s) => s.titleScreenOpen);
   const dropPointRef = useRef<[number, number, number] | null>(null);
+
+  // PHAT STUDIOS intro: cold launch only, decided once per page load. The title
+  // screen mounts underneath and loads in parallel.
+  const [introActive, setIntroActive] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      shouldPlayStudioIntro({
+        search: window.location.search,
+        storage: safeSessionStorage(),
+        devSkip: devIntroSkip(),
+      })
+  );
+  const endIntro = useCallback(() => setIntroActive(false), []);
+  // Belt and braces: whatever happens inside the intro, it cannot outlive its cap.
+  useEffect(() => {
+    if (!introActive) return undefined;
+    const t = window.setTimeout(endIntro, INTRO_HARD_CAP_MS + 1500);
+    return () => window.clearTimeout(t);
+  }, [introActive, endIntro]);
 
   useEffect(() => {
     initEntitlements();
@@ -305,6 +336,11 @@ export function App() {
       <ExitConfirm />
       {!inGame && <TitleToast />}
       {showFps && inGame && <FpsCounter />}
+      {introActive && (
+        <StudioIntroBoundary onDone={endIntro}>
+          <StudioIntro onDone={endIntro} />
+        </StudioIntroBoundary>
+      )}
     </main>
     </MotionConfig>
   );

@@ -29,6 +29,7 @@ neighbourhood props in `public/models/cc0/` (below).
 | Sound effects and haptic patterns (scale, cash, level-up, achievement, machines, UI) | Synthesised at runtime with the Web Audio API (`src/sim/audio.ts`), no audio files | Same as the project |
 | UI icons | lucide-react 0.469.0 | ISC (approved by Walter 2026-12-09) |
 | Store art (`play/assets/`: screenshots, feature graphic, icon, key art) | Rendered from the game itself, this repository | Same as the project |
+| PHAT STUDIOS boot intro video and poster frame (`web/public/intro/phat-studios-intro.mp4`, `web/public/intro/phat-studios-intro-poster.webp`) | Walter Scott's own studio intro (PHAT STUDIOS), supplied by the owner Dec 31, 2026; re-encoded for the APK with ffmpeg (720p H.264 High CRF 27 + AAC 96k, faststart; poster is the 9.5 s wordmark frame). Tool only, nothing of ffmpeg ships | **Owner's studio asset** — owned outright |
 | Title background (`web/src/assets/title_bg.jpg`), title badge (`web/public/title_badge.png`), web/store icon (`web/public/icon-512.png`), launcher icon (`app/src/main/res/drawable/scrap_yard_icon_*.jpg` + mipmaps) | Project art for this game, this repository (title background is the HUD-free key-art render; badge/icons derived from it) | Same as the project |
 
 ## Human kit processing tools

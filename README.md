@@ -85,6 +85,13 @@ or by pushing to `play-release`. Upload-key secrets (configure only when prepari
 
 Before a Play upload, walk through `play/RELEASE_CHECKLIST.md`.
 
+## Boot intro
+
+Cold launches play the PHAT STUDIOS intro (`web/public/intro/`, logic in
+`web/src/boot/studioIntro.ts`, view in `web/src/ui/StudioIntro.tsx`) over the
+title. Add `?nointro=1` to the URL (smoke tests, playthrough scripts) to skip
+it; dev builds also honour `localStorage['scrapyard.nointro'] = '1'`.
+
 ## Settings and accessibility
 
 Pause menu: Resume, Settings, Controls & Help, Jobs & Achievements, Customize
