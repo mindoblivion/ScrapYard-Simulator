@@ -157,6 +157,10 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
   });
 
   it('closes shift with EOD accounting summary and starts next shift cleanly', () => {
+    // Close today's date-seeded daily challenge so its reward cannot change the totals.
+    useGameStore.setState((s) => ({
+      dailyChallengeMeta: { ...s.dailyChallengeMeta, completedDate: s.dailyChallenge?.date ?? null },
+    }));
     useGameStore.setState({
       dayNumber: 1,
       cash: 1000,
