@@ -60,7 +60,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "scrapyard-amazon-rvs" });
+      const mode = env.AMAZON_RVS_ENV || "production";
+      const ready = Boolean(env.AMAZON_RVS_SHARED_SECRET) &&
+        (mode === "production" || mode === "sandbox");
+      return json(
+        { ok: ready, ready, environment: mode, service: "scrapyard-amazon-rvs" },
+        ready ? 200 : 503,
+      );
     }
     if (request.method !== "POST" || url.pathname !== "/v1/amazon/verify") {
       return json({ error: "not_found" }, 404);
