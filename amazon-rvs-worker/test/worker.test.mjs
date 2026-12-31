@@ -23,6 +23,22 @@ test("rejects malformed receipt payloads", async () => {
   assert.equal(response.status, 400);
 });
 
+test("rejects oversized bodies and excessive receipt batches", async () => {
+  const oversized = new Request("https://worker.test/v1/amazon/verify", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: " ".repeat(33 * 1024),
+  });
+  const tooLarge = await worker.fetch(oversized, env);
+  assert.equal(tooLarge.status, 413);
+
+  const tooMany = await worker.fetch(request({
+    userId: "amazon-user",
+    receipts: Array.from({ length: 11 }, (_, index) => ({ receiptId: "r" + index })),
+  }), env);
+  assert.equal(tooMany.status, 400);
+});
+
 test("fails closed when the server secret is missing", async () => {
   const response = await worker.fetch(request({ userId: "user-1", receipts: [{ receiptId: "r1" }] }), {});
   assert.equal(response.status, 503);
