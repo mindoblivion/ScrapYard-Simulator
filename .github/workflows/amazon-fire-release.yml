@@ -12,11 +12,12 @@ on:
         required: false
         type: string
   push:
-    branches: [feature/amazon-iap-rvs]
+    branches: [main, feature/amazon-iap-rvs]
     paths:
       - "web/**"
       - "app/**"
       - "play/**"
+      - "docs/AMAZON_APPSTORE.md"
       - "amazon-rvs-worker/**"
       - "gradle/**"
       - "scripts/**"
