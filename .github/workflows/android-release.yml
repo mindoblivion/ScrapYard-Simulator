@@ -36,6 +36,8 @@ on:
       - "gradle/**"
       - "scripts/**"
       - "store-assets/**"
+      - "amazon-rvs-worker/**"
+      - "docs/AMAZON_APPSTORE.md"
       - "package.json"
       - "package-lock.json"
       - "gradlew"
@@ -65,6 +67,7 @@ jobs:
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
       HAS_UPLOAD_CERT_SHA256: ${{ secrets.UPLOAD_CERT_SHA256 != '' }}
+      AMAZON_RVS_URL: ${{ vars.AMAZON_RVS_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -83,6 +86,14 @@ jobs:
             exit 1
           fi
           echo "signing secrets: $n/4"
+
+      - name: Require Amazon RVS endpoint for production signing
+        if: env.USE_PRODUCTION_KEY == 'true'
+        run: |
+          if [ -z "$AMAZON_RVS_URL" ] || [[ "$AMAZON_RVS_URL" != https://* ]]; then
+            echo "::error::Set the repository variable AMAZON_RVS_URL to the deployed HTTPS RVS Worker endpoint before producing a signed Amazon APK."
+            exit 1
+          fi
 
       - name: Check store listing + assets
         run: python3 play/check_listing.py
@@ -154,7 +165,7 @@ jobs:
           chmod +x gradlew
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          bash scripts/gradle-retry-429.sh --stacktrace assemblePlayDebug assembleAmazonDebug testPlayDebugUnitTest testAmazonDebugUnitTest "${args[@]}" 
+          bash scripts/gradle-retry-429.sh --stacktrace assemblePlayDebug assembleAmazonDebug testPlayDebugUnitTest testAmazonDebugUnitTest "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL" 
 
       - name: Decode upload keystore
         if: env.USE_PRODUCTION_KEY == 'true'
@@ -177,7 +188,7 @@ jobs:
         run: |
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}" 
+          bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL" 
 
       - name: Release rehearsal - verify the release build with a throwaway key
         # Main-branch pushes always use a throwaway key; production signing is reserved for manual main dispatch, play-release, or v* tags.
@@ -264,7 +275,7 @@ jobs:
 
       - name: Amazon APK - merged-manifest permissions, no Play Billing / GMS
         # The amazon flavor may only carry the Play build's permissions minus Play Billing's:
-        # VIBRATE, INTERNET and AndroidX's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION.
+        # VIBRATE, INTERNET, ACCESS_NETWORK_STATE and AndroidX's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION.
         run: |
           set -euo pipefail
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)"
