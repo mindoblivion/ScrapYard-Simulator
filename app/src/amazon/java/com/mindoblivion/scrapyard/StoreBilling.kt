@@ -155,7 +155,7 @@ class BillingManager(
       }
       PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> refresh("restore")
       PurchaseResponse.RequestStatus.PENDING -> report(
-        "pending",
+        "purchase",
         message = "Amazon purchase is pending approval.",
         pending = true,
         authoritative = false,
@@ -221,7 +221,12 @@ class BillingManager(
                 validReceiptIds.forEach { receiptId ->
                   PurchasingService.notifyFulfillment(receiptId, FulfillmentResult.FULFILLED)
                 }
-                report(restoreEvent, authoritative = purchaseUpdatesReset, available = true)
+                // A changed pass receipt is authoritative once RVS has checked every receipt.
+                report(
+                  restoreEvent,
+                  authoritative = purchaseUpdatesReset || receiptIds.isNotEmpty(),
+                  available = true,
+                )
               }
             }
           }
