@@ -119,6 +119,8 @@ if not failures:
         "productType === \"ENTITLED\"",
         "cancelDate === null",
         "verification_unavailable",
+        "ready: Boolean(env.AMAZON_RVS_SHARED_SECRET)",
+        "environment: mode",
     ))
     forbid("Amazon Android billing source", amazon_billing, (
         "AMAZON_RVS_SHARED_SECRET",
