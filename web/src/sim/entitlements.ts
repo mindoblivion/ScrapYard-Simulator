@@ -169,7 +169,7 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
       if (prev.busy) {
         if (u.owned) setMsg('pass.msg.restored', 'Purchase restored. The Yard Owner Pass is active.');
         else if (u.pending) setMsg('pass.msg.pendingStill', 'Payment is still pending with the store.');
-        else setMsg('pass.msg.notFound', 'No Yard Owner Pass found on this Google account.');
+        else setMsg('pass.msg.notFound', 'No Yard Owner Pass found on this store account.');
       }
       break;
     case 'cancelled':
