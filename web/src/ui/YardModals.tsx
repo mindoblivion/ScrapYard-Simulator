@@ -74,6 +74,7 @@ import { YardOfficeSheet } from './YardOfficeSheet';
 import { useGameStore } from '../sim/store';
 import { applyCost } from '../sim/difficulty';
 import { useEntitlements } from '../sim/entitlements';
+import { isAmazonStore } from '../sim/platformBridge';
 import { fmtKg } from './units';
 import { tx, txAuto, useT } from '../i18n/strings';
 import {
@@ -1314,7 +1315,7 @@ export function YardModals() {
                 <Building2 size={18} />
                 <span>{t('pause.office')}</span>
               </button>
-              {(
+              {!isAmazonStore() && (
                 <button
                   type="button"
                   className="menu-btn pass-menu-btn"

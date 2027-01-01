@@ -1,4 +1,4 @@
-import { YARD_OBSTACLES, type YardAabbObstacle } from './yardLayout';
+import { YARD_OBSTACLES, yardObstaclesForStore, type YardAabbObstacle } from './yardLayout';
 
 // Solid equipment, shed walls, stockpiles, containers, barriers and bollards are
 // all generated from the zoned yard layout (sim/yardLayout.ts) so collision
@@ -11,13 +11,14 @@ export function resolveYardCircleCollision(
   z: number,
   radius: number,
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number },
-  obstacles: YardAabbObstacle[] = YARD_OBSTACLES
+  obstacles?: YardAabbObstacle[]
 ): [number, number] {
+  const activeObstacles = obstacles ?? yardObstaclesForStore();
   let cx = Math.max(bounds.minX + radius, Math.min(bounds.maxX - radius, x));
   let cz = Math.max(bounds.minZ + radius, Math.min(bounds.maxZ - radius, z));
 
   for (let pass = 0; pass < 2; pass += 1) {
-    for (const box of obstacles) {
+    for (const box of activeObstacles) {
       const closestX = Math.max(box.minX, Math.min(cx, box.maxX));
       const closestZ = Math.max(box.minZ, Math.min(cz, box.maxZ));
       const dx = cx - closestX;

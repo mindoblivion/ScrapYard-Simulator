@@ -25,6 +25,7 @@
  * Coordinates: +X = East, -Z = North (back fence), +Z = South (front gate).
  * Yard boundary is unchanged: X [-29.5, 29.5], Z [-21.5, 19.5].
  */
+import { getHostStore, type HostStore } from './platformBridge';
 
 export type Vec3 = [number, number, number];
 
@@ -454,6 +455,12 @@ function buildObstacles(): YardAabbObstacle[] {
 
 export const YARD_OBSTACLES: YardAabbObstacle[] = buildObstacles();
 
+export function yardObstaclesForStore(store: HostStore = getHostStore()): YardAabbObstacle[] {
+  return store === 'amazon'
+    ? YARD_OBSTACLES.filter((obstacle) => !obstacle.id.startsWith('material_handler'))
+    : YARD_OBSTACLES;
+}
+
 /* ------------------------------------------------------------------ */
 /* Operator access poses (where a worker stands to use each station)   */
 /* Used by the reachability test and the Playwright smoke harness.     */
@@ -513,6 +520,12 @@ export const STATION_ACCESS: StationAccess[] = [
   { id: 'material_handler', stand: [MATERIAL_HANDLER_CONSOLE_POS[0] + 1.3, 0, MATERIAL_HANDLER_CONSOLE_POS[2] + 0.4], target: [MATERIAL_HANDLER_CONSOLE_POS[0], 1.05, MATERIAL_HANDLER_CONSOLE_POS[2]] },
   { id: 'office_desk', stand: officePoint(0, 1.3, 0), target: officePoint(0, -1.1, 0.85) },
 ];
+
+export function stationAccessForStore(store: HostStore = getHostStore()): StationAccess[] {
+  return store === 'amazon'
+    ? STATION_ACCESS.filter((station) => station.id !== 'material_handler')
+    : STATION_ACCESS;
+}
 
 /** Drop point used when the player, carrying scrap, aims at the scale controls: the deck centre. */
 export function scaleDeckDropPoint(): Vec3 {

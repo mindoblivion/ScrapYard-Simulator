@@ -32,22 +32,13 @@ describe('Yard Owner Pass billing reducer', () => {
     expect(next.messageKey).toBe('pass.msg.thanks');
   });
 
-  it('records Amazon as the entitlement source when Amazon confirms a purchase', () => {
-    const next = applyBillingUpdate(state({ busy: true }), {
+  it('ignores legacy Amazon purchase updates', () => {
+    const previous = state({ busy: true });
+    const next = applyBillingUpdate(previous, {
       event: 'purchase', store: 'amazon', productId: PASS_PRODUCT_ID, owned: true,
       pending: false, available: true, price: '$4.99',
     });
-    expect(next.ownsPass).toBe(true);
-    expect(next.source).toBe('amazon');
-  });
-
-  it('revokes Amazon cached ownership after an authoritative restore confirms no purchase', () => {
-    const next = applyBillingUpdate(state({ ownsPass: true, source: 'cache', busy: true }), {
-      event: 'restore', store: 'amazon', productId: PASS_PRODUCT_ID, owned: false,
-      pending: false, available: true, authoritative: true, price: '$4.99',
-    });
-    expect(next.ownsPass).toBe(false);
-    expect(next.source).toBe('none');
+    expect(next).toBe(previous);
   });
 
   it('revokes cached ownership after an authoritative restore confirms no purchase', () => {

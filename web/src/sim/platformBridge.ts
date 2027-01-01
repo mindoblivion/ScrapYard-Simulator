@@ -58,6 +58,10 @@ export function getHostStore(): HostStore {
   }
 }
 
+export function isAmazonStore(): boolean {
+  return getHostStore() === 'amazon';
+}
+
 export function getPlatformBridge(): PlatformBridge {
   const nativeBridge =
     typeof window !== 'undefined' ? window.AndroidBridge : undefined;

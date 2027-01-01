@@ -3,7 +3,7 @@
  * `yard_owner_pass`).
  *
  * Source of truth:
- *  - Android: the active store flavor (Google Play or Amazon Appstore). The native BillingManager reports every change via
+ *  - Android: Google Play reports every change via
  *    `window.__onBillingUpdate(json)`; a successful owned-purchases query
  *    ("restore" event while the store is available) decides ownership, so a
  *    refund removes the pass on the next resume.
@@ -23,11 +23,12 @@
  * The free game stays fully completable; nothing here gates progression.
  */
 import { create } from 'zustand';
+import { getHostStore } from './platformBridge';
 
 export const PASS_PRODUCT_ID = 'yard_owner_pass';
 const CACHE_KEY = 'scrapyard_entitlement_v1';
 
-export type EntitlementSource = 'play' | 'amazon' | 'cache' | 'dev' | 'none';
+export type EntitlementSource = 'play' | 'cache' | 'dev' | 'none';
 
 export interface BillingUpdate {
   event: string;
@@ -93,16 +94,8 @@ export const PASS_FEATURES: Array<{ id: string; title: string; detail: string }>
   },
 ];
 
-function isAmazonHost(): boolean {
-  return typeof window !== 'undefined' &&
-    Boolean(window.AndroidBridge && window.AndroidBridge.getPlatform?.() === 'android') &&
-    window.AndroidBridge?.getStore?.() === 'amazon';
-}
-
 function readCache(): boolean {
-  // Amazon ownership is cached natively per Amazon user ID. Never trust the
-  // older shared WebView cache, which may have been written by Google Play.
-  if (isAmazonHost()) return false;
+  if (getHostStore() === 'amazon') return false;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return false;
@@ -114,7 +107,7 @@ function readCache(): boolean {
 }
 
 function writeCache(ownsPass: boolean) {
-  if (isAmazonHost()) return;
+  if (getHostStore() === 'amazon') return;
   try {
     if (ownsPass) localStorage.setItem(CACHE_KEY, JSON.stringify({ ownsPass: true, at: Date.now() }));
     else localStorage.removeItem(CACHE_KEY);
@@ -125,6 +118,7 @@ function writeCache(ownsPass: boolean) {
 
 /** Pure reducer for a native billing update (exported for tests). */
 export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): EntitlementState {
+  if (u.store === 'amazon') return prev;
   // Ignore updates for any other product: they must never grant/revoke the pass
   // or overwrite its price.
   if (u.productId && u.productId !== PASS_PRODUCT_ID) return prev;
@@ -146,7 +140,7 @@ export function applyBillingUpdate(prev: EntitlementState, u: BillingUpdate): En
     busy: false,
   };
   const authoritative = u.available && u.authoritative === true;
-  const storeSource: EntitlementSource = u.store === 'amazon' ? 'amazon' : 'play';
+  const storeSource: EntitlementSource = 'play';
   if (authoritative) {
     next.ownsPass = u.owned;
     next.source = u.owned ? storeSource : 'none';
@@ -248,7 +242,7 @@ export function initEntitlements(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   const s = useEntitlements.getState();
-  if (s.platform !== 'android') return;
+  if (s.platform !== 'android' || getHostStore() === 'amazon') return;
 
   window.__onBillingUpdate = (json: string) => {
     try {
@@ -256,7 +250,7 @@ export function initEntitlements(): void {
       const prev = useEntitlements.getState();
       const next = applyBillingUpdate(prev, u);
       useEntitlements.setState(next);
-      if (next.source === 'play' || next.source === 'amazon' || (u.available && u.event === 'restore')) writeCache(next.ownsPass);
+      if (next.source === 'play' || (u.available && u.event === 'restore')) writeCache(next.ownsPass);
     } catch {
       // ignore malformed payloads
     }
@@ -270,6 +264,7 @@ export function initEntitlements(): void {
 }
 
 export function purchaseYardOwnerPass(): void {
+  if (getHostStore() === 'amazon') return;
   const s = useEntitlements.getState();
   if (s.ownsPass || s.busy || s.pending) return;
   if (s.platform === 'android') {
@@ -308,6 +303,7 @@ export function purchaseYardOwnerPass(): void {
 }
 
 export function restoreYardOwnerPass(): void {
+  if (getHostStore() === 'amazon') return;
   const s = useEntitlements.getState();
   if (s.platform === 'android') {
     if (s.busy) return;

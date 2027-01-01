@@ -89,7 +89,7 @@ import {
 } from './entitlements';
 import { MATERIAL_HANDLER_POS, MATERIAL_HANDLER_REACH } from './yardLayout';
 import { audioEngine } from './audio';
-import { getPlatformBridge, isSaveImportTooLarge } from './platformBridge';
+import { getHostStore, getPlatformBridge, isSaveImportTooLarge } from './platformBridge';
 import {
   hapticDuration,
   normalizeSettings,
@@ -1647,7 +1647,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   setAchievementsOpen: (open) => set({ achievementsOpen: open }),
   setObjectivesOpen: (open) => set({ objectivesOpen: open }),
   setPassStoreOpen: (open, source) =>
-    set(open ? { passStoreOpen: true, passStoreSource: source ?? null } : { passStoreOpen: false }),
+    set(
+      open && getHostStore() !== 'amazon'
+        ? { passStoreOpen: true, passStoreSource: source ?? null }
+        : { passStoreOpen: false }
+    ),
   markCareerPassCardSeen: () => {
     try {
       localStorage.setItem('scrapyard_career_pass_seen', '1');
@@ -1678,7 +1682,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   startFromTitle: async (slot, fresh, difficulty) => {
     if (!canUseSaveSlot(slot, hasYardOwnerPass())) {
-      get().setPassStoreOpen(true, 'slot');
+      if (getHostStore() !== 'amazon') get().setPassStoreOpen(true, 'slot');
       return false;
     }
     setActiveSaveSlot(slot);
@@ -1764,7 +1768,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   operateMaterialHandler: () => {
     const s = get();
     if (!hasYardOwnerPass()) {
-      s.setPassStoreOpen(true, 'handler');
+      if (getHostStore() !== 'amazon') s.setPassStoreOpen(true, 'handler');
       return 0;
     }
     if (s.handlerBusy) return 0;

@@ -3,6 +3,9 @@
 Prepared Thu 2026-12-31 around 3:30 PM EST, for Walter (developer "mindoblivion" / Phat Studios, mindoblivion101@gmail.com).
 Package `com.mindoblivion.scrapyard`. Amazon flavor: Yard Owner Pass hidden, no in-app purchases (IAP) in v1.0.
 
+> Historical prelaunch checklist. The current Amazon build remains free with no IAP; use
+> [`docs/AMAZON_APPSTORE.md`](../docs/AMAZON_APPSTORE.md) for current implementation and build guidance.
+
 **Goal tonight:** submitted for review before 2027-01-01 00:00 EST. Amazon reviews the app before it goes live. That usually takes a few days, and Amazon says to contact them only after 6 days in review ([S5]), so the app will **not** be live tonight.
 
 Paste-ready text for every field: `dist/AMAZON_LISTING.txt`. Every Amazon fact below has a source tag [S#]. All sources were read on 2026-12-31 (list at the bottom).
@@ -23,7 +26,7 @@ Paste-ready text for every field: `dist/AMAZON_LISTING.txt`. Every Amazon fact b
 | Amazon developer account: sign-up, phone/OTP, legal name, address, signing the Developer Services Agreement | Not done | **Walter only** |
 | **Customer-facing business name** (cannot be changed after you click Agree, except through a support case [S2]) | Pick one: "Phat Studios" (my suggestion) or "mindoblivion" | **Walter only** |
 | Identity verification with photos of a government ID, if Amazon shows the banner | Not done | **Walter only** |
-| Two-step verification, payment/bank info, tax interview | **Not needed for v1.0** (free app, no IAP). Needed before v1.1 | Walter, later |
+| Two-step verification, payment/bank info, tax interview | Not needed: the Amazon edition is free with no IAP | — |
 | Testing on a real Fire tablet | Amazon lists a physical device as a submission requirement [S1]. No Fire tablet is in the workspace; nothing has been tested on Fire hardware | **Walter** (or testers through Live App Testing) |
 | Pressing **Submit for review** | Not done | **Walter only** |
 
@@ -84,9 +87,9 @@ Rough total: **75–110 min of clicking**, plus waiting time if Amazon asks for 
 - If verification fails, Amazon can block new submissions, so take clear photos.
 
 ### Step C: Payments and tax: skip tonight (0 min) [S4][S6]
-- Tax interview: required only if you earn money from the app (a paid app, IAP or ads). v1.0 is free with no IAP.
+- Tax interview: required only if you earn money from the app (a paid app, IAP or ads). The Amazon edition is free with no IAP.
 - Pricing page: "If you charge money for your app, or if your app includes IAP, you must complete payment, banking, and tax information" [S6]. Not needed tonight.
-- Do it before v1.1 (section 7).
+- No paid offering or IAP is planned for the Amazon edition.
 
 ### Step D: Create the app (3 min) [S1]
 - **Dashboard → Amazon Appstore widget → Add a New App**. On the **New App Submission** page, fill:
@@ -163,7 +166,7 @@ Content ratings for a published app can only be changed when you submit a new ap
 - This is true for v1.0: there are no accounts, ads, analytics or network calls, and saves stay on the device (`amazon_build_facts.md`). The build keeps the INTERNET permission, but the game itself never uses it.
 - The privacy questionnaire must be completed for every new app; answering No completes it [S10].
 - A privacy policy URL is mandatory only when you collect personal data [S8][S12]. If the console still shows a URL field, paste https://mindoblivion.github.io/scrapyard-privacy/.
-- Note: the live policy also describes the Amazon IAP edition (Amazon user ID kept on the device). That is broader than v1.0, but nothing in it is false.
+- The live privacy policy now states that the Amazon Fire edition has no in-app purchases or billing SDK.
 
 **IP documentation:** none needed. The worker models are Quaternius CC0 and the engine is MIT, credited in-game.
 
@@ -233,7 +236,7 @@ Use LAT if you want testers on real Fire tablets first [S18][S19][S20][S21].
 - **Create the test:** **My Apps → (app) → Live App Testing → Create new parallel test**. Upload the APK, fill the required fields (supported devices, title, category, icon, language, content rating, export compliance), pick tester groups, then **Submit Test**. You can run up to 5 tracks in parallel.
 - **What testers get:** an email invite and install the app on their **Fire device**. Only invited testers can see it. The test isn't confidential, and feedback comes back through your own channel (email). You can manage testers only after the LAT app is published.
 - **Going public:** **Promote to upcoming version** copies the LAT metadata into the real submission. You then add the fields LAT skips (long description, bullets, keywords, small icon, promo image, target audience, user data privacy, testing instructions) and submit.
-- **Trade-off for tonight:** LAT delays the public submission until testing is done. Since the goal is "submitted before midnight", I suggest the **direct submission (Step I) tonight**. Use LAT for v1.1, where it is the documented way to test real Amazon IAP without charging testers [S19].
+- **Trade-off for tonight:** LAT delays the public submission until testing is done. Since the goal is "submitted before midnight", I suggest the **direct submission (Step I) tonight**. LAT is optional release QA; the Amazon edition has no IAP.
 
 ---
 
@@ -261,35 +264,12 @@ Use LAT if you want testers on real Fire tablets first [S18][S19][S20][S21].
 
 ---
 
-## 7. v1.1: Amazon IAP for the Yard Owner Pass (later, not tonight)
+## 7. Amazon edition remains free
 
-1. **Payments and tax:**
-   - **My Settings → Payments and Benefits:** add bank details. Two-step verification is required here [S2].
-   - **My Settings → Tax Identity:** complete the US Royalty Tax Interview. Usually validated in minutes; occasionally 7–10 business days [S4].
-2. **Create the IAP item:** **My Apps → (app) → In-App Items → Add Single IAP → Entitlement** [S23].
-   - Title: `Yard Owner Pass`
-   - SKU: **`yard_owner_pass`**. It is case-sensitive, must be unique across all your apps, and must match the code.
-   - Description & Images: English (US) display title and description (from `AMAZON_LISTING.txt`). Optional 114/512 icons.
-   - Pricing: charging = Yes, base price **USD 4.99**; let Amazon set the other marketplaces.
-   - Click **Submit IAP**.
-   - Amazon won't test the app until both the app and its IAP items are submitted. Submit IAP items before starting LAT [S23].
-3. **Public key:** **Release Tracks → Additional information → View public key** and download `AppstoreAuthenticationKey.pem`. Put it at `app/src/amazon/assets/` [S8].
-4. **Sandbox test with Amazon App Tester** on a Fire tablet [S23][S24]:
-   - **In-App Items → Export Multiple IAPs → JSON**, then `adb push amazon.sdktester.json /sdcard/`.
-   - `adb shell setprop debug.amazon.sandboxmode debug`
-   - Test buy, cancel, restore after restart and reinstall, and refund/revoke.
-   - Clear sandbox mode before the production build.
-5. **Code:** branch `origin/feature/amazon-appstore-fire-tablet` (1e41c09, Dec 31) already integrates Appstore SDK 3.0.9 with SKU `yard_owner_pass`. QA logged bugs to fix before shipping (`dist/QA_AMAZON_BLOCKERS.md`):
-   - **AMZ-1, critical:** the Pass is lost on resume.
-   - AMZ-2: pending purchase state isn't shown.
-   - AMZ-3: the "Google account" wording.
-   - That branch's own doc notes that server-side Receipt Verification Service (RVS) checks are not implemented.
-6. **Listing updates in the v1.1 submission:**
-   - **User data privacy → Yes**: declare Purchase history, for App functionality, matching the Play Data safety form.
-   - Keep the privacy URL.
-   - Amazon automatically adds an IAP note to the short description [S5b].
-   - Re-add the Pass section to the long description, with no hard-coded price. The app reads the localized price from `getProductData()` [S6].
-   - Then use LAT (section 5) for a real-purchase test with no charges, and promote it to the upcoming version.
+The Amazon edition has no Yard Owner Pass, in-app purchases, billing SDK, or
+receipt-verification service. Do not follow historical notes or branches that
+describe adding Amazon IAP; Play Billing remains exclusive to the Google Play
+flavor.
 
 ---
 

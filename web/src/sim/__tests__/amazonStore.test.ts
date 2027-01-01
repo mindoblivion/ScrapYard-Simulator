@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveBackAction, type BackNavState } from '../backNav';
-import { applyBillingUpdate, PASS_PRODUCT_ID, type EntitlementState } from '../entitlements';
-import { getHostStore } from '../platformBridge';
+import { purchaseYardOwnerPass, restoreYardOwnerPass, useEntitlements } from '../entitlements';
+import { getHostStore, isAmazonStore } from '../platformBridge';
+import { useGameStore, YARD_BOUNDS } from '../store';
+import { equipmentVisible, EQUIPMENT_STATIONS } from '../equipmentModels';
+import {
+  MATERIAL_HANDLER_POS,
+  stationAccessForStore,
+  yardObstaclesForStore,
+} from '../yardLayout';
+import { resolveYardCircleCollision } from '../yardCollision';
 
 const closed: BackNavState = {
   exitConfirmOpen: false, passStoreOpen: false, settingsOpen: false, achievementsOpen: false,
@@ -10,14 +18,6 @@ const closed: BackNavState = {
   vehicleModalOpen: false, balerModalOpen: false, stripperModalOpen: false, negotiationModalOpen: false,
   endOfDayModalOpen: false, ledgerModalOpen: false, pauseMenuOpen: false,
 };
-
-function entitlement(overrides: Partial<EntitlementState> = {}): EntitlementState {
-  return {
-    ownsPass: false, pending: false, storeAvailable: true, price: "$4.99",
-    source: "none", platform: "android", busy: false, message: null, messageKey: null,
-    ...overrides,
-  };
-}
 
 describe('Amazon Fire back button (Appstore test 2.6 / 4.5)', () => {
   it('walks yard -> pause -> title -> exit dialog without a pause/resume loop', () => {
@@ -34,7 +34,7 @@ describe('Amazon Fire back button (Appstore test 2.6 / 4.5)', () => {
   });
 });
 
-describe('store detection and Amazon IAP entitlement', () => {
+describe('Amazon free-store behavior', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -42,37 +42,52 @@ describe('store detection and Amazon IAP entitlement', () => {
   it('reads the native store, defaulting old Android hosts to play and browsers to web', () => {
     vi.stubGlobal('window', { AndroidBridge: { getPlatform: () => 'android', getStore: () => 'amazon' } });
     expect(getHostStore()).toBe('amazon');
+    expect(isAmazonStore()).toBe(true);
     vi.stubGlobal('window', { AndroidBridge: { getPlatform: () => 'android' } });
     expect(getHostStore()).toBe('play');
+    expect(isAmazonStore()).toBe(false);
     vi.stubGlobal('window', {});
     expect(getHostStore()).toBe('web');
   });
 
-  it('grants the Amazon pass only after a verified native purchase update', () => {
-    const next = applyBillingUpdate(entitlement({ busy: true }), {
-      event: 'purchase', store: 'amazon', productId: PASS_PRODUCT_ID,
-      owned: true, pending: false, available: true, price: "$4.99",
+  it('does not expose purchase, restore, or pass-sheet actions on Amazon', () => {
+    let purchaseCalls = 0;
+    let restoreCalls = 0;
+    vi.stubGlobal('window', {
+      AndroidBridge: {
+        getPlatform: () => 'android',
+        getStore: () => 'amazon',
+        billingPurchase: () => { purchaseCalls += 1; },
+        billingRestore: () => { restoreCalls += 1; },
+      },
     });
-    expect(next.ownsPass).toBe(true);
-    expect(next.source).toBe('amazon');
+    useEntitlements.setState({ ownsPass: false, price: null, busy: false, pending: false });
+    purchaseYardOwnerPass();
+    restoreYardOwnerPass();
+    useGameStore.getState().setPassStoreOpen(true, 'pause');
+    expect(purchaseCalls).toBe(0);
+    expect(restoreCalls).toBe(0);
+    expect(useGameStore.getState().passStoreOpen).toBe(false);
   });
 
-  it('does not unlock a pending Amazon purchase', () => {
-    const next = applyBillingUpdate(entitlement({ busy: true }), {
-      event: 'purchase', store: 'amazon', productId: PASS_PRODUCT_ID,
-      owned: false, pending: true, available: true, price: "$4.99",
+  it('removes crane access and collision but retains auto-sort access and the conveyor', () => {
+    vi.stubGlobal('window', {
+      AndroidBridge: { getPlatform: () => 'android', getStore: () => 'amazon' },
     });
-    expect(next.ownsPass).toBe(false);
-    expect(next.pending).toBe(true);
-    expect(next.messageKey).toBe('pass.msg.pending');
-  });
-
-  it('revokes Amazon ownership after an authoritative RVS restore finds only canceled receipts', () => {
-    const next = applyBillingUpdate(entitlement({ ownsPass: true, source: 'amazon', busy: true }), {
-      event: 'restore', store: 'amazon', productId: PASS_PRODUCT_ID,
-      owned: false, pending: false, available: true, authoritative: true, price: "$4.99",
-    });
-    expect(next.ownsPass).toBe(false);
-    expect(next.source).toBe('none');
+    const obstacles = yardObstaclesForStore('amazon');
+    expect(obstacles.some((obstacle) => obstacle.id === 'material_handler' || obstacle.id === 'material_handler_console')).toBe(false);
+    expect(obstacles.some((obstacle) => obstacle.id === 'auto_sort_conveyor')).toBe(true);
+    expect(stationAccessForStore('amazon').some((station) => station.id === 'material_handler')).toBe(false);
+    expect(yardObstaclesForStore('play').some((obstacle) => obstacle.id === 'material_handler')).toBe(true);
+    expect(resolveYardCircleCollision(
+      MATERIAL_HANDLER_POS[0],
+      MATERIAL_HANDLER_POS[2],
+      0.25,
+      YARD_BOUNDS
+    )).toEqual([MATERIAL_HANDLER_POS[0], MATERIAL_HANDLER_POS[2]]);
+    const crane = EQUIPMENT_STATIONS.find((station) => station.id === 'crane')!;
+    const conveyor = EQUIPMENT_STATIONS.find((station) => station.id === 'conveyor')!;
+    expect(equipmentVisible(crane, 0, 'high', 'amazon')).toBe(false);
+    expect(equipmentVisible(conveyor, 0, 'high', 'amazon')).toBe(true);
   });
 });

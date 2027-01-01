@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard privacy disclosures against Android backup and both store billing integrations."""
+"""Guard store privacy disclosures and verify the Amazon build has no billing integration."""
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -8,9 +8,11 @@ ROOT = Path(__file__).resolve().parents[1]
 EN = ROOT / "play" / "PRIVACY_POLICY.md"
 ES = ROOT / "play" / "PRIVACY_POLICY_ES.md"
 PLAY_BILLING = ROOT / "app" / "src" / "play" / "java" / "com" / "mindoblivion" / "scrapyard" / "BillingManager.kt"
-AMAZON_BILLING = ROOT / "app" / "src" / "amazon" / "java" / "com" / "mindoblivion" / "scrapyard" / "StoreBilling.kt"
+AMAZON_DISABLED_BILLING = ROOT / "app" / "src" / "amazon" / "java" / "com" / "mindoblivion" / "scrapyard" / "DisabledPassBilling.kt"
 AMAZON_MANIFEST = ROOT / "app" / "src" / "amazon" / "AndroidManifest.xml"
-AMAZON_RVS_WORKER = ROOT / "amazon-rvs-worker" / "src" / "index.mjs"
+GRADLE_BUILD = ROOT / "app" / "build.gradle.kts"
+VERSION_CATALOG = ROOT / "gradle" / "libs.versions.toml"
+PROGUARD = ROOT / "app" / "proguard-rules.pro"
 MANIFEST = ROOT / "app" / "src" / "main" / "AndroidManifest.xml"
 MODERN_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "data_extraction_rules.xml"
 LEGACY_RULES = ROOT / "app" / "src" / "main" / "res" / "xml" / "backup_rules.xml"
@@ -57,7 +59,7 @@ def require_root_exclusion(label: str, section: ET.Element) -> None:
         failures.append(f"{label}: missing <exclude domain=\"root\" path=\".\" />")
 
 
-for path in (EN, ES, PLAY_BILLING, AMAZON_BILLING, AMAZON_MANIFEST, AMAZON_RVS_WORKER, MANIFEST, MODERN_RULES, LEGACY_RULES):
+for path in (EN, ES, PLAY_BILLING, AMAZON_DISABLED_BILLING, AMAZON_MANIFEST, GRADLE_BUILD, VERSION_CATALOG, PROGUARD, MANIFEST, MODERN_RULES, LEGACY_RULES):
     if not path.is_file():
         failures.append(f"missing required file: {path.relative_to(ROOT)}")
 
@@ -65,15 +67,15 @@ if not failures:
     en = EN.read_text(encoding="utf-8")
     es = ES.read_text(encoding="utf-8")
     billing = PLAY_BILLING.read_text(encoding="utf-8")
-    amazon_billing = AMAZON_BILLING.read_text(encoding="utf-8")
+    amazon_billing = AMAZON_DISABLED_BILLING.read_text(encoding="utf-8")
     amazon_manifest = AMAZON_MANIFEST.read_text(encoding="utf-8")
-    amazon_rvs_worker = AMAZON_RVS_WORKER.read_text(encoding="utf-8")
+    gradle_build = GRADLE_BUILD.read_text(encoding="utf-8")
+    version_catalog = VERSION_CATALOG.read_text(encoding="utf-8")
+    proguard = PROGUARD.read_text(encoding="utf-8")
 
     require("English privacy policy", en, (
         "Google Play Billing Library",
-        "Amazon Appstore SDK",
-        "app-specific Amazon user ID",
-        "receipt IDs are processed in memory",
+        "Amazon Fire edition has no in-app purchases",
         "product ID",
         "purchase state",
         "purchase token",
@@ -84,9 +86,7 @@ if not failures:
     ))
     require("Spanish privacy policy", es, (
         "Google Play Billing",
-        "Amazon Appstore",
-        "ID de usuario de Amazon específico para la aplicación",
-        "ID de recibo se procesan en memoria",
+        "La edición Amazon Fire no tiene compras integradas",
         "ID del producto",
         "estado de compra",
         "token",
@@ -101,46 +101,50 @@ if not failures:
         "acknowledgePurchase",
         "PASS_PRODUCT_ID",
     ))
-    require("Amazon IAP implementation evidence", amazon_billing, (
-        "PurchasingService.registerListener",
-        "PurchasingService.getPurchaseUpdates(purchaseUpdatesReset)",
-        "PurchasingService.getPurchaseUpdates(false)",
-        "verifyReceipts",
+    require("Amazon disabled billing implementation", amazon_billing, (
+        "PassState.json",
+        "false, false, false, null",
+    ))
+    forbid("Amazon disabled billing implementation", amazon_billing, (
+        "com.amazon.device.iap",
+        "PurchasingService",
         "AMAZON_RVS_URL",
-        "FulfillmentResult.FULFILLED",
-        "getProductData",
-        "notifyFulfillment",
-        "PASS_PRODUCT_ID",
-        'put("store", "amazon")',
+        "verifyReceipts",
     ))
-    require("Amazon RVS server verification", amazon_rvs_worker, (
-        "AMAZON_RVS_SHARED_SECRET",
-        "/version/1.0/verifyReceiptId/developer/",
-        "productType === \"ENTITLED\"",
-        "cancelDate === null",
-        "verification_unavailable",
-        "const ready = Boolean(env.AMAZON_RVS_SHARED_SECRET)",
-        "environment: mode",
-    ))
-    forbid("Amazon Android billing source", amazon_billing, (
-        "AMAZON_RVS_SHARED_SECRET",
-        "developerSecret",
-    ))
-    require("Amazon IAP manifest", amazon_manifest, (
+    forbid("Amazon Android manifest", amazon_manifest, (
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
         "com.amazon.sdktestclient",
         "com.amazon.venezia",
         "com.amazon.device.iap.ResponseReceiver",
         "com.amazon.inapp.purchasing.NOTIFY",
     ))
+    forbid("Amazon Gradle configuration", gradle_build + version_catalog, (
+        "amazon-appstore-sdk",
+        "amazonIap",
+        "AMAZON_RVS_URL",
+    ))
+    forbid("Amazon ProGuard rules", proguard, (
+        "com.amazon.device.iap",
+        "Amazon Appstore IAP",
+    ))
     forbid("English privacy policy", en, (
         "We do not collect any personal data.",
         "The game itself does not connect to the internet",
         "Android's own device backup may include the app's data",
+        "Amazon Appstore SDK",
+        "Amazon user ID",
+        "receipt IDs",
+        "Amazon Appstore handles purchases",
     ))
     forbid("Spanish privacy policy", es, (
         "No recopilamos ningún dato personal.",
         "El juego en sí no se conecta a internet",
         "La copia de seguridad de Android puede incluir los datos de la aplicación",
+        "SDK de Amazon Appstore",
+        "ID de usuario de Amazon",
+        "ID de recibo",
+        "Amazon Appstore gestiona las compras",
     ))
 
     try:
@@ -161,6 +165,24 @@ if not failures:
                 checks.append("Android manifest: legacy backup rules are attached")
             else:
                 failures.append("Android manifest: fullBackupContent must reference @xml/backup_rules")
+
+        amazon = ET.parse(AMAZON_MANIFEST).getroot()
+        amazon_permissions = {
+            node.get(ANDROID_NS + "name")
+            for node in amazon.findall("uses-permission")
+        }
+        unexpected = amazon_permissions & {
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+        }
+        if unexpected:
+            failures.append(f"Amazon manifest: unexpected network permission(s): {', '.join(sorted(unexpected))}")
+        else:
+            checks.append("Amazon manifest: no billing network permissions")
+        if amazon.find("application/receiver") is None and amazon.find("queries") is None:
+            checks.append("Amazon manifest: no billing receiver or package visibility")
+        else:
+            failures.append("Amazon manifest: billing receiver or package visibility remains")
 
         modern = ET.parse(MODERN_RULES).getroot()
         if modern.tag != "data-extraction-rules":

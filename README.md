@@ -10,17 +10,19 @@ React Three Fiber and Vite, shipped inside a thin Kotlin WebView shell.
 **Current release focus:** see [`play/TEST_READINESS_BOARD.md`](play/TEST_READINESS_BOARD.md) for the detailed closed-test readiness board, current evidence, blockers and Walter gates. The historical portfolio board is [`MASTER-RELEASE-BOARD.md`](MASTER-RELEASE-BOARD.md).
 
 - `web/` – the game (all gameplay, UI, 3D scene, saves, tests).
-- `app/` – the Android shell: `WebViewAssetLoader`, Play Billing (Yard Owner
-  Pass), back-button / pause bridge, splash screen, renderer-crash recovery.
+- `app/` – the Android shell: `WebViewAssetLoader`, Google Play Billing (Yard
+  Owner Pass) for the Play flavor, plus a free Amazon flavor without IAP,
+  back-button / pause bridge, splash screen, renderer-crash recovery.
 - `play/` – Play Store listing, privacy policy, data-safety and content-rating
   answers, release checklist and store art (`play/assets/`).
 - `scripts/verify-r8-mapping.sh` – checks the release build kept the JS bridge
-  and Play Billing classes through R8.
+  and, for Play, Billing classes through R8.
 
 No ads or analytics. The game itself makes no network calls and its gameplay
 works offline; Google Play Billing is the only online service and contributes
 the `BILLING`, `INTERNET`, and `ACCESS_NETWORK_STATE` permissions through its
-library manifest. Haptics use `VIBRATE`. Gameplay saves use local WebView
+library manifest. The free Amazon flavor has no billing SDK or network
+permissions. Haptics use `VIBRATE`. Gameplay saves use local WebView
 storage (IndexedDB with a localStorage fallback); Android cloud backup and device-to-device transfer are disabled for the app's private data (`allowBackup=false`; explicit exclusions also cover legacy and modern backup rules). Players should export a save file to a location they control if they want a separate backup.
 
 ## Requirements
@@ -95,7 +97,9 @@ it; dev builds also honour `localStorage['scrapyard.nointro'] = '1'`.
 ## Settings and accessibility
 
 Pause menu: Resume, Settings, Controls & Help, Jobs & Achievements, Customize
-Worker, Yard Owner Pass, Save Game, Save & Main Menu, New Yard (confirmed).
+Worker, Save Game, Save & Main Menu, New Yard (confirmed). The Yard Owner Pass
+and its perks are available only in the Google Play flavor; the Amazon build
+has no purchase or restore UI.
 Settings has eight tabs (Audio, Graphics, Controls, Gameplay, Accessibility,
 Language, Data, About), each with its own reset. Accessibility covers text
 size, colour-blind cues (shape/symbol plates on sorting bins, OK/HIGH/TRIP tags

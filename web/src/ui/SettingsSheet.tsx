@@ -66,7 +66,6 @@ const LICENSES: Array<[string, string]> = [
   ['lucide-react icons', 'ISC'],
   ['AndroidX libraries', 'Apache 2.0'],
   ['Google Play Billing Library', 'Android SDK licence'],
-  ['Amazon Appstore SDK', 'Amazon Appstore SDK terms'],
   ['ieee754 (transitive)', 'BSD-3-Clause'],
 ];
 
@@ -328,7 +327,7 @@ export function SettingsSheet() {
               ])}
               onChange={(v) => set({ autosaveIntervalSec: v })}
             />
-            {ownsPass ? (
+            {activeStore === 'amazon' ? null : ownsPass ? (
               <PassControls />
             ) : (
               <button
@@ -448,14 +447,14 @@ export function SettingsSheet() {
                 <Info size={16} />
                 <span>{t('about.privacy')}</span>
               </button>
-              {(
+              {activeStore !== 'amazon' && (
                 <button type="button" className="menu-btn" data-testid="about-restore" disabled={entBusy} onClick={() => restoreYardOwnerPass()}>
                   <RotateCcw size={16} />
                   <span>{t('about.restore')}</span>
                 </button>
               )}
             </div>
-            {(entMessageKey || entMessage) && (
+            {activeStore !== 'amazon' && (entMessageKey || entMessage) && (
               <p className="setting-note" role="status" data-testid="about-restore-status">
                 {entMessageKey ? t(entMessageKey) : entMessage}
               </p>

@@ -10,6 +10,7 @@ import {
 } from '../sim/saveSystem';
 import { getCareerProgress } from '../sim/career';
 import { audioEngine } from '../sim/audio';
+import { isAmazonStore } from '../sim/platformBridge';
 import { tx, useT } from '../i18n/strings';
 import {
   DIFFICULTIES,
@@ -26,6 +27,7 @@ const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '2.0';
  * confirm when it holds a yard). Slot 2 is part of the Yard Owner Pass.
  */
 export function TitleScreen() {
+  const amazonStore = isAmazonStore();
   const ownsPass = useEntitlements((s) => s.ownsPass);
   const startFromTitle = useGameStore((s) => s.startFromTitle);
   const [slots, setSlots] = useState<SaveSlotSummary[] | null>(null);
@@ -199,7 +201,7 @@ export function TitleScreen() {
 
           {slots && (
             <div className="title-slots">
-              {slots.map((s) => {
+              {slots.filter((s) => !amazonStore || s.slot === 1).map((s) => {
                 const locked = !canUseSaveSlot(s.slot, ownsPass);
                 const level = s.exists ? getCareerProgress(s.xp ?? 0).level : 0;
                 return (
@@ -298,7 +300,7 @@ export function TitleScreen() {
               <Settings size={16} />
               <span>{t('title.settings')}</span>
             </button>
-            {(
+            {!amazonStore && (
               <button
                 type="button"
                 className="menu-btn"

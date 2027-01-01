@@ -1,11 +1,14 @@
 # Amazon Appstore / Fire tablet release
 
-This repository now has separate Android store variants:
+The Amazon Fire edition is a free build with no in-app purchases. The Google Play
+edition retains its existing Yard Owner Pass and Play Billing implementation.
+Amazon-only builds omit the billing SDK, purchase receiver, billing/network
+permissions, package-visibility declarations, purchase UI, and material-handler
+crane. The auto-sort conveyor remains available for hired crew.
 
-- `play`: Google Play Billing, unchanged store product ID `yard_owner_pass`.
-- `amazon`: Amazon Appstore IAP using the Amazon Appstore SDK 3.0.9 and the same game entitlement SKU, `yard_owner_pass`.
-
-Both variants use the same application ID (`com.mindoblivion.scrapyard`), game assets, save format, and game code. Do not install the two variants over one another during QA unless the signing certificate and application ID match.
+Both variants use the same application ID (`com.mindoblivion.scrapyard`), game
+assets, save format, and shared game code. Do not install the two variants over
+one another during QA unless the signing certificate and application ID match.
 
 ## Fire tablet compatibility profile
 
@@ -27,13 +30,11 @@ Before the first store test:
 
 1. Create the Scrap Yard Simulator app listing in the Amazon Developer Console for **Fire OS**.
 2. Use package name `com.mindoblivion.scrapyard`.
-3. Add a one-time **Entitlement** IAP item with SKU exactly `yard_owner_pass`.
-4. Give the item the title **Yard Owner Pass** and a description matching the in-game benefits.
-5. Configure the regional price. The game reads Amazon's localized price at runtime; it does not hard-code a dollar price.
-6. Make the IAP item available to the app's test release and production release.
-7. Update the public English and Spanish privacy-policy pages to include Amazon Appstore IAP before public release.
+3. Configure the listing as a free app with no IAP products.
+4. Link the current English and Spanish privacy policies.
 
-The SKU must match exactly. If the SKU is missing, unavailable, or configured as Consumable/Subscription instead of Entitlement, the in-game purchase stays disabled.
+No Amazon billing product, SDK key, receipt-verification service, or purchase
+sandbox configuration is needed.
 
 ## Build commands
 
@@ -49,36 +50,23 @@ From the repository root:
 ./gradlew :app:bundleAmazonRelease :app:assembleAmazonRelease
 ```
 
-The Amazon SDK dependency is `com.amazon.device:amazon-appstore-sdk:3.0.9`, the latest release listed in Amazon's Appstore SDK release notes as of May 2026. Before production, download the app-specific `AppstoreAuthenticationKey.pem` public key from the Amazon Developer Console and place it at `app/src/main/assets/AppstoreAuthenticationKey.pem` as required by Amazon's Android SDK integration guide. This PEM is a public verification key, not the RVS shared secret; do not substitute a placeholder. The SDK reads it from the merged Android assets at runtime. The Amazon flavor adds the Appstore/Test Client package visibility declarations, Internet permission, and the protected Appstore `ResponseReceiver`; the Google Play flavor does not merge those Amazon-only declarations.
+The Amazon variant has no store SDK dependency or billing manifest overlay.
+Its merged manifest should not include `INTERNET`, `ACCESS_NETWORK_STATE`, Amazon
+package visibility, or an IAP response receiver. Its game assets are bundled and
+playable offline.
 
-## Sandbox purchase test
+## Free-build verification
 
-Use an actual Fire tablet with Amazon App Tester installed. The App Tester config file must be generated from the Amazon Developer Console so its SKU matches `yard_owner_pass`.
-
-1. Install and open Amazon App Tester on the Fire tablet.
-2. Push the generated configuration file:
-   ```bash
-   adb push amazon.sdktester.json /sdcard/amazon.sdktester.json
-   ```
-3. Enable sandbox routing:
-   ```bash
-   adb shell setprop debug.amazon.sandboxmode debug
-   ```
-4. Install the Amazon debug build and test product details, localized price, successful purchase, cancel, restore after app restart, restore after reinstall, and cancellation/refund revocation.
-5. Reboot and repeat the sandbox property step if necessary; Amazon documents that the property is not persistent across reboot.
-6. Before producing a production binary, clear sandbox mode:
-   ```bash
-   adb shell setprop debug.amazon.sandboxmode ""
-   ```
-
-Never submit a sandbox-configured build or a build signed with a disposable CI key.
+Run `:app:assembleAmazonDebug` and `:app:testAmazonDebugUnitTest`. Confirm the
+Amazon build has no Pass purchase/restore controls or locked Pass perks, has no
+material-handler crane, controls, or collision, and retains the conveyor used by
+hired crew. Verify Google Play Pass purchase, restore, crane, and entitlement
+behavior remain unchanged with the Play flavor.
 
 ## Release verification checklist
 
 - [ ] Amazon Developer Console listing exists and package name matches.
-- [ ] `yard_owner_pass` is configured as an Entitlement and is available in target regions.
-- [ ] Amazon's displayed price matches the intended commercial price.
-- [ ] Amazon App Tester passes purchase, cancel, restore, account-switch, and refund/cancellation tests.
+- [ ] Amazon listing is free and has no IAP products.
 - [ ] Physical Fire tablet QA passes at supported screen sizes and densities.
 - [ ] WebView/WebGL performance, audio, haptics, safe areas, save import/export, pause/resume, and low-memory recovery are tested on device.
 - [ ] English and Spanish public privacy pages are updated and reachable.
@@ -86,40 +74,28 @@ Never submit a sandbox-configured build or a build signed with a disposable CI k
 - [ ] Store listing icon, screenshots, feature graphic, age rating, content declarations, and support contact are entered in the Amazon Console.
 - [ ] Amazon pre-submission checklist and physical-device test are complete.
 
-## Receipt verification (required before purchases can unlock)
+## Build verification
 
-The repository includes a Cloudflare Worker in `amazon-rvs-worker/`. It accepts the Amazon app-specific user ID and receipt IDs, verifies them directly with Amazon RVS, and returns only receipt IDs whose SKU is exactly `yard_owner_pass`, product type is `ENTITLED`, and `cancelDate` is null. HTTP 400/410 receipts are treated as invalid; throttling, configuration errors, and upstream failures fail closed. The Worker never returns or logs the shared secret.
+Pull-request workflows build both store variants, run web and Android tests,
+check Amazon merged-manifest permissions and SDK contents, and verify R8 keeps
+the WebView bridge and Play Billing classes. Amazon release builds need only the
+normal signing setup; there is no receipt endpoint or Amazon purchase service.
 
-Deploy and configure it from the repository root:
-
-```bash
-npx wrangler deploy --config amazon-rvs-worker/wrangler.toml
-npx wrangler secret put AMAZON_RVS_SHARED_SECRET --config amazon-rvs-worker/wrangler.toml
-```
-
-For sandbox testing, set `AMAZON_RVS_ENV=sandbox` in the Worker variables and use any non-empty sandbox shared secret. For production, set `AMAZON_RVS_ENV=production` and use the Developer Console shared key. Keep the secret in the Worker secret store only; never commit it or package it in the Android app.
-
-Set the public Worker endpoint as Gradle build configuration when producing the Amazon variant:
-
-```bash
-./gradlew -PAMAZON_RVS_URL=https://YOUR-WORKER.workers.dev/v1/amazon/verify :app:assembleAmazonDebug
-./gradlew -PAMAZON_RVS_URL=https://YOUR-WORKER.workers.dev/v1/amazon/verify :app:bundleAmazonRelease
-```
-
-The endpoint is public configuration, not a credential. If it is missing or RVS cannot be reached, the Amazon app does not grant or fulfill the purchase. The Worker `/health` endpoint reports only readiness and environment (never the secret). Signed release workflows require `ready=true` and `environment=production`; a sandbox Worker is accepted for debug testing but rejected for signed release. For signed release builds in GitHub Actions, set the repository variable `AMAZON_RVS_URL` to this deployed HTTPS endpoint. The release workflow refuses to create a signed Amazon release if that variable is missing. Signing credentials remain separate GitHub secrets and are not needed for debug verification. Purchase restoration also uses RVS to revoke canceled receipts. Incremental resume sync preserves an existing entitlement when Amazon returns no changed pass receipts; a full history restore is authoritative.
-
-Worker checks run in CI with Node's built-in test runner. Before production, deploy the Worker, configure the production secret, build with its endpoint, and test purchases and refunds on a physical Fire tablet.
+No Worker deployment, production secret, receipt endpoint, or purchase/refund
+testing is part of the Amazon release process.
 
 ## Official references
 
-- [Amazon Appstore SDK integration](https://developer.amazon.com/docs/appstore-sdk/integrate-appstore-sdk)
-- [Amazon Appstore SDK release notes](https://developer.amazon.com/docs/appstore-sdk/release-notes)
-- [Amazon Appstore SDK IAP implementation](https://developer.amazon.com/docs/in-app-purchasing/iap-implement-iap)
-- [Transition to the Appstore SDK](https://developer.amazon.com/docs/in-app-purchasing/transitioning-to-appstore-sdk)
 - [Fire OS device filtering and compatibility](https://developer.amazon.com/docs/app-submission/device-filtering-and-compatibility)
 - [Amazon Appstore submission](https://developer.amazon.com/docs/app-submission/publish-app-login-and-add-app)
 - [Amazon's official Kotlin IAP sample](https://github.com/AmazonAppDev/amazon-iap-kotlin)
 
 ## Pull-request release gate
 
-GitHub Actions runs both the Android minified release rehearsal and the Amazon Fire release build for pull requests targeting `main`. These jobs verify the optimized R8 mappings, including the JavaScript bridge methods exposed to the WebView, and validate the Amazon flavor's permissions and absence of Play Billing / Google Play services. When production signing secrets are not configured, the workflows use disposable CI keys; those artifacts are for verification only and must never be uploaded to a store. A green compile-only CI run is not a substitute for the minified release checks.
+GitHub Actions runs the Android minified release rehearsal and Amazon Fire
+release build for pull requests targeting `main`. These jobs verify optimized
+R8 mappings, the WebView bridge, and the Amazon flavor's lack of billing
+permissions and SDKs. When production signing secrets are not configured, the
+workflows use disposable CI keys; those artifacts are for verification only
+and must never be uploaded to a store. A compile-only CI run is not a substitute
+for the minified release checks.
