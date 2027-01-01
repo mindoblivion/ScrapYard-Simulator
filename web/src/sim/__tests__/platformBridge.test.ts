@@ -53,6 +53,16 @@ describe('Android save picker callbacks', () => {
     expect(window.__onAndroidSaveExported).toBeUndefined();
   });
 
+  it('routes Android vibration through the dedicated haptics interface', () => {
+    const native = { getPlatform: () => 'android' };
+    const vibrate = vi.fn();
+    vi.stubGlobal('window', { AndroidBridge: native, AndroidHaptics: { vibrate } });
+
+    getPlatformBridge().vibrate(42);
+
+    expect(vibrate).toHaveBeenCalledWith(42);
+  });
+
   it('caps imported save size before parsing', () => {
     expect(isSaveImportTooLarge(0)).toBe(false);
     expect(isSaveImportTooLarge(MAX_SAVE_IMPORT_BYTES)).toBe(false);
