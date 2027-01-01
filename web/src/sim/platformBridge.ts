@@ -21,7 +21,6 @@ interface AndroidBridgeNative {
   getPlatform?: () => string;
   /** Storefront the native build ships to ("play" | "amazon"); missing on older builds = play. */
   getStore?: () => string;
-  vibrate?: (durationMs: number) => void;
   exportSaveJson?: (filename: string, json: string) => void;
   requestImportSaveJson?: () => void;
   exitApp?: () => void;
@@ -34,6 +33,7 @@ interface AndroidBridgeNative {
 declare global {
   interface Window {
     AndroidBridge?: AndroidBridgeNative;
+    AndroidHaptics?: { vibrate?: (durationMs: number) => void };
     __onAndroidSaveExported?: (success: boolean) => void;
     __onAndroidSaveImported?: (json: string | null) => void;
     __onHostPause?: () => void;
@@ -66,8 +66,9 @@ export function getPlatformBridge(): PlatformBridge {
   return {
     isAndroid,
     vibrate(durationMs = 18) {
-      if (isAndroid && nativeBridge?.vibrate) {
-        nativeBridge.vibrate(durationMs);
+      const haptics = typeof window !== "undefined" ? window.AndroidHaptics : undefined;
+      if (isAndroid && haptics?.vibrate) {
+        haptics.vibrate(durationMs);
         return;
       }
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
