@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails the build if R8 renamed or removed JS bridge methods or store billing APIs.
 set -euo pipefail
-STORE_FLAVOR="${STORE_FLAVOR:-play}"
+STORE_FLAVOR="${2:-${STORE_FLAVOR:-play}}"
 MAP="${1:-app/build/outputs/mapping/${STORE_FLAVOR}Release/mapping.txt}"
 [ -f "$MAP" ] || { echo "::error::R8 mapping not found at $MAP (was minify on?)"; exit 1; }
 fail=0
