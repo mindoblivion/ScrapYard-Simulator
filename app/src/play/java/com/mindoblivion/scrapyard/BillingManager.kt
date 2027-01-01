@@ -18,7 +18,7 @@ import com.android.billingclient.api.QueryPurchasesParams
  * Google Play Billing for the one-time, non-consumable "Yard Owner Pass".
  *
  * The game (a WebView) never talks to Play directly. It asks through the JS
- * bridge (MainActivity.AndroidPlatformBridge) and receives every state change
+ * bridge (AndroidPlatformBridge) and receives every state change
  * as one JSON object through `window.__onBillingUpdate(json)`. The Play
  * purchase query is the source of truth: on every connect and every resume we
  * re-query owned purchases and report them, so a refund or a purchase made on
