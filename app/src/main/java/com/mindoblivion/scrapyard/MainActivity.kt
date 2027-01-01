@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
     gameWebView?.post { gameWebView?.evaluateJavascript(script, null) }
   }
 
-}}
+}
 
 @Keep
 class AndroidPlatformBridge(private val host: MainActivity) {
@@ -272,7 +272,7 @@ class AndroidPlatformBridge(private val host: MainActivity) {
   fun exportSaveJson(filename: String, json: String) {
     val safeName =
         filename.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "scrapyard_save.json" }
-    runOnUiThread {
+    host.runOnUiThread {
       host.pendingExportJson = json
       try {
         host.createDocumentLauncher.launch(safeName)
@@ -286,7 +286,7 @@ class AndroidPlatformBridge(private val host: MainActivity) {
   @JavascriptInterface
   @Keep
   fun requestImportSaveJson() {
-    runOnUiThread {
+    host.runOnUiThread {
       try {
         host.openDocumentLauncher.launch(arrayOf("application/json", "text/plain"))
       } catch (_: Exception) {
@@ -299,26 +299,26 @@ class AndroidPlatformBridge(private val host: MainActivity) {
   @JavascriptInterface
   @Keep
   fun billingState(): String {
-    runOnUiThread { host.billing?.refresh("restore") }
+    host.runOnUiThread { host.billing?.refresh("restore") }
     return host.billing?.currentStateJson() ?: PassState.json("state", false, false, false, null)
   }
 
   @JavascriptInterface
   @Keep
   fun billingPurchase() {
-    runOnUiThread { host.billing?.launchPurchase(host) }
+    host.runOnUiThread { host.billing?.launchPurchase(host) }
   }
 
   @JavascriptInterface
   @Keep
   fun billingRestore() {
-    runOnUiThread { host.billing?.refresh("restore") }
+    host.runOnUiThread { host.billing?.refresh("restore") }
   }
 
   @JavascriptInterface
   @Keep
   fun exitApp() {
-    runOnUiThread { finish() }
+    host.runOnUiThread { host.finish() }
   }
 }
 
