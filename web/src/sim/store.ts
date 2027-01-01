@@ -3007,7 +3007,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (stamped !== s.offline) set({ offline: stamped });
     const payload: SavePayload = createSavePayload(buildSaveData(get()));
     const ok = await getPlatformBridge().exportSaveJson(
-      `scrapyard_slot${s.saveSlot}_day${s.dayNumber}_${new Date().toISOString().slice(0, 10)}.json`,
+      // Local calendar date, like the daily challenge (UTC named an evening
+      // export after tomorrow, e.g. 8 pm EST on 12-31 as 2027-01-01).
+      `scrapyard_slot${s.saveSlot}_day${s.dayNumber}_${localDateKey(new Date())}.json`,
       JSON.stringify(payload, null, 2)
     );
     get().showToast(ok ? 'Save exported to JSON' : 'Save export cancelled');
