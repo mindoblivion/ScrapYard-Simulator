@@ -67,6 +67,14 @@
   the measured top bar; 44px touch floor for forklift/keepsake/range
   controls. Title/settings version now prints 2.0 to match vc200.
 
+## 2.0 (versionCode 400) — Play closed-test upload candidate (Dec 31, 2026)
+
+- Supersedes the vc200 plan: vc400 sits above every code ever built (CI
+  rehearsals reached vc322, never uploaded). Includes the black-screen guard,
+  Gate & Scale dailies and all Dec 27–28 "Unreleased" entries above.
+- The van model is now the "Ironvale Cargo Van".
+- Play "What's new" text: `play/RELEASE_NOTES.md`.
+
 ## 2.0 (versionCode 200) — closed-test candidate, not yet uploaded (Dec 27, 2026)
 
 - Replaces the stale Console Alpha bundle vc1/1.0.0 (Dec 6) once Walter signs
