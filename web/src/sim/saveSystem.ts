@@ -229,8 +229,22 @@ export interface GameSettings {
   reduceMotion?: boolean;
   highContrastHud?: boolean;
   language?: LanguageCode;
+  /* ---- settings v2 (Dec 31 2026 complete settings menu) ---- */
+  /** Shape version of the settings object (absent = v1). */
+  settingsVersion?: number;
+  /** 3D particle bursts (sparks, dust, cash) and floating dust motes. */
+  effectsEnabled?: boolean;
+  /** Battery saver: 30 fps, low tier, no effects, lower pixel ratio. */
+  batterySaver?: boolean;
+  /** 1..1.25 scale of the on-screen HUD buttons (never below the 44 px touch floor). */
+  uiScale?: number;
+  /** Forklift fork / mast buttons: hold to move, or tap to start and tap to stop. */
+  hydraulicsInput?: HydraulicsInput;
+  /** Ask before big purchases (>= BIG_SPEND_THRESHOLD, or any vehicle / machine purchase). */
+  confirmBigSpends?: boolean;
 }
 
+export type HydraulicsInput = 'hold' | 'tap';
 export type ViewDistance = 'near' | 'medium' | 'far';
 export type WeightUnit = 'kg' | 'lb';
 export type LanguageCode = 'en' | 'es';

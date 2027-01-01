@@ -28,6 +28,10 @@ interface AndroidBridgeNative {
   billingState?: () => string;
   billingPurchase?: () => void;
   billingRestore?: () => void;
+  /** "versionName|versionCode" from BuildConfig (Settings > About). */
+  getAppVersion?: () => string;
+  /** Opens the fixed privacy-policy URL in the device browser (no arbitrary URLs). */
+  openPrivacyPolicy?: () => void;
 }
 
 declare global {
@@ -186,4 +190,36 @@ export function getPlatformBridge(): PlatformBridge {
       }
     },
   };
+}
+
+/** The one external page the game links to (Play / Amazon listing privacy URL). */
+export const PRIVACY_POLICY_URL = 'https://mindoblivion.github.io/scrapyard-privacy/';
+
+/** Open the privacy policy outside the game: native intent on Android, a new tab on the web. */
+export function openPrivacyPolicy(): boolean {
+  try {
+    const native = typeof window !== 'undefined' ? window.AndroidBridge : undefined;
+    if (native?.getPlatform?.() === 'android') {
+      if (!native.openPrivacyPolicy) return false;
+      native.openPrivacyPolicy();
+      return true;
+    }
+    window.open(PRIVACY_POLICY_URL, '_blank', 'noopener,noreferrer');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True on the Amazon Appstore build (Yard Owner Pass hidden there). Reads the
+ *  amazon-flavor branch's native `getStore()` bridge when present. */
+export function isAmazonFlavor(): boolean {
+  try {
+    const native = (typeof window !== 'undefined' ? window.AndroidBridge : undefined) as
+      | { getPlatform?: () => string; getStore?: () => string }
+      | undefined;
+    return native?.getPlatform?.() === 'android' && native.getStore?.() === 'amazon';
+  } catch {
+    return false;
+  }
 }

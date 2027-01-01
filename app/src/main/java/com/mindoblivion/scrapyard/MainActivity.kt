@@ -1,7 +1,9 @@
 package com.mindoblivion.scrapyard
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
@@ -57,6 +59,13 @@ internal fun isTrustedGameAssetUrl(uri: Uri): Boolean =
     uri.scheme.equals("https", ignoreCase = true) &&
         uri.host.equals("appassets.androidplatform.net", ignoreCase = true) &&
         (uri.port == -1 || uri.port == 443)
+
+/** The only outbound link the game makes: Settings > About > Send feedback (fixed address). */
+internal fun isFeedbackMailto(uri: Uri): Boolean =
+    uri.scheme.equals("mailto", ignoreCase = true) &&
+        (uri.schemeSpecificPart ?: "").substringBefore('?').equals(FEEDBACK_EMAIL, ignoreCase = true)
+
+internal const val FEEDBACK_EMAIL = "phatass731@gmail.com"
 
 /** Read a user-selected save with a hard byte ceiling to avoid unbounded WebView-host memory use. */
 internal fun readUtf8Limited(input: InputStream, maxBytes: Int = MAX_SAVE_IMPORT_BYTES): String {
@@ -293,7 +302,37 @@ class AndroidPlatformBridge(private val host: MainActivity) {
   fun exitApp() {
     host.runOnUiThread { host.finish() }
   }
+
+  /** "versionName|versionCode" for Settings > About. */
+  @JavascriptInterface
+  @Keep
+  fun getAppVersion(): String = "${BuildConfig.VERSION_NAME}|${BuildConfig.VERSION_CODE}"
+
+  /**
+   * Settings > About > Privacy policy. Opens one fixed URL in the user's
+   * browser; the page cannot pass a URL, so the bridge can't be used to
+   * open anything else. The WebView itself still never navigates off the
+   * bundled game (shouldOverrideUrlLoading below).
+   */
+  @JavascriptInterface
+  @Keep
+  fun openPrivacyPolicy() {
+    host.runOnUiThread {
+      try {
+        host.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+        )
+      } catch (_: ActivityNotFoundException) {
+        // No browser installed: the in-app copy of the policy is still readable.
+      } catch (_: SecurityException) {
+        // Same fallback.
+      }
+    }
+  }
 }
+
+internal const val PRIVACY_POLICY_URL = "https://mindoblivion.github.io/scrapyard-privacy/"
 
 
 /** Separate, stable WebView haptics endpoint so R8 cannot merge it with billing callbacks. */
@@ -448,6 +487,16 @@ private fun ScrapYardWebHost(
                       request: WebResourceRequest?,
                   ): Boolean {
                     val url = request?.url ?: return true
+                    if (isFeedbackMailto(url)) {
+                      // Settings > About > Send feedback: hand the prefilled email to
+                      // the user's mail app; the WebView itself stays on the game.
+                      try {
+                        view?.context?.startActivity(Intent(Intent.ACTION_SENDTO, url))
+                      } catch (_: ActivityNotFoundException) {
+                        // No mail app: the address is also shown as text in About.
+                      } catch (_: SecurityException) {}
+                      return true
+                    }
                     return !isTrustedGameAssetUrl(url)
                   }
 

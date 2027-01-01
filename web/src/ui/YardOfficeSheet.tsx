@@ -55,6 +55,7 @@ import {
 } from '../sim/dailyChallenge';
 import { txAuto, useT } from '../i18n/strings';
 import { applyCost, applyPayout, awardXp, difficultyDef, formatMult } from '../sim/difficulty';import { YARD_NAME_MAX } from '../sim/yardIdentity';
+import { guardSpend } from './spendConfirm';
 import { getCareerProgress } from '../sim/career';
 import { MATERIAL_REGISTRY } from '../sim/materials';
 import {
@@ -487,7 +488,9 @@ export function YardOfficeSheet() {
                     disabled={
                       cash < applyCost(nextHireFee(normalizeCrew(crew)) ?? 0, difficulty)
                     }
-                    onClick={() => hireCrew()}
+                    onClick={() =>
+                      guardSpend(applyCost(nextHireFee(normalizeCrew(crew)) ?? 0, difficulty), 'other', t('spend.item.hire'), () => hireCrew())
+                    }
                     data-testid="office-crew"
                   >
                     <span>
@@ -600,7 +603,7 @@ export function YardOfficeSheet() {
                   className="menu-btn"
                   style={{ minWidth: 120, padding: '0 12px', fontSize: 12 }}
                   disabled={maintenance <= 0 || cash < maintenance}
-                  onClick={buyMaintenance}
+                  onClick={() => guardSpend(maintenance, 'other', t('spend.item.maintenance'), () => buyMaintenance())}
                   data-testid="office-maintenance"
                 >
                   <span>${maintenance}</span>
@@ -633,7 +636,7 @@ export function YardOfficeSheet() {
                   className="menu-btn primary"
                   style={{ minWidth: 120, padding: '0 12px', fontSize: 12 }}
                   disabled={!lot || cash < (lot?.price ?? 0)}
-                  onClick={buyBulkLot}
+                  onClick={() => guardSpend(lot?.price ?? 0, 'other', t('spend.item.lot'), () => buyBulkLot())}
                   data-testid="office-buy-lot"
                 >
                   <span>{lot ? t('office.buyLot', { price: lot.price }) : '—'}</span>
@@ -715,7 +718,7 @@ export function YardOfficeSheet() {
                         className="menu-btn primary"
                         style={{ width: '100%', marginTop: 8, minHeight: 44, fontSize: 13 }}
                         disabled={cash < crateOffer.price}
-                        onClick={buyEstateCrate}
+                        onClick={() => guardSpend(crateOffer.price, 'other', t('spend.item.crate'), () => buyEstateCrate())}
                         data-testid="office-buy-crate"
                       >
                         <span>{t('crate.buy', { price: crateOffer.price })}</span>

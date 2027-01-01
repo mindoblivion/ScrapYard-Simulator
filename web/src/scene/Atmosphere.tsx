@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { getSkyTexture } from './pbr';
-import { getSkyPreset, getSunDirection, useGfxTier } from './quality';
+import { getSkyPreset, getSunDirection, useEffectiveGraphics, useGfxTier } from './quality';
 import { useGameStore } from '../sim/store';
 import { weatherDef } from '../sim/weather';
 import { StaticBatch } from './StaticBatch';
@@ -52,7 +52,9 @@ export function Atmosphere() {
     };
   }, [scene, envMap, skyTexture, preset]);
 
-  const dustCount = tier === 'high' ? 700 : tier === 'medium' ? 320 : 0;
+  // Settings > Graphics > Particles & effects (and Battery saver) turn the motes off.
+  const effectsOn = useEffectiveGraphics().effectsEnabled;
+  const dustCount = !effectsOn ? 0 : tier === 'high' ? 700 : tier === 'medium' ? 320 : 0;
 
   return (
     <group name="atmosphere">

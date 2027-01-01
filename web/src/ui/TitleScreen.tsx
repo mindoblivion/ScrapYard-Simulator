@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getAppVersion } from '../sim/appVersion';
 import { ChevronDown, Crown, Lock, Play, Plus, Settings, Trophy } from 'lucide-react';
 import { useGameStore } from '../sim/store';
 import { useEntitlements, canUseSaveSlot } from '../sim/entitlements';
@@ -18,7 +19,7 @@ import {
   type DifficultyId,
 } from '../sim/difficulty';
 
-const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '2.0';
+const APP_VERSION = getAppVersion().name;
 
 /**
  * Title / continue screen: shown at launch and from Pause -> Main Menu.

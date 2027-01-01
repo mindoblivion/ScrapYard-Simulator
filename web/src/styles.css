@@ -4712,6 +4712,41 @@ body,
   }
 }
 
+/* ---- Settings v2 (Dec 31 2026): UI scale, disabled rows, tap-mode latch ---- */
+:root {
+  --ui-scale: 1;
+}
+/* HUD button size (Settings > Controls). Floor is 1 so buttons never drop
+   below the 44 px touch minimum; transforms keep the layout untouched and the
+   hit areas follow the scaled boxes. */
+.hud-root .action-cluster {
+  transform: scale(var(--ui-scale, 1));
+  transform-origin: right bottom;
+}
+.hud-root.left-handed .action-cluster {
+  transform-origin: left bottom;
+}
+.hud-root .tool-belt {
+  transform: translateX(-50%) scale(var(--ui-scale, 1));
+  transform-origin: center bottom;
+}
+@media (min-width: 641px) {
+  .forklift-bottom-controls {
+    grid-template-columns: calc(160px * var(--ui-scale, 1)) 1fr calc(160px * var(--ui-scale, 1));
+  }
+}
+.setting-row.is-disabled {
+  opacity: 0.5;
+}
+.setting-row input[type='checkbox'] {
+  min-width: 24px;
+  min-height: 24px;
+}
+.forklift-touch-btn.latched {
+  background: rgba(59, 130, 246, 0.55);
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.55) inset;
+}
 /* PHAT STUDIOS boot intro (ui/StudioIntro.tsx): full screen over the title,
    letterboxed on black, video kept inside the safe area. */
 .studio-intro {

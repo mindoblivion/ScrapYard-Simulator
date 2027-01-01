@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { useGameStore } from '../sim/store';
+import { effectiveGraphics, type EffectiveGraphics } from '../sim/settingsModel';
 
 /**
  * Graphics quality tiers for the visual layer only.
@@ -82,15 +84,20 @@ export function resolveGfxTier(opts: {
 
 /** Effective tier for the renderer (shadows, post FX, DPR). Live: follows the setting. */
 export function useGfxTier(): GfxTier {
-  const fpsCap = useGameStore((s) => s.settings.fpsCap);
-  const setting = useGameStore((s) => s.settings.gfxTier);
-  return resolveGfxTier({ forced: urlParam('gfx'), setting, fpsCap, device: getDeviceTier() });
+  const g = useEffectiveGraphics();
+  return resolveGfxTier({ forced: urlParam('gfx'), setting: g.gfxTier, fpsCap: g.fpsCap, device: getDeviceTier() });
+}
+
+/** Graphics the renderer uses after Battery saver (sim/settingsModel effectiveGraphics). Live. */
+export function useEffectiveGraphics(): EffectiveGraphics {
+  const settings = useGameStore((s) => s.settings);
+  return useMemo(() => effectiveGraphics(settings), [settings]);
 }
 
 /** Tier used when procedural textures are baked (read at bake time; cached afterwards). */
 function textureTier(): GfxTier {
-  const st = useGameStore.getState().settings;
-  return resolveGfxTier({ forced: urlParam('gfx'), setting: st.gfxTier, fpsCap: 60, device: getDeviceTier() });
+  const g = effectiveGraphics(useGameStore.getState().settings);
+  return resolveGfxTier({ forced: urlParam('gfx'), setting: g.gfxTier, fpsCap: 60, device: getDeviceTier() });
 }
 
 export function getSkyPreset(): SkyPreset {
