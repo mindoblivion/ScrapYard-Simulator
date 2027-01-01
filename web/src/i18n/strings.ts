@@ -476,7 +476,7 @@ const en = {
   'crate.plaque': 'Ledger Keeper — the full Yard Ledger hangs in the office. (36/36)',
   'eod.ledgerKeeper': 'Ledger Keeper · Yard Ledger complete (36/36)',
   // Forklift HUD
-  'forklift.title': 'CAT-16 DIESEL FORKLIFT',
+  'forklift.title': 'YARDHAND 16 DIESEL FORKLIFT',
   'forklift.engineOn': 'ENGINE RUNNING',
   'forklift.engineOff': 'ENGINE OFF',
   'forklift.parkBrake': 'PARK BRAKE SET',
@@ -1261,7 +1261,7 @@ const es: Partial<Record<StringKey, string>> = {
   'crate.done': 'Listo',
   'crate.plaque': 'Guardián del Libro — el Libro del Depósito completo cuelga en la oficina. (36/36)',
   'eod.ledgerKeeper': 'Guardián del Libro · Libro del Depósito completo (36/36)',
-  'forklift.title': 'MONTACARGAS DIÉSEL CAT-16',
+  'forklift.title': 'MONTACARGAS DIÉSEL YARDHAND 16',
   'forklift.engineOn': 'MOTOR ENCENDIDO',
   'forklift.engineOff': 'MOTOR APAGADO',
   'forklift.parkBrake': 'FRENO PUESTO',

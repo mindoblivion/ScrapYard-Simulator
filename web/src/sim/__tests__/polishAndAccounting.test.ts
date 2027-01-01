@@ -491,7 +491,7 @@ describe('Priority Polish & Accounting Regressions', () => {
     expect(translate('es', 'hud.endShift')).toBe('FIN TURNO');
     expect(translate('es', 'eod.title', { day: 3 })).toBe('INFORME DEL DÍA 3');
     expect(translate('es', 'ledger.tab.orders', { count: 2 })).toBe('Pedidos (2)');
-    expect(translate('es', 'forklift.title')).toBe('MONTACARGAS DIÉSEL CAT-16');
+    expect(translate('es', 'forklift.title')).toBe('MONTACARGAS DIÉSEL YARDHAND 16');
     expect(translate('es', 'career.title')).toBe('ESCALA PROFESIONAL');
     expect(translate('es', 'objectives.badge')).toBe('CAMPAÑA');
   });
