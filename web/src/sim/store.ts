@@ -273,6 +273,7 @@ import {
 import {
   challengeBoostPctFor,
   challengeIsOpen,
+  challengeDateKey,
   claimDailyChallenge,
   createInitialChallengeMeta,
   ensureDailyChallenge,
@@ -1086,7 +1087,15 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     difficulty: normalizeDifficulty(raw.difficulty),    yardName: normalizeYardName(raw.yardName),
     prestige: normalizePrestige(raw.prestige),
     offline: normalizeOfflineEarnings(raw.offline),
-    dailyChallenge: normalizeDailyChallenge(raw.dailyChallenge, localDateKey(new Date()), dayNumber),
+    dailyChallenge: normalizeDailyChallenge(
+      raw.dailyChallenge,
+      challengeDateKey(
+        raw.dailyChallenge as { date?: unknown } | null | undefined,
+        localDateKey(new Date()),
+        shiftEndedDay === null
+      ),
+      dayNumber
+    ),
     dailyChallengeMeta: normalizeChallengeMeta(raw.dailyChallengeMeta),
   };
 }
@@ -1321,6 +1330,8 @@ export interface ScalePayoutEstimateInput {
   dailyChallengeMeta: DailyChallengeMeta;
   /** Difficulty tier; omitted = Standard (no payout adjustment). */
   difficulty?: DifficultyId;
+  /** False once the bell rang (no midnight grace for the challenge). Omitted = open. */
+  shiftOpen?: boolean;
 }
 
 /**
@@ -1341,7 +1352,11 @@ export function estimateScalePayout(input: ScalePayoutEstimateInput): number {
   const careerBonus = basePayout * getCareerProgress(input.xp).payoutBonusPct;
   const expansionBonus = basePayout * (yardExpansion.scalePct / 100);
   const legacyBonus = basePayout * legacySalePct(input.prestigeLevel);
-  const challengeActive = challengeIsOpen(input.dailyChallenge, input.dailyChallengeMeta, localDateKey(new Date()));
+  const challengeActive = challengeIsOpen(
+    input.dailyChallenge,
+    input.dailyChallengeMeta,
+    challengeDateKey(input.dailyChallenge, localDateKey(new Date()), input.shiftOpen ?? true)
+  );
   const challengeBonus = challengeActive && input.dailyChallenge
     ? playerItems.reduce((acc, it) => {
         const pct = challengeBoostPctFor(input.dailyChallenge, it.grade);
@@ -1683,8 +1698,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       commitLedger(get, set, normalizeYardLedger(s.yardLedger));
       s = get();
     }
-    // A session that runs past midnight rolls the new day's challenge.
-    if (s.dailyChallenge?.date !== localDateKey(new Date())) get().refreshDailyChallenge();
+    // A session that runs past midnight rolls the new day's challenge (an
+    // open shift keeps the one it opened with until its bell).
+    if (
+      s.dailyChallenge?.date !==
+      challengeDateKey(s.dailyChallenge, localDateKey(new Date()), s.shiftEndedDay === null)
+    ) get().refreshDailyChallenge();
     const metrics: ProgressMetrics = computeMetrics(
       s as unknown as Parameters<typeof computeMetrics>[0]
     );
@@ -2047,7 +2066,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.dailyChallenge,
       s.dailyChallengeMeta,
       challengeStats,
-      localDateKey(new Date())
+      challengeDateKey(s.dailyChallenge, localDateKey(new Date()), s.shiftEndedDay === null)
     );
     const challengeCash = applyPayout(challengeClaim?.cash ?? 0, s.difficulty);
     const challengeXp = awardXp(challengeClaim?.xp ?? 0, s.difficulty);
@@ -2824,7 +2843,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   refreshDailyChallenge: (now) => {
     const s = get();
-    const next = ensureDailyChallenge(s.dailyChallenge, localDateKey(now ?? new Date()), s.dayNumber);
+    const next = ensureDailyChallenge(
+      s.dailyChallenge,
+      challengeDateKey(s.dailyChallenge, localDateKey(now ?? new Date()), s.shiftEndedDay === null),
+      s.dayNumber
+    );
     if (next !== s.dailyChallenge) set({ dailyChallenge: next });
   },
 
@@ -3551,7 +3574,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const challengeActive = challengeIsOpen(
       state.dailyChallenge,
       state.dailyChallengeMeta,
-      localDateKey(new Date())
+      challengeDateKey(state.dailyChallenge, localDateKey(new Date()), state.shiftEndedDay === null)
     );
     const challengeBonus =
       challengeActive && state.dailyChallenge

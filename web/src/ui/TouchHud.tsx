@@ -181,13 +181,14 @@ export function TouchHud({
   const prestigeLevel = useGameStore((s) => s.prestige.level);
   const dailyChallenge = useGameStore((s) => s.dailyChallenge);
   const dailyChallengeMeta = useGameStore((s) => s.dailyChallengeMeta);
+  const shiftOpen = useGameStore((s) => s.shiftEndedDay === null);
   // Printed estimate = actual payout stack, not base value only.
   const scalePayoutEstimate = useMemo(
     () => estimateScalePayout({
       items, marketMultipliers, contracts, marketingLevel, totalStars,
-      prestigeLevel, xp, dailyChallenge, dailyChallengeMeta, difficulty,
+      prestigeLevel, xp, dailyChallenge, dailyChallengeMeta, difficulty, shiftOpen,
     }),
-    [items, marketMultipliers, contracts, marketingLevel, totalStars, prestigeLevel, xp, dailyChallenge, dailyChallengeMeta, difficulty]
+    [items, marketMultipliers, contracts, marketingLevel, totalStars, prestigeLevel, xp, dailyChallenge, dailyChallengeMeta, difficulty, shiftOpen]
   );
 
   const guide = useShiftGuide();

@@ -256,13 +256,34 @@ export function isChallengeComplete(def: DailyChallengeDef, stats: ChallengeStat
   return challengeProgress(def, stats) >= 1;
 }
 
-/** The challenge is on offer today and has not paid yet. */
+/** The challenge is on offer today and has not paid yet. A completion stamped
+ *  after `dateKey` means the device clock moved backwards since it paid; like
+ *  the daily bonus, nothing pays again until the clock passes it (no farming
+ *  by toggling the date). */
 export function challengeIsOpen(
   def: DailyChallengeDef | null | undefined,
   meta: DailyChallengeMeta,
   dateKey: string
 ): boolean {
-  return Boolean(def && def.date === dateKey && meta.completedDate !== dateKey);
+  if (!def || def.date !== dateKey) return false;
+  const done = meta.completedDate;
+  return !(done && (done === dateKey || daysBetween(done, dateKey) < 0));
+}
+
+/**
+ * The calendar day a challenge is judged against. A shift still open when
+ * midnight passes keeps the challenge it opened with until its bell (one day
+ * of grace): its sales were made toward that day's goal, so it still pays as
+ * that day and the streak does not break at midnight. Otherwise, today.
+ */
+export function challengeDateKey(
+  def: { date?: unknown } | null | undefined,
+  todayKey: string,
+  shiftOpen: boolean
+): string {
+  const d = def && typeof def.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(def.date) ? def.date : null;
+  if (shiftOpen && d && d !== todayKey && daysBetween(d, todayKey) === 1) return d;
+  return todayKey;
 }
 
 function daysBetween(a: string, b: string): number {
