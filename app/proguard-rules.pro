@@ -39,8 +39,3 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
-
-# Amazon Appstore IAP. Preserve SDK callbacks and receipt model fields used by reflection.
--keep class com.amazon.device.iap.** { *; }
--keep class com.amazon.device.iap.model.** { *; }
--dontwarn com.amazon.device.iap.**

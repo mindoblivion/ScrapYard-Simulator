@@ -9,6 +9,7 @@ import {
 } from '../sim/entitlements';
 import { txAuto, useT, type StringKey } from '../i18n/strings';
 import { AnimatedSheet } from './AnimatedSheet';
+import { isAmazonStore } from '../sim/platformBridge';
 
 const PASS_FEAT_KEYS: Record<string, { title: StringKey; detail: StringKey }> = {
   handler: { title: 'pass.feat.handler.title', detail: 'pass.feat.handler.detail' },
@@ -51,6 +52,8 @@ export function PassStoreSheet() {
       : source === 'handler'
         ? t('pass.introHandler')
         : t('pass.introDefault');
+
+  if (isAmazonStore()) return null;
 
   return (
     <AnimatedSheet

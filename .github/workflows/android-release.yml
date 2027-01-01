@@ -4,8 +4,8 @@ name: Android release build
 #   - a debug APK (always; signed with a throwaway debug key generated here)
 #   - a minified release APK for device QA (production key when configured; otherwise a disposable rehearsal key)
 #   - a signed release AAB for Google Play (only when the upload-key secrets exist)
-#   - an Amazon Appstore (Fire tablet) release APK + debug APK from the `amazon` flavor
-#     (no Play Billing / GMS; same upload key; Amazon re-signs on ingestion)
+#   - a free Amazon Appstore (Fire tablet) release APK + debug APK from the `amazon` flavor
+#     (no in-app purchases, billing SDK, or Google Play services)
 #
 # Secrets (Settings -> Secrets and variables -> Actions):
 #   KEYSTORE_BASE64   base64 of the upload keystore (.jks). Alias must be "upload".
@@ -38,7 +38,6 @@ on:
       - "gradle/**"
       - "scripts/**"
       - "store-assets/**"
-      - "amazon-rvs-worker/**"
       - "docs/AMAZON_APPSTORE.md"
       - "package.json"
       - "package-lock.json"
@@ -69,7 +68,6 @@ jobs:
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
       HAS_UPLOAD_CERT_SHA256: ${{ secrets.UPLOAD_CERT_SHA256 != '' }}
-      AMAZON_RVS_URL: ${{ vars.AMAZON_RVS_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -88,32 +86,6 @@ jobs:
             exit 1
           fi
           echo "signing secrets: $n/4"
-
-      - name: Require Amazon RVS endpoint for production signing
-        if: env.USE_PRODUCTION_KEY == 'true'
-        run: |
-          if [ -z "$AMAZON_RVS_URL" ] || [[ "$AMAZON_RVS_URL" != https://* ]]; then
-            echo "::error::Set the repository variable AMAZON_RVS_URL to the deployed HTTPS RVS Worker endpoint before producing a signed Amazon APK."
-            exit 1
-          fi
-
-          if [[ "$AMAZON_RVS_URL" != */v1/amazon/verify ]]; then
-            echo "::error::AMAZON_RVS_URL must end in /v1/amazon/verify."
-            exit 1
-          fi
-          health_url="${AMAZON_RVS_URL%/v1/amazon/verify}/health"
-          health="$(curl -fsS --connect-timeout 5 --max-time 10 "$health_url")" || {
-            echo "::error::Amazon RVS Worker health check failed."
-            exit 1
-          }
-          echo "$health" | grep -Fq '"ready":true' || {
-            echo "::error::Amazon RVS Worker is not configured with its shared secret."
-            exit 1
-          }
-          echo "$health" | grep -Fq '"environment":"production"' || {
-            echo "::error::Signed Amazon release requires a production RVS Worker, not sandbox."
-            exit 1
-          }
 
       - name: Check store listing + assets
         run: python3 play/check_listing.py
@@ -185,7 +157,7 @@ jobs:
           chmod +x gradlew
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          bash scripts/gradle-retry-429.sh --stacktrace assemblePlayDebug assembleAmazonDebug testPlayDebugUnitTest testAmazonDebugUnitTest "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL" 
+          bash scripts/gradle-retry-429.sh --stacktrace assemblePlayDebug assembleAmazonDebug testPlayDebugUnitTest testAmazonDebugUnitTest "${args[@]}"
 
       - name: Decode upload keystore
         if: env.USE_PRODUCTION_KEY == 'true'
@@ -208,7 +180,7 @@ jobs:
         run: |
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL" 
+          bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}"
 
       - name: Release rehearsal - verify the release build with a throwaway key
         # Main-branch pushes always use a throwaway key; production signing is reserved for manual main dispatch, play-release, or v* tags.
@@ -223,7 +195,7 @@ jobs:
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
-            bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL"
+            bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}"
           ls -la app/build/outputs/bundle/playRelease/ app/build/outputs/apk/amazon/release/
           # AAB stays for the signature/16KB checks below; it is never uploaded
           # (production AAB upload is gated on USE_PRODUCTION_KEY) and cleanup deletes it.
@@ -293,9 +265,8 @@ jobs:
           echo "::endgroup::"
           done
 
-      - name: Amazon APK - merged-manifest permissions, no Play Billing / GMS
-        # The Amazon flavor adds its IAP network permissions but must not carry Play Billing or GMS.
-        # VIBRATE, INTERNET, ACCESS_NETWORK_STATE and AndroidX's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION.
+      - name: Amazon APK - verify no billing permissions or SDKs
+        # The free Amazon flavor needs no network permissions; AndroidX may declare its receiver permission.
         run: |
           set -euo pipefail
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)"
@@ -304,16 +275,16 @@ jobs:
             "$AAPT2" dump badging "$apk" | grep -E "^package:|sdkVersion|targetSdkVersion|^application-label:|^native-code" || true
             perms=$("$AAPT2" dump permissions "$apk" | sed -nE "s/^uses-permission: name='([^']+)'.*/\1/p" | sort -u)
             echo "$perms"
-            bad=$(echo "$perms" | grep -vE '^(android\.permission\.VIBRATE|android\.permission\.INTERNET|android\.permission\.ACCESS_NETWORK_STATE|com\.mindoblivion\.scrapyard(\.debug)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)$' || true)
+            bad=$(echo "$perms" | grep -vE '^(android\.permission\.VIBRATE|com\.mindoblivion\.scrapyard(\.debug)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)$' || true)
             if [ -n "$bad" ]; then echo "::error::amazon APK has unexpected permissions: $bad"; exit 1; fi
-            if unzip -p "$apk" 'classes*.dex' | grep -aqE 'Lcom/android/billingclient/|Lcom/google/android/gms/|Lcom/google/firebase/'; then
-              echo "::error::amazon APK contains Play Billing / GMS / Firebase code"; exit 1
+            if unzip -p "$apk" 'classes*.dex' | grep -aqE 'Lcom/(android/billingclient|amazon/device/iap)/|Lcom/google/android/gms/|Lcom/google/firebase/'; then
+              echo "::error::amazon APK contains billing SDK / GMS / Firebase code"; exit 1
             fi
           done
           # The Play APK must still carry Play Billing.
           "$AAPT2" dump permissions app/build/outputs/apk/play/release/*.apk | grep -q "com.android.vending.BILLING" \
             || { echo "::error::play APK lost com.android.vending.BILLING"; exit 1; }
-          echo "amazon permissions OK; play billing intact"
+          echo "amazon permissions and SDKs OK; play billing intact"
 
       - name: Upload R8 mapping
         if: always()
@@ -325,7 +296,7 @@ jobs:
             app/build/outputs/mapping/amazonRelease/mapping.txt
           if-no-files-found: warn
 
-      - name: Verify R8 kept the JS bridge and Play Billing (play) / no Play Billing (amazon)
+      - name: Verify R8 kept the JS bridge and Play Billing
         run: |
           bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/playRelease/mapping.txt play
           bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/amazonRelease/mapping.txt amazon

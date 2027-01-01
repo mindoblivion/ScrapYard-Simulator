@@ -10,6 +10,7 @@ import {
   MATERIAL_HANDLER_POS,
   SCALE_CENTER,
 } from '../sim/yardLayout';
+import { isAmazonStore } from '../sim/platformBridge';
 import { getBrushedSteelSet, getPaintedMetalSet, getRustySteelSet, getTireSet } from './pbr';
 import { getHazardStripeTexture } from './textures';
 
@@ -32,7 +33,14 @@ function yawTo(from: [number, number, number], to: [number, number, number]) {
   return Math.atan2(to[0] - from[0], to[2] - from[2]);
 }
 
-export function MaterialHandlerStation() {
+export function MaterialHandlerStation({
+  craneHidden = false,
+  conveyorHidden = false,
+}: {
+  craneHidden?: boolean;
+  conveyorHidden?: boolean;
+}) {
+  const amazonStore = isAmazonStore();
   const owns = useEntitlements((s) => s.ownsPass);
   const hovered = useGameStore((s) => s.hoveredTarget);
 
@@ -117,7 +125,11 @@ export function MaterialHandlerStation() {
   return (
     <group name="material_handler_station">
       {/* ---------------- Crane ---------------- */}
-      <group position={MATERIAL_HANDLER_POS} userData={tag}>
+      <group
+        position={MATERIAL_HANDLER_POS}
+        userData={tag}
+        visible={!amazonStore && !craneHidden}
+      >
         {/* Track frames + rubber-padded crawler tracks */}
         {[-0.85, 0.85].map((x) => (
           <group key={x} position={[x, 0, 0]}>
@@ -245,7 +257,11 @@ export function MaterialHandlerStation() {
       </group>
 
       {/* ---------------- Remote control pedestal ---------------- */}
-      <group position={MATERIAL_HANDLER_CONSOLE_POS} userData={tag}>
+      <group
+        position={MATERIAL_HANDLER_CONSOLE_POS}
+        userData={tag}
+        visible={!amazonStore && !craneHidden}
+      >
         <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.22, 1.0, 0.22]} />
           {steelMat('#4b525b')}
@@ -264,39 +280,43 @@ export function MaterialHandlerStation() {
         </mesh>
       </group>
 
-      {/* ---------------- Auto-sort conveyor ---------------- */}
-      <group position={AUTO_SORT_CONVEYOR_POS} userData={{ interact: { kind: 'auto_sort' } }}>
-        {[-0.38, 0.38].map((x) => (
-          <mesh key={x} position={[x, 0.45, 0]} castShadow>
-            <boxGeometry args={[0.08, 0.12, 2.6]} />
-            {paintMat(conveyorHot ? '#f2c230' : yellow)}
-          </mesh>
-        ))}
-        <mesh position={[0, 0.49, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[0.68, 2.6]} />
-          <meshStandardMaterial color="#262626" roughness={0.95} />
-        </mesh>
-        <group ref={cleatsRef}>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <mesh key={i} position={[0, 0.505, -1.3 + i * 0.43]}>
-              <boxGeometry args={[0.66, 0.025, 0.05]} />
-              <meshStandardMaterial color="#1a1a1a" roughness={0.9} />
+      {!conveyorHidden && (
+        <group
+          position={AUTO_SORT_CONVEYOR_POS}
+          userData={amazonStore ? undefined : { interact: { kind: 'auto_sort' } }}
+        >
+          {[-0.38, 0.38].map((x) => (
+            <mesh key={x} position={[x, 0.45, 0]} castShadow>
+              <boxGeometry args={[0.08, 0.12, 2.6]} />
+              {paintMat(conveyorHot ? '#f2c230' : yellow)}
             </mesh>
           ))}
+          <mesh position={[0, 0.49, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[0.68, 2.6]} />
+            <meshStandardMaterial color="#262626" roughness={0.95} />
+          </mesh>
+          <group ref={cleatsRef}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <mesh key={i} position={[0, 0.505, -1.3 + i * 0.43]}>
+                <boxGeometry args={[0.66, 0.025, 0.05]} />
+                <meshStandardMaterial color="#1a1a1a" roughness={0.9} />
+              </mesh>
+            ))}
+          </group>
+          {[-1.1, 0, 1.1].map((z) => (
+            <mesh key={z} position={[0, 0.22, z]} castShadow>
+              <boxGeometry args={[0.7, 0.44, 0.08]} />
+              {steelMat('#3a3f46')}
+            </mesh>
+          ))}
+          {!owns && !amazonStore && (
+            <mesh position={[0, 0.53, 0]} castShadow>
+              <boxGeometry args={[0.9, 0.06, 2.7]} />
+              <meshStandardMaterial color="#2f4a3a" roughness={0.95} />
+            </mesh>
+          )}
         </group>
-        {[-1.1, 0, 1.1].map((z) => (
-          <mesh key={z} position={[0, 0.22, z]} castShadow>
-            <boxGeometry args={[0.7, 0.44, 0.08]} />
-            {steelMat('#3a3f46')}
-          </mesh>
-        ))}
-        {!owns && (
-          <mesh position={[0, 0.53, 0]} castShadow>
-            <boxGeometry args={[0.9, 0.06, 2.7]} />
-            <meshStandardMaterial color="#2f4a3a" roughness={0.95} />
-          </mesh>
-        )}
-      </group>
+      )}
     </group>
   );
 }

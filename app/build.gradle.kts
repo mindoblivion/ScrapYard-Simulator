@@ -27,10 +27,8 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  // One codebase, two storefronts. `play` ships Google Play Billing and
-  // `amazon` (Fire tablets) ships Amazon Appstore IAP. Each flavor excludes the
-  // other store's billing SDK; both expose the Yard Owner Pass through the
-  // same WebView bridge contract. The web bundle reads the store through
+  // One codebase, two storefronts. `play` ships Google Play Billing; `amazon`
+  // (Fire tablets) is free and has no in-app purchases. The web bundle reads the store through
   // AndroidBridge.getStore().
   flavorDimensions += "store"
   productFlavors {
@@ -41,14 +39,6 @@ android {
     create("amazon") {
       dimension = "store"
       buildConfigField("String", "STORE", "\"amazon\"")
-      // Public endpoint only; the RVS shared secret stays in Worker secrets.
-      val rvsUrl = providers.gradleProperty("AMAZON_RVS_URL")
-        .orElse(providers.environmentVariable("AMAZON_RVS_URL"))
-        .getOrElse("")
-      require(rvsUrl.isBlank() || rvsUrl.startsWith("https://")) {
-        "AMAZON_RVS_URL must be an HTTPS endpoint"
-      }
-      buildConfigField("String", "AMAZON_RVS_URL", "\"$rvsUrl\"")
     }
   }
 
@@ -103,7 +93,7 @@ android {
 
 // Kept deliberately small so store disclosures stay minimal: no analytics, ads,
 // Firebase, camera or location libraries. Play Billing is isolated to the Play
-// flavor; Amazon Appstore IAP is isolated to the Amazon flavor.
+// flavor; the Amazon flavor has no billing SDK or network permissions.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
@@ -113,7 +103,6 @@ dependencies {
   implementation(libs.androidx.webkit)
   implementation(libs.androidx.core.splashscreen)
   add("playImplementation", libs.play.billing)
-  add("amazonImplementation", libs.amazon.appstore.sdk)
   implementation(libs.androidx.fragment.ktx)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

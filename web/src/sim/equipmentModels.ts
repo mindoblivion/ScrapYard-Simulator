@@ -16,6 +16,7 @@
  */
 import { upgradeVisualTier, type UpgradeVisualTier } from './upgradeVisuals';
 import type { UpgradeId } from './simulatorSystems';
+import { getHostStore, type HostStore } from './platformBridge';
 
 export type EquipmentStationId =
   | 'stripper'
@@ -85,7 +86,13 @@ export function equipmentFileFor(station: EquipmentStation, level: unknown): str
   return station.files[upgradeVisualTier(level)];
 }
 
-export function equipmentVisible(station: EquipmentStation, level: unknown, gfxTier: string): boolean {
+export function equipmentVisible(
+  station: EquipmentStation,
+  level: unknown,
+  gfxTier: string,
+  store: HostStore = getHostStore()
+): boolean {
+  if (station.id === 'crane' && store === 'amazon') return false;
   if (station.skipOnLow && gfxTier === 'low') return false;
   if (station.minTier !== undefined && upgradeVisualTier(level) < station.minTier) return false;
   return true;

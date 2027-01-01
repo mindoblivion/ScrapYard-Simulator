@@ -1,33 +1,31 @@
 package com.mindoblivion.scrapyard
 
-import java.io.File
+import android.app.Activity
+import androidx.test.core.app.ApplicationProvider
+import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class AmazonPassBillingTest {
   @Test
-  fun amazonFlavorDoesNotLinkGooglePlayBilling() {
-    assertFalse(
-      "Play Billing must not be on the Amazon runtime classpath",
-      runCatching { Class.forName("com.android.billingclient.api.BillingClient") }.isSuccess,
-    )
+  fun amazonBuildHasNoAmazonIapSdkAndPassBillingIsDisabled() {
     assertTrue(BuildConfig.STORE == "amazon")
-  }
+    assertFalse(runCatching { Class.forName("com.amazon.device.iap.PurchasingService") }.isSuccess)
 
-  @Test
-  fun amazonPurchaseGrantRequiresRvsVerification() {
-    val sourceFile = sequenceOf(
-      File("src/amazon/java/com/mindoblivion/scrapyard/StoreBilling.kt"),
-      File("app/src/amazon/java/com/mindoblivion/scrapyard/StoreBilling.kt"),
-    ).firstOrNull { it.isFile }
-    assertTrue("Amazon billing implementation must exist", sourceFile?.isFile == true)
-    val source = sourceFile!!.readText()
-    assertTrue(source.contains("BuildConfig.AMAZON_RVS_URL"))
-    assertTrue(source.contains("verifyReceipts(userId, listOf(receipt.receiptId))"))
-    assertTrue(source.contains("FulfillmentResult.FULFILLED"))
-    assertTrue(source.contains("purchaseUpdatesReset || receiptIds.isNotEmpty()"))
-    assertTrue(source.contains("if (endpoint.isBlank())"))
-    assertFalse(source.contains("AMAZON_RVS_SHARED_SECRET"))
+    val events = mutableListOf<String>()
+    val billing = createPassBilling(ApplicationProvider.getApplicationContext(), events::add)
+    billing.start()
+    billing.refresh("restore")
+    billing.launchPurchase(Activity())
+    val state = JSONObject(billing.currentStateJson())
+    billing.end()
+
+    assertFalse(state.getBoolean("available"))
+    assertFalse(state.getBoolean("owned"))
+    assertTrue(events.isEmpty())
   }
 }

@@ -8,6 +8,7 @@ import {
   getCareerProgress,
 } from '../sim/career';
 import { useGameStore } from '../sim/store';
+import { isAmazonStore } from '../sim/platformBridge';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
 import { tx, useT } from '../i18n/strings';
@@ -194,7 +195,7 @@ export function CareerSheet() {
             </span>
           </button>
 
-          {showPassCard && (
+          {showPassCard && !isAmazonStore() && (
             <div className="career-pass-card" data-testid="career-pass-card">
               <Crown size={18} />
               <div>

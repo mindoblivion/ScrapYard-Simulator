@@ -12,6 +12,7 @@ import {
   SCALE_CENTER,
   WIRE_STRIPPER_POS,
 } from '../sim/yardLayout';
+import { isAmazonStore } from '../sim/platformBridge';
 import { noRaycast } from './interactPick';
 
 /**
@@ -279,6 +280,7 @@ function ScaleKit({ tier }: { tier: number }) {
   const [x, , z] = SCALE_CENTER;
   const [hx, , hz] = MATERIAL_HANDLER_POS;
   const [cx, , cz] = AUTO_SORT_CONVEYOR_POS;
+  const amazonStore = isAmazonStore();
   return (
     <>
       <group position={[x + 2.6, 0, z + 1.4]}>
@@ -290,7 +292,7 @@ function ScaleKit({ tier }: { tier: number }) {
             <Box p={[0, 2.05, 0.06]} s={[1.34, 0.46, 0.03]} c="#F8FAFC" />
           </>
         )}
-        {tier >= 2 && (
+        {!amazonStore && tier >= 2 && (
           <>
             {/* Lit canopy over the scale stand */}
             <Box p={[-0.9, 2.55, -0.7]} s={[2.6, 0.1, 1.9]} c={PAINT2} />

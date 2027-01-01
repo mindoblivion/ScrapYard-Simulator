@@ -38,6 +38,7 @@ import {
   applyOwnerSet,
 } from '../sim/characterAppearance';
 import { useGameStore } from '../sim/store';
+import { isAmazonStore } from '../sim/platformBridge';
 import { useEntitlements } from '../sim/entitlements';
 import { HumanModel } from '../scene/humans/HumanModel';
 import { tx, useLang } from '../i18n/strings';
@@ -152,7 +153,7 @@ function Swatches({
             onClick={() => onPick(c)}
           />
         ))}
-        {premium?.map((c) => (
+        {!isAmazonStore() && premium?.map((c) => (
           <button
             key={c}
             type="button"
@@ -364,7 +365,7 @@ export function CharacterCustomizer() {
 
             {tab === 'gear' && (
               <>
-                <button
+                {!isAmazonStore() && <button
                   type="button"
                   className="menu-btn owner-set-btn"
                   data-testid="owner-set"
@@ -377,7 +378,7 @@ export function CharacterCustomizer() {
                   <Crown size={16} />
                   <span>{tx("Owner's set: gold hard hat, owner's vest, gold gloves")}</span>
                   {!ownsPass && <Lock size={13} />}
-                </button>
+                </button>}
                 <Chips label="Headwear" options={HEADWEAR_STYLES} value={draft.headwear} onPick={(v) => set('headwear', v)} />
                 {draft.headwear !== 'none' && (
                   <Swatches label="Headwear colour" colors={HEADWEAR_COLORS} premium={PREMIUM_HEADWEAR_COLORS} value={draft.headwearColor} onPick={(c) => set('headwearColor', c)} />

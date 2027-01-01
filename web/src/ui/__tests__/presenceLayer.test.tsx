@@ -7,6 +7,7 @@ import { PresenceLayer } from '../PresenceLayer';
 import { CustomerNegotiationSheet } from '../CustomerNegotiationSheet';
 import { YardModals } from '../YardModals';
 import { PassStoreSheet } from '../PassStoreSheet';
+import { TitleScreen } from '../TitleScreen';
 import { generateCustomerDelivery } from '../../sim/customers';
 import { useGameStore } from '../../sim/store';
 import { END_SHIFT_CONFIRM_MS, endShiftTapDecision } from '../../sim/simulatorSystems';
@@ -74,6 +75,7 @@ describe('Priority UI sheets render new controls & translations cleanly', () => 
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('renders live offer margin feedback inside CustomerNegotiationSheet', () => {
@@ -159,5 +161,14 @@ describe('Priority UI sheets render new controls & translations cleanly', () => 
     expect(html).toContain('PASE DE DUEÑO');
     expect(html).toContain('Restaurar compras');
     expect(html).toContain('Grúa manipuladora');
+  });
+
+  it('hides Yard Owner Pass purchase UI from the Amazon store', () => {
+    vi.stubGlobal('window', {
+      AndroidBridge: { getPlatform: () => 'android', getStore: () => 'amazon' },
+    });
+    useGameStore.setState({ passStoreOpen: true, passStoreSource: 'pause' });
+    expect(renderToStaticMarkup(<PassStoreSheet />)).toBe('');
+    expect(renderToStaticMarkup(<TitleScreen />)).not.toContain('data-testid="title-pass"');
   });
 });

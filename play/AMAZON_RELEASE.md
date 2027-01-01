@@ -3,6 +3,9 @@
 Prepared Thu 2026-12-31 around 3:30 PM EST, for Walter (developer "mindoblivion" / Phat Studios, mindoblivion101@gmail.com).
 Package `com.mindoblivion.scrapyard`. Amazon flavor: Yard Owner Pass hidden, no in-app purchases (IAP) in v1.0.
 
+> Historical prelaunch checklist. The current Amazon build remains free with no IAP; use
+> [`docs/AMAZON_APPSTORE.md`](../docs/AMAZON_APPSTORE.md) for current implementation and build guidance.
+
 **Goal tonight:** submitted for review before 2027-01-01 00:00 EST. Amazon reviews the app before it goes live. That usually takes a few days, and Amazon says to contact them only after 6 days in review ([S5]), so the app will **not** be live tonight.
 
 Paste-ready text for every field: `dist/AMAZON_LISTING.txt`. Every Amazon fact below has a source tag [S#]. All sources were read on 2026-12-31 (list at the bottom).
@@ -163,7 +166,7 @@ Content ratings for a published app can only be changed when you submit a new ap
 - This is true for v1.0: there are no accounts, ads, analytics or network calls, and saves stay on the device (`amazon_build_facts.md`). The build keeps the INTERNET permission, but the game itself never uses it.
 - The privacy questionnaire must be completed for every new app; answering No completes it [S10].
 - A privacy policy URL is mandatory only when you collect personal data [S8][S12]. If the console still shows a URL field, paste https://mindoblivion.github.io/scrapyard-privacy/.
-- Note: the live policy also describes the Amazon IAP edition (Amazon user ID kept on the device). That is broader than v1.0, but nothing in it is false.
+- The live privacy policy now states that the Amazon Fire edition has no in-app purchases or billing SDK.
 
 **IP documentation:** none needed. The worker models are Quaternius CC0 and the engine is MIT, credited in-game.
 

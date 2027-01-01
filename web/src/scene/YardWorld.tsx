@@ -326,6 +326,7 @@ export function YardWorld() {
   const stripperGlb = useEquipmentLoaded('stripper');
   const balerGlb = useEquipmentLoaded('baler');
   const craneGlb = useEquipmentLoaded('crane');
+  const conveyorGlb = useEquipmentLoaded('conveyor');
   const crusherGlb = useEquipmentLoaded('crusher');
   const foundryGlb = useEquipmentLoaded('foundry');
   const colorblindCues = useGameStore((s) => s.settings.colorblindCues !== false);
@@ -656,11 +657,9 @@ export function YardWorld() {
           <HydraulicBalerStation />
         </StaticBatch>
       </group>
-      <group visible={!craneGlb}>
-        <StaticBatch name="batch_handler" rebuildKey={batchKey}>
-          <MaterialHandlerStation />
-        </StaticBatch>
-      </group>
+      <StaticBatch name="batch_handler" rebuildKey={batchKey}>
+        <MaterialHandlerStation craneHidden={craneGlb} conveyorHidden={conveyorGlb} />
+      </StaticBatch>
 
       {/* Automotive Intake, Dismantling Bay, Fluid Recovery & Parts Rack (Phase 3A) */}
       <StaticBatch name="batch_dismantle" rebuildKey={batchKey}>
