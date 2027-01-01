@@ -238,34 +238,6 @@ class AndroidPlatformBridge(private val host: MainActivity) {
   @Keep
   fun getStore(): String = BuildConfig.STORE
 
-  @JavascriptInterface
-  @Keep
-  fun vibrate(durationMs: Long) {
-    val clamped = durationMs.coerceIn(5L, 200L)
-    try {
-      val vibrator: Vibrator? =
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val manager =
-                host.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-            manager?.defaultVibrator
-          } else {
-            @Suppress("DEPRECATION")
-            host.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-          }
-      if (vibrator?.hasVibrator() == true) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-          vibrator.vibrate(
-              VibrationEffect.createOneShot(clamped, VibrationEffect.DEFAULT_AMPLITUDE)
-          )
-        } else {
-          @Suppress("DEPRECATION")
-          vibrator.vibrate(clamped)
-        }
-      }
-    } catch (_: Exception) {
-      // Ignore haptic failures on devices without vibrator hardware
-    }
-  }
 
   @JavascriptInterface
   @Keep
@@ -323,6 +295,41 @@ class AndroidPlatformBridge(private val host: MainActivity) {
 }
 
 
+/** Separate, stable WebView haptics endpoint so R8 cannot merge it with billing callbacks. */
+@Keep
+class AndroidHapticsBridge {
+  @JavascriptInterface
+  @Keep
+  fun vibrate(durationMs: Long) {
+    val clamped = durationMs.coerceIn(5L, 200L)
+    try {
+      val vibrator: Vibrator? =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager =
+                host.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
+          } else {
+            @Suppress("DEPRECATION")
+            host.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+          }
+      if (vibrator?.hasVibrator() == true) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          vibrator.vibrate(
+              VibrationEffect.createOneShot(clamped, VibrationEffect.DEFAULT_AMPLITUDE)
+          )
+        } else {
+          @Suppress("DEPRECATION")
+          vibrator.vibrate(clamped)
+        }
+      }
+    } catch (_: Exception) {
+      // Ignore haptic failures on devices without vibrator hardware
+    }
+  }
+
+}
+
+
 private const val TAG = "ScrapYard"
 private const val GAME_URL = "https://appassets.androidplatform.net/assets/web/index.html"
 
@@ -367,6 +374,7 @@ private fun ScrapYardWebHost(
             }
 
             addJavascriptInterface(bridge, "AndroidBridge")
+            addJavascriptInterface(AndroidHapticsBridge(), "AndroidHaptics")
 
             // Edge-to-edge (targetSdk 36): the page draws under the status bar, the
             // display cutout / punch-hole and the gesture-nav strip. Many WebView
