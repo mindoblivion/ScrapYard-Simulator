@@ -119,3 +119,7 @@ Worker checks run in CI with Node's built-in test runner. Before production, dep
 - [Fire OS device filtering and compatibility](https://developer.amazon.com/docs/app-submission/device-filtering-and-compatibility)
 - [Amazon Appstore submission](https://developer.amazon.com/docs/app-submission/publish-app-login-and-add-app)
 - [Amazon's official Kotlin IAP sample](https://github.com/AmazonAppDev/amazon-iap-kotlin)
+
+## Pull-request release gate
+
+GitHub Actions runs both the Android minified release rehearsal and the Amazon Fire release build for pull requests targeting `main`. These jobs verify the optimized R8 mappings, including the JavaScript bridge methods exposed to the WebView, and validate the Amazon flavor's permissions and absence of Play Billing / Google Play services. When production signing secrets are not configured, the workflows use disposable CI keys; those artifacts are for verification only and must never be uploaded to a store. A green compile-only CI run is not a substitute for the minified release checks.
