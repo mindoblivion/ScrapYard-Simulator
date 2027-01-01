@@ -1,4 +1,4 @@
-import type { GameSettings, GfxSetting, LanguageCode, ViewDistance, WeightUnit } from './saveSystem';
+import type { GameSettings, GfxSetting, HydraulicsInput, LanguageCode, ViewDistance, WeightUnit } from './saveSystem';
 
 /**
  * Settings model for the v1.0 settings menu: defaults, clamping, the per-tab
@@ -43,7 +43,16 @@ export const DEFAULT_SETTINGS: GameSettings = {
   reduceMotion: false,
   highContrastHud: false,
   language: 'en',
+  settingsVersion: 2,
+  effectsEnabled: true,
+  batterySaver: false,
+  uiScale: 1,
+  hydraulicsInput: 'hold',
+  confirmBigSpends: true,
 };
+
+/** Current shape version of GameSettings. v1 = everything before Dec 31 2026. */
+export const SETTINGS_VERSION = 2;
 
 export type SettingsSection =
   | 'audio'
@@ -56,7 +65,17 @@ export type SettingsSection =
 /** Keys each settings tab resets. Owner Pass helpers are not "settings" a reset should touch. */
 export const SETTINGS_SECTIONS: Record<SettingsSection, Array<keyof GameSettings>> = {
   audio: ['soundEnabled', 'masterVolume', 'musicVolume', 'sfxVolume', 'ambientVolume', 'muteInBackground'],
-  graphics: ['gfxTier', 'renderScale', 'shadowsEnabled', 'viewDistance', 'fpsCap', 'showFps', 'brightness'],
+  graphics: [
+    'gfxTier',
+    'batterySaver',
+    'renderScale',
+    'shadowsEnabled',
+    'effectsEnabled',
+    'viewDistance',
+    'fpsCap',
+    'showFps',
+    'brightness',
+  ],
   controls: [
     'lookSensitivity',
     'lookSensitivityY',
@@ -66,8 +85,10 @@ export const SETTINGS_SECTIONS: Record<SettingsSection, Array<keyof GameSettings
     'leftHandedHud',
     'hapticsEnabled',
     'hapticStrength',
+    'uiScale',
+    'hydraulicsInput',
   ],
-  gameplay: ['showHints', 'headBob', 'fov', 'units', 'autosaveIntervalSec'],
+  gameplay: ['showHints', 'confirmBigSpends', 'headBob', 'fov', 'units', 'autosaveIntervalSec'],
   accessibility: ['textScale', 'colorblindCues', 'reduceMotion', 'highContrastHud'],
   language: ['language'],
 };
@@ -120,7 +141,106 @@ export function normalizeSettings(raw: Partial<GameSettings> | undefined | null)
     reduceMotion: bool(m.reduceMotion, false),
     highContrastHud: bool(m.highContrastHud, false),
     language: oneOf<LanguageCode>(m.language, ['en', 'es'], 'en'),
+    settingsVersion: SETTINGS_VERSION,
+    effectsEnabled: bool(m.effectsEnabled, true),
+    batterySaver: bool(m.batterySaver, false),
+    uiScale: clamp(m.uiScale, UI_SCALE_MIN, UI_SCALE_MAX, 1),
+    hydraulicsInput: oneOf<HydraulicsInput>(m.hydraulicsInput, ['hold', 'tap'], 'hold'),
+    confirmBigSpends: bool(m.confirmBigSpends, true),
   };
+}
+
+/** HUD button scale range. The floor is 1: the HUD buttons are 48 px, so any
+ *  shrink would push them under the 44 px touch-target minimum. */
+export const UI_SCALE_MIN = 1;
+export const UI_SCALE_MAX = 1.25;
+
+/**
+ * Upgrade a stored settings object (device prefs or the copy inside a save)
+ * to the current shape. v1 objects carry no `settingsVersion`; they keep every
+ * value they had, pick up defaults for the v2 keys, and lose keys the game no
+ * longer reads. Non-objects become the defaults.
+ */
+export function migrateSettings(raw: unknown): GameSettings {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return normalizeSettings(undefined);
+  const src = raw as Record<string, unknown>;
+  const known = new Set<string>(Object.keys(DEFAULT_SETTINGS));
+  const kept: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(src)) if (known.has(k)) kept[k] = v;
+  const version = typeof src.settingsVersion === 'number' ? src.settingsVersion : 1;
+  if (version < 2) {
+    // v1 had no battery saver; a v1 player who picked 30 fps + Low by hand
+    // keeps exactly that (fpsCap / gfxTier carry over), saver stays off.
+    kept.batterySaver = false;
+  }
+  return normalizeSettings(kept as Partial<GameSettings>);
+}
+
+/** Every setting back to its default, keeping the Yard Owner Pass helpers (not settings a reset should touch). */
+export function resetAllSettings(settings: GameSettings): GameSettings {
+  return normalizeSettings({
+    ...DEFAULT_SETTINGS,
+    doubleSpeed: settings.doubleSpeed,
+    autoSort: settings.autoSort,
+  });
+}
+
+/* ---------------- effective graphics (battery saver) ---------------- */
+
+export interface EffectiveGraphics {
+  fpsCap: 30 | 60;
+  gfxTier: GfxSetting;
+  renderScale: number;
+  effectsEnabled: boolean;
+  shadowsEnabled: boolean;
+}
+
+/** Render-scale ceiling while battery saver is on. */
+export const BATTERY_SAVER_RENDER_SCALE = 0.75;
+
+/**
+ * What the renderer actually uses. Battery saver overrides the individual
+ * graphics settings (without changing them, so turning it off restores the
+ * player's picks): 30 fps, Low tier, no particles / dust, shadows off and the
+ * pixel ratio capped at 75 %.
+ */
+export function effectiveGraphics(s: Partial<GameSettings>): EffectiveGraphics {
+  const n = normalizeSettings(s);
+  if (n.batterySaver) {
+    return {
+      fpsCap: 30,
+      gfxTier: 'low',
+      renderScale: Math.min(n.renderScale ?? 1, BATTERY_SAVER_RENDER_SCALE),
+      effectsEnabled: false,
+      shadowsEnabled: false,
+    };
+  }
+  return {
+    fpsCap: n.fpsCap,
+    gfxTier: n.gfxTier ?? 'auto',
+    renderScale: n.renderScale ?? 1,
+    effectsEnabled: n.effectsEnabled !== false,
+    shadowsEnabled: n.shadowsEnabled !== false,
+  };
+}
+
+/* ---------------- big-spend confirm ---------------- */
+
+/** Purchases at or above this (after difficulty) ask first when "Confirm big purchases" is on. */
+export const BIG_SPEND_THRESHOLD = 500;
+
+/** Purchase kinds that always ask (when the setting is on), whatever the price. */
+export type SpendKind = 'vehicle' | 'machine' | 'other';
+
+export function needsSpendConfirm(
+  amount: number,
+  kind: SpendKind,
+  s: Pick<GameSettings, 'confirmBigSpends'>,
+): boolean {
+  if (s.confirmBigSpends === false) return false;
+  if (!Number.isFinite(amount) || amount <= 0) return false;
+  if (kind === 'vehicle' || kind === 'machine') return true;
+  return amount >= BIG_SPEND_THRESHOLD;
 }
 
 /** The settings with one tab's keys put back to their defaults. */
@@ -150,7 +270,7 @@ export function loadDevicePrefs(store: KV | null = storage()): Partial<GameSetti
     const raw = store.getItem(DEVICE_PREFS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Partial<GameSettings>) : null;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? migrateSettings(parsed) : null;
   } catch {
     return null;
   }
@@ -168,7 +288,8 @@ export function saveDevicePrefs(settings: GameSettings, store: KV | null = stora
 /** Settings a loading yard should use: the device prefs win over the copy inside the save. */
 export function settingsForLoad(fromSave: Partial<GameSettings> | undefined, store: KV | null = storage()): GameSettings {
   const prefs = loadDevicePrefs(store);
-  return normalizeSettings({ ...(fromSave ?? {}), ...(prefs ?? {}) });
+  if (prefs) return migrateSettings({ ...migrateSettings(fromSave), ...prefs });
+  return migrateSettings(fromSave);
 }
 
 /* ---------------- derived values used by the renderer / HUD ---------------- */

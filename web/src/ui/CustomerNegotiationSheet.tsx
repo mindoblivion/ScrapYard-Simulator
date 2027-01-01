@@ -18,6 +18,7 @@ import {
 } from '../sim/simulatorSystems';
 import { useT } from '../i18n/strings';
 import { useGameStore } from '../sim/store';
+import { guardSpend } from './spendConfirm';
 import { AnimatedSheet } from './AnimatedSheet';
 import { fmtKg } from './units';
 import { sellerThoughtKind } from '../sim/sellerThoughts';
@@ -366,7 +367,7 @@ export function CustomerNegotiationSheet() {
           <button
             type="button"
             className="menu-btn primary"
-            onClick={() => submitCustomerOffer(offerInput)}
+            onClick={() => guardSpend(offerInput, 'other', t('spend.item.scrapOffer'), () => submitCustomerOffer(offerInput))}
             disabled={cash < 1}
           >
             <span>{t('cust.offerBtn', { amount: offerInput.toFixed(2) })}</span>
@@ -374,7 +375,7 @@ export function CustomerNegotiationSheet() {
           <button
             type="button"
             className="menu-btn accept-btn"
-            onClick={acceptCustomerAsking}
+            onClick={() => guardSpend(activeAsk, 'other', t('spend.item.scrap'), () => acceptCustomerAsking())}
             disabled={!canAffordAsk}
           >
             <CheckCircle2 size={16} />

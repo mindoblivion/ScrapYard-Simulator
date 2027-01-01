@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGameStore } from '../sim/store';
+import { guardSpend } from './spendConfirm';
 import { applyCost } from '../sim/difficulty';
 import { MATERIAL_REGISTRY, type MetalGradeId } from '../sim/materials';
 import {
@@ -352,7 +353,7 @@ export function VehicleSheet() {
             <button
               type="button"
               className="menu-btn primary"
-              onClick={() => submitVehicleOffer(offerInput)}
+              onClick={() => guardSpend(offerInput, 'other', t('spend.item.vehicleOffer'), () => submitVehicleOffer(offerInput))}
               disabled={cash < 20}
             >
               <span>{t('cust.offerBtn', { amount: offerInput.toFixed(0) })}</span>
@@ -360,7 +361,7 @@ export function VehicleSheet() {
             <button
               type="button"
               className="menu-btn accept-btn"
-              onClick={acceptVehicleAsking}
+              onClick={() => guardSpend(activeAsk, 'vehicle', t('spend.item.vehicle'), () => acceptVehicleAsking())}
               disabled={!canAffordAsk}
             >
               <CheckCircle2 size={16} />

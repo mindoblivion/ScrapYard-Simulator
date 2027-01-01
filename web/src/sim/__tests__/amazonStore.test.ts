@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveBackAction, type BackNavState } from '../backNav';
-import { applyBillingUpdate, PASS_PRODUCT_ID, type EntitlementState } from '../entitlements';
-import { getHostStore } from '../platformBridge';
+import { applyBillingUpdate, isPassHiddenForStore, PASS_PRODUCT_ID, type EntitlementState } from '../entitlements';
+import { getHostStore, isHostPassSold } from '../platformBridge';
 
 const closed: BackNavState = {
   exitConfirmOpen: false, passStoreOpen: false, settingsOpen: false, achievementsOpen: false,
@@ -74,5 +74,28 @@ describe('store detection and Amazon IAP entitlement', () => {
     });
     expect(next.ownsPass).toBe(false);
     expect(next.source).toBe('none');
+  });
+});
+
+describe('Amazon IAP build switch (AMAZON_IAP_ENABLED)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('hides the pass on an Amazon host unless native says the pass is sold', () => {
+    vi.stubGlobal('window', { AndroidBridge: { getPlatform: () => 'android', getStore: () => 'amazon' } });
+    expect(isHostPassSold()).toBe(false);
+    expect(isPassHiddenForStore('amazon', isHostPassSold())).toBe(true);
+    vi.stubGlobal('window', { AndroidBridge: { getPlatform: () => 'android', getStore: () => 'amazon', isPassSold: () => false } });
+    expect(isPassHiddenForStore('amazon', isHostPassSold())).toBe(true);
+    vi.stubGlobal('window', { AndroidBridge: { getPlatform: () => 'android', getStore: () => 'amazon', isPassSold: () => true } });
+    expect(isPassHiddenForStore('amazon', isHostPassSold())).toBe(false);
+  });
+
+  it('never hides the pass on Play or in the browser', () => {
+    vi.stubGlobal('window', { AndroidBridge: { getPlatform: () => 'android', getStore: () => 'play' } });
+    expect(isPassHiddenForStore('play', isHostPassSold())).toBe(false);
+    vi.stubGlobal('window', {});
+    expect(isPassHiddenForStore('web', isHostPassSold())).toBe(false);
   });
 });

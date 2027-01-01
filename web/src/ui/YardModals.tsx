@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShiftQuotaPanel } from './ShiftQuotaPanel';
+import { guardSpend } from './spendConfirm';
 import {
   ArrowUpCircle,
   Bell,
@@ -188,6 +189,7 @@ export function YardModals() {
   const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
   const setPassStoreOpen = useGameStore((s) => s.setPassStoreOpen);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
   const dailyJobs = useGameStore((s) => s.progression.dailyJobs.jobs);
   const yardLedger = useGameStore((s) => s.yardLedger);
   const dayNumber = useGameStore((s) => s.dayNumber);
@@ -874,7 +876,7 @@ export function YardModals() {
                         className={`menu-btn ${maxed ? '' : 'primary'}`}
                         style={{ minWidth: 108, padding: '0 12px', fontSize: 12 }}
                         disabled={maxed || cash < cost}
-                        onClick={() => purchaseUpgrade(spec.id)}
+                        onClick={() => guardSpend(cost, 'machine', spec.name, () => purchaseUpgrade(spec.id))}
                       >
                         <ArrowUpCircle size={15} />
                         <span>{maxed ? t('ledger.maxed') : `$${cost}`}</span>
@@ -1314,7 +1316,7 @@ export function YardModals() {
                 <Building2 size={18} />
                 <span>{t('pause.office')}</span>
               </button>
-              {(
+              {!passHidden && (
                 <button
                   type="button"
                   className="menu-btn pass-menu-btn"

@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Accessibility,
   Crown,
   Download,
+  ExternalLink,
   Gamepad2,
   Info,
   Languages,
@@ -18,8 +19,20 @@ import {
 import { useGameStore } from '../sim/store';
 import { getHostStore } from '../sim/platformBridge';
 import { restoreYardOwnerPass, useEntitlements } from '../sim/entitlements';
-import type { GameSettings, GfxSetting, LanguageCode, ViewDistance, WeightUnit } from '../sim/saveSystem';
-import { AUTOSAVE_INTERVALS, resetSection, type SettingsSection } from '../sim/settingsModel';
+import type { GameSettings, GfxSetting, HydraulicsInput, LanguageCode, ViewDistance, WeightUnit } from '../sim/saveSystem';
+import {
+  AUTOSAVE_INTERVALS,
+  UI_SCALE_MAX,
+  UI_SCALE_MIN,
+  effectiveGraphics,
+  resetAllSettings,
+  resetSection,
+  type SettingsSection,
+} from '../sim/settingsModel';
+import { getAppVersion } from '../sim/appVersion';
+import { openPrivacyPolicy } from '../sim/platformBridge';
+import { pushBackInterceptor } from './hostBack';
+import assetLicenses from '../../ASSETS_LICENSES.md?raw';
 import { AnimatedSheet } from './AnimatedSheet';
 import { PassControls } from './PassStoreSheet';
 import { tx, useT, type StringKey } from '../i18n/strings';
@@ -28,7 +41,8 @@ import { feedbackMailto } from '../sim/feedback';
 import privacyPolicy from '../../../play/PRIVACY_POLICY.md?raw';
 import privacyPolicyEs from '../../../play/PRIVACY_POLICY_ES.md?raw';
 
-const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '2.0';
+const APP_VERSION_INFO = getAppVersion();
+const APP_VERSION = APP_VERSION_INFO.name;
 
 type Tab = SettingsSection | 'data' | 'about';
 const TABS: Array<{ id: Tab; label: StringKey; icon: ReactNode }> = [
@@ -38,7 +52,7 @@ const TABS: Array<{ id: Tab; label: StringKey; icon: ReactNode }> = [
   { id: 'gameplay', label: 'tab.gameplay', icon: <SlidersHorizontal size={15} /> },
   { id: 'accessibility', label: 'tab.accessibility', icon: <Accessibility size={15} /> },
   { id: 'language', label: 'tab.language', icon: <Languages size={15} /> },
-  { id: 'data', label: 'tab.data', icon: <Save size={15} /> },
+  { id: 'data', label: 'tab.account', icon: <Save size={15} /> },
   { id: 'about', label: 'tab.about', icon: <Info size={15} /> },
 ];
 
@@ -72,11 +86,23 @@ const LICENSES: Array<[string, string]> = [
 
 /* ---------------- small controls ---------------- */
 
-function Toggle({ label, checked, onChange, testId }: { label: string; checked: boolean; onChange: (v: boolean) => void; testId?: string }) {
+function Toggle({
+  label,
+  checked,
+  onChange,
+  testId,
+  disabled,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  testId?: string;
+  disabled?: boolean;
+}) {
   return (
-    <label className="setting-row">
+    <label className={`setting-row ${disabled ? 'is-disabled' : ''}`}>
       <span>{label}</span>
-      <input type="checkbox" data-testid={testId} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" data-testid={testId} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }
@@ -90,6 +116,7 @@ function Slider({
   format,
   onChange,
   testId,
+  disabled,
 }: {
   label: string;
   value: number;
@@ -99,9 +126,10 @@ function Slider({
   format: (v: number) => string;
   onChange: (v: number) => void;
   testId?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="setting-row setting-slider">
+    <label className={`setting-row setting-slider ${disabled ? 'is-disabled' : ''}`}>
       <span>
         {label} <b className="tabular">{format(value)}</b>
       </span>
@@ -112,6 +140,7 @@ function Slider({
         min={min}
         max={max}
         step={step}
+        disabled={disabled}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
       />
@@ -126,6 +155,7 @@ function Choice<T extends string | number>({
   onChange,
   testId,
   note,
+  disabled,
 }: {
   label: string;
   value: T;
@@ -133,9 +163,10 @@ function Choice<T extends string | number>({
   onChange: (v: T) => void;
   testId?: string;
   note?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="setting-row">
+    <label className={`setting-row ${disabled ? 'is-disabled' : ''}`}>
       <span>
         {label}
         {note && <small className="setting-inline-note"> · {note}</small>}
@@ -143,6 +174,7 @@ function Choice<T extends string | number>({
       <select
         aria-label={label}
         data-testid={testId}
+        disabled={disabled}
         value={String(value)}
         onChange={(e) => {
           const raw = e.target.value;
@@ -173,20 +205,53 @@ export function SettingsSheet() {
   const saveSlot = useGameStore((s) => s.saveSlot);
   const difficulty = useGameStore((s) => s.difficulty);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  // A build that does not sell the pass (Fire while Amazon IAP is off): no upsell row, no restore.
+  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
   const activeStore = getHostStore();
   const entBusy = useEntitlements((s) => s.busy);
   const entMessage = useEntitlements((s) => s.message);
   const entMessageKey = useEntitlements((s) => s.messageKey);
+  const entPlatform = useEntitlements((s) => s.platform);
+  const entStoreAvailable = useEntitlements((s) => s.storeAvailable);
+  // Restore Purchases needs a live store: hidden on the web, when Play Billing
+  // is unavailable, and on the Amazon build (the Pass is hidden there).
+  const canRestore = entPlatform === 'android' && entStoreAvailable && !passHidden;
   const t = useT();
   const [tab, setTab] = useState<Tab>('audio');
   const [resetStep, setResetStep] = useState(0);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showLicenses, setShowLicenses] = useState(false);
+  const [resetAllArmed, setResetAllArmed] = useState(false);
+  // Android back / Esc inside the sheet: first close an open confirm step or
+  // expanded text, then (via backNav) the sheet itself.
+  useEffect(() => {
+    if (!open) return undefined;
+    return pushBackInterceptor(() => {
+      if (resetStep > 0) {
+        setResetStep(0);
+        return true;
+      }
+      if (resetAllArmed) {
+        setResetAllArmed(false);
+        return true;
+      }
+      if (showPrivacy || showLicenses) {
+        setShowPrivacy(false);
+        setShowLicenses(false);
+        return true;
+      }
+      return false;
+    });
+  }, [open, resetStep, resetAllArmed, showPrivacy, showLicenses]);
   const close = () => {
     setResetStep(0);
+    setResetAllArmed(false);
     useGameStore.getState().setSettingsOpen(false);
   };
   const set = (p: Partial<GameSettings>) => updateSettings(p);
   const s = settings;
+  const saver = Boolean(s.batterySaver);
+  const eff = effectiveGraphics(s);
 
   const resetTab = (section: SettingsSection) => {
     const next = resetSection(useGameStore.getState().settings, section);
@@ -203,7 +268,7 @@ export function SettingsSheet() {
       case 'audio':
         return (
           <>
-            <Toggle label={t('set.sound')} testId="set-sound" checked={s.soundEnabled} onChange={(v) => set({ soundEnabled: v })} />
+            <Toggle label={t('set.mute')} testId="set-sound" checked={!s.soundEnabled} onChange={(v) => set({ soundEnabled: !v })} />
             <Slider label={t('set.master')} testId="set-master" value={s.masterVolume ?? 1} min={0} max={1} step={0.05} format={pct} onChange={(v) => set({ masterVolume: v })} />
             <Slider label={t('set.music')} testId="set-music" value={s.musicVolume ?? 0.45} min={0} max={1} step={0.05} format={pct} onChange={(v) => set({ musicVolume: v })} />
             <Slider label={t('set.sfx')} testId="set-sfx" value={s.sfxVolume ?? 0.85} min={0} max={1} step={0.05} format={pct} onChange={(v) => set({ sfxVolume: v })} />
@@ -214,10 +279,17 @@ export function SettingsSheet() {
       case 'graphics':
         return (
           <>
+            <Toggle label={t('set.batterySaver')} testId="set-battery-saver" checked={saver} onChange={(v) => set({ batterySaver: v })} />
+            {saver && (
+              <p className="setting-note" data-testid="battery-saver-note">
+                {t('set.batterySaverOn')}
+              </p>
+            )}
             <Choice<GfxSetting>
               label={t('set.quality')}
               testId="set-quality"
-              value={s.gfxTier ?? 'auto'}
+              disabled={saver}
+              value={eff.gfxTier}
               options={[
                 ['auto', t('set.q.auto')],
                 ['low', t('set.q.low')],
@@ -226,8 +298,9 @@ export function SettingsSheet() {
               ]}
               onChange={(v) => set({ gfxTier: v })}
             />
-            <Slider label={t('set.renderScale')} testId="set-render-scale" value={s.renderScale ?? 1} min={0.5} max={1} step={0.05} format={pct} onChange={(v) => set({ renderScale: v })} />
-            <Toggle label={t('set.shadows')} testId="set-shadows" checked={s.shadowsEnabled !== false} onChange={(v) => set({ shadowsEnabled: v })} />
+            <Slider label={t('set.renderScale')} testId="set-render-scale" disabled={saver} value={eff.renderScale} min={0.5} max={1} step={0.05} format={pct} onChange={(v) => set({ renderScale: v })} />
+            <Toggle label={t('set.shadows')} testId="set-shadows" disabled={saver} checked={eff.shadowsEnabled} onChange={(v) => set({ shadowsEnabled: v })} />
+            <Toggle label={t('set.effects')} testId="set-effects" disabled={saver} checked={eff.effectsEnabled} onChange={(v) => set({ effectsEnabled: v })} />
             <Choice<ViewDistance>
               label={t('set.viewDistance')}
               testId="set-view-distance"
@@ -242,7 +315,8 @@ export function SettingsSheet() {
             <Choice<30 | 60>
               label={t('set.fpsCap')}
               testId="set-fps-cap"
-              value={s.fpsCap}
+              disabled={saver}
+              value={eff.fpsCap}
               options={[
                 [60, t('set.fps60')],
                 [30, t('set.fps30')],
@@ -264,7 +338,18 @@ export function SettingsSheet() {
             <Slider label={t('set.stickOpacity')} testId="set-stick-opacity" value={s.joystickOpacity ?? 0.85} min={0.3} max={1} step={0.05} format={pct} onChange={(v) => set({ joystickOpacity: v })} />
             <Toggle label={t('set.leftHanded')} testId="set-left-handed" checked={Boolean(s.leftHandedHud)} onChange={(v) => set({ leftHandedHud: v })} />
             <Toggle label={t('set.haptics')} testId="set-haptics" checked={s.hapticsEnabled} onChange={(v) => set({ hapticsEnabled: v })} />
-            <Slider label={t('set.hapticStrength')} testId="set-haptic-strength" value={s.hapticStrength ?? 1} min={0.25} max={1.5} step={0.05} format={pct} onChange={(v) => set({ hapticStrength: v })} />
+            <Slider label={t('set.hapticStrength')} testId="set-haptic-strength" disabled={!s.hapticsEnabled} value={s.hapticStrength ?? 1} min={0.25} max={1.5} step={0.05} format={pct} onChange={(v) => set({ hapticStrength: v })} />
+            <Slider label={t('set.uiScale')} testId="set-ui-scale" value={s.uiScale ?? 1} min={UI_SCALE_MIN} max={UI_SCALE_MAX} step={0.05} format={pct} onChange={(v) => set({ uiScale: v })} />
+            <Choice<HydraulicsInput>
+              label={t('set.hydraulics')}
+              testId="set-hydraulics"
+              value={s.hydraulicsInput ?? 'hold'}
+              options={[
+                ['hold', t('set.hydro.hold')],
+                ['tap', t('set.hydro.tap')],
+              ]}
+              onChange={(v) => set({ hydraulicsInput: v })}
+            />
             <div className="settings-subhead">{t('set.keys')}</div>
             <table className="keybind-table">
               <tbody>
@@ -306,6 +391,7 @@ export function SettingsSheet() {
                 if (inGame && v && st.shiftGuideDismissed) st.dismissShiftGuide();
               }}
             />
+            <Toggle label={t('set.confirmSpends')} testId="set-confirm-spends" checked={s.confirmBigSpends !== false} onChange={(v) => set({ confirmBigSpends: v })} />
             <Toggle label={t('set.headBob')} testId="set-head-bob" checked={Boolean(s.headBob)} onChange={(v) => set({ headBob: v })} />
             <Slider label={t('set.fov')} testId="set-fov" value={s.fov ?? 64} min={55} max={85} step={1} format={(v) => `${Math.round(v)}°`} onChange={(v) => set({ fov: v })} />
             <Choice<WeightUnit>
@@ -328,7 +414,7 @@ export function SettingsSheet() {
               ])}
               onChange={(v) => set({ autosaveIntervalSec: v })}
             />
-            {ownsPass ? (
+            {passHidden ? null : ownsPass ? (
               <PassControls />
             ) : (
               <button
@@ -372,61 +458,113 @@ export function SettingsSheet() {
           </>
         );
       case 'data':
-        return inGame ? (
+        return (
           <>
-            <p className="setting-note">{t('data.note')}</p>
-            <div className="settings-btn-row">
-              <button type="button" className="menu-btn" data-testid="data-export" onClick={() => void useGameStore.getState().exportSave()}>
-                <Download size={16} />
-                <span>{t('data.export')}</span>
-              </button>
-              <button type="button" className="menu-btn" data-testid="data-import" onClick={() => void useGameStore.getState().importSave()}>
-                <Upload size={16} />
-                <span>{t('data.import')}</span>
-              </button>
-            </div>
-            {resetStep === 0 && (
-              <button type="button" className="menu-btn danger" data-testid="data-reset" onClick={() => setResetStep(1)}>
-                <RotateCcw size={16} />
-                <span>{t('data.reset')}</span>
-              </button>
+            {canRestore && (
+              <>
+                <div className="settings-subhead">{t('data.purchases')}</div>
+                <p className="setting-note">{t('data.restoreNote')}</p>
+                <div className="settings-btn-row">
+                  <button type="button" className="menu-btn" data-testid="about-restore" disabled={entBusy} onClick={() => restoreYardOwnerPass()}>
+                    <RotateCcw size={16} />
+                    <span>{t('about.restore')}</span>
+                  </button>
+                </div>
+                {(entMessageKey || entMessage) && (
+                  <p className="setting-note" role="status" data-testid="about-restore-status">
+                    {entMessageKey ? t(entMessageKey) : entMessage}
+                  </p>
+                )}
+              </>
             )}
-            {resetStep > 0 && (
-              <div className="confirm-row" role="alert" data-testid="data-reset-confirm">
-                <span>{resetStep === 1 ? t('data.resetConfirm1', { slot: saveSlot }) : t('data.resetConfirm2')}</span>
+            <div className="settings-subhead">{t('tab.data')}</div>
+            {inGame ? (
+              <>
+                <p className="setting-note">{t('data.note')}</p>
+                <div className="settings-btn-row">
+                  <button type="button" className="menu-btn" data-testid="data-export" onClick={() => void useGameStore.getState().exportSave()}>
+                    <Download size={16} />
+                    <span>{t('data.export')}</span>
+                  </button>
+                  <button type="button" className="menu-btn" data-testid="data-import" onClick={() => void useGameStore.getState().importSave()}>
+                    <Upload size={16} />
+                    <span>{t('data.import')}</span>
+                  </button>
+                </div>
+                {resetStep === 0 && (
+                  <button type="button" className="menu-btn danger" data-testid="data-reset" onClick={() => setResetStep(1)}>
+                    <RotateCcw size={16} />
+                    <span>{t('data.reset')}</span>
+                  </button>
+                )}
+                {resetStep > 0 && (
+                  <div className="confirm-row" role="alert" data-testid="data-reset-confirm">
+                    <span>{resetStep === 1 ? t('data.resetConfirm1', { slot: saveSlot }) : t('data.resetConfirm2')}</span>
+                    <button
+                      type="button"
+                      className="menu-btn danger"
+                      data-testid={resetStep === 1 ? 'data-reset-yes' : 'data-reset-really'}
+                      onClick={() => {
+                        if (resetStep === 1) {
+                          setResetStep(2);
+                          return;
+                        }
+                        setResetStep(0);
+                        const st = useGameStore.getState();
+                        st.setSettingsOpen(false);
+                        st.setPauseMenuOpen(false);
+                        void st.resetNewGame();
+                      }}
+                    >
+                      <span>{resetStep === 1 ? t('data.resetYes') : t('data.resetReally')}</span>
+                    </button>
+                    <button type="button" className="menu-btn" data-testid="data-reset-cancel" onClick={() => setResetStep(0)}>
+                      <span>{t('data.cancel')}</span>
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="setting-note">{t('data.inGameOnly')}</p>
+            )}
+            <div className="settings-subhead">{t('settings.title')}</div>
+            {!resetAllArmed ? (
+              <button type="button" className="menu-btn" data-testid="settings-reset-all" onClick={() => setResetAllArmed(true)}>
+                <RotateCcw size={16} />
+                <span>{t('set.resetAll')}</span>
+              </button>
+            ) : (
+              <div className="confirm-row" role="alert" data-testid="settings-reset-all-confirm">
+                <span>{t('set.resetAllConfirm')}</span>
                 <button
                   type="button"
                   className="menu-btn danger"
-                  data-testid={resetStep === 1 ? 'data-reset-yes' : 'data-reset-really'}
+                  data-testid="settings-reset-all-yes"
                   onClick={() => {
-                    if (resetStep === 1) {
-                      setResetStep(2);
-                      return;
-                    }
-                    setResetStep(0);
+                    setResetAllArmed(false);
+                    updateSettings(resetAllSettings(useGameStore.getState().settings));
                     const st = useGameStore.getState();
-                    st.setSettingsOpen(false);
-                    st.setPauseMenuOpen(false);
-                    void st.resetNewGame();
+                    if (inGame && st.shiftGuideDismissed) st.dismissShiftGuide();
+                    st.showToast(t('set.resetAllDone'));
                   }}
                 >
-                  <span>{resetStep === 1 ? t('data.resetYes') : t('data.resetReally')}</span>
+                  <span>{t('set.resetAllYes')}</span>
                 </button>
-                <button type="button" className="menu-btn" data-testid="data-reset-cancel" onClick={() => setResetStep(0)}>
+                <button type="button" className="menu-btn" data-testid="settings-reset-all-cancel" onClick={() => setResetAllArmed(false)}>
                   <span>{t('data.cancel')}</span>
                 </button>
               </div>
             )}
           </>
-        ) : (
-          <p className="setting-note">{t('data.inGameOnly')}</p>
         );
       case 'about':
         return (
           <>
             <p className="setting-row" data-testid="about-version">
               <span>Scrap Yard Simulator</span>
-              <b className="tabular">{t('about.version', { v: APP_VERSION })}</b>
+              <b className="tabular">
+                {t('about.version', { v: APP_VERSION })} · {t('about.build', { n: APP_VERSION_INFO.build })}
+              </b>
             </p>
             <div className="settings-subhead">{t('about.credits')}</div>
             <p className="setting-note">{t('about.creditsText')}</p>
@@ -444,22 +582,27 @@ export function SettingsSheet() {
               </tbody>
             </table>
             <div className="settings-btn-row">
-              <button type="button" className="menu-btn" data-testid="about-privacy" onClick={() => setShowPrivacy((v) => !v)}>
+              <button type="button" className="menu-btn" data-testid="about-licenses" aria-expanded={showLicenses} onClick={() => setShowLicenses((v) => !v)}>
                 <Info size={16} />
-                <span>{t('about.privacy')}</span>
+                <span>{t('about.fullLicenses')}</span>
               </button>
-              {(
-                <button type="button" className="menu-btn" data-testid="about-restore" disabled={entBusy} onClick={() => restoreYardOwnerPass()}>
-                  <RotateCcw size={16} />
-                  <span>{t('about.restore')}</span>
-                </button>
-              )}
             </div>
-            {(entMessageKey || entMessage) && (
-              <p className="setting-note" role="status" data-testid="about-restore-status">
-                {entMessageKey ? t(entMessageKey) : entMessage}
-              </p>
+            {showLicenses && (
+              <pre className="privacy-text" data-testid="licenses-text">
+                {assetLicenses.replace(/\*\*/g, '').replace(/`/g, '')}
+              </pre>
             )}
+            <div className="settings-subhead">{t('about.privacy')}</div>
+            <div className="settings-btn-row">
+              <button type="button" className="menu-btn" data-testid="about-privacy-open" onClick={() => openPrivacyPolicy()}>
+                <ExternalLink size={16} />
+                <span>{t('about.privacyOpen')}</span>
+              </button>
+              <button type="button" className="menu-btn" data-testid="about-privacy" aria-expanded={showPrivacy} onClick={() => setShowPrivacy((v) => !v)}>
+                <Info size={16} />
+                <span>{t('about.privacyRead')}</span>
+              </button>
+            </div>
             {showPrivacy && (
               <pre className="privacy-text" data-testid="privacy-text">
                 {(s.language === 'es' ? privacyPolicyEs : privacyPolicy).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '')}
@@ -467,7 +610,7 @@ export function SettingsSheet() {
             )}
             <p className="setting-note">{t('about.feedbackNote')}</p>
             <div className="settings-btn-row">
-              <a className="menu-btn" data-testid="about-feedback" href={feedbackMailto(APP_VERSION, s.language === 'es' ? 'es' : 'en')}>
+              <a className="menu-btn" data-testid="about-feedback" href={feedbackMailto(`${APP_VERSION} (${APP_VERSION_INFO.build})`, s.language === 'es' ? 'es' : 'en')}>
                 <Info size={16} />
                 <span>{t('about.feedback')}</span>
               </a>

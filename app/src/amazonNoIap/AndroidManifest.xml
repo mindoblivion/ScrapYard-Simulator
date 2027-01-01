@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Amazon flavor manifest while Amazon IAP is switched off (AMAZON_IAP_ENABLED=false,
+     the default). Used instead of src/amazon/AndroidManifest.xml by app/build.gradle.kts:
+     no IAP receiver, no package queries and no ACCESS_NETWORK_STATE. INTERNET is kept for
+     parity with the Play build (WebView asset origin); the game makes no network calls. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- Amazon test criteria 2.33: honour the device rotation lock. -->
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="userLandscape"
+            tools:replace="android:screenOrientation" />
+    </application>
+</manifest>

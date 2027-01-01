@@ -9,6 +9,11 @@ val appId: String = providers.gradleProperty("APP_ID").get()
 val appVersionCode: Int =
     providers.gradleProperty("VERSION_CODE").orNull?.toIntOrNull()
         ?: providers.gradleProperty("DEFAULT_VERSION_CODE").get().toInt()
+// Amazon Appstore IAP switch (default off). See docs/AMAZON_APPSTORE.md.
+val amazonIapEnabled: Boolean =
+    (providers.gradleProperty("AMAZON_IAP_ENABLED").orNull
+        ?: providers.environmentVariable("AMAZON_IAP_ENABLED").orNull
+        ?: "false").trim().equals("true", ignoreCase = true)
 val appVersionName: String =
     providers.gradleProperty("VERSION_NAME").orNull?.takeIf { it.isNotBlank() }
         ?: providers.gradleProperty("DEFAULT_VERSION_NAME").get()
@@ -37,6 +42,7 @@ android {
     create("play") {
       dimension = "store"
       buildConfigField("String", "STORE", "\"play\"")
+      buildConfigField("boolean", "PASS_SOLD", "true")
     }
     create("amazon") {
       dimension = "store"
@@ -49,7 +55,17 @@ android {
         "AMAZON_RVS_URL must be an HTTPS endpoint"
       }
       buildConfigField("String", "AMAZON_RVS_URL", "\"$rvsUrl\"")
+      // Amazon IAP ships dormant until the RVS Worker is live: the Yard Owner Pass
+      // is hidden ("Coming soon") and no IAP receiver or network-state permission
+      // is merged. Build with -PAMAZON_IAP_ENABLED=true to sell the pass on Fire.
+      buildConfigField("boolean", "PASS_SOLD", amazonIapEnabled.toString())
     }
+  }
+
+  // Fire build without IAP: swap in the manifest that leaves out the Amazon IAP
+  // receiver, package queries and ACCESS_NETWORK_STATE.
+  if (!amazonIapEnabled) {
+    sourceSets.getByName("amazon").manifest.srcFile("src/amazonNoIap/AndroidManifest.xml")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
