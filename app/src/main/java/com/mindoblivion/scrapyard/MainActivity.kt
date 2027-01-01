@@ -80,8 +80,8 @@ internal fun readUtf8Limited(input: InputStream, maxBytes: Int = MAX_SAVE_IMPORT
 class MainActivity : ComponentActivity() {
 
   private var gameWebView: WebView? = null
-  private var pendingExportJson: String? = null
-  private var billing: PassBilling? = null
+  internal var pendingExportJson: String? = null
+  internal var billing: PassBilling? = null
 
   /** True once the game page has finished loading; the splash screen stays up until then. */
   @Volatile private var pageReady = false
@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
   private var webViewGeneration by mutableIntStateOf(0)
   private var recoveries = 0
 
-  private val createDocumentLauncher =
+  internal val createDocumentLauncher =
       registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
           uri: Uri? ->
         val json = pendingExportJson
@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
         }
       }
 
-  private val openDocumentLauncher =
+  internal val openDocumentLauncher =
       registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
           try {
@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
       key(generation) {
         ScrapYardWebHost(
             onWebViewReady = { webView -> gameWebView = webView },
-            bridge = AndroidPlatformBridge(),
+            bridge = AndroidPlatformBridge(this@MainActivity),
             startUrl = if (generation == 0) GAME_URL else "$GAME_URL?recovered=1",
             onPageReady = { pageReady = true },
             onRendererGone = { dead -> recoverFromRendererCrash(dead) },
@@ -221,105 +221,107 @@ class MainActivity : ComponentActivity() {
     webViewGeneration += 1
   }
 
-  private fun dispatchToWeb(script: String) {
+  internal fun dispatchToWeb(script: String) {
     gameWebView?.post { gameWebView?.evaluateJavascript(script, null) }
   }
 
+}}
+
+@Keep
+class AndroidPlatformBridge(private val host: MainActivity) {
+  @JavascriptInterface
   @Keep
-  inner class AndroidPlatformBridge {
-    @JavascriptInterface
-    @Keep
-    fun getPlatform(): String = "android"
+  fun getPlatform(): String = "android"
 
-    /** Storefront this build ships to: "play" or "amazon" (BuildConfig.STORE). */
-    @JavascriptInterface
-    @Keep
-    fun getStore(): String = BuildConfig.STORE
+  /** Storefront this build ships to: "play" or "amazon" (BuildConfig.STORE). */
+  @JavascriptInterface
+  @Keep
+  fun getStore(): String = BuildConfig.STORE
 
-    @JavascriptInterface
-    @Keep
-    fun vibrate(durationMs: Long) {
-      val clamped = durationMs.coerceIn(5L, 200L)
-      try {
-        val vibrator: Vibrator? =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-              val manager =
-                  getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-              manager?.defaultVibrator
-            } else {
-              @Suppress("DEPRECATION")
-              getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-        if (vibrator?.hasVibrator() == true) {
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(
-                VibrationEffect.createOneShot(clamped, VibrationEffect.DEFAULT_AMPLITUDE)
-            )
+  @JavascriptInterface
+  @Keep
+  fun vibrate(durationMs: Long) {
+    val clamped = durationMs.coerceIn(5L, 200L)
+    try {
+      val vibrator: Vibrator? =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager =
+                host.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
           } else {
             @Suppress("DEPRECATION")
-            vibrator.vibrate(clamped)
+            host.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
           }
-        }
-      } catch (_: Exception) {
-        // Ignore haptic failures on devices without vibrator hardware
-      }
-    }
-
-    @JavascriptInterface
-    @Keep
-    fun exportSaveJson(filename: String, json: String) {
-      val safeName =
-          filename.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "scrapyard_save.json" }
-      runOnUiThread {
-        pendingExportJson = json
-        try {
-          createDocumentLauncher.launch(safeName)
-        } catch (_: Exception) {
-          pendingExportJson = null
-          dispatchToWeb("window.__onAndroidSaveExported && window.__onAndroidSaveExported(false)")
+      if (vibrator?.hasVibrator() == true) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          vibrator.vibrate(
+              VibrationEffect.createOneShot(clamped, VibrationEffect.DEFAULT_AMPLITUDE)
+          )
+        } else {
+          @Suppress("DEPRECATION")
+          vibrator.vibrate(clamped)
         }
       }
-    }
-
-    @JavascriptInterface
-    @Keep
-    fun requestImportSaveJson() {
-      runOnUiThread {
-        try {
-          openDocumentLauncher.launch(arrayOf("application/json", "text/plain"))
-        } catch (_: Exception) {
-          dispatchToWeb("window.__onAndroidSaveImported && window.__onAndroidSaveImported(null)")
-        }
-      }
-    }
-
-    /** Returns the last known pass state immediately; fresh state follows via __onBillingUpdate. */
-    @JavascriptInterface
-    @Keep
-    fun billingState(): String {
-      runOnUiThread { billing?.refresh("restore") }
-      return billing?.currentStateJson() ?: PassState.json("state", false, false, false, null)
-    }
-
-    @JavascriptInterface
-    @Keep
-    fun billingPurchase() {
-      runOnUiThread { billing?.launchPurchase(this@MainActivity) }
-    }
-
-    @JavascriptInterface
-    @Keep
-    fun billingRestore() {
-      runOnUiThread { billing?.refresh("restore") }
-    }
-
-    @JavascriptInterface
-    @Keep
-    fun exitApp() {
-      runOnUiThread { finish() }
+    } catch (_: Exception) {
+      // Ignore haptic failures on devices without vibrator hardware
     }
   }
+
+  @JavascriptInterface
+  @Keep
+  fun exportSaveJson(filename: String, json: String) {
+    val safeName =
+        filename.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "scrapyard_save.json" }
+    runOnUiThread {
+      host.pendingExportJson = json
+      try {
+        host.createDocumentLauncher.launch(safeName)
+      } catch (_: Exception) {
+        host.pendingExportJson = null
+        host.dispatchToWeb("window.__onAndroidSaveExported && window.__onAndroidSaveExported(false)")
+      }
+    }
+  }
+
+  @JavascriptInterface
+  @Keep
+  fun requestImportSaveJson() {
+    runOnUiThread {
+      try {
+        host.openDocumentLauncher.launch(arrayOf("application/json", "text/plain"))
+      } catch (_: Exception) {
+        host.dispatchToWeb("window.__onAndroidSaveImported && window.__onAndroidSaveImported(null)")
+      }
+    }
+  }
+
+  /** Returns the last known pass state immediately; fresh state follows via __onBillingUpdate. */
+  @JavascriptInterface
+  @Keep
+  fun billingState(): String {
+    runOnUiThread { host.billing?.refresh("restore") }
+    return host.billing?.currentStateJson() ?: PassState.json("state", false, false, false, null)
+  }
+
+  @JavascriptInterface
+  @Keep
+  fun billingPurchase() {
+    runOnUiThread { host.billing?.launchPurchase(host) }
+  }
+
+  @JavascriptInterface
+  @Keep
+  fun billingRestore() {
+    runOnUiThread { host.billing?.refresh("restore") }
+  }
+
+  @JavascriptInterface
+  @Keep
+  fun exitApp() {
+    runOnUiThread { finish() }
+  }
 }
+
 
 private const val TAG = "ScrapYard"
 private const val GAME_URL = "https://appassets.androidplatform.net/assets/web/index.html"
@@ -328,7 +330,7 @@ private const val GAME_URL = "https://appassets.androidplatform.net/assets/web/i
 @Composable
 private fun ScrapYardWebHost(
     onWebViewReady: (WebView) -> Unit,
-    bridge: MainActivity.AndroidPlatformBridge,
+    bridge: AndroidPlatformBridge,
     startUrl: String,
     onPageReady: () -> Unit,
     onRendererGone: (WebView) -> Unit,
