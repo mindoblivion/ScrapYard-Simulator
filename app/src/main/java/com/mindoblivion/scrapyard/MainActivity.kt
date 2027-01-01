@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
         ScrapYardWebHost(
             onWebViewReady = { webView -> gameWebView = webView },
             bridge = AndroidPlatformBridge(this@MainActivity),
+            hapticsBridge = AndroidHapticsBridge(this@MainActivity),
             startUrl = if (generation == 0) GAME_URL else "$GAME_URL?recovered=1",
             onPageReady = { pageReady = true },
             onRendererGone = { dead -> recoverFromRendererCrash(dead) },
@@ -297,7 +298,7 @@ class AndroidPlatformBridge(private val host: MainActivity) {
 
 /** Separate, stable WebView haptics endpoint so R8 cannot merge it with billing callbacks. */
 @Keep
-class AndroidHapticsBridge {
+class AndroidHapticsBridge(private val host: MainActivity) {
   @JavascriptInterface
   @Keep
   fun vibrate(durationMs: Long) {
@@ -338,6 +339,7 @@ private const val GAME_URL = "https://appassets.androidplatform.net/assets/web/i
 private fun ScrapYardWebHost(
     onWebViewReady: (WebView) -> Unit,
     bridge: AndroidPlatformBridge,
+    hapticsBridge: AndroidHapticsBridge,
     startUrl: String,
     onPageReady: () -> Unit,
     onRendererGone: (WebView) -> Unit,
@@ -374,7 +376,7 @@ private fun ScrapYardWebHost(
             }
 
             addJavascriptInterface(bridge, "AndroidBridge")
-            addJavascriptInterface(AndroidHapticsBridge(), "AndroidHaptics")
+            addJavascriptInterface(hapticsBridge, "AndroidHaptics")
 
             // Edge-to-edge (targetSdk 36): the page draws under the status bar, the
             // display cutout / punch-hole and the gesture-nav strip. Many WebView
