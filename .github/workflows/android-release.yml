@@ -23,6 +23,8 @@ on:
         description: "versionName shown to players (e.g. 1.0.0). Blank = gradle.properties default"
         required: false
         type: string
+  pull_request:
+    branches: [main]
   push:
     tags:
       - "v*"

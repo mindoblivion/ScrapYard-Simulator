@@ -11,6 +11,8 @@ on:
         description: "Version name"
         required: false
         type: string
+  pull_request:
+    branches: [main]
   push:
     branches: [main, feature/amazon-iap-rvs]
     paths:
