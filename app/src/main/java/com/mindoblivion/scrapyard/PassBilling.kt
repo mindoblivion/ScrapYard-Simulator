@@ -7,7 +7,7 @@ import org.json.JSONObject
  * Store-neutral contract between the WebView bridge and the storefront that
  * sells the Yard Owner Pass. Each product flavor provides `createPassBilling`:
  *  - play:   Google Play Billing (BillingManager in src/play)
- *  - amazon: no billing in v1.0 (Pass hidden; src/amazon)
+ *  - amazon: Amazon Appstore IAP (BillingManager in src/amazon)
  *
  * Every state change reaches the game as one JSON object (see [PassState.json])
  * through `window.__onBillingUpdate(json)`; the bridge contract is unchanged.
