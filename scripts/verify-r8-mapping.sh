@@ -5,7 +5,7 @@ STORE_FLAVOR="${STORE_FLAVOR:-play}"
 MAP="${1:-app/build/outputs/mapping/${STORE_FLAVOR}Release/mapping.txt}"
 [ -f "$MAP" ] || { echo "::error::R8 mapping not found at $MAP (was minify on?)"; exit 1; }
 fail=0
-BRIDGE='com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge'
+BRIDGE='com.mindoblivion.scrapyard.AndroidPlatformBridge'
 if ! grep -qF "$BRIDGE -> $BRIDGE:" "$MAP"; then echo "::error::bridge class renamed/removed"; fail=1; fi
 # Methods of the bridge class block (indented lines until the next class line)
 block=$(awk -v c="$BRIDGE -> " 'index($0,c)==1{f=1;next} f&&/^[^ #]/{f=0} f' "$MAP")
