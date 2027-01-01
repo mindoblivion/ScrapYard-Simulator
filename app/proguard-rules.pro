@@ -5,36 +5,19 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# Keep the Activity and its WebView bridge as a unit. The bridge is a non-static inner
-# class and R8 previously merged an outer Activity method into bridge.vibrate despite
-# @Keep on the bridge entry points. Keeping both classes prevents cross-class merging.
--keep class com.mindoblivion.scrapyard.MainActivity { *; }
--keep class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge { *; }
-
-# R8 has continued to merge bridge.vibrate(long) into billingState() in the optimized
-# release mapping even with the class/member keep rules above. Explicitly prohibit
-# class merging/inlining for this JS-exposed inner bridge. WebView resolves these
-# methods by their literal Java names, so a merge/rename breaks runtime callbacks.
--nevermerge class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge
--neverclassinline class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge
--keepclassmembers class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge {
-    public void vibrate(long);
-    public java.lang.String getPlatform();
-    public java.lang.String getStore();
-    public void exportSaveJson(java.lang.String,java.lang.String);
-    public void requestImportSaveJson();
-    public java.lang.String billingState();
-    public void billingPurchase();
-    public void billingRestore();
-    public void exitApp();
-}
+# Keep the WebView bridge as a standalone top-level class. It is registered with
+# WebView.addJavascriptInterface and every public method is invoked by literal name
+# from JavaScript. Keeping the class and methods prevents R8 shrinking, renaming,
+# or optimizing away the runtime entry points.
+-keep class com.mindoblivion.scrapyard.AndroidPlatformBridge { *; }
+-keep class com.mindoblivion.scrapyard.AndroidHapticsBridge { *; }
 
 # Keep WebView JS bridge methods so R8 minification preserves native callbacks.
 # The web game calls these by name through window.AndroidBridge; a renamed method silently
 # becomes undefined in JS (no crash, the feature just stops working).
 -keepattributes JavascriptInterface,*Annotation*,InnerClasses,EnclosingMethod
--keep class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge { *; }
--keepclassmembers class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge {
+-keep class com.mindoblivion.scrapyard.AndroidPlatformBridge { *; }
+-keepclassmembers class com.mindoblivion.scrapyard.AndroidPlatformBridge {
     @android.webkit.JavascriptInterface <methods>;
     public *;
 }

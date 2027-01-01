@@ -27,10 +27,11 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  // One codebase, two storefronts. `play` ships Google Play Billing (Yard Owner
-  // Pass); `amazon` (Fire tablets) ships no Google/Play library at all and hides
-  // the Pass for v1.0 (Amazon IAP is planned for v1.1). The web bundle reads
-  // the store through AndroidBridge.getStore().
+  // One codebase, two storefronts. `play` ships Google Play Billing and
+  // `amazon` (Fire tablets) ships Amazon Appstore IAP. Each flavor excludes the
+  // other store's billing SDK; both expose the Yard Owner Pass through the
+  // same WebView bridge contract. The web bundle reads the store through
+  // AndroidBridge.getStore().
   flavorDimensions += "store"
   productFlavors {
     create("play") {
