@@ -10,6 +10,7 @@
 # from JavaScript. Keeping the class and methods prevents R8 shrinking, renaming,
 # or optimizing away the runtime entry points.
 -keep class com.mindoblivion.scrapyard.AndroidPlatformBridge { *; }
+-keep class com.mindoblivion.scrapyard.AndroidHapticsBridge { *; }
 
 # Keep WebView JS bridge methods so R8 minification preserves native callbacks.
 # The web game calls these by name through window.AndroidBridge; a renamed method silently
