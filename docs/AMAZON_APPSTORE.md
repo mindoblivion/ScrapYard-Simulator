@@ -49,7 +49,7 @@ From the repository root:
 ./gradlew :app:bundleAmazonRelease :app:assembleAmazonRelease
 ```
 
-The Amazon SDK dependency is `com.amazon.device:amazon-appstore-sdk:3.0.9`, the latest release listed in Amazon's Appstore SDK release notes as of May 2026. Before production, download the app-specific `AppstoreAuthenticationKey.pem` public key from the Amazon Developer Console and place it at `app/src/amazon/assets/AppstoreAuthenticationKey.pem`; do not add a fake key or put the key into the Play flavor. The Amazon flavor adds the Appstore/Test Client package visibility declarations, Internet permission, and the protected Appstore `ResponseReceiver`; the Google Play flavor does not merge those Amazon-only declarations.
+The Amazon SDK dependency is `com.amazon.device:amazon-appstore-sdk:3.0.9`, the latest release listed in Amazon's Appstore SDK release notes as of May 2026. Before production, download the app-specific `AppstoreAuthenticationKey.pem` public key from the Amazon Developer Console and place it at `app/src/main/assets/AppstoreAuthenticationKey.pem` as required by Amazon's Android SDK integration guide. This PEM is a public verification key, not the RVS shared secret; do not substitute a placeholder. The SDK reads it from the merged Android assets at runtime. The Amazon flavor adds the Appstore/Test Client package visibility declarations, Internet permission, and the protected Appstore `ResponseReceiver`; the Google Play flavor does not merge those Amazon-only declarations.
 
 ## Sandbox purchase test
 
