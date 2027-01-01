@@ -81,7 +81,8 @@ check Amazon merged-manifest permissions and SDK contents, and verify R8 keeps
 the WebView bridge and Play Billing classes. Amazon release builds need only the
 normal signing setup; there is no receipt endpoint or Amazon purchase service.
 
-Worker checks run in CI with Node's built-in test runner. Before production, deploy the Worker, configure the production secret, build with its endpoint, and test purchases and refunds on a physical Fire tablet.
+No Worker deployment, production secret, receipt endpoint, or purchase/refund
+testing is part of the Amazon release process.
 
 ## Official references
 
