@@ -47,6 +47,9 @@ jobs:
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
       AMAZON_RVS_URL: ${{ vars.AMAZON_RVS_URL }}
+      # Amazon IAP switch (repository variable). Off by default: the Fire build hides the
+      # Yard Owner Pass and needs no RVS Worker. Gradle reads this env var.
+      AMAZON_IAP_ENABLED: ${{ vars.AMAZON_IAP_ENABLED == 'true' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -116,7 +119,7 @@ jobs:
           fi
 
       - name: Require RVS endpoint for signed release
-        if: env.HAS_KEYSTORE_BASE64 == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true'
+        if: env.AMAZON_IAP_ENABLED == 'true' && env.HAS_KEYSTORE_BASE64 == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true'
         run: |
           if [ -z "$AMAZON_RVS_URL" ] || [[ "$AMAZON_RVS_URL" != https://* ]]; then
             echo "::error::Set the repository variable AMAZON_RVS_URL to the deployed HTTPS RVS Worker endpoint before creating a signed Amazon release."

@@ -21,6 +21,10 @@ interface AndroidBridgeNative {
   getPlatform?: () => string;
   /** Storefront the native build ships to ("play" | "amazon"); missing on older builds = play. */
   getStore?: () => string;
+  /** True only when this native build sells the Yard Owner Pass. The amazon
+   *  flavor reports false unless it was built with AMAZON_IAP_ENABLED=true;
+   *  missing on older builds (Play-only builds sold it, Amazon builds did not). */
+  isPassSold?: () => boolean;
   exportSaveJson?: (filename: string, json: string) => void;
   requestImportSaveJson?: () => void;
   exitApp?: () => void;
@@ -51,6 +55,17 @@ export type HostStore = 'play' | 'amazon' | 'web';
 
 /** Which storefront this build belongs to. Native builds before the store
  *  bridge existed were Play-only, so an Android host without getStore is Play. */
+/** Whether the native host sells the Yard Owner Pass. Play hosts without the
+ *  method sold it; an Amazon host sells it only when it says so explicitly. */
+export function isHostPassSold(store: HostStore = getHostStore()): boolean {
+  if (store !== 'amazon') return true;
+  try {
+    return window.AndroidBridge?.isPassSold?.() === true;
+  } catch {
+    return false;
+  }
+}
+
 export function getHostStore(): HostStore {
   if (typeof window === 'undefined') return 'web';
   const native = window.AndroidBridge;

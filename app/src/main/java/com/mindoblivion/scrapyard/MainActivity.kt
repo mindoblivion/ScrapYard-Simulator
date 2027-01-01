@@ -160,8 +160,11 @@ class MainActivity : ComponentActivity() {
       hide(WindowInsetsCompat.Type.navigationBars())
     }
 
+    // PASS_SOLD is false on the amazon flavor unless it was built with
+    // AMAZON_IAP_ENABLED=true: no store connection is made and the game hides the pass.
     billing =
-        createPassBilling(this) { json ->
+        if (!BuildConfig.PASS_SOLD) null
+        else createPassBilling(this) { json ->
           dispatchToWeb(
               "window.__onBillingUpdate && window.__onBillingUpdate(${JSONObject.quote(json)})"
           )
@@ -247,6 +250,11 @@ class AndroidPlatformBridge(private val host: MainActivity) {
   @JavascriptInterface
   @Keep
   fun getStore(): String = BuildConfig.STORE
+
+  /** True only when this build sells the Yard Owner Pass (BuildConfig.PASS_SOLD). */
+  @JavascriptInterface
+  @Keep
+  fun isPassSold(): Boolean = BuildConfig.PASS_SOLD
 
 
   @JavascriptInterface

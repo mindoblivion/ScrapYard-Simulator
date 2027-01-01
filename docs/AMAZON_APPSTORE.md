@@ -7,6 +7,24 @@ This repository now has separate Android store variants:
 
 Both variants use the same application ID (`com.mindoblivion.scrapyard`), game assets, save format, and game code. Do not install the two variants over one another during QA unless the signing certificate and application ID match.
 
+## Amazon IAP switch (off for the 1.0 launch)
+
+Amazon IAP is built in but **dormant by default**. The switch is the Gradle property / environment variable `AMAZON_IAP_ENABLED` (GitHub: repository variable `AMAZON_IAP_ENABLED`). With it unset or `false`:
+
+- `BuildConfig.PASS_SOLD` is `false` on the `amazon` flavor; `MainActivity` never creates the Amazon billing manager, and the bridge's `isPassSold()` returns `false`.
+- The game hides the Yard Owner Pass on Fire: no title/pause/career/settings entry points, no Restore Purchases, no price. Owner-only content stays locked and opens a short "Coming soon to Fire tablets" card.
+- The amazon flavor uses `app/src/amazonNoIap/AndroidManifest.xml`: no IAP `ResponseReceiver`, no Appstore package queries, no `ACCESS_NETWORK_STATE` (INTERNET only, plus VIBRATE from main).
+- CI skips the RVS Worker readiness gate, so a signed Amazon build needs only the signing secrets. The release workflow fails if an IAP-off Amazon APK still has `ACCESS_NETWORK_STATE` or the IAP receiver.
+
+To turn the Pass on for Fire later:
+
+1. Deploy `amazon-rvs-worker` with `AMAZON_RVS_ENV=production` and the Worker secret `AMAZON_RVS_SHARED_SECRET` (the Developer Console shared key). Check `/health` reports `"ready":true` and `"environment":"production"`.
+2. Set the repository variable `AMAZON_RVS_URL` to `https://<worker>/v1/amazon/verify`.
+3. Add the app-specific `app/src/main/assets/AppstoreAuthenticationKey.pem` from the Developer Console.
+4. Create the Entitlement IAP item `yard_owner_pass` in the Developer Console, and complete payment and tax info there.
+5. Set the repository variable `AMAZON_IAP_ENABLED=true` (or build with `-PAMAZON_IAP_ENABLED=true`), bump versionCode, rebuild and test purchase, restore and refund on a real Fire tablet.
+6. Update the Amazon listing and privacy answers: the app then has an IAP and makes receipt-verification network calls.
+
 ## Fire tablet compatibility profile
 
 | Setting | Current value | Notes |

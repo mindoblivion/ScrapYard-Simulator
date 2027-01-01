@@ -23,6 +23,7 @@
  * The free game stays fully completable; nothing here gates progression.
  */
 import { create } from 'zustand';
+import { getHostStore, isHostPassSold, type HostStore } from './platformBridge';
 
 export const PASS_PRODUCT_ID = 'yard_owner_pass';
 const CACHE_KEY = 'scrapyard_entitlement_v1';
@@ -62,6 +63,12 @@ export interface EntitlementState {
   price: string | null;
   source: EntitlementSource;
   platform: 'android' | 'web';
+  /** Storefront of this build (play / amazon / web). */
+  store?: HostStore;
+  /** True where this build does not sell the pass (the Fire build while Amazon
+   *  IAP is switched off with AMAZON_IAP_ENABLED=false): no buy, restore, price
+   *  or store copy is shown, and nothing is ever granted. */
+  passHidden?: boolean;
   busy: boolean;
   /** Short player-facing status line for the store card ("Purchase cancelled"...).
    *  `messageKey` is the localized form the UI renders; `message` is its English
@@ -214,13 +221,22 @@ export function autoSortActive(settings: { autoSort?: boolean }, ownsPass: boole
   return ownsPass && Boolean(settings.autoSort);
 }
 
+/** The pass is hidden on the Amazon build unless its native host reports
+ *  that Amazon IAP is switched on (BuildConfig.PASS_SOLD). */
+export function isPassHiddenForStore(store: HostStore, sold: boolean): boolean {
+  return store === 'amazon' && !sold;
+}
+
 /* ---- Store ---- */
 
 function initialState(): EntitlementState {
   const isAndroid =
     typeof window !== 'undefined' &&
     Boolean(window.AndroidBridge && window.AndroidBridge.getPlatform?.() === 'android');
-  const ownsPass = readCache();
+  const store = getHostStore();
+  const passHidden = isPassHiddenForStore(store, isHostPassSold(store));
+  // A build that does not sell the pass never honours a cache.
+  const ownsPass = passHidden ? false : readCache();
   return {
     ownsPass,
     pending: false,
@@ -229,6 +245,8 @@ function initialState(): EntitlementState {
     price: null,
     source: ownsPass ? 'cache' : 'none',
     platform: isAndroid ? 'android' : 'web',
+    store,
+    passHidden,
     busy: false,
     message: null,
     messageKey: null,
@@ -248,7 +266,7 @@ export function initEntitlements(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   const s = useEntitlements.getState();
-  if (s.platform !== 'android') return;
+  if (s.platform !== 'android' || s.passHidden) return;
 
   window.__onBillingUpdate = (json: string) => {
     try {
@@ -271,7 +289,7 @@ export function initEntitlements(): void {
 
 export function purchaseYardOwnerPass(): void {
   const s = useEntitlements.getState();
-  if (s.ownsPass || s.busy || s.pending) return;
+  if (s.passHidden || s.ownsPass || s.busy || s.pending) return;
   if (s.platform === 'android') {
     // Price gate (defense in depth under the disabled button): never launch
     // the store's flow until the active store has returned the real localized price.
@@ -309,6 +327,7 @@ export function purchaseYardOwnerPass(): void {
 
 export function restoreYardOwnerPass(): void {
   const s = useEntitlements.getState();
+  if (s.passHidden) return;
   if (s.platform === 'android') {
     if (s.busy) return;
     useEntitlements.setState({ busy: true, message: null, messageKey: null });

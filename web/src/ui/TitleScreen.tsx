@@ -28,6 +28,7 @@ const APP_VERSION = getAppVersion().name;
  */
 export function TitleScreen() {
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
   const startFromTitle = useGameStore((s) => s.startFromTitle);
   const [slots, setSlots] = useState<SaveSlotSummary[] | null>(null);
   const [slotsFailed, setSlotsFailed] = useState(false);
@@ -299,7 +300,7 @@ export function TitleScreen() {
               <Settings size={16} />
               <span>{t('title.settings')}</span>
             </button>
-            {(
+            {!passHidden && (
               <button
                 type="button"
                 className="menu-btn"

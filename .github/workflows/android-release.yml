@@ -70,6 +70,10 @@ jobs:
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
       HAS_UPLOAD_CERT_SHA256: ${{ secrets.UPLOAD_CERT_SHA256 != '' }}
       AMAZON_RVS_URL: ${{ vars.AMAZON_RVS_URL }}
+      # Amazon IAP switch (repository variable). Off by default: the Fire build hides the
+      # Yard Owner Pass, merges no IAP receiver / ACCESS_NETWORK_STATE and needs no RVS
+      # Worker. Set the variable AMAZON_IAP_ENABLED=true (plus AMAZON_RVS_URL) to sell it.
+      AMAZON_IAP_ENABLED: ${{ vars.AMAZON_IAP_ENABLED == 'true' && 'true' || 'false' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -89,8 +93,8 @@ jobs:
           fi
           echo "signing secrets: $n/4"
 
-      - name: Require Amazon RVS endpoint for production signing
-        if: env.USE_PRODUCTION_KEY == 'true'
+      - name: Require Amazon RVS endpoint for production signing (only when Amazon IAP is on)
+        if: env.USE_PRODUCTION_KEY == 'true' && env.AMAZON_IAP_ENABLED == 'true'
         run: |
           if [ -z "$AMAZON_RVS_URL" ] || [[ "$AMAZON_RVS_URL" != https://* ]]; then
             echo "::error::Set the repository variable AMAZON_RVS_URL to the deployed HTTPS RVS Worker endpoint before producing a signed Amazon APK."
@@ -308,6 +312,15 @@ jobs:
             if [ -n "$bad" ]; then echo "::error::amazon APK has unexpected permissions: $bad"; exit 1; fi
             if unzip -p "$apk" 'classes*.dex' | grep -aqE 'Lcom/android/billingclient/|Lcom/google/android/gms/|Lcom/google/firebase/'; then
               echo "::error::amazon APK contains Play Billing / GMS / Firebase code"; exit 1
+            fi
+            if [ "$AMAZON_IAP_ENABLED" != "true" ]; then
+              if echo "$perms" | grep -qx 'android.permission.ACCESS_NETWORK_STATE'; then
+                echo "::error::Amazon IAP is off but the amazon APK still requests ACCESS_NETWORK_STATE"; exit 1
+              fi
+              if "$AAPT2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q 'com.amazon.device.iap.ResponseReceiver'; then
+                echo "::error::Amazon IAP is off but the amazon APK still declares the IAP ResponseReceiver"; exit 1
+              fi
+              echo "Amazon IAP off: no ACCESS_NETWORK_STATE, no IAP receiver"
             fi
           done
           # The Play APK must still carry Play Billing.

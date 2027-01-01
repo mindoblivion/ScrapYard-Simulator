@@ -9,7 +9,7 @@ BRIDGE='com.mindoblivion.scrapyard.AndroidPlatformBridge'
 HAPTICS='com.mindoblivion.scrapyard.AndroidHapticsBridge'
 if ! grep -qF "$BRIDGE -> $BRIDGE:" "$MAP"; then echo "::error::bridge class renamed/removed"; fail=1; fi
 block=$(awk -v c="$BRIDGE -> " 'index($0,c)==1{f=1;next} f&&/^[^ #]/{f=0} f' "$MAP")
-for m in getPlatform getStore exportSaveJson requestImportSaveJson billingState billingPurchase billingRestore exitApp; do
+for m in getPlatform getStore isPassSold exportSaveJson requestImportSaveJson billingState billingPurchase billingRestore exitApp; do
   line=$(echo "$block" | grep -E "[ .]$m\\([^)]*\\)(:[0-9:]+)? -> " | head -n1 || true)
   if [ -n "$line" ] && echo "$line" | grep -Eq " -> $m$"; then echo "ok   bridge.$m"; else echo "::error::bridge method $m renamed/removed: ${line:-<not in mapping>}"; fail=1; fi
 done

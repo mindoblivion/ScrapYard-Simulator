@@ -30,7 +30,7 @@ import {
   type SettingsSection,
 } from '../sim/settingsModel';
 import { getAppVersion } from '../sim/appVersion';
-import { isAmazonFlavor, openPrivacyPolicy } from '../sim/platformBridge';
+import { openPrivacyPolicy } from '../sim/platformBridge';
 import { pushBackInterceptor } from './hostBack';
 import assetLicenses from '../../ASSETS_LICENSES.md?raw';
 import { AnimatedSheet } from './AnimatedSheet';
@@ -205,6 +205,8 @@ export function SettingsSheet() {
   const saveSlot = useGameStore((s) => s.saveSlot);
   const difficulty = useGameStore((s) => s.difficulty);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  // A build that does not sell the pass (Fire while Amazon IAP is off): no upsell row, no restore.
+  const passHidden = useEntitlements((s) => Boolean(s.passHidden));
   const activeStore = getHostStore();
   const entBusy = useEntitlements((s) => s.busy);
   const entMessage = useEntitlements((s) => s.message);
@@ -213,7 +215,7 @@ export function SettingsSheet() {
   const entStoreAvailable = useEntitlements((s) => s.storeAvailable);
   // Restore Purchases needs a live store: hidden on the web, when Play Billing
   // is unavailable, and on the Amazon build (the Pass is hidden there).
-  const canRestore = entPlatform === 'android' && entStoreAvailable && !isAmazonFlavor();
+  const canRestore = entPlatform === 'android' && entStoreAvailable && !passHidden;
   const t = useT();
   const [tab, setTab] = useState<Tab>('audio');
   const [resetStep, setResetStep] = useState(0);
@@ -412,7 +414,7 @@ export function SettingsSheet() {
               ])}
               onChange={(v) => set({ autosaveIntervalSec: v })}
             />
-            {ownsPass ? (
+            {passHidden ? null : ownsPass ? (
               <PassControls />
             ) : (
               <button

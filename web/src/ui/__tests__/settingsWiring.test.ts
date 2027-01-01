@@ -44,7 +44,7 @@ describe('settings v2 wiring', () => {
 
   it('restore purchases is hidden without a live store and on the Amazon build', async () => {
     const sheet = await readSource('../SettingsSheet.tsx');
-    expect(sheet).toContain("entPlatform === 'android' && entStoreAvailable && !isAmazonFlavor()");
+    expect(sheet).toContain("entPlatform === 'android' && entStoreAvailable && !passHidden");
     expect(sheet).toContain('{canRestore && (');
   });
 });
