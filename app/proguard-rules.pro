@@ -5,6 +5,12 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
+# Keep the Activity and its WebView bridge as a unit. The bridge is a non-static inner
+# class and R8 previously merged an outer Activity method into bridge.vibrate despite
+# @Keep on the bridge entry points. Keeping both classes prevents cross-class merging.
+-keep class com.mindoblivion.scrapyard.MainActivity { *; }
+-keep class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge { *; }
+
 # Keep WebView JS bridge methods so R8 minification preserves native callbacks.
 # The web game calls these by name through window.AndroidBridge; a renamed method silently
 # becomes undefined in JS (no crash, the feature just stops working).
