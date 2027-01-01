@@ -15,7 +15,7 @@ for m in getPlatform getStore exportSaveJson requestImportSaveJson billingState 
 done
 if ! grep -qF "$HAPTICS -> $HAPTICS:" "$MAP"; then echo "::error::haptics bridge class renamed/removed"; fail=1; fi
 haptics_block=$(awk -v c="$HAPTICS -> " 'index($0,c)==1{f=1;next} f&&/^[^ #]/{f=0} f' "$MAP")
-haptics_line=$(echo "$haptics_block" | grep -E '[ .]vibrate\\([^)]*\\)(:[0-9:]+)? -> ' | head -n1 || true)
+haptics_line=$(echo "$haptics_block" | grep -E '[ .]vibrate\([^)]*\)(:[0-9:]+)? -> ' | head -n1 || true)
 if [ -n "$haptics_line" ] && echo "$haptics_line" | grep -Eq ' -> vibrate$'; then echo "ok   haptics.vibrate"; else echo "::error::haptics method vibrate renamed/removed: ${haptics_line:-<not in mapping>}"; fail=1; fi
 if [ "$STORE_FLAVOR" = "amazon" ]; then
   for c in com.amazon.device.iap.PurchasingService com.amazon.device.iap.PurchasingListener com.amazon.device.iap.ResponseReceiver com.amazon.device.iap.model.PurchaseResponse com.amazon.device.iap.model.PurchaseUpdatesResponse com.amazon.device.iap.model.ProductDataResponse com.amazon.device.iap.model.FulfillmentResult; do
