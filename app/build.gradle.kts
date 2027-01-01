@@ -100,9 +100,9 @@ android {
   }
 }
 
-// Kept deliberately small so the Play Data safety form stays minimal: no analytics,
-// ads, Firebase, networking, camera or location libraries. Play Billing is the only
-// Google Play service the play flavor talks to; the amazon flavor has none.
+// Kept deliberately small so store disclosures stay minimal: no analytics, ads,
+// Firebase, camera or location libraries. Play Billing is isolated to the Play
+// flavor; Amazon Appstore IAP is isolated to the Amazon flavor.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)

@@ -20,6 +20,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.Keep
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -224,15 +225,19 @@ class MainActivity : ComponentActivity() {
     gameWebView?.post { gameWebView?.evaluateJavascript(script, null) }
   }
 
+  @Keep
   inner class AndroidPlatformBridge {
     @JavascriptInterface
+    @Keep
     fun getPlatform(): String = "android"
 
     /** Storefront this build ships to: "play" or "amazon" (BuildConfig.STORE). */
     @JavascriptInterface
+    @Keep
     fun getStore(): String = BuildConfig.STORE
 
     @JavascriptInterface
+    @Keep
     fun vibrate(durationMs: Long) {
       val clamped = durationMs.coerceIn(5L, 200L)
       try {
@@ -261,6 +266,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @JavascriptInterface
+    @Keep
     fun exportSaveJson(filename: String, json: String) {
       val safeName =
           filename.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "scrapyard_save.json" }
@@ -276,6 +282,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @JavascriptInterface
+    @Keep
     fun requestImportSaveJson() {
       runOnUiThread {
         try {
@@ -288,22 +295,26 @@ class MainActivity : ComponentActivity() {
 
     /** Returns the last known pass state immediately; fresh state follows via __onBillingUpdate. */
     @JavascriptInterface
+    @Keep
     fun billingState(): String {
       runOnUiThread { billing?.refresh("restore") }
       return billing?.currentStateJson() ?: PassState.json("state", false, false, false, null)
     }
 
     @JavascriptInterface
+    @Keep
     fun billingPurchase() {
       runOnUiThread { billing?.launchPurchase(this@MainActivity) }
     }
 
     @JavascriptInterface
+    @Keep
     fun billingRestore() {
       runOnUiThread { billing?.refresh("restore") }
     }
 
     @JavascriptInterface
+    @Keep
     fun exitApp() {
       runOnUiThread { finish() }
     }
