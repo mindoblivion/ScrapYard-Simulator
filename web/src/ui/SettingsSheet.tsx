@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGameStore } from '../sim/store';
+import { getHostStore } from '../sim/platformBridge';
 import { restoreYardOwnerPass, useEntitlements } from '../sim/entitlements';
 import type { GameSettings, GfxSetting, HydraulicsInput, LanguageCode, ViewDistance, WeightUnit } from '../sim/saveSystem';
 import {
@@ -79,6 +80,7 @@ const LICENSES: Array<[string, string]> = [
   ['lucide-react icons', 'ISC'],
   ['AndroidX libraries', 'Apache 2.0'],
   ['Google Play Billing Library', 'Android SDK licence'],
+  ['Amazon Appstore SDK', 'Amazon Appstore SDK terms'],
   ['ieee754 (transitive)', 'BSD-3-Clause'],
 ];
 
@@ -203,6 +205,7 @@ export function SettingsSheet() {
   const saveSlot = useGameStore((s) => s.saveSlot);
   const difficulty = useGameStore((s) => s.difficulty);
   const ownsPass = useEntitlements((s) => s.ownsPass);
+  const activeStore = getHostStore();
   const entBusy = useEntitlements((s) => s.busy);
   const entMessage = useEntitlements((s) => s.message);
   const entMessageKey = useEntitlements((s) => s.messageKey);
@@ -566,7 +569,7 @@ export function SettingsSheet() {
             <div className="settings-subhead">{t('about.licenses')}</div>
             <table className="keybind-table">
               <tbody>
-                {LICENSES.map(([a, l]) => (
+                {LICENSES.filter(([name]) => activeStore === 'amazon' ? !name.startsWith('Google Play') : activeStore === 'play' ? !name.startsWith('Amazon Appstore') : !name.startsWith('Google Play') && !name.startsWith('Amazon Appstore')).map(([a, l]) => (
                   <tr key={a}>
                     <td>{tx(a)}</td>
                     <td>

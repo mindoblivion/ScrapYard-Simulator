@@ -4,6 +4,8 @@ name: Android release build
 #   - a debug APK (always; signed with a throwaway debug key generated here)
 #   - a minified release APK for device QA (production key when configured; otherwise a disposable rehearsal key)
 #   - a signed release AAB for Google Play (only when the upload-key secrets exist)
+#   - an Amazon Appstore (Fire tablet) release APK + debug APK from the `amazon` flavor
+#     (no Play Billing / GMS; same upload key; Amazon re-signs on ingestion)
 #
 # Secrets (Settings -> Secrets and variables -> Actions):
 #   KEYSTORE_BASE64   base64 of the upload keystore (.jks). Alias must be "upload".
@@ -21,6 +23,8 @@ on:
         description: "versionName shown to players (e.g. 1.0.0). Blank = gradle.properties default"
         required: false
         type: string
+  pull_request:
+    branches: [main]
   push:
     tags:
       - "v*"
@@ -34,6 +38,8 @@ on:
       - "gradle/**"
       - "scripts/**"
       - "store-assets/**"
+      - "amazon-rvs-worker/**"
+      - "docs/AMAZON_APPSTORE.md"
       - "package.json"
       - "package-lock.json"
       - "gradlew"
@@ -63,6 +69,7 @@ jobs:
       HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
       HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
       HAS_UPLOAD_CERT_SHA256: ${{ secrets.UPLOAD_CERT_SHA256 != '' }}
+      AMAZON_RVS_URL: ${{ vars.AMAZON_RVS_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -81,6 +88,32 @@ jobs:
             exit 1
           fi
           echo "signing secrets: $n/4"
+
+      - name: Require Amazon RVS endpoint for production signing
+        if: env.USE_PRODUCTION_KEY == 'true'
+        run: |
+          if [ -z "$AMAZON_RVS_URL" ] || [[ "$AMAZON_RVS_URL" != https://* ]]; then
+            echo "::error::Set the repository variable AMAZON_RVS_URL to the deployed HTTPS RVS Worker endpoint before producing a signed Amazon APK."
+            exit 1
+          fi
+
+          if [[ "$AMAZON_RVS_URL" != */v1/amazon/verify ]]; then
+            echo "::error::AMAZON_RVS_URL must end in /v1/amazon/verify."
+            exit 1
+          fi
+          health_url="${AMAZON_RVS_URL%/v1/amazon/verify}/health"
+          health="$(curl -fsS --connect-timeout 5 --max-time 10 "$health_url")" || {
+            echo "::error::Amazon RVS Worker health check failed."
+            exit 1
+          }
+          echo "$health" | grep -Fq '"ready":true' || {
+            echo "::error::Amazon RVS Worker is not configured with its shared secret."
+            exit 1
+          }
+          echo "$health" | grep -Fq '"environment":"production"' || {
+            echo "::error::Signed Amazon release requires a production RVS Worker, not sandbox."
+            exit 1
+          }
 
       - name: Check store listing + assets
         run: python3 play/check_listing.py
@@ -152,7 +185,7 @@ jobs:
           chmod +x gradlew
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          bash scripts/gradle-retry-429.sh --stacktrace assembleDebug testDebugUnitTest "${args[@]}" 
+          bash scripts/gradle-retry-429.sh --stacktrace assemblePlayDebug assembleAmazonDebug testPlayDebugUnitTest testAmazonDebugUnitTest "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL" 
 
       - name: Decode upload keystore
         if: env.USE_PRODUCTION_KEY == 'true'
@@ -175,7 +208,7 @@ jobs:
         run: |
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
-          bash scripts/gradle-retry-429.sh --stacktrace bundleRelease assembleRelease "${args[@]}" 
+          bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL" 
 
       - name: Release rehearsal - verify the release build with a throwaway key
         # Main-branch pushes always use a throwaway key; production signing is reserved for manual main dispatch, play-release, or v* tags.
@@ -190,8 +223,8 @@ jobs:
           args=("-PVERSION_CODE=$V_CODE")
           [ -n "$V_NAME" ] && args+=("-PVERSION_NAME=$V_NAME")
           KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" STORE_PASSWORD=throwaway KEY_PASSWORD=throwaway \
-            bash scripts/gradle-retry-429.sh --stacktrace bundleRelease assembleRelease "${args[@]}"
-          ls -la app/build/outputs/bundle/release/
+            bash scripts/gradle-retry-429.sh --stacktrace bundlePlayRelease assemblePlayRelease assembleAmazonRelease "${args[@]}" -PAMAZON_RVS_URL="$AMAZON_RVS_URL"
+          ls -la app/build/outputs/bundle/playRelease/ app/build/outputs/apk/amazon/release/
           # AAB stays for the signature/16KB checks below; it is never uploaded
           # (production AAB upload is gated on USE_PRODUCTION_KEY) and cleanup deletes it.
 
@@ -202,7 +235,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          aab=$(ls app/build/outputs/bundle/release/*.aab)
+          aab=$(ls app/build/outputs/bundle/playRelease/*.aab)
           jarsigner -verify "$aab"
           if [ "$USE_PRODUCTION_KEY" = "true" ]; then
             actual=$(keytool -printcert -jarfile "$aab" | awk -F': ' '/SHA256:/ {gsub(/:/, "", $2); print toupper($2); exit}')
@@ -216,62 +249,117 @@ jobs:
             echo "AAB uses a disposable CI key; it is not a Play upload candidate."
           fi
           python3 scripts/check_16kb.py "$aab"
-          apk=$(ls app/build/outputs/apk/release/*.apk)
-          test -s "$apk"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
-          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
-          test -x "$APKSIGNER"
-          test -x "$ZIPALIGN"
-          # Gradle signs before zip alignment. Align native-library ZIP entries to 16 KB,
-          # then re-sign with the same production or throwaway key before verifying the artifact.
-          "$ZIPALIGN" -P 16 -f 4 "$apk" "$RUNNER_TEMP/release-aligned.apk"
-          if [ "$USE_PRODUCTION_KEY" = "true" ]; then
-            signing_keystore="$RUNNER_TEMP/upload-key.jks"
-            signing_store_password="$STORE_PASSWORD"
-            signing_key_password="$KEY_PASSWORD"
-          else
-            signing_keystore="$RUNNER_TEMP/throwaway.jks"
-            signing_store_password="throwaway"
-            signing_key_password="throwaway"
-          fi
-          "$APKSIGNER" sign --alignment-preserved --ks "$signing_keystore" --ks-pass "pass:$signing_store_password" \
-            --key-pass "pass:$signing_key_password" --ks-key-alias upload \
-            --out "$RUNNER_TEMP/release-aligned-signed.apk" "$RUNNER_TEMP/release-aligned.apk"
-          mv "$RUNNER_TEMP/release-aligned-signed.apk" "$apk"
-          "$APKSIGNER" verify --verbose "$apk"
-          "$ZIPALIGN" -c -P 16 -v 4 "$apk"
-          python3 scripts/check_16kb.py "$apk"
-          if [ "$USE_PRODUCTION_KEY" = "true" ]; then
-            APK_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$apk" 2>&1)"
-            printf '%s\n' "$APK_CERT_OUTPUT"
-            apk_actual="$(printf '%s\n' "$APK_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-            echo "Expected upload certificate: $expected"
-            echo "Release APK certificate:     $apk_actual"
-            if [ -z "$expected" ] || [ "$apk_actual" != "$expected" ]; then
-              echo "::error::Release APK signer does not match the owner-confirmed upload certificate."
-              exit 1
+          for flavor in play amazon; do
+          echo "::group::$flavor release APK"
+            apk=$(ls app/build/outputs/apk/$flavor/release/*.apk)
+            test -s "$apk"
+            APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+            ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+            test -x "$APKSIGNER"
+            test -x "$ZIPALIGN"
+            # Gradle signs before zip alignment. Align native-library ZIP entries to 16 KB,
+            # then re-sign with the same production or throwaway key before verifying the artifact.
+            "$ZIPALIGN" -P 16 -f 4 "$apk" "$RUNNER_TEMP/release-aligned-$flavor.apk"
+            if [ "$USE_PRODUCTION_KEY" = "true" ]; then
+              signing_keystore="$RUNNER_TEMP/upload-key.jks"
+              signing_store_password="$STORE_PASSWORD"
+              signing_key_password="$KEY_PASSWORD"
+            else
+              signing_keystore="$RUNNER_TEMP/throwaway.jks"
+              signing_store_password="throwaway"
+              signing_key_password="throwaway"
             fi
-            echo "Release APK signer matches the owner-confirmed production upload certificate."
-          else
-            echo "Release APK uses the disposable CI key; do not upload or use it to update a production-signed install."
-          fi
+            "$APKSIGNER" sign --alignment-preserved --ks "$signing_keystore" --ks-pass "pass:$signing_store_password" \
+              --key-pass "pass:$signing_key_password" --ks-key-alias upload \
+              --out "$RUNNER_TEMP/release-aligned-signed-$flavor.apk" "$RUNNER_TEMP/release-aligned-$flavor.apk"
+            mv "$RUNNER_TEMP/release-aligned-signed-$flavor.apk" "$apk"
+            "$APKSIGNER" verify --verbose "$apk"
+            "$ZIPALIGN" -c -P 16 -v 4 "$apk"
+            python3 scripts/check_16kb.py "$apk"
+            if [ "$USE_PRODUCTION_KEY" = "true" ]; then
+              APK_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$apk" 2>&1)"
+              printf '%s\n' "$APK_CERT_OUTPUT"
+              apk_actual="$(printf '%s\n' "$APK_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+              echo "Expected upload certificate: $expected"
+              echo "$flavor release APK certificate:     $apk_actual"
+              if [ -z "$expected" ] || [ "$apk_actual" != "$expected" ]; then
+                echo "::error::$flavor release APK signer does not match the owner-confirmed upload certificate."
+                exit 1
+              fi
+              echo "$flavor release APK signer matches the owner-confirmed production upload certificate."
+            else
+              echo "$flavor release APK uses the disposable CI key; do not upload or use it to update a production-signed install."
+            fi
+          echo "::endgroup::"
+          done
+
+      - name: Amazon APK - merged-manifest permissions, no Play Billing / GMS
+        # The Amazon flavor adds its IAP network permissions but must not carry Play Billing or GMS.
+        # VIBRATE, INTERNET, ACCESS_NETWORK_STATE and AndroidX's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION.
+        run: |
+          set -euo pipefail
+          AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)"
+          for apk in app/build/outputs/apk/amazon/release/*.apk app/build/outputs/apk/amazon/debug/*.apk; do
+            echo "== $apk"
+            "$AAPT2" dump badging "$apk" | grep -E "^package:|sdkVersion|targetSdkVersion|^application-label:|^native-code" || true
+            perms=$("$AAPT2" dump permissions "$apk" | sed -nE "s/^uses-permission: name='([^']+)'.*/\1/p" | sort -u)
+            echo "$perms"
+            bad=$(echo "$perms" | grep -vE '^(android\.permission\.VIBRATE|android\.permission\.INTERNET|android\.permission\.ACCESS_NETWORK_STATE|com\.mindoblivion\.scrapyard(\.debug)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)$' || true)
+            if [ -n "$bad" ]; then echo "::error::amazon APK has unexpected permissions: $bad"; exit 1; fi
+            if unzip -p "$apk" 'classes*.dex' | grep -aqE 'Lcom/android/billingclient/|Lcom/google/android/gms/|Lcom/google/firebase/'; then
+              echo "::error::amazon APK contains Play Billing / GMS / Firebase code"; exit 1
+            fi
+          done
+          # The Play APK must still carry Play Billing.
+          "$AAPT2" dump permissions app/build/outputs/apk/play/release/*.apk | grep -q "com.android.vending.BILLING" \
+            || { echo "::error::play APK lost com.android.vending.BILLING"; exit 1; }
+          echo "amazon permissions OK; play billing intact"
 
       - name: Upload R8 mapping
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: scrapyard-r8-mapping-${{ steps.version.outputs.code }}
-          path: app/build/outputs/mapping/release/mapping.txt
+          path: |
+            app/build/outputs/mapping/playRelease/mapping.txt
+            app/build/outputs/mapping/amazonRelease/mapping.txt
           if-no-files-found: warn
 
-      - name: Verify R8 kept the JS bridge and Play Billing
-        run: bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/release/mapping.txt
+      - name: Verify R8 kept the JS bridge and Play Billing (play) / no Play Billing (amazon)
+        run: |
+          bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/playRelease/mapping.txt play
+          bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/amazonRelease/mapping.txt amazon
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           name: scrapyard-debug-apk-${{ steps.version.outputs.code }}
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/play/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Amazon debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrapyard-amazon-debug-apk-${{ steps.version.outputs.code }}
+          path: app/build/outputs/apk/amazon/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Amazon release APK (Fire tablets, upload-key signed)
+        if: env.USE_PRODUCTION_KEY == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrapyard-amazon-release-apk-${{ steps.version.outputs.code }}
+          path: |
+            app/build/outputs/apk/amazon/release/*.apk
+            app/build/outputs/mapping/amazonRelease/mapping.txt
+          if-no-files-found: error
+
+      - name: Upload Amazon release rehearsal APK (NOT FOR STORE)
+        if: env.USE_PRODUCTION_KEY != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrapyard-amazon-release-rehearsal-NOT-FOR-STORE-${{ steps.version.outputs.code }}
+          path: app/build/outputs/apk/amazon/release/*.apk
           if-no-files-found: error
 
       - name: Upload release AAB
@@ -280,9 +368,9 @@ jobs:
         with:
           name: scrapyard-release-aab-${{ steps.version.outputs.code }}
           path: |
-            app/build/outputs/bundle/release/*.aab
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/mapping/release/mapping.txt
+            app/build/outputs/bundle/playRelease/*.aab
+            app/build/outputs/apk/play/release/*.apk
+            app/build/outputs/mapping/playRelease/mapping.txt
           if-no-files-found: error
 
       - name: Upload release rehearsal APK (NOT FOR PLAY)
@@ -290,11 +378,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: scrapyard-release-rehearsal-NOT-FOR-PLAY-${{ steps.version.outputs.code }}
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/play/release/*.apk
           if-no-files-found: error
 
       - name: Clean up keystore
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/upload-key.jks" "$RUNNER_TEMP/throwaway.jks"
-          if [ "$USE_PRODUCTION_KEY" != "true" ]; then rm -f app/build/outputs/bundle/release/*.aab; fi
+          if [ "$USE_PRODUCTION_KEY" != "true" ]; then rm -f app/build/outputs/bundle/playRelease/*.aab; fi

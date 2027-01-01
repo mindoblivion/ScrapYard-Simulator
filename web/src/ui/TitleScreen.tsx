@@ -299,15 +299,17 @@ export function TitleScreen() {
               <Settings size={16} />
               <span>{t('title.settings')}</span>
             </button>
-            <button
-              type="button"
-              className="menu-btn"
-              data-testid="title-pass"
-              onClick={() => useGameStore.getState().setPassStoreOpen(true, 'title')}
-            >
-              {ownsPass ? <Trophy size={16} /> : <Crown size={16} />}
-              <span>{ownsPass ? t('title.passActive') : t('title.pass')}</span>
-            </button>
+            {(
+              <button
+                type="button"
+                className="menu-btn"
+                data-testid="title-pass"
+                onClick={() => useGameStore.getState().setPassStoreOpen(true, 'title')}
+              >
+                {ownsPass ? <Trophy size={16} /> : <Crown size={16} />}
+                <span>{ownsPass ? t('title.passActive') : t('title.pass')}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

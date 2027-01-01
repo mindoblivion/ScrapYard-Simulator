@@ -273,6 +273,7 @@ import {
 import {
   challengeBoostPctFor,
   challengeIsOpen,
+  challengeDateKey,
   claimDailyChallenge,
   createInitialChallengeMeta,
   ensureDailyChallenge,
@@ -416,6 +417,15 @@ export const SCALE_ZONE = {
  *  already on the deck; returns the first free slot. */
 const SCALE_SLOT_DX = 0.62;
 const SCALE_SLOT_DZ = 0.55;
+/**
+ * Loose pieces the yard holds before new deliveries are turned away. Walk-in
+ * drop-offs always honoured it; bought deliveries (auction lot, hot load,
+ * hauler route, estate crate) now do too, so an unsold yard cannot pile up
+ * hundreds of overlapping pieces (WebView perf, save size).
+ */
+export const YARD_ITEM_CAP = 34;
+const YARD_FULL_TOAST = 'Yard apron is full — weigh & sell existing scrap first!';
+
 export function nextScaleSlot(taken: Array<[number, number]>): [number, number, number] {
   for (let n = 0; n < 36; n += 1) {
     const layer = Math.floor(n / 9);
@@ -1086,7 +1096,15 @@ export function stateFromSaveData(raw: SaveDataV11): Partial<GameState> {
     difficulty: normalizeDifficulty(raw.difficulty),    yardName: normalizeYardName(raw.yardName),
     prestige: normalizePrestige(raw.prestige),
     offline: normalizeOfflineEarnings(raw.offline),
-    dailyChallenge: normalizeDailyChallenge(raw.dailyChallenge, localDateKey(new Date()), dayNumber),
+    dailyChallenge: normalizeDailyChallenge(
+      raw.dailyChallenge,
+      challengeDateKey(
+        raw.dailyChallenge as { date?: unknown } | null | undefined,
+        localDateKey(new Date()),
+        shiftEndedDay === null
+      ),
+      dayNumber
+    ),
     dailyChallengeMeta: normalizeChallengeMeta(raw.dailyChallengeMeta),
   };
 }
@@ -1321,6 +1339,8 @@ export interface ScalePayoutEstimateInput {
   dailyChallengeMeta: DailyChallengeMeta;
   /** Difficulty tier; omitted = Standard (no payout adjustment). */
   difficulty?: DifficultyId;
+  /** False once the bell rang (no midnight grace for the challenge). Omitted = open. */
+  shiftOpen?: boolean;
 }
 
 /**
@@ -1341,7 +1361,11 @@ export function estimateScalePayout(input: ScalePayoutEstimateInput): number {
   const careerBonus = basePayout * getCareerProgress(input.xp).payoutBonusPct;
   const expansionBonus = basePayout * (yardExpansion.scalePct / 100);
   const legacyBonus = basePayout * legacySalePct(input.prestigeLevel);
-  const challengeActive = challengeIsOpen(input.dailyChallenge, input.dailyChallengeMeta, localDateKey(new Date()));
+  const challengeActive = challengeIsOpen(
+    input.dailyChallenge,
+    input.dailyChallengeMeta,
+    challengeDateKey(input.dailyChallenge, localDateKey(new Date()), input.shiftOpen ?? true)
+  );
   const challengeBonus = challengeActive && input.dailyChallenge
     ? playerItems.reduce((acc, it) => {
         const pct = challengeBoostPctFor(input.dailyChallenge, it.grade);
@@ -1683,8 +1707,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       commitLedger(get, set, normalizeYardLedger(s.yardLedger));
       s = get();
     }
-    // A session that runs past midnight rolls the new day's challenge.
-    if (s.dailyChallenge?.date !== localDateKey(new Date())) get().refreshDailyChallenge();
+    // A session that runs past midnight rolls the new day's challenge (an
+    // open shift keeps the one it opened with until its bell).
+    if (
+      s.dailyChallenge?.date !==
+      challengeDateKey(s.dailyChallenge, localDateKey(new Date()), s.shiftEndedDay === null)
+    ) get().refreshDailyChallenge();
     const metrics: ProgressMetrics = computeMetrics(
       s as unknown as Parameters<typeof computeMetrics>[0]
     );
@@ -2047,7 +2075,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.dailyChallenge,
       s.dailyChallengeMeta,
       challengeStats,
-      localDateKey(new Date())
+      challengeDateKey(s.dailyChallenge, localDateKey(new Date()), s.shiftEndedDay === null)
     );
     const challengeCash = applyPayout(challengeClaim?.cash ?? 0, s.difficulty);
     const challengeXp = awardXp(challengeClaim?.xp ?? 0, s.difficulty);
@@ -2498,6 +2526,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.showToast('No auction lot on the block today');
       return false;
     }
+    if (s.items.length >= YARD_ITEM_CAP) {
+      s.showToast(YARD_FULL_TOAST);
+      return false;
+    }
     if (s.cash < lot.price) {
       s.showToast(`Need $${lot.price} to win the auction lot`);
       return false;
@@ -2571,6 +2603,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (jobs.hotSettledDay === s.dayNumber) return false;
     const offer = hotLoadForDay(s.dayNumber, s.reputation);
     const payoff = offer.payoffs[decision][offer.truth];
+    if (decision === 'accept' && s.items.length >= YARD_ITEM_CAP) {
+      s.showToast(YARD_FULL_TOAST);
+      return false;
+    }
     if (payoff.cash < 0 && s.cash < -payoff.cash) {
       s.showToast(`Need $${-payoff.cash} to ${decision} this load`);
       return false;
@@ -2612,6 +2648,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const route = haulerRoutesForDay(s.dayNumber, s.reputation).find((r) => r.id === routeId);
     if (!route) return false;
     if (s.cash < route.fuel) { s.showToast(`Need $${route.fuel} fuel for that route`); return false; }
+    if (s.items.length >= YARD_ITEM_CAP) { s.showToast(YARD_FULL_TOAST); return false; }
     const items: ScrapItemState[] = route.pieces.map((piece, i) => ({
       id: nextItemId('route'), grade: piece.grade, weightKg: piece.weightKg,
       position: [-5.4 + (i % 4) * 1.3, 0.16, 10.4 + Math.floor(i / 4) * 1.2] as [number, number, number],
@@ -2684,6 +2721,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const offer = normalizeCrateOffer(s.yardLedger.crateOffer);
     if (!offer || offer.day !== s.dayNumber) {
       s.showToast('No estate crate on offer today');
+      return false;
+    }
+    if (s.items.length >= YARD_ITEM_CAP) {
+      s.showToast(YARD_FULL_TOAST);
       return false;
     }
     const tier = CRATE_TIERS[offer.tier];
@@ -2824,7 +2865,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   refreshDailyChallenge: (now) => {
     const s = get();
-    const next = ensureDailyChallenge(s.dailyChallenge, localDateKey(now ?? new Date()), s.dayNumber);
+    const next = ensureDailyChallenge(
+      s.dailyChallenge,
+      challengeDateKey(s.dailyChallenge, localDateKey(now ?? new Date()), s.shiftEndedDay === null),
+      s.dayNumber
+    );
     if (next !== s.dailyChallenge) set({ dailyChallenge: next });
   },
 
@@ -2984,7 +3029,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (stamped !== s.offline) set({ offline: stamped });
     const payload: SavePayload = createSavePayload(buildSaveData(get()));
     const ok = await getPlatformBridge().exportSaveJson(
-      `scrapyard_slot${s.saveSlot}_day${s.dayNumber}_${new Date().toISOString().slice(0, 10)}.json`,
+      // Local calendar date, like the daily challenge (UTC named an evening
+      // export after tomorrow, e.g. 8 pm EST on 12-31 as 2027-01-01).
+      `scrapyard_slot${s.saveSlot}_day${s.dayNumber}_${localDateKey(new Date())}.json`,
       JSON.stringify(payload, null, 2)
     );
     get().showToast(ok ? 'Save exported to JSON' : 'Save export cancelled');
@@ -3551,7 +3598,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const challengeActive = challengeIsOpen(
       state.dailyChallenge,
       state.dailyChallengeMeta,
-      localDateKey(new Date())
+      challengeDateKey(state.dailyChallenge, localDateKey(new Date()), state.shiftEndedDay === null)
     );
     const challengeBonus =
       challengeActive && state.dailyChallenge
@@ -3705,8 +3752,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.showToast(`${state.activeCustomer.name} is already at the receiving pad!`);
       return;
     }
-    if (state.items.length >= 34) {
-      state.showToast('Yard apron is full — weigh & sell existing scrap first!');
+    if (state.items.length >= YARD_ITEM_CAP) {
+      state.showToast(YARD_FULL_TOAST);
       return;
     }
 

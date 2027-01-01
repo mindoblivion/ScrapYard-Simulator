@@ -48,6 +48,7 @@ import {
 } from '../sim/prestige';
 import {
   challengeIsOpen,
+  challengeDateKey,
   challengeProgress,
   challengeStreakBonus,
   type ChallengeMetric,
@@ -142,7 +143,8 @@ export function YardOfficeSheet() {
     difficulty
   );
   const weatherInfo = weatherDef(weather);
-  const today = localDateKey(new Date());
+  const shiftOpen = useGameStore((s) => s.shiftEndedDay === null);
+  const today = challengeDateKey(challenge, localDateKey(new Date()), shiftOpen);
   const challengeOpen = challengeIsOpen(challenge, challengeMeta, today);
   const progress = challenge
     ? challengeProgress(challenge, {

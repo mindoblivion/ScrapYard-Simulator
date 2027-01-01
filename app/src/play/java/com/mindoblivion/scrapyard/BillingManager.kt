@@ -13,13 +13,12 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
-import org.json.JSONObject
 
 /**
  * Google Play Billing for the one-time, non-consumable "Yard Owner Pass".
  *
  * The game (a WebView) never talks to Play directly. It asks through the JS
- * bridge (MainActivity.AndroidPlatformBridge) and receives every state change
+ * bridge (AndroidPlatformBridge) and receives every state change
  * as one JSON object through `window.__onBillingUpdate(json)`. The Play
  * purchase query is the source of truth: on every connect and every resume we
  * re-query owned purchases and report them, so a refund or a purchase made on
@@ -35,16 +34,16 @@ import org.json.JSONObject
 class BillingManager(
     context: Context,
     private val emit: (String) -> Unit,
-) : PurchasesUpdatedListener {
+) : PurchasesUpdatedListener, PassBilling {
 
   companion object {
-    const val PASS_PRODUCT_ID = "yard_owner_pass"
+    const val PASS_PRODUCT_ID = PassState.PASS_PRODUCT_ID
 
     /** Discard owned-purchase query results made stale by a newer purchase callback. */
     internal fun shouldApplyOwnedQuery(queryGeneration: Long, currentGeneration: Long): Boolean =
         queryGeneration == currentGeneration
 
-    /** Pure mapping used by the bridge and unit tests. */
+    /** Pure mapping used by the bridge and unit tests (store-neutral, see PassState). */
     fun stateJson(
         event: String,
         owned: Boolean,
@@ -53,20 +52,7 @@ class BillingManager(
         price: String?,
         message: String? = null,
         authoritative: Boolean = false,
-    ): String {
-      val o = JSONObject()
-      o.put("event", event)
-      o.put("productId", PASS_PRODUCT_ID)
-      o.put("owned", owned)
-      o.put("pending", pending)
-      o.put("available", available)
-      o.put("authoritative", authoritative)
-      // Always send price (explicit null when Play has not returned one) so the
-      // game can clear a stale price and re-gate the buy button.
-      o.put("price", price ?: JSONObject.NULL)
-      if (message != null) o.put("message", message)
-      return o.toString()
-    }
+    ): String = PassState.json(event, owned, pending, available, price, message, authoritative)
   }
 
   private val client: BillingClient =
@@ -95,7 +81,7 @@ class BillingManager(
     emit(stateJson(event, owned, pending, ready, if (ready) price() else null, message, authoritative))
   }
 
-  fun start() {
+  override fun start() {
     if (ended) return
     if (client.isReady) {
       refresh()
@@ -129,7 +115,7 @@ class BillingManager(
   }
 
   /** Re-query product + owned purchases (called on resume and on "Restore"). */
-  fun refresh(event: String = "restore") {
+  override fun refresh(event: String) {
     if (ended) return
     if (!client.isReady) {
       start()
@@ -184,7 +170,7 @@ class BillingManager(
     }
   }
 
-  fun launchPurchase(activity: Activity) {
+  override fun launchPurchase(activity: Activity) {
     if (ended) return
     val details = passDetails
     // Price gate: never launch Play's flow before Play returned the real
@@ -266,10 +252,10 @@ class BillingManager(
     }
   }
 
-  fun currentStateJson(): String =
+  override fun currentStateJson(): String =
       stateJson("state", owned, pending, client.isReady, if (client.isReady) price() else null)
 
-  fun end() {
+  override fun end() {
     if (ended) return
     // endConnection also cancels an in-flight setup; checking isReady here
     // leaks the client when the Activity is destroyed during initial connect.
@@ -278,3 +264,7 @@ class BillingManager(
     client.endConnection()
   }
 }
+
+/** Flavor factory: the play build sells the pass through Google Play Billing. */
+fun createPassBilling(context: Context, emit: (String) -> Unit): PassBilling =
+    BillingManager(context, emit)

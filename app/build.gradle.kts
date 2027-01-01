@@ -27,6 +27,31 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // One codebase, two storefronts. `play` ships Google Play Billing and
+  // `amazon` (Fire tablets) ships Amazon Appstore IAP. Each flavor excludes the
+  // other store's billing SDK; both expose the Yard Owner Pass through the
+  // same WebView bridge contract. The web bundle reads the store through
+  // AndroidBridge.getStore().
+  flavorDimensions += "store"
+  productFlavors {
+    create("play") {
+      dimension = "store"
+      buildConfigField("String", "STORE", "\"play\"")
+    }
+    create("amazon") {
+      dimension = "store"
+      buildConfigField("String", "STORE", "\"amazon\"")
+      // Public endpoint only; the RVS shared secret stays in Worker secrets.
+      val rvsUrl = providers.gradleProperty("AMAZON_RVS_URL")
+        .orElse(providers.environmentVariable("AMAZON_RVS_URL"))
+        .getOrElse("")
+      require(rvsUrl.isBlank() || rvsUrl.startsWith("https://")) {
+        "AMAZON_RVS_URL must be an HTTPS endpoint"
+      }
+      buildConfigField("String", "AMAZON_RVS_URL", "\"$rvsUrl\"")
+    }
+  }
+
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
@@ -76,9 +101,9 @@ android {
   }
 }
 
-// Kept deliberately small so the Play Data safety form stays minimal: no analytics,
-// ads, Firebase, networking, camera or location libraries. Billing is the only
-// Google Play service the app talks to.
+// Kept deliberately small so store disclosures stay minimal: no analytics, ads,
+// Firebase, camera or location libraries. Play Billing is isolated to the Play
+// flavor; Amazon Appstore IAP is isolated to the Amazon flavor.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
@@ -87,7 +112,8 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.webkit)
   implementation(libs.androidx.core.splashscreen)
-  implementation(libs.play.billing)
+  add("playImplementation", libs.play.billing)
+  add("amazonImplementation", libs.amazon.appstore.sdk)
   implementation(libs.androidx.fragment.ktx)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

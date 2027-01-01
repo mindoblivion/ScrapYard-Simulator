@@ -1,0 +1,203 @@
+name: Amazon Fire Appstore build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Amazon Fire versionCode (must increase for every Amazon upload)"
+        required: false
+        type: string
+      version_name:
+        description: "Version name"
+        required: false
+        type: string
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/amazon-iap-rvs]
+    paths:
+      - "web/**"
+      - "app/**"
+      - "play/**"
+      - "docs/AMAZON_APPSTORE.md"
+      - "amazon-rvs-worker/**"
+      - "gradle/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "gradlew"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/amazon-fire-release.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amazon-fire-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-amazon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      HAS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
+      HAS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
+      AMAZON_RVS_URL: ${{ vars.AMAZON_RVS_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Audit both store billing implementations and privacy disclosures
+        run: python3 play/check_privacy_policy.py
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web game into Android assets
+        working-directory: web
+        run: |
+          npm ci
+          npx vitest run
+          npm run build:android
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n1)
+          yes | "$SDKM" --licenses > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Resolve version
+        id: version
+        env:
+          IN_CODE: ${{ inputs.version_code }}
+          IN_NAME: ${{ inputs.version_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          code="${IN_CODE:-}"
+          if [ -z "$code" ]; then code=$((RUN_NUMBER + 300)); fi
+          case "$code" in (*[!0-9]*|'') echo "version_code must be an integer" >&2; exit 1;; esac
+          name="${IN_NAME:-2.0-amazon}"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Build Amazon debug APK and unit tests
+        env:
+          V_CODE: ${{ steps.version.outputs.code }}
+          V_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          chmod +x gradlew
+          bash scripts/gradle-retry-429.sh --stacktrace :app:assemblePlayDebug :app:testPlayDebugUnitTest :app:assembleAmazonDebug :app:testAmazonDebugUnitTest -PVERSION_CODE="$V_CODE" -PVERSION_NAME="$V_NAME" -PAMAZON_RVS_URL="$AMAZON_RVS_URL"
+
+      - name: Validate release signing secrets
+        run: |
+          n=0
+          [ "$HAS_KEYSTORE_BASE64" = "true" ] && n=$((n+1)) || true
+          [ "$HAS_STORE_PASSWORD" = "true" ] && n=$((n+1)) || true
+          [ "$HAS_KEY_PASSWORD" = "true" ] && n=$((n+1)) || true
+          if [ "$n" -ne 0 ] && [ "$n" -ne 3 ]; then
+            echo "::error::Set KEYSTORE_BASE64, STORE_PASSWORD and KEY_PASSWORD together, or leave all three unset."
+            exit 1
+          fi
+
+      - name: Require RVS endpoint for signed release
+        if: env.HAS_KEYSTORE_BASE64 == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true'
+        run: |
+          if [ -z "$AMAZON_RVS_URL" ] || [[ "$AMAZON_RVS_URL" != https://* ]]; then
+            echo "::error::Set the repository variable AMAZON_RVS_URL to the deployed HTTPS RVS Worker endpoint before creating a signed Amazon release."
+            exit 1
+          fi
+
+          if [[ "$AMAZON_RVS_URL" != */v1/amazon/verify ]]; then
+            echo "::error::AMAZON_RVS_URL must end in /v1/amazon/verify."
+            exit 1
+          fi
+          health_url="${AMAZON_RVS_URL%/v1/amazon/verify}/health"
+          health="$(curl -fsS --connect-timeout 5 --max-time 10 "$health_url")" || {
+            echo "::error::Amazon RVS Worker health check failed."
+            exit 1
+          }
+          echo "$health" | grep -Fq '"ready":true' || {
+            echo "::error::Amazon RVS Worker is not configured with its shared secret."
+            exit 1
+          }
+          echo "$health" | grep -Fq '"environment":"production"' || {
+            echo "::error::Signed Amazon release requires a production RVS Worker, not sandbox."
+            exit 1
+          }
+
+      - name: Decode owner release key
+        if: env.HAS_KEYSTORE_BASE64 == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload-key.jks"
+          {
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-key.jks"
+            echo "STORE_PASSWORD=$STORE_PASSWORD"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Create disposable signing key for build rehearsal
+        if: env.HAS_KEYSTORE_BASE64 != 'true'
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/amazon-throwaway.jks" -storepass throwaway -alias upload -keypass throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Amazon CI rehearsal"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/amazon-throwaway.jks" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=throwaway" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=throwaway" >> "$GITHUB_ENV"
+
+      - name: Build Amazon release AAB and APK
+        env:
+          V_CODE: ${{ steps.version.outputs.code }}
+          V_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          bash scripts/gradle-retry-429.sh --stacktrace :app:bundleAmazonRelease :app:assembleAmazonRelease -PVERSION_CODE="$V_CODE" -PVERSION_NAME="$V_NAME" -PAMAZON_RVS_URL="$AMAZON_RVS_URL"
+          aab=$(find app/build/outputs/bundle/amazonRelease -name '*.aab' -type f | head -n1)
+          apk=$(find app/build/outputs/apk/amazon/release -name '*.apk' -type f | head -n1)
+          test -s "$aab" && test -s "$apk"
+          jarsigner -verify "$aab"
+          python3 scripts/check_16kb.py "$aab"
+          python3 scripts/check_16kb.py "$apk"
+          STORE_FLAVOR=amazon bash scripts/verify-r8-mapping.sh app/build/outputs/mapping/amazonRelease/mapping.txt
+
+      - name: Upload signed Amazon Fire release artifacts
+        if: env.HAS_KEYSTORE_BASE64 == 'true' && env.HAS_STORE_PASSWORD == 'true' && env.HAS_KEY_PASSWORD == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrapyard-amazon-fire-release-${{ steps.version.outputs.code }}
+          path: |
+            app/build/outputs/bundle/amazonRelease/*.aab
+            app/build/outputs/apk/amazon/release/*.apk
+            app/build/outputs/mapping/amazonRelease/mapping.txt
+          if-no-files-found: error
+
+      - name: Upload non-submission rehearsal artifact
+        if: env.HAS_KEYSTORE_BASE64 != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrapyard-amazon-NOT-FOR-SUBMISSION-${{ steps.version.outputs.code }}
+          path: |
+            app/build/outputs/apk/amazon/debug/*.apk
+            app/build/outputs/mapping/amazonRelease/mapping.txt
+          if-no-files-found: error
+
+      - name: Clean up signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-key.jks" "$RUNNER_TEMP/amazon-throwaway.jks"

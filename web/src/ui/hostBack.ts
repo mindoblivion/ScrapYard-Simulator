@@ -1,5 +1,12 @@
 import { useGameStore } from '../sim/store';
 import { resolveBackAction } from '../sim/backNav';
+import { getHostStore } from '../sim/platformBridge';
+
+/** While the studio intro plays, back skips it instead of reaching the title. */
+let introBackHandler: (() => void) | null = null;
+export function setIntroBackHandler(fn: (() => void) | null) {
+  introBackHandler = fn;
+}
 
 /**
  * Layers inside a sheet (a confirm step, an expanded panel, the big-spend
@@ -18,11 +25,16 @@ export function pushBackInterceptor(fn: () => boolean): () => void {
 
 /** Android back button and Esc: close the top-most layer (see sim/backNav.ts). */
 export function handleHostBack() {
+  // Intro first (back skips it), then any in-sheet layer (newest first).
+  if (introBackHandler) {
+    introBackHandler();
+    return;
+  }
   for (let i = backInterceptors.length - 1; i >= 0; i -= 1) {
     if (backInterceptors[i]()) return;
   }
   const s = useGameStore.getState();
-  switch (resolveBackAction(s)) {
+  switch (resolveBackAction({ ...s, pauseBackToTitle: getHostStore() === 'amazon' })) {
     case 'claim_offline':
       s.claimOfflineEarnings();
       return;
@@ -90,6 +102,9 @@ export function handleHostBack() {
       return;
     case 'close_pause':
       s.setPauseMenuOpen(false);
+      return;
+    case 'return_to_title':
+      void s.returnToTitle();
       return;
     case 'open_pause':
       s.setPauseMenuOpen(true);

@@ -218,20 +218,14 @@ describe('store integration', () => {
 
   it('END SHIFT grades the quota, pays the bell bonus and the first yard rank', () => {
     const [, , three] = shiftQuotaTargets(1);
-    // Close today's daily challenge so its date-seeded reward (e.g. a gross target
-    // the synthetic shift happens to clear on some calendar days) cannot leak in.
-    useGameStore.setState((s) => ({
-      cash: 1000,
-      dailyStats: { ...s.dailyStats, grossSales: three },
-      dailyChallengeMeta: { ...s.dailyChallengeMeta, completedDate: s.dailyChallenge?.date ?? null },
-    }));
+    useGameStore.setState((s) => ({ cash: 1000, dailyStats: { ...s.dailyStats, grossSales: three } }));
     useGameStore.getState().endCurrentShift();
     const s = useGameStore.getState();
     const sum = s.endOfDaySummary!;
     expect(sum.stars).toBe(3);
     expect(sum.newYardRanks?.map((r) => r.title)).toEqual(['Neighborhood Yard']);
     const upkeep = sum.upkeepCharged;
-    expect(s.cash).toBeCloseTo(1000 - upkeep + shiftStarBonus(3, 1).cash + YARD_RANKS[1].rewardCash, 2);
+    expect(s.cash).toBeCloseTo(1000 - upkeep + shiftStarBonus(3, 1).cash + (sum.challengeCash ?? 0) + YARD_RANKS[1].rewardCash, 2);
     expect(s.yardRank.totalStars).toBe(3);
     // Next shift: same stars do not re-pay the rank.
     s.startNextShift();

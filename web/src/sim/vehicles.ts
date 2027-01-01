@@ -271,7 +271,7 @@ export interface VehicleVariantSpec {
 export const VEHICLE_VARIANTS: Record<VehicleVariantId, VehicleVariantSpec> = {
   sedan: { id: 'sedan', model: 'Crestline LX Sedan', fromDay: 1, chance: 1, partWeightMult: 1, copperMult: 1, shellMult: 1, paints: SEDAN_PAINTS, meshScale: [1, 1, 1] },
   pickup: { id: 'pickup', model: 'Ridgeback 1500 Pickup', fromDay: 3, chance: 0.3, partWeightMult: 1.3, copperMult: 1.1, shellMult: 1.35, paints: ['#8C1C13', '#1F3A5F', '#D9D4C7', '#2E2E2E'], meshScale: [1.12, 1.1, 1.08] },
-  van: { id: 'van', model: 'Haulmark Cargo Van', fromDay: 5, chance: 0.25, partWeightMult: 1.2, copperMult: 1.7, shellMult: 1.5, paints: ['#E8E6DF', '#B9BEC4', '#2F4F6F'], meshScale: [1.08, 1.32, 1.1] },
+  van: { id: 'van', model: 'Ironvale Cargo Van', fromDay: 5, chance: 0.25, partWeightMult: 1.2, copperMult: 1.7, shellMult: 1.5, paints: ['#E8E6DF', '#B9BEC4', '#2F4F6F'], meshScale: [1.08, 1.32, 1.1] },
   boxtruck: { id: 'boxtruck', model: 'Meridian Box Truck', fromDay: 8, chance: 0.22, partWeightMult: 1.45, copperMult: 1.2, shellMult: 1.7, paints: ['#E4E2DB', '#3F5C7A', '#8C1C13', '#6E7A5A'], meshScale: [1.34, 1.5, 1.16] },
   bus: { id: 'bus', model: 'Cityline Shuttle Bus', fromDay: 12, chance: 0.18, partWeightMult: 1.6, copperMult: 1.5, shellMult: 2.0, paints: ['#D9D4C7', '#2F4F6F', '#B7791F'], meshScale: [1.6, 1.36, 1.16] },
 };

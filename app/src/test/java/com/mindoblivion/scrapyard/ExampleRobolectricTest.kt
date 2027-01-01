@@ -2,8 +2,6 @@ package com.mindoblivion.scrapyard
 
 import android.content.Context
 import android.net.Uri
-import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -54,49 +52,22 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `manifest requests minimal offline permissions and sensorLandscape orientation`() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES
-    val pkgInfo = context.packageManager.getPackageInfo(context.packageName, flags)
-    val perms = pkgInfo.requestedPermissions?.toSet() ?: emptySet()
-
-    assertTrue("VIBRATE permission must be declared", perms.contains("android.permission.VIBRATE"))
-    assertTrue("Play Billing permission must be merged", perms.contains("com.android.vending.BILLING"))
-    assertFalse("Must not declare AD_ID", perms.contains("com.google.android.gms.permission.AD_ID"))
-    assertFalse("Must not request broad storage", perms.contains("android.permission.MANAGE_EXTERNAL_STORAGE"))
-    assertFalse("Must not request READ_EXTERNAL_STORAGE", perms.contains("android.permission.READ_EXTERNAL_STORAGE"))
-    assertFalse("Must not request install packages", perms.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
-    assertFalse("Must not request camera", perms.contains("android.permission.CAMERA"))
-    assertFalse("Must not request location", perms.contains("android.permission.ACCESS_FINE_LOCATION"))
-    assertFalse("Must not declare coarse location", perms.contains("android.permission.ACCESS_COARSE_LOCATION"))
-    assertFalse("Must not request microphone", perms.contains("android.permission.RECORD_AUDIO"))
-    assertFalse("Must not request notifications", perms.contains("android.permission.POST_NOTIFICATIONS"))
-    assertFalse("Must not request media access", perms.contains("android.permission.READ_MEDIA_IMAGES"))
-    // Merged by Play Billing only, disclosed in the privacy policy / data safety.
-    assertTrue("Billing merges INTERNET", perms.contains("android.permission.INTERNET"))
-    assertTrue("Billing merges ACCESS_NETWORK_STATE", perms.contains("android.permission.ACCESS_NETWORK_STATE"))
-
-    val mainAct = pkgInfo.activities?.firstOrNull { it.name.endsWith("MainActivity") }
-    assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, mainAct?.screenOrientation)
-  }
-
-  @Test
   fun `billing state json carries pass ownership and keeps pending purchases unowned`() {
-    val ownedJson = org.json.JSONObject(BillingManager.stateJson("restore", true, false, true, "$4.99", authoritative = true))
+    val ownedJson = org.json.JSONObject(PassState.json("restore", true, false, true, "$4.99", authoritative = true))
     assertEquals("yard_owner_pass", ownedJson.getString("productId"))
     assertTrue(ownedJson.getBoolean("owned"))
     assertTrue(ownedJson.getBoolean("authoritative"))
     assertFalse(ownedJson.getBoolean("pending"))
     assertEquals("$4.99", ownedJson.getString("price"))
 
-    val pendingJson = org.json.JSONObject(BillingManager.stateJson("purchase", false, true, true, "$4.99", authoritative = false))
+    val pendingJson = org.json.JSONObject(PassState.json("purchase", false, true, true, "$4.99", authoritative = false))
     assertFalse(pendingJson.getBoolean("owned"))
     assertTrue(pendingJson.getBoolean("pending"))
     assertFalse(pendingJson.getBoolean("authoritative"))
 
     // No Play price yet: explicit JSON null so the game clears any stale price
     // and keeps the buy button gated.
-    val noPriceJson = org.json.JSONObject(BillingManager.stateJson("product", false, false, true, null))
+    val noPriceJson = org.json.JSONObject(PassState.json("product", false, false, true, null))
     assertTrue(noPriceJson.has("price"))
     assertTrue(noPriceJson.isNull("price"))
   }

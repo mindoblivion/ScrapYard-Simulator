@@ -1315,15 +1315,17 @@ export function YardModals() {
                 <Building2 size={18} />
                 <span>{t('pause.office')}</span>
               </button>
-              <button
-                type="button"
-                className="menu-btn pass-menu-btn"
-                data-testid="pause-pass"
-                onClick={() => setPassStoreOpen(true, 'pause')}
-              >
-                <Crown size={18} />
-                <span>{ownsPass ? t('pause.passActive') : t('pause.pass')}</span>
-              </button>
+              {(
+                <button
+                  type="button"
+                  className="menu-btn pass-menu-btn"
+                  data-testid="pause-pass"
+                  onClick={() => setPassStoreOpen(true, 'pause')}
+                >
+                  <Crown size={18} />
+                  <span>{ownsPass ? t('pause.passActive') : t('pause.pass')}</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="menu-btn"

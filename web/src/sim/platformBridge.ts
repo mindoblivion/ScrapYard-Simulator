@@ -19,7 +19,8 @@ export interface PlatformBridge {
 
 interface AndroidBridgeNative {
   getPlatform?: () => string;
-  vibrate?: (durationMs: number) => void;
+  /** Storefront the native build ships to ("play" | "amazon"); missing on older builds = play. */
+  getStore?: () => string;
   exportSaveJson?: (filename: string, json: string) => void;
   requestImportSaveJson?: () => void;
   exitApp?: () => void;
@@ -36,12 +37,28 @@ interface AndroidBridgeNative {
 declare global {
   interface Window {
     AndroidBridge?: AndroidBridgeNative;
+    AndroidHaptics?: { vibrate?: (durationMs: number) => void };
     __onAndroidSaveExported?: (success: boolean) => void;
     __onAndroidSaveImported?: (json: string | null) => void;
     __onHostPause?: () => void;
     __onHostResume?: () => void;
     __onHostBackPressed?: () => void;
     __onBillingUpdate?: (json: string) => void;
+  }
+}
+
+export type HostStore = 'play' | 'amazon' | 'web';
+
+/** Which storefront this build belongs to. Native builds before the store
+ *  bridge existed were Play-only, so an Android host without getStore is Play. */
+export function getHostStore(): HostStore {
+  if (typeof window === 'undefined') return 'web';
+  const native = window.AndroidBridge;
+  if (!native || native.getPlatform?.() !== 'android') return 'web';
+  try {
+    return native.getStore?.() === 'amazon' ? 'amazon' : 'play';
+  } catch {
+    return 'play';
   }
 }
 
@@ -53,8 +70,9 @@ export function getPlatformBridge(): PlatformBridge {
   return {
     isAndroid,
     vibrate(durationMs = 18) {
-      if (isAndroid && nativeBridge?.vibrate) {
-        nativeBridge.vibrate(durationMs);
+      const haptics = typeof window !== "undefined" ? window.AndroidHaptics : undefined;
+      if (isAndroid && haptics?.vibrate) {
+        haptics.vibrate(durationMs);
         return;
       }
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {

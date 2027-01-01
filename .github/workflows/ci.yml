@@ -13,6 +13,7 @@ on:
       - 'scripts/**'
       - 'play/**'
       - 'store-assets/**'
+      - 'amazon-rvs-worker/**'
       - 'gradle/**'
       - 'package.json'
       - 'package-lock.json'
@@ -32,6 +33,7 @@ on:
       - 'scripts/**'
       - 'play/**'
       - 'store-assets/**'
+      - 'amazon-rvs-worker/**'
       - 'gradle/**'
       - 'package.json'
       - 'package-lock.json'
@@ -65,6 +67,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: python3 ../play/check_listing.py
+      - name: Test Amazon RVS Worker
+        run: node --test ../amazon-rvs-worker/test/*.test.mjs
       - run: python3 ../play/check_privacy_policy.py
       - run: npm ci
       - name: Report and enforce dependency security advisories
@@ -137,6 +141,14 @@ jobs:
       - name: Compile Android Kotlin sources (retry Maven Central 429 only)
         run: |
           chmod +x ./gradlew
-          bash scripts/gradle-retry-429.sh :app:compileDebugKotlin
+          bash scripts/gradle-retry-429.sh :app:compilePlayDebugKotlin :app:compileAmazonDebugKotlin
       - name: Run Android JVM unit tests (retry Maven Central 429 only)
-        run: bash scripts/gradle-retry-429.sh :app:testDebugUnitTest
+        run: bash scripts/gradle-retry-429.sh :app:testPlayDebugUnitTest :app:testAmazonDebugUnitTest
+      - name: Upload Android JVM test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-jvm-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7

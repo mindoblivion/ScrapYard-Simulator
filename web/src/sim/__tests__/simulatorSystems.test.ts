@@ -157,10 +157,6 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
   });
 
   it('closes shift with EOD accounting summary and starts next shift cleanly', () => {
-    // Close today's date-seeded daily challenge so its reward cannot change the totals.
-    useGameStore.setState((s) => ({
-      dailyChallengeMeta: { ...s.dailyChallengeMeta, completedDate: s.dailyChallenge?.date ?? null },
-    }));
     useGameStore.setState({
       dayNumber: 1,
       cash: 1000,
@@ -187,9 +183,10 @@ describe('Simulator Core Systems (Upgrades, Contracts, Shifts, Collisions & v9 S
     // $420 gross clears day 1's 1-star quota: the bell bonus is paid on top (v1 content).
     expect(mid.endOfDaySummary!.stars).toBe(1);
     const bonus = mid.endOfDaySummary!.shiftBonusCash!;
+    const challengeCash = mid.endOfDaySummary!.challengeCash ?? 0;
     expect(bonus).toBeGreaterThan(0);
-    expect(mid.cash).toBeCloseTo(980 + bonus, 2);
-    expect(mid.endOfDaySummary!.netProfit).toBeCloseTo(420 + bonus - 120 - 30 - 20, 2);
+    expect(mid.cash).toBeCloseTo(980 + bonus + challengeCash, 2);
+    expect(mid.endOfDaySummary!.netProfit).toBeCloseTo(420 + bonus + challengeCash - 120 - 30 - 20, 2);
 
     const oldCu = mid.marketMultipliers.bare_bright_copper;
     useGameStore.getState().startNextShift();
