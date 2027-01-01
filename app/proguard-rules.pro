@@ -11,6 +11,24 @@
 -keep class com.mindoblivion.scrapyard.MainActivity { *; }
 -keep class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge { *; }
 
+# R8 has continued to merge bridge.vibrate(long) into billingState() in the optimized
+# release mapping even with the class/member keep rules above. Explicitly prohibit
+# class merging/inlining for this JS-exposed inner bridge. WebView resolves these
+# methods by their literal Java names, so a merge/rename breaks runtime callbacks.
+-nevermerge class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge
+-neverclassinline class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge
+-keepclassmembers class com.mindoblivion.scrapyard.MainActivity$AndroidPlatformBridge {
+    public void vibrate(long);
+    public java.lang.String getPlatform();
+    public java.lang.String getStore();
+    public void exportSaveJson(java.lang.String,java.lang.String);
+    public void requestImportSaveJson();
+    public java.lang.String billingState();
+    public void billingPurchase();
+    public void billingRestore();
+    public void exitApp();
+}
+
 # Keep WebView JS bridge methods so R8 minification preserves native callbacks.
 # The web game calls these by name through window.AndroidBridge; a renamed method silently
 # becomes undefined in JS (no crash, the feature just stops working).
