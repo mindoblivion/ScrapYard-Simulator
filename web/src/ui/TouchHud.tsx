@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { clearHeldInputs, inputState } from '../input/inputState';
+import { padDisplayName, startGamepad } from '../input/gamepad';
 import { audioEngine } from '../sim/audio';
 import {
   MATERIAL_REGISTRY,
@@ -691,6 +692,25 @@ export function TouchHud({
       clear();
     };
   }, []);
+
+  // Controller (Bluetooth/USB pad, Fire TV remote-style pads): polled via
+  // the Gamepad API and translated into the same keys / stick vector /
+  // look deltas as keyboard+touch, so every existing handler just works.
+  // Mapping is printed in Help → Controls → Controller.
+  useEffect(
+    () =>
+      startGamepad({
+        inForklift: () => useGameStore.getState().forklift.isMounted,
+        gameplayBlocked: () => isGameplayBlocked(useGameStore.getState()),
+        onConnect: (id) =>
+          useGameStore
+            .getState()
+            .showToast(`Controller connected: ${padDisplayName(id)} — see Help → Controls`),
+        onDisconnect: () =>
+          useGameStore.getState().showToast('Controller disconnected — touch and keys still work'),
+      }),
+    []
+  );
 
   const onStickPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
