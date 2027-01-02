@@ -556,6 +556,7 @@ const en = {
   'help.sec.tools': 'Hands, magnet & the action button',
   'help.sec.forklift': 'Forklift',
   'help.sec.menus': 'Menus & saving',
+  'help.sec.controller': 'Controller',
   'cust.estMargin': 'EST. MARGIN AT OFFER',
   'eod.contractOverlap': 'Active Mill Order (+{bonus}%)',
   // Shared machines
@@ -1340,6 +1341,7 @@ const es: Partial<Record<StringKey, string>> = {
   'help.sec.tools': 'Manos, imán y botón de acción',
   'help.sec.forklift': 'Montacargas',
   'help.sec.menus': 'Menús y guardado',
+  'help.sec.controller': 'Mando',
   'cust.estMargin': 'MARGEN EST. CON OFERTA',
   'eod.contractOverlap': 'Pedido activo (+{bonus}%)',
   // Shared machines
