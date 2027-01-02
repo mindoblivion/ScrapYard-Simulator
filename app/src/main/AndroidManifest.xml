@@ -4,6 +4,17 @@
     <!-- Haptics only; the game core remains offline. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Controller support: a gamepad is welcome but never required, and
+         the game must stay installable on controller-first devices
+         (Fire TV / Android TV boxes, tablets with a pad) that report no
+         touchscreen. Touch remains fully supported where present. -->
+    <uses-feature
+        android:name="android.hardware.gamepad"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
