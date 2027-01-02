@@ -360,5 +360,19 @@
  "Need ${0} fuel for that route": "Necesitas ${0} de combustible para esa ruta",
  "Hauler back: {0} pieces, {1} kg in the yard": "Camión de vuelta: {0} piezas, {1} kg en el depósito",
  "Audit right — +${0} recovered": "Auditoría acertada — +${0} recuperados",
- "Audit wrong — the ticket stood": "Auditoría fallada — el ticket quedó como estaba"
+ "Audit wrong — the ticket stood": "Auditoría fallada — el ticket quedó como estaba",
+ "Controller": "Mando",
+ "Menus": "Menús",
+ "Walk & steer": "Caminar y girar",
+ "Left stick or D-pad": "Stick izquierdo o cruceta",
+ "Right stick": "Stick derecho",
+ "Push the left stick to its edge, or hold LB": "Empuja el stick izquierdo hasta el borde, o mantén LB",
+ "A (or RT)": "A (o RT)",
+ "Inspect / camera": "Inspeccionar / cámara",
+ "X inspects, Y switches camera": "X inspecciona, Y cambia la cámara",
+ "Select = hands, RB = magnet": "Select = manos, RB = imán",
+ "A pick up / set down, X engine, Y parking brake, LB/RB forks, LT brake, RT/Select tilt, L3 horn, B get out": "A recoger / soltar, X motor, Y freno de estacionamiento, LB/RB horquillas, LT freno, RT/Select inclinación, L3 bocina, B salir",
+ "D-pad moves, A presses, B or Start goes back": "La cruceta se mueve, A pulsa, B o Start vuelve",
+ "Controller connected: {0} — see Help → Controls": "Mando conectado: {0} — mira Ayuda → Controles",
+ "Controller disconnected — touch and keys still work": "Mando desconectado — el tacto y las teclas siguen funcionando"
 }
