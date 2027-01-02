@@ -11,7 +11,7 @@ export interface ControlRow {
 }
 
 export interface ControlSection {
-  id: 'basics' | 'tools' | 'forklift' | 'menus';
+  id: 'basics' | 'tools' | 'forklift' | 'menus' | 'controller';
   title: string;
   rows: ControlRow[];
 }
@@ -65,6 +65,20 @@ export const CONTROL_SECTIONS: ControlSection[] = [
       { action: 'End the day', touch: 'END SHIFT', keys: 'Click END SHIFT' },
       { action: 'Close a sheet', touch: 'X or the phone Back button', keys: 'Esc' },
       { action: 'Stuck somewhere?', touch: 'Pause → Return to Office', keys: 'Esc → Return to Office' },
+    ],
+  },
+  {
+    id: 'controller',
+    title: 'Controller',
+    rows: [
+      { action: 'Walk & steer', touch: 'Left stick or D-pad', keys: 'Left stick or D-pad' },
+      { action: 'Look around', touch: 'Right stick', keys: 'Right stick' },
+      { action: 'Run', touch: 'Push the left stick to its edge, or hold LB', keys: 'Push the left stick to its edge, or hold LB' },
+      { action: 'Use what you aim at', touch: 'A (or RT)', keys: 'A (or RT)' },
+      { action: 'Inspect / camera', touch: 'X inspects, Y switches camera', keys: 'X inspects, Y switches camera' },
+      { action: 'Hands / magnet', touch: 'Select = hands, RB = magnet', keys: 'Select = hands, RB = magnet' },
+      { action: 'Forklift', touch: 'A pick up / set down, X engine, Y parking brake, LB/RB forks, LT brake, RT/Select tilt, L3 horn, B get out', keys: 'A pick up / set down, X engine, Y parking brake, LB/RB forks, LT brake, RT/Select tilt, L3 horn, B get out' },
+      { action: 'Menus', touch: 'D-pad moves, A presses, B or Start goes back', keys: 'D-pad moves, A presses, B or Start goes back' },
     ],
   },
 ];
