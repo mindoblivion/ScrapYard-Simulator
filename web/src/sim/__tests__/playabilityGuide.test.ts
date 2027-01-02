@@ -249,7 +249,7 @@ describe('forklift cab tells you the next action', () => {
 
 describe('controls & help content', () => {
   it('every control row covers touch and keys', () => {
-    expect(CONTROL_SECTIONS.map((s) => s.id)).toEqual(['basics', 'tools', 'forklift', 'menus']);
+    expect(CONTROL_SECTIONS.map((s) => s.id)).toEqual(['basics', 'tools', 'forklift', 'menus', 'controller']);
     for (const sec of CONTROL_SECTIONS) {
       expect(sec.rows.length).toBeGreaterThan(2);
       for (const r of sec.rows) {
