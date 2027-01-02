@@ -99,3 +99,19 @@ permissions and SDKs. When production signing secrets are not configured, the
 workflows use disposable CI keys; those artifacts are for verification only
 and must never be uploaded to a store. A compile-only CI run is not a substitute
 for the minified release checks.
+
+## Controller support (both storefronts)
+
+Bluetooth/USB gamepads work in the Play and Amazon builds through the
+web layer's Gamepad API (`web/src/input/gamepad.ts`): left stick/D-pad
+walk and steer, right stick looks, A uses/confirms, B goes back, X
+inspects, Y switches camera, LB runs, RB toggles the magnet, Start
+pauses; in the forklift LB/RB work the forks, LT brakes, RT/Select tilt
+the mast, X is the engine, Y the parking brake, L3 the horn and B exits
+the cab. Menus: D-pad moves focus, A presses, B/Start goes back. The
+mapping is printed in Help → Controls → Controller (EN/ES). The manifest
+declares `android.hardware.gamepad` and `android.hardware.touchscreen`
+as not required, so controller-first devices can install the game;
+touch and keyboard are unchanged. No Amazon IAP is involved: the Amazon
+build remains free with no purchase UI. Physical pad + Fire tablet
+verification is still a device gate.
